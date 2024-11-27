@@ -1,0 +1,2 @@
+<a class="remove-from-cart modal-effect" href="javascript:void(0);" title="{{__('Delete')}}" data-effect="effect-scale" onclick="$('#modal-danger form').attr('action', '{{route('admin.roles.destroy', $id)}}'); $('#modal-danger form').attr('method', 'post');" data-toggle="modal" data-target="#modal-danger"><i class="fa fa-trash"></i></a>
+<a class="btn-edit" href="{{route('admin.roles.edit', $id)}}" title="{{__('Edit')}}" data-original-title="{{__('Edit')}}"><i class="fa fa-edit"></i></a>
