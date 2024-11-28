@@ -9,11 +9,11 @@ class AppConstants
         if (!defined('SUPER_ADMIN_ROLE_ID')) {
             define('SUPER_ADMIN_ROLE_ID', 1);
         }
-        if (!defined('REGION_ADMIN_ROLE_ID')) {
-            define('TEACHER_ADMIN_ROLE_ID', 2);
+        if (!defined('EMPLOYEE_ADMIN_ROLE_ID')) {
+            define('EMPLOYEE_ADMIN_ROLE_ID', 2);
         }
-        if (!defined('BRANCH_ADMIN_ROLE_ID')) {
-            define('STUDENT_ADMIN_ROLE_ID', 3);
+        if (!defined('UPPER_ROLES_IDs')) {
+            define('UPPER_ROLES_IDs', [1, 2]);
         }
         if (!defined('BASIC_ROLES_IDs')) {
             define('BASIC_ROLES_IDs', [1, 2, 3]);

@@ -34,8 +34,18 @@ class AdminsSeeder extends Seeder
             'image'          => 'admins/default.png'
         ]);
 
-        $teacheradmin = Admin::updateOrCreate([
+        $employeeadmin = Admin::updateOrCreate([
             'id' => 2
+        ], [
+            'name'           => 'Employee Admin',
+            'user_name'      => 'employeeadmin',
+            'phone'          => 01001111113,
+            'password'       => Hash::make("123456789"),
+            'image'          => 'admins/default.png'
+        ]);
+
+        $teacheradmin = Admin::updateOrCreate([
+            'id' => 3
         ], [
             'name'           => 'Teacher Admin',
             'user_name'      => 'teacheradmin',
@@ -44,18 +54,9 @@ class AdminsSeeder extends Seeder
             'image'          => 'admins/default.png'
         ]);
 
-        $studentadmin = Admin::updateOrCreate([
-            'id' => 3
-        ], [
-            'name'           => 'Student Admin',
-            'user_name'      => 'studentadmin',
-            'phone'          => 01001111113,
-            'password'       => Hash::make("123456789"),
-            'image'          => 'admins/default.png'
-        ]);
 
         $superadmin->assignRole('Super Admin');
+        $employeeadmin->assignRole('Employee Admin');
         $teacheradmin->assignRole('Teacher Admin');
-        $studentadmin->assignRole('Student Admin');
     }
 }

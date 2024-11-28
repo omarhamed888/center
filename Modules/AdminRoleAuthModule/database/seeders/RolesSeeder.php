@@ -22,20 +22,21 @@ class RolesSeeder extends Seeder
             ['id' => 1],
             ['name' => 'Super Admin','guard_name' => 'admin']
         );
-
+        
         DB::table('roles')->updateOrInsert(
             ['id' => 2],
-            ['name' => 'Teacher Admin','guard_name' => 'admin']
+            ['name' => 'Employee Admin','guard_name' => 'admin']
         );
 
         DB::table('roles')->updateOrInsert(
             ['id' => 3],
-            ['name' => 'Student Admin','guard_name' => 'admin']
+            ['name' => 'Teacher Admin','guard_name' => 'admin']
         );
 
+
         $super_admin_permissions =  DB::table('permissions')->where('guard_name', 'admin')->get();
+        $employee_admin_permissions =  [];
         $teacher_admin_permissions =  [];
-        $student_admin_permissions =  [];
 
         foreach ($super_admin_permissions as $key => $permission) {
             DB::table('role_has_permissions')->updateOrInsert(
@@ -45,8 +46,8 @@ class RolesSeeder extends Seeder
                 ]
             );
         }
-
-        foreach ($teacher_admin_permissions as $key => $permission) {
+        
+        foreach ($employee_admin_permissions as $key => $permission) {
             DB::table('role_has_permissions')->updateOrInsert(
                 [
                     'role_id' => 2,
@@ -55,7 +56,7 @@ class RolesSeeder extends Seeder
             );
         }
 
-        foreach ($student_admin_permissions as $key => $permission) {
+        foreach ($teacher_admin_permissions as $key => $permission) {
             DB::table('role_has_permissions')->updateOrInsert(
                 [
                     'role_id' => 3,

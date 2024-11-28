@@ -48,10 +48,10 @@ class GeneralSettingsSeeder extends Seeder
             'key'    => 'site_name',
             'type'   => 'text',
             'ar' => [
-                'value'    => 'إم تي إيه جيم'
+                'value'    => 'ﻧﻈﺎﻡ ﺍﻟﺘﻔﻮﻕ ﻹﺩﺍﺭﺓ ﻣﺮﺍﻛﺰ ﺍﻟﺪﺭﻭﺱ ﺍﻟﺨﺼﻮﺻﻴﺔ'
             ],
             'en' => [
-                'value'    => 'MTA GYM'
+                'value'    => 'AlTafawoq System for Managing Private Tutoring Centers'
             ]
         ]);
 
@@ -61,7 +61,7 @@ class GeneralSettingsSeeder extends Seeder
             'key'    => 'site_keywords',
             'type'   => 'fixed',
             'ar' => [
-                'value'    => 'GYM, Sports'
+                'value'    => 'teaching, lessones'
             ]
         ]);
 
@@ -71,10 +71,10 @@ class GeneralSettingsSeeder extends Seeder
             'key'    => 'site_description',
             'type'   => 'text',
             'ar' => [
-                'value'    => 'موقع خاص بجيم محلي يهدف لعرض نشاطات الجيم اليومية, والمتابعة مع المشتركين ومراقبة مدى تقدمهم, يتميز الموقع بالوان جذابة ومريحة للنظر بالاضافة الى السهولة في التعامل والانسيابية في التصفح'
+                'value'    => 'ﻫﻮ ﻧﻈﺎﻡ ﻹﺩﺍﺭﺓ ﺍﻟﺠﻮﺍﻧﺐ ﺍﻻﺩﺍﺭﻳﺔ ﻭﺍﻟﻤﺎﻟﻴﺔ ﻟﻤﺮﺍﻛﺰ ﺍﻟﺪﺭﻭﺱ ﺍﻟﺨﺼﻮﺻﻴﺔ ﺑﺎﻟﺘﺮﻛﻴﺰ ﻋﻠﻰ ﺍﻟﻄﻼﺏ ﻭﻣﺠﻤﻮﻋﺎﺗﻬﻢ ﻭﺍﻟﻤﺪﺭﺳﻴﻦ ﻭﻃﻼﺑﻬﻢ ﻭﺍﻟﺠﻮﺍﻧﺐ ﺍﻟﻤﺎﻟﻴﺔ ﻣﻦ ﺟﻬﺔ ﺍﻻﻳﺮﺍﺩﺍﺕ ﻭﺍﻟﻤﺼﺮﻭﻓﺎﺕ ﻭﺣﺴﺎﺏ ﺍﻻﺭﺑﺎﺡ .'
             ],
             'en' => [
-                'value'    => 'A website for a local gym that aims to display the gym’s daily activities, follow up with members and monitor their progress. The website is characterised by attractive and comfortable colours, in addition to ease of use and smooth browsing.'
+                'value'    => 'It is a system for managing the administrative and financial aspects of private tutoring centers, focusing on students and their groups, teachers and their students, and financial aspects in terms of revenues, expenses, and profit calculation.'
             ]
         ]);
     }

@@ -48,6 +48,10 @@ class AdminPolicy
             return true;
         }
 
+        if ( $authRoleId == EMPLOYEE_ADMIN_ROLE_ID && ! in_array($roleId, UPPER_ROLES) ) {
+            return true;
+        }
+
         return false;
     }
 
