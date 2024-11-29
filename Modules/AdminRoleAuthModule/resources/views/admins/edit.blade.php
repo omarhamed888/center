@@ -77,12 +77,6 @@
                                         <input type="password" placeholder="{{__('Re-Enter Password')}}" class="form-control" name="password_confirmation" minlength="8">
                                     </div>
                                 </div>
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <label class="form-label">{{__('Address')}}</label>
-                                        <input class="form-control" name="address" placeholder="{{__('Enter Address')}}" type="text" value="{{$admin->address}}">
-                                    </div>
-                                </div>
                                 @include('adminroleauthmodule::includes.save-buttons')
                             </div>
                         </form>

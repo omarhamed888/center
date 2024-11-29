@@ -13,10 +13,10 @@ class AppConstants
             define('EMPLOYEE_ADMIN_ROLE_ID', 2);
         }
         if (!defined('UPPER_ROLES_IDs')) {
-            define('UPPER_ROLES_IDs', [1, 2]);
+            define('UPPER_ROLES_IDs', [1]);
         }
         if (!defined('BASIC_ROLES_IDs')) {
-            define('BASIC_ROLES_IDs', [1, 2, 3]);
+            define('BASIC_ROLES_IDs', [1, 2]);
         }
     }
 }

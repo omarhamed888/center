@@ -19,7 +19,11 @@ class RouteServiceProvider extends ServiceProvider
      */
     public const HOME = '/';
     public const ADMIN_PREFIX = 'admin';
+    public const TEACHER_PREFIX = 'teacher';
+    public const STUDENT_PREFIX = 'student';
     public const ADMIN_HOME = '/' . self::ADMIN_PREFIX . '/dashboard';
+    public const TEACHER_HOME = '/' . self::TEACHER_PREFIX . '/dashboard';
+    public const STUDENT_HOME = '/' . self::STUDENT_PREFIX . '/dashboard';
 
     /**
      * Define your route model bindings, pattern filters, and other route configuration.
@@ -38,6 +42,18 @@ class RouteServiceProvider extends ServiceProvider
                 ->name(self::ADMIN_PREFIX . '.')
                 ->namespace('App\Http\Controllers\Admin')
                 ->group(base_path('routes/admin.php'));
+
+            Route::middleware('web')
+                ->prefix(self::TEACHER_PREFIX)
+                ->name(self::TEACHER_PREFIX . '.')
+                ->namespace('App\Http\Controllers\Admin')
+                ->group(base_path('routes/teacher.php'));
+
+            Route::middleware('web')
+                ->prefix(self::STUDENT_PREFIX)
+                ->name(self::STUDENT_PREFIX . '.')
+                ->namespace('App\Http\Controllers\Admin')
+                ->group(base_path('routes/student.php'));
 
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));

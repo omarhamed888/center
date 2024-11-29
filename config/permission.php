@@ -183,4 +183,7 @@ return [
 
         'store' => 'default',
     ],
+
+    'guards' => ['admin', 'teacher', 'student'],
+
 ];

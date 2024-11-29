@@ -44,6 +44,20 @@ class AddedPermissionsSeeder extends Seeder
             ],[
                 'name' => $permission
             ]);
+
+            $row = Permission::updateOrCreate([
+                'name' => $permission,
+                'guard_name'=> 'teacher'
+            ],[
+                'name' => $permission
+            ]);
+
+            $row = Permission::updateOrCreate([
+                'name' => $permission,
+                'guard_name'=> 'student'
+            ],[
+                'name' => $permission
+            ]);
         }
     }
 }

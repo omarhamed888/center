@@ -35,19 +35,19 @@
 					<a class="new nav-link full-screen-link" href="#"><svg xmlns="http://www.w3.org/2000/svg" class="header-icon-svgs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-maximize"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg></a>
 				</div>
 				<div class="dropdown main-profile-menu nav nav-item nav-link">
-					<a class="profile-user d-flex" href=""><img alt="{{auth()->guard('admin')->user()->name}}" src="{{auth()->guard('admin')->user()->image}}"></a>
+					<a class="profile-user d-flex" href=""><img alt="{{auth()->user()->name}}" src="{{auth()->user()->image}}"></a>
 					<div class="dropdown-menu">
 						<div class="main-header-profile bg-primary p-3">
 							<div class="d-flex wd-100p">
-								<div class="main-img-user"><img alt="{{auth()->guard('admin')->user()->name}}" src="{{auth()->guard('admin')->user()->image}}" class=""></div>
+								<div class="main-img-user"><img alt="{{auth()->user()->name}}" src="{{auth()->user()->image}}" class=""></div>
 								<div class="mr-3 my-auto">
-									<h6>{{auth()->guard('admin')->user()->name}}</h6><span>{{auth()->guard('admin')->user()->user_name}}</span>
+									<h6>{{auth()->user()->name}}</h6><span>{{auth()->user()->user_name}}</span>
 								</div>
 							</div>
 						</div>
-						<a class="dropdown-item" href="{{route('admin.admins.show', auth()->guard('admin')->user()->id)}}"><i class="bx bx-user-circle"></i>{{__('Profile')}}</a>
-						<a class="dropdown-item" href="{{route('admin.password.confirm')}}"><i class="bx bx-lock"></i> {{__('Lockscreen')}}</a>
-						<form method="post" action="{{ route('admin.logout') }}">
+						<a class="dropdown-item" href="{{route(auth()->getDefaultDriver().'.admins.show', auth()->user()->id)}}"><i class="bx bx-user-circle"></i>{{__('Profile')}}</a>
+						<a class="dropdown-item" href="{{route(auth()->getDefaultDriver().'.password.confirm')}}"><i class="bx bx-lock"></i> {{__('Lockscreen')}}</a>
+						<form method="post" action="{{ route(auth()->getDefaultDriver().'.logout') }}">
                         	@csrf
 							<button type="submit" class="dropdown-item"><i class="bx bx-log-out"></i> {{__('Sign Out')}}</button>
 						</form>

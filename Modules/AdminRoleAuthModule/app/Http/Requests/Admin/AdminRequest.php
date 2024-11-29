@@ -17,25 +17,23 @@ class AdminRequest extends FormRequest
             $rules = [
                 'name'        => 'required|string',
                 'user_name'   => 'required|string|unique:admins',
-                'phone'       => 'required|numeric|digits_between:7,15|unique:admins',
-                'national_id' => 'nullable|numeric|digits_between:8,20|unique:admins',
+                'phone'       => 'required|numeric|regex:/^01?\d{9}$/|digits:11|unique:admins',
+                'national_id' => 'nullable|numeric|digits:14|unique:admins',
                 'email'       => 'nullable|email|unique:admins',
                 'password'    => ['required','string','confirmed',Password::defaults()],
                 'role'        => 'required|string|min:1',
                 'image'       => 'nullable|file|image',
-                'address'     => 'nullable|string',
             ];
         } else {
             $rules = [
                 'name'        => 'required|string',
                 'user_name'   => ['required', 'string', Rule::unique('admins')->ignore($this->admin)],
-                'phone'       => ['required', 'numeric', 'digits_between:7,15', Rule::unique('admins')->ignore($this->admin)],
-                'national_id' => ['nullable', 'numeric', 'digits_between:8,20', Rule::unique('admins')->ignore($this->admin)],
+                'phone'       => ['required', 'numeric', 'regex:/^01?\d{9}$/', 'digits:11', Rule::unique('admins')->ignore($this->admin)],
+                'national_id' => ['nullable', 'numeric', 'digits:14', Rule::unique('admins')->ignore($this->admin)],
                 'email'       => ['nullable', 'email', Rule::unique('admins')->ignore($this->admin)],
                 'password'    => ['nullable','string','confirmed',Password::defaults()],
                 'role'        => 'required|string|min:1',
                 'image'       => 'nullable|file|image',
-                'address'     => 'nullable|string',
             ];
         }
         return $rules;

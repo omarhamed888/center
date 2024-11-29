@@ -25,9 +25,9 @@ class DBRolesRepository implements RolesRepositoryInterface
         return Permission::where('guard_name', $guard)->get();
     }
 
-    public function create(array $request, string $guard = 'admin')
+    public function create(array $request)
     {
-        $role = Role::create(['name' => $request['name'], 'guard_name' => $guard]);
+        $role = Role::create(['name' => $request['name'], 'guard_name' => $request['guard_name']]);
         $role->syncPermissions($request['permissions']);
         return $role;
     }
@@ -48,9 +48,10 @@ class DBRolesRepository implements RolesRepositoryInterface
             return toastr()->error(__('This role cannot be updated because it is essential to the system.'));
         $role = $this->findById($id);
         $role['name'] = $request['name'];
+        $role['guard_name'] = $request['guard_name'];
         $role->save();
-        $role->syncPermissions($request['permissions']);
-        $role->update($request);
+        $permissions = Permission::whereIn('id', $request['permissions'])->get();
+        $role->syncPermissions($permissions);
         return toastr()->success(__('Record successfully updated.')); 
     }
 

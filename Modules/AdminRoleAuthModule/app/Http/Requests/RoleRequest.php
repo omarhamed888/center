@@ -15,14 +15,24 @@ class RoleRequest extends FormRequest
         if ($this->getMethod() == 'POST') {
             return [
                 'name'          => 'required|string|unique:roles',
+                'guard_name'    => [
+                    'required', 
+                    'string',
+                    Rule::in(config()->get('permission.guards')),
+                ],
                 'permissions'   => 'required|array|min:1',
                 'permissions.*' => 'required|string|distinct',
             ];
         } else {
             return [
                 'name'          => ['required', 'string', Rule::unique('roles')->ignore($this->role)],
+                'guard_name'    => [
+                    'required', 
+                    'string',
+                    Rule::in(config()->get('permission.guards')),
+                ],
                 'permissions'   => 'required|array|min:1',
-                'permissions.*' => 'required|string|distinct',
+                'permissions.*' => 'required|distinct',
             ];
         }
     }

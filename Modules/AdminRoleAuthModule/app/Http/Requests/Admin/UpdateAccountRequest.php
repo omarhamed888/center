@@ -17,11 +17,10 @@ class UpdateAccountRequest extends FormRequest
         return [
             'name'        => 'required|string',
             'user_name'   => ['required', 'string', Rule::unique('admins')->ignore($id)],
-            'phone'       => ['required', 'numeric', 'digits_between:7,15', Rule::unique('admins')->ignore($id)],
-            'national_id' => ['nullable', 'numeric', 'digits_between:8,20', Rule::unique('admins')->ignore($id)],
+            'phone'       => ['required', 'numeric', 'regex:/^01?\d{9}$/', 'digits:11', Rule::unique('admins')->ignore($id)],
+            'national_id' => ['nullable', 'numeric', 'digits:14', Rule::unique('admins')->ignore($id)],
             'email'       => ['nullable', 'email', Rule::unique('admins')->ignore($id)],
             'image'       => 'nullable|file|image',
-            'address'     => 'nullable|string',
         ];
     }
 

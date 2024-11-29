@@ -29,8 +29,8 @@
                                                 <p class="text-danger" id="throttle">{!! __($message) !!}</p>
                                             @endforeach
                                             <div class="form-group">
-                                                <label>{{__('Email')}}</label> 
-                                                <input value="{{old('email')}}" autofocus autocomplete="nope" class="form-control" placeholder="{{__('Enter your email or username')}}" type="text" name="email" required>
+                                                <label>{{__('UserName or Phone')}}</label> 
+                                                <input value="{{old('phone')}}" autofocus autocomplete="nope" class="form-control" placeholder="{{__('Enter your phone or username')}}" type="text" name="phone" required>
                                             </div>
                                             <div class="form-group">
                                                 <label>{{__('Password')}}</label> 

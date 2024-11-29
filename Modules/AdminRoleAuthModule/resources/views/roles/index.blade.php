@@ -24,6 +24,7 @@
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
 										<th class="border-bottom-0">{{__('Name')}}</th>
+										<th class="border-bottom-0">{{__('Guard Name')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>
 									</tr>
 								</thead>
@@ -34,7 +35,6 @@
 				</div>
 			</div>
 		</div>
-
 	</div>
 	<!-- Container closed -->
 </div>
@@ -58,6 +58,7 @@
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
                     { data: 'name', name: 'name' },
+                    { data: 'guard_name', name: 'guard_name' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',

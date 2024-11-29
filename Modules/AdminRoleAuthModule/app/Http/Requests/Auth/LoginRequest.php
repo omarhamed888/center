@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\AdminRoleAuthModule\Models\Admin;
+use App\Models\Teacher;
+use App\Models\Student;
 
 class LoginRequest extends FormRequest
 {
@@ -28,7 +30,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string'],
+            'phone' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -42,30 +44,54 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $credentialsByEmail = $this->only('email', 'password');
-        $credentialsByEmail['active'] = 1;
+        $credentialsByPhone = $this->only('phone', 'password');
+        $credentialsByPhone['active'] = 1;
 
         $credentialsByUserName = [
-            'user_name' => $credentialsByEmail['email'], 
-            'password' => $credentialsByEmail['password'], 
+            'user_name' => $credentialsByPhone['phone'], 
+            'password' => $credentialsByPhone['password'], 
             'active' => 1
         ];
 
-        $logged_in = Auth::guard('admin')->attempt($credentialsByEmail, $this->boolean('remember')) || Auth::guard('admin')->attempt($credentialsByUserName, $this->boolean('remember'));
+        $admin = Admin::where('phone', $this->only('phone'))
+                ->orWhere('user_name', $this->only('phone'))
+                ->first();
+
+        $teacher = Teacher::where('phone', $this->only('phone'))
+                ->orWhere('user_name', $this->only('phone'))
+                ->first();
+
+        $student = Student::where('phone', $this->only('phone'))
+                ->orWhere('user_name', $this->only('phone'))
+                ->first();
+
+        if ($admin) 
+            return $this->checkLogin('admin', $admin, $credentialsByPhone, $credentialsByUserName);
+
+        if ($teacher) 
+            return $this->checkLogin('teacher', $teacher, $credentialsByPhone, $credentialsByUserName);
+            
+
+        if ($student) 
+            return $this->checkLogin('student', $student, $credentialsByPhone, $credentialsByUserName);
+
+
+        throw ValidationException::withMessages([
+            'phone' => trans('auth.failed'),
+        ]);
+        
+        return false;
+    }
+
+    public function checkLogin($guard, $user, $credentialsByPhone, $credentialsByUserName)
+    {
+        $logged_in = Auth::guard($guard)->attempt($credentialsByPhone, $this->boolean('remember')) || Auth::guard($guard)->attempt($credentialsByUserName, $this->boolean('remember'));
 
         if (! $logged_in) {
             RateLimiter::hit($this->throttleKey());
 
-            $admin = Admin::where('email', $this->only('email'))
-                ->orWhere('user_name', $this->only('email'))
-                ->first();
-
-            if (!$admin) {
-                throw ValidationException::withMessages([
-                    'email' => trans('auth.failed'),
-                ]);
-            } elseif ($admin->active != 1) {
-                toastr()->error(__('This admin is not active.'));
+            if ($user->active != 1) {
+                toastr()->error(__('This '.$guard.' is not active.'));
             } else {
                 throw ValidationException::withMessages([
                     'password' => trans('auth.failed'),
@@ -74,11 +100,7 @@ class LoginRequest extends FormRequest
             return false;
         }
 
-        $this->session()->put('auth.password_confirmed_at', time() + 10800);
-
-        RateLimiter::clear($this->throttleKey());
-
-        return true;
+        return $guard;
     }
 
     /**
@@ -109,6 +131,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->input('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->input('phone')).'|'.$this->ip());
     }
 }

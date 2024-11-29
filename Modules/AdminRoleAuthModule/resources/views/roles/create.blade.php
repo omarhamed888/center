@@ -14,6 +14,17 @@
                             <div class="row mb-20 m-0">
                                 <div class="col-md-6">
                                     <div class="form-group">
+                                        <label for="name">{{__('Guard Name')}} </label>
+                                        <select name="guard_name" class="form-control" required>
+                                            <option value="">{{__('Select')}}</option>
+                                            @foreach ($guards as $guard)
+                                                <option value="{{$guard}}" {{old('guard_name')==$guard?'selected':''}}>{{__($guard)}}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
                                         <label for="name">{{__('Role Name')}} </label>
                                         <input name="name" value="{{old('name')}}" type="text" id="name" class="form-control" required>
                                     </div>

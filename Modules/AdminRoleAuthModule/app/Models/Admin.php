@@ -13,8 +13,6 @@ use Illuminate\Contracts\Auth\CanResetPassword;
 use Storage;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
 use App\Traits\VisibleToScopeTrait;
-use App\Models\Region;
-use App\Models\Branch;
 
 class Admin extends Authenticatable implements CanResetPassword
 {
@@ -33,7 +31,6 @@ class Admin extends Authenticatable implements CanResetPassword
         'national_id',
         'password',
         'image',
-        'address',
         'active'
     ];
 

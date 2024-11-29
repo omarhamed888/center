@@ -68,12 +68,6 @@
                                                         <input class="form-control" name="email" placeholder="{{__('Enter Email')}}" type="email" value="{{auth()->guard('admin')->user()->email}}">
                                                     </div>
                                                 </div>
-                                                <div class="col-6">
-                                                    <div class="form-group">
-                                                        <label class="form-label">{{__('Address')}}</label>
-                                                        <input class="form-control" name="address" placeholder="{{__('Enter Address')}}" type="text" value="{{auth()->guard('admin')->user()->address}}">
-                                                    </div>
-                                                </div>
                                                 <div class="col-12 row pr-4 pt-3">
                                                     <button class="btn ripple btn-primary ml-3" type="submit" name="save" value="close">{{__('Save')}}</button>
                                                 </div>

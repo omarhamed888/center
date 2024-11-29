@@ -39,8 +39,11 @@ class RolesController extends Controller
         if( $request->ajax() ) {
             $roles = $this->roleRepository->getRoles();
             return DataTables::of($roles)
+                ->addColumn('guard_name', function ($role) {
+                    return __($role->guard_name);
+                })
                 ->addColumn('actions', 'adminroleauthmodule::roles.partials.actions')
-                ->rawColumns(['actions'])
+                ->rawColumns(['actions', 'guard_name'])
                 ->make(true);
         }
         return view('adminroleauthmodule::roles.index');
@@ -51,8 +54,9 @@ class RolesController extends Controller
      */
     public function create(): View
     {
+        $guards = config()->get('permission.guards');
         $permissions = $this->roleRepository->getPermissionsByGuard();
-        return view('adminroleauthmodule::roles.create', compact('permissions'));
+        return view('adminroleauthmodule::roles.create', compact('permissions', 'guards'));
     }
 
     /**
@@ -80,9 +84,11 @@ class RolesController extends Controller
      */
     public function edit($id): View
     {
-        $role = $this->roleRepository->findById($id);
-        $permissions = $this->roleRepository->getPermissionsByGuard();
-        return view('adminroleauthmodule::roles.edit', compact('role', 'permissions'));
+        //$guards = config()->get('permission.guards');
+        //$role = $this->roleRepository->findById($id);
+        $role_id = $id;
+        //$permissions = $this->roleRepository->getPermissionsByGuard();
+        return view('adminroleauthmodule::roles.edit', compact(/*'role', 'permissions', 'guards', */'role_id'));
     }
 
     /**
@@ -93,7 +99,7 @@ class RolesController extends Controller
         try {
             $this->roleRepository->update($role, $request->validated());
         } catch (\Exception $e) {
-            // dd($e->getMessage());
+            dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));  
         }
         if ($request->save == 'new') {
