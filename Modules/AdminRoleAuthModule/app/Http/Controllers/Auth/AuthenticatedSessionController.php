@@ -36,10 +36,10 @@ class AuthenticatedSessionController extends Controller
 
             $request->session()->regenerate();
 
-            toastr()->success(__('Hello '.$auth.'.'));
+            toastr()->success(__('Hello user.'));
 
             app('redirect')->setIntendedUrl(route($auth.'.dashboard'));
-            
+
             if ($auth == 'admin')
                 return redirect()->intended(RouteServiceProvider::ADMIN_HOME);
             if ($auth == 'teacher')

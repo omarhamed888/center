@@ -45,7 +45,7 @@
 								</div>
 							</div>
 						</div>
-						<a class="dropdown-item" href="{{route(auth()->getDefaultDriver().'.admins.show', auth()->user()->id)}}"><i class="bx bx-user-circle"></i>{{__('Profile')}}</a>
+						<a class="dropdown-item" href="{{route('admin.admins.show', auth()->user()->id)}}"><i class="bx bx-user-circle"></i>{{__('Profile')}}</a>
 						<a class="dropdown-item" href="{{route(auth()->getDefaultDriver().'.password.confirm')}}"><i class="bx bx-lock"></i> {{__('Lockscreen')}}</a>
 						<form method="post" action="{{ route(auth()->getDefaultDriver().'.logout') }}">
                         	@csrf

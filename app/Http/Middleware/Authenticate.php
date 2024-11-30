@@ -14,6 +14,6 @@ class Authenticate extends Middleware
      */
     protected function redirectTo(Request $request): ?string
     {
-        return $request->expectsJson() ? null : (FacadesRequest::segment(1) == RouteServiceProvider::ADMIN_PREFIX ? route('admin.login') : route('login'));
+        return $request->expectsJson() ? null : (FacadesRequest::segment(1) == RouteServiceProvider::ADMIN_PREFIX ? route('admin.login') : route('admin.login'));
     }
 }

@@ -1,5 +1,5 @@
 <div>
-    <form action="{{route('admin.roles.update', $role['id'])}}" method="POST" enctype="multipart/form-data" data-parsley-validate x-data x-init="
+    <form action="{{route(auth()->getDefaultDriver().'.roles.update', $role['id'])}}" method="POST" enctype="multipart/form-data" data-parsley-validate x-data x-init="
         $nextTick(() => initializeParsley());
     ">
     @csrf

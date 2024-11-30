@@ -57,7 +57,7 @@
     "Already have an account?": "هل لديك حساب بالفعل؟",
     "Password reset successfully.": "تم إعادة تعيين كلمة المرور بنجاح.",
     "The new password must be different from the current password.": "يجب أن تكون كلمة المرور الجديدة مختلفة عن كلمة المرور الحالية.",
-    "Hello admin.": "مرحباً بك .",
+    "Hello user.": "مرحباً بك .",
     "Lock Screen": "قفل الشاشة",
     "Account Locked": "تم قفل الحساب",
     "Enter Your Password to View your Screen": "أدخل كلمة المرور لعرض شاشتك",

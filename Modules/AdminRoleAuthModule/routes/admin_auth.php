@@ -7,7 +7,7 @@ use Modules\AdminRoleAuthModule\Http\Controllers\Auth\ConfirmablePasswordControl
 use Modules\AdminRoleAuthModule\Http\Controllers\Auth\PasswordController;
 
 Route::namespace('Auth')->middleware('LocaleMiddleware')->group(function () {
-    Route::middleware('guest:admin')->group(function () {
+    Route::middleware(['guest:admin'])->group(function () {
         Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
         Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
@@ -23,7 +23,6 @@ Route::namespace('Auth')->middleware('LocaleMiddleware')->group(function () {
     Route::middleware('auth:admin')->group(function () {
         Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])->name('password.confirm');
         Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
-        //Route::put('password', [PasswordController::class, 'update'])->name('password.update');
         Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     });
 });

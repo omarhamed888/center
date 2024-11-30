@@ -9,7 +9,7 @@
             <div class="col-lg-12 col-md-12">
                 <div class="card">
                     <div class="card-body">
-                        <form action="{{route('admin.roles.store')}}" method="POST" enctype="multipart/form-data" data-parsley-validate>
+                        <form action="{{route(auth()->getDefaultDriver().'.roles.store')}}" method="POST" enctype="multipart/form-data" data-parsley-validate>
                             @csrf
                             <div class="row mb-20 m-0">
                                 <div class="col-md-6">

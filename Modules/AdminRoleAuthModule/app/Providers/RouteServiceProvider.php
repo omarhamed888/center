@@ -12,6 +12,8 @@ class RouteServiceProvider extends ServiceProvider
     protected string $name = 'AdminRoleAuthModule';
     public const HOME = '/';
     public const ADMIN_PREFIX = 'admin';
+    public const TEACHER_PREFIX = 'teacher';
+    public const STUDENT_PREFIX = 'student';
     public const ADMIN_HOME = '/' . self::ADMIN_PREFIX . '/dashboard';
 
     /**
@@ -32,6 +34,16 @@ class RouteServiceProvider extends ServiceProvider
                 ->prefix(self::ADMIN_PREFIX)
                 ->name(self::ADMIN_PREFIX . '.')
                 ->group(module_path($this->name, '/routes/admin.php'));
+
+            Route::middleware('web')
+                ->prefix(self::TEACHER_PREFIX)
+                ->name(self::TEACHER_PREFIX . '.')
+                ->group(base_path('routes/teacher.php'));
+
+            Route::middleware('web')
+                ->prefix(self::STUDENT_PREFIX)
+                ->name(self::STUDENT_PREFIX . '.')
+                ->group(base_path('routes/student.php'));
         });
     }
 

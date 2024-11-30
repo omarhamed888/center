@@ -9,7 +9,7 @@
 @endpush
 
 @section('content')
-        <form class="row row-sm" method="POST" action="{{route('admin.general-settings.update', 0)}}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
+        <form class="row row-sm" method="POST" action="{{route(auth()->getDefaultDriver().'.general-settings.update', 0)}}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
             @csrf
             @method('PUT')
             <div class="col-xl-8 col-lg-8 col-md-12 mb-3 mb-md-0">

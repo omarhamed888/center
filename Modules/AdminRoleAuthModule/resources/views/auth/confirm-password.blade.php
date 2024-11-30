@@ -17,12 +17,12 @@
                                 <div class="wd-100p">
                                     <div class="main-signin-header">
                                         <h2 class="mb-4">{{__('Account Locked')}}</h2>
-                                        <div class="avatar avatar-xxl avatar-xxl mx-auto text-center mb-2"><img alt="{{auth()->guard('admin')->user()->name}}" class="avatar avatar-xxl rounded-circle  mt-2 mb-2 " src="{{auth()->user()->image}}"></div>
+                                        <div class="avatar avatar-xxl avatar-xxl mx-auto text-center mb-2"><img alt="{{auth()->user()->name}}" class="avatar avatar-xxl rounded-circle  mt-2 mb-2 " src="{{auth()->user()->image}}"></div>
                                         <div class="mx-auto text-center mt-4 mg-b-20">
-                                            <h5 class="mg-b-10 tx-16">{{auth()->guard('admin')->user()->name}}</h5>
+                                            <h5 class="mg-b-10 tx-16">{{auth()->user()->name}}</h5>
                                             <p class="tx-13 text-muted">{{__('Enter Your Password to View your Screen')}}</p>
                                         </div>
-                                        <form action="{{ route('admin.password.confirm') }}" method="post" autocomplete="off" data-parsley-validate>
+                                        <form action="{{ route(auth()->getDefaultDriver().'.password.confirm') }}" method="post" autocomplete="off" data-parsley-validate>
                                             @csrf
                                             <div class="form-group">
                                                 <input name="password" class="form-control" placeholder="{{__('Enter your password')}}" type="password" required>

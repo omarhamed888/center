@@ -18,7 +18,7 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route('admin.admins.create')}}" class="btn btn-success mg-b-20">{{__('Add Admin')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.admins.create')}}" class="btn btn-success mg-b-20">{{__('Add Admin')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
@@ -58,7 +58,7 @@
 			    },
                 "lengthMenu": [ [10, 25, 50], [10, 25, 50] ],
         		"pageLength": 10,
-                ajax: '{{ route('admin.admins.index') }}',
+                ajax: '{{ route(auth()->getDefaultDriver().'.admins.index') }}',
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
                     { data: 'name', name: 'name' },

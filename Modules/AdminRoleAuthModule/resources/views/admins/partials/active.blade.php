@@ -1,4 +1,4 @@
 <label for="active{{$id}}" class="switch">
-    <input type="checkbox" id="active{{$id}}" {{$active==1?'checked':''}} onchange="changeSwitch(this, '{{$id}}', '{{route('admin.admin-active')}}');">
+    <input type="checkbox" id="active{{$id}}" {{$active==1?'checked':''}} onchange="changeSwitch(this, '{{$id}}', '{{route(auth()->getDefaultDriver().'.admin-active')}}');">
     <span class="slider round"></span>
 </label>

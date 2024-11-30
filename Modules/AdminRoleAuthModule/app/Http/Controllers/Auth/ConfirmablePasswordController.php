@@ -30,8 +30,10 @@ class ConfirmablePasswordController extends Controller
      */
     public function store(ConfirmablePasswordRequest $request): RedirectResponse
     {
-        if (! Auth::guard('admin')->validate([
-            'email' => $request->user()->email,
+        $guard = auth()->getDefaultDriver();
+        
+        if (! Auth::guard($guard)->validate([
+            'user_name' => $request->user()->user_name,
             'password' => $request->password,
         ])) {
             throw ValidationException::withMessages([
@@ -41,7 +43,7 @@ class ConfirmablePasswordController extends Controller
 
         $request->session()->put('auth.password_confirmed_at', time() + 10800);
 
-        $previousUrl = $request->session()->get('url.intended')??RouteServiceProvider::ADMIN_HOME;
+        $previousUrl = $request->session()->get('url.intended')??'/'.$guard.'/dashboard';
 
         $request->session()->forget('url.intended');
 
