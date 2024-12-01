@@ -18,6 +18,15 @@ Route::namespace('Auth')->middleware('LocaleMiddleware')->group(function () {
             Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
             Route::post('reset-password', [NewPasswordController::class, 'store'])->name('password.store');
         });
+
+        Route::group(['middleware' => 'feature:firebase-feature'], function () {
+            Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
+            Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
+            Route::get('email-sent', [PasswordResetLinkController::class, 'emailSent'])->name('email.sent');
+            Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+            Route::post('reset-password', [NewPasswordController::class, 'store'])->name('password.store');
+            Route::post('reset-password', [NewPasswordController::class, 'firebaseResetPassword'])->name('password.firebase-store');
+        });
     });
 
     Route::middleware('auth:admin')->group(function () {

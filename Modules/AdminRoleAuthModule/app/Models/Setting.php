@@ -63,6 +63,13 @@ class Setting extends Model implements TranslatableContract
                             'key' => $key,
                             'value' => $request[$key]
                         ]);
+                    case 'json':
+                        Setting::updateOrCreate([
+                            'key' => $key
+                        ],[
+                            'key' => $key,
+                            'value' => json_encode($request[$key])
+                        ]);
                     default:
                         Setting::updateOrCreate([
                             'key' => $key

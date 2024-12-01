@@ -62,6 +62,15 @@ class AdminPermissionsSeeder extends Seeder
             $permissions = array_merge($permissions, $array);
         }
 
+        if (Features::accessible('firebase-feature')) {
+            $array = [
+                // Firebase Settings
+                'View Firebase Settings',
+                'Edit Firebase Settings',
+            ];
+            $permissions = array_merge($permissions, $array);
+        }
+
         if (Features::accessible('file-manager-feature')) {
             $array = [
                 // File Manager

@@ -17,10 +17,10 @@ class DBSettingsRepository implements SettingsRepositoryInterface
             ->keyBy('key');
     }
 
-    public function getSmtpSettings()
+    public function getSettingsByKey($key)
     {
         return Setting::withTranslation()
-            ->where('key', "smtp_settings")
+            ->where('key', $key)
             ->first();
     }
 
@@ -40,6 +40,17 @@ class DBSettingsRepository implements SettingsRepositoryInterface
     {
         $settings = $this->getGeneralSettings();
         return Setting::updateValueByType($settings, $request);
+    }
+
+    public function updateJsonTypeSettings(array $request, String $key)
+    {
+        return Setting::updateOrCreate([
+            'key' => $key
+        ],[
+            'key' => $key,
+            'type' => 'json', 
+            'value' => json_encode($request)
+        ]);
     }
 
 }

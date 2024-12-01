@@ -18,15 +18,16 @@ class FeaturesSeeder extends Seeder
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
         $features = [
-            'languages-feature',
-            'smtp-feature',
-            'file-manager-feature',
+            'languages-feature' => null,
+            'smtp-feature' => null,
+            'file-manager-feature' => null,
+            'firebase-feature' => now(),
         ];
 
-        foreach ($features as $feature) {
+        foreach ($features as $feature => $active_at) {
             DB::table('features')->updateOrInsert(
                 ['feature' => $feature],
-                ['feature' => $feature,'active_at' => null]
+                ['feature' => $feature,'active_at' => $active_at]
             );
         }
     }

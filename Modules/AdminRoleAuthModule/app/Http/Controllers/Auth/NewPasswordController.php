@@ -11,7 +11,10 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Modules\AdminRoleAuthModule\Http\Requests\Auth\NewPasswordRequest;
+use Modules\AdminRoleAuthModule\Http\Requests\Auth\FirebasePasswordRequest;
 use Modules\AdminRoleAuthModule\Models\Admin;
+use App\Models\Teacher;
+use App\Models\Student;
 
 class NewPasswordController extends Controller
 {
@@ -46,6 +49,43 @@ class NewPasswordController extends Controller
                 return back()->withErrors(__('The new password must be different from the current password.'));
             }
         }
+
+        $status = $this->broker()->reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function ($user) use ($request) {
+                $user->forceFill([
+                    'password' => Hash::make($request->password),
+                    'remember_token' => Str::random(60),
+                ])->save();
+                event(new PasswordReset($user));
+            }
+        );
+
+        // If the password was successfully reset, we will redirect the user back to
+        // the application's home authenticated view. If there is an error we can
+        // redirect them back to where they came from with their error message.
+
+        if ($status == Password::PASSWORD_RESET) {
+            toastr()->success(__('Password reset successfully.'));
+            return redirect()->route('admin.login')->with('status', __($status));
+        } else {
+            return back()->withInput($request->only('email'))
+                ->withErrors(['throttle' => __($status)]);
+        }
+    }
+
+    public function firebaseResetPassword(FirebasePasswordRequest $request): RedirectResponse
+    {
+        $validate_request = $request->validated();
+        $user = (Admin::where('phone', $validate_request['phone'])->first() ?? Teacher::where('phone', $validate_request['phone'])->first()) ?? Student::where('phone', $validate_request['phone'])->first();
+
+        $user->forceFill([
+            'password' => Hash::make($validate_request['password']),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        toastr()->success(__('Password reset successfully.'));
+        return redirect()->route('admin.login');
 
         $status = $this->broker()->reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),

@@ -6,6 +6,8 @@ interface RolesRepositoryInterface {
 
     public function getRoles();
 
+    public function getRolesByGuard();
+    
     public function getPermissionsByGuard(string $guard = 'admin');
 
     public function create(array $request);

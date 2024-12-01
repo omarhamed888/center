@@ -35,7 +35,7 @@ class SmtpSettingsController extends Controller
      */
     public function index(): View
     {
-        $settings = $this->smtpRepository->getSmtpSettings();
+        $settings = $this->smtpRepository->getSettingsByKey('smtp_settings');
         if (!$settings) {
             $settings = [
                 'mail_host'       => '',

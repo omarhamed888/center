@@ -60,7 +60,7 @@ class AdminsController extends Controller
      */
     public function create(): View
     {
-        $roles = $this->roleRepository->getRoles();
+        $roles = $this->roleRepository->getRolesByGuard();
         return view('adminroleauthmodule::admins.create', compact('roles'));
     }
 
@@ -106,7 +106,7 @@ class AdminsController extends Controller
     public function edit($id): View
     {
         $admin = $this->adminRepository->findById($id);
-        $roles = $this->roleRepository->getRoles();
+        $roles = $this->roleRepository->getRolesByGuard();
         return view('adminroleauthmodule::admins.edit', compact('admin', 'roles'));
     }
 

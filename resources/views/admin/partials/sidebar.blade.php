@@ -58,6 +58,11 @@
 							<li><a class="slide-item {{request()->segment(3) == 'smtp-settings'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.smtp-settings.index') }}">{{__('SMTP Settings')}}</a></li>
 						@endcan
 					@endfeature
+					@feature('firebase-feature')
+						@can('View Firebase Settings')
+							<li><a class="slide-item {{request()->segment(3) == 'firebase-settings'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.firebase-settings.index') }}">{{__('Firebase Settings')}}</a></li>
+						@endcan
+					@endfeature
 					@feature('file-manager-feature')
 						@can('View File Manager')
 							<li><a class="slide-item {{request()->segment(3) == 'file-manager'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.file-manager.index') }}">{{__('File Manager')}}</a></li>

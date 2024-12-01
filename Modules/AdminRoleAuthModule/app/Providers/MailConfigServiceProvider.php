@@ -31,7 +31,7 @@ class MailConfigServiceProvider extends ServiceProvider
         if (app()->runningInConsole()) return;
         
         $mailSettings = Cache::rememberForever('mail_settings', function () {
-            $mail = App::make(SettingsRepositoryInterface::class)->getSmtpSettings();
+            $mail = App::make(SettingsRepositoryInterface::class)->getSettingsByKey('smtp_settings');
             if ($mail) {
                 return $mail->getProcessedValue();
             }

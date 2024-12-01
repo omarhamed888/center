@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
 use DB;
+use YlsIdeas\FeatureFlags\Facades\Features;
 
 class PasswordResetLinkController extends Controller
 {
@@ -17,7 +18,10 @@ class PasswordResetLinkController extends Controller
      */
     public function create(): View
     {
-        return view('adminroleauthmodule::auth.forgot-password');
+        if (Features::accessible('smtp-feature')) 
+            return view('adminroleauthmodule::auth.forgot-password');
+        if (Features::accessible('firebase-feature')) 
+            return view('adminroleauthmodule::auth.firebase.forgot-password');
     }
 
     function emailSent()

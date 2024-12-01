@@ -48,6 +48,11 @@
                                                 <p><a href="{{ route('admin.password.request') }}">{{__('Forgot password?')}}</a></p>
                                             </div>
                                         @endfeature
+                                        @feature('firebase-feature')
+                                            <div class="main-signin-footer mt-5">
+                                                <p><a href="{{ route('admin.password.request') }}">{{__('Forgot password?')}}</a></p>
+                                            </div>
+                                        @endfeature
                                     </div>
                                 </div>
                             </div>

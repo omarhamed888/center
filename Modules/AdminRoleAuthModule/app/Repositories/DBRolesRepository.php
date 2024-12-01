@@ -20,6 +20,11 @@ class DBRolesRepository implements RolesRepositoryInterface
         return Role::get();
     }
 
+    public function getRolesByGuard()
+    {
+        return Role::where('guard_name', auth()->getDefaultDriver())->get();
+    }
+
     public function getPermissionsByGuard(string $guard = 'admin')
     {
         return Permission::where('guard_name', $guard)->get();
