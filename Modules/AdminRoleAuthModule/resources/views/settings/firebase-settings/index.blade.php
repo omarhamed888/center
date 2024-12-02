@@ -15,25 +15,25 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="api_key" class="profile-edit">{{__('API Key')}} </label>
-                                    <input placeholder="{{__('Enter API Key')}}" required type="text" class="form-control" id="api_key" name="api_key" value="{{$settings->getProcessedValue()['api_key']??''}}">
+                                    <input placeholder="{{__('Enter')}} API Key" required type="text" class="form-control" id="api_key" name="api_key" value="{{$settings->getProcessedValue()['api_key']??''}}">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="project_id" class="profile-edit">{{__('Project ID')}} </label>
-                                    <input placeholder="{{__('Enter Project ID')}}" required type="text" class="form-control" id="project_id" name="project_id" value="{{$settings->getProcessedValue()['project_id']??''}}">
+                                    <input placeholder="{{__('Enter')}} Project ID" required type="text" class="form-control" id="project_id" name="project_id" value="{{$settings->getProcessedValue()['project_id']??''}}">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="sender_id" class="profile-edit">{{__('Messaging Sender ID')}} </label>
-                                    <input placeholder="{{__('Enter Messaging Sender ID')}}" required type="text" class="form-control" id="sender_id" name="sender_id" value="{{$settings->getProcessedValue()['sender_id']??''}}">
+                                    <input placeholder="{{__('Enter')}} Messaging Sender ID" required type="text" class="form-control" id="sender_id" name="sender_id" value="{{$settings->getProcessedValue()['sender_id']??''}}">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="app_id" class="profile-edit">{{__('App ID')}} </label>
-                                    <input placeholder="{{__('Enter App ID')}}" required type="text" class="form-control" id="app_id" name="app_id" value="{{$settings->getProcessedValue()['app_id']??''}}">
+                                    <input placeholder="{{__('Enter')}} App ID" required type="text" class="form-control" id="app_id" name="app_id" value="{{$settings->getProcessedValue()['app_id']??''}}">
                                 </div>
                             </div>
 
