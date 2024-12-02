@@ -22,6 +22,12 @@ class AddedPermissionsSeeder extends Seeder
             'Create Departments',
             'Edit Departments',
             'Delete Departments',
+
+            //Teachers
+            'View Teachers',
+            'Create Teachers',
+            'Edit Teachers',
+            'Delete Teachers',
         ];
 
         if (Features::accessible('regions-branches-feature')) {

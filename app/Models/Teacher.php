@@ -23,6 +23,7 @@ class Teacher extends Authenticatable
         'user_name',
         'email',
         'phone',
+        'whatsapp',
         'national_id',
         'address',
         'notes',

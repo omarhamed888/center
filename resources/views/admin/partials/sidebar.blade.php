@@ -73,12 +73,21 @@
 			</li>
 			@endif
 			@endif
+			@if( auth()->user()->can('View Admins') || 
+				auth()->user()->can('View Teachers')
+			)
 			<li class="side-item side-item-category">{{__('Admins & users')}}</li>
-			@can('View Admins')
-				<li class="slide {{request()->segment(3) == 'admins'?'active':''}}">
-					<a class="side-menu__item" href="{{ route(auth()->getDefaultDriver().'.admins.index') }}"><svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 26 26"><path fill="" d="M16.563 15.9c-.159-.052-1.164-.505-.536-2.414h-.009c1.637-1.686 2.888-4.399 2.888-7.07c0-4.107-2.731-6.26-5.905-6.26c-3.176 0-5.892 2.152-5.892 6.26c0 2.682 1.244 5.406 2.891 7.088c.642 1.684-.506 2.309-.746 2.396c-3.324 1.203-7.224 3.394-7.224 5.557v.811c0 2.947 5.714 3.617 11.002 3.617c5.296 0 10.938-.67 10.938-3.617v-.811c0-2.228-3.919-4.402-7.407-5.557m-5.516 8.709c0-2.549 1.623-5.99 1.623-5.99l-1.123-.881c0-.842 1.453-1.723 1.453-1.723s1.449.895 1.449 1.723l-1.119.881s1.623 3.428 1.623 6.018c0 .406-3.906.312-3.906-.028"/></svg><span class="side-menu__label">{{__('Admins')}}</span></a>
+				@can('View Admins')
+					<li class="slide {{request()->segment(3) == 'admins'?'active':''}}">
+						<a class="side-menu__item" href="{{ route(auth()->getDefaultDriver().'.admins.index') }}"><svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 26 26"><path fill="" d="M16.563 15.9c-.159-.052-1.164-.505-.536-2.414h-.009c1.637-1.686 2.888-4.399 2.888-7.07c0-4.107-2.731-6.26-5.905-6.26c-3.176 0-5.892 2.152-5.892 6.26c0 2.682 1.244 5.406 2.891 7.088c.642 1.684-.506 2.309-.746 2.396c-3.324 1.203-7.224 3.394-7.224 5.557v.811c0 2.947 5.714 3.617 11.002 3.617c5.296 0 10.938-.67 10.938-3.617v-.811c0-2.228-3.919-4.402-7.407-5.557m-5.516 8.709c0-2.549 1.623-5.99 1.623-5.99l-1.123-.881c0-.842 1.453-1.723 1.453-1.723s1.449.895 1.449 1.723l-1.119.881s1.623 3.428 1.623 6.018c0 .406-3.906.312-3.906-.028"/></svg><span class="side-menu__label">{{__('Admins')}}</span></a>
+					</li>
+				@endcan
+				@can('View Teachers')
+				<li class="slide {{request()->segment(3) == 'teachers'?'active':''}}">
+					<a class="side-menu__item" href="{{ route(auth()->getDefaultDriver().'.teachers.index') }}"><svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 26 26"><path fill="" d="M20 17a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H9.46c.35.61.54 1.3.54 2h10v11h-9v2m4-10v2H9v13H7v-6H5v6H3v-8H1.5V9a2 2 0 0 1 2-2zM8 4a2 2 0 0 1-2 2a2 2 0 0 1-2-2a2 2 0 0 1 2-2a2 2 0 0 1 2 2"/></svg><span class="side-menu__label">{{__('Teachers')}}</span></a>
 				</li>
 			@endcan
+			@endif
 		</ul>
 	</div>
 </aside>

@@ -18,6 +18,11 @@ class DepartmentController extends Controller
     public function __construct()
     {
         $this->departmentRepository = App::make('DepartmentCrudRepository');
+
+        $this->middleware(['permission:View Departments'])->only(['index']);
+        $this->middleware(['permission:Create Departments'])->only(['store']);
+        $this->middleware(['permission:Edit Departments'])->only(['update', 'changeActive']);
+        $this->middleware(['permission:Delete Departments'])->only(['destroy']);
     }
 
     /**

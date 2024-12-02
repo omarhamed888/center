@@ -17,5 +17,11 @@
     "View Departments": "عرض الشعب",
     "Create Departments": "إضافة شعب",
     "Edit Departments": "تعديل شعب",
-    "Delete Departments": "حذف شعب"
+    "Delete Departments": "حذف شعب",
+    "View Teachers": "عرض مدرسين",
+    "Create Teachers": "إضافة مدرسين",
+    "Edit Teachers": "تعديل مدرسين",
+    "Delete Teachers": "حذف مدرسين",
+
+    "Teachers": "المدرسين"
 }
