@@ -23,5 +23,14 @@
     "Edit Teachers": "تعديل مدرسين",
     "Delete Teachers": "حذف مدرسين",
 
-    "Teachers": "المدرسين"
+    "Teachers": "المدرسين",
+    "Teachers Table": "جدول المدرسين",
+    "Add Teacher": "إضافة مدرس",
+    "WhatsApp No.": "رقم الواتس",
+    "Enter WhatsApp No.": "أدخل رقم الواتس",
+    "Notes": "ملاحظات",
+    "Enter Notes": "أدخل ملاحظتك",
+    "New Teacher": "مدرس جديد",
+    "The phone already exists." : "الهاتف موجود بالفعل.",
+    "The whatsapp already exists.": "رقم الواتس موجود بالفعل."
 }

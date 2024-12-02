@@ -10,19 +10,26 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
 use DataTables;
 use App\Repositories\DBDepartmentsRepository;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
 class DepartmentController extends Controller
 {
     protected $departmentRepository;
 
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:View Departments', only: ['index']),
+            new Middleware('permission:Create Departments', only: ['create', 'store']),
+            new Middleware('permission:Edit Departments', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Delete Departments', only: ['destroy']),
+        ];
+    }
+
     public function __construct()
     {
         $this->departmentRepository = App::make('DepartmentCrudRepository');
-
-        $this->middleware(['permission:View Departments'])->only(['index']);
-        $this->middleware(['permission:Create Departments'])->only(['store']);
-        $this->middleware(['permission:Edit Departments'])->only(['update', 'changeActive']);
-        $this->middleware(['permission:Delete Departments'])->only(['destroy']);
     }
 
     /**

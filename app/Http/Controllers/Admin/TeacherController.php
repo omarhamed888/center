@@ -12,6 +12,8 @@ use App\Http\Requests\Teacher\TeacherUpdateAccountRequest;
 use App\Http\Requests\Teacher\TeacherUpdatePasswordRequest;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleMiddleware;
 use Illuminate\Support\Facades\App;
 use Illuminate\View\View;
 use DataTables;
@@ -24,10 +26,13 @@ class TeacherController extends Controller
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:View Teachers', only: ['index']),
-            new Middleware('permission:Create Teachers', only: ['create', 'store']),
+            new Middleware(['permission:View Teachers,guard:teacher'], only: ['index']),
+            //'permission:'.auth()->getDefaultDriver().'|View Teachers',
+            //new Middleware(PermissionMiddleware::using('View Teachers,'.auth()->getDefaultDriver()), only:['index']),
+            //new Middleware('permission:View Teachers,guard:'.auth()->getDefaultDriver(), only: ['index']),
+            /*new Middleware('permission:Create Teachers', only: ['create', 'store']),
             new Middleware('permission:Edit Teachers', only: ['edit', 'update', 'changeActive']),
-            new Middleware('permission:Delete Teachers', only: ['destroy']),
+            new Middleware('permission:Delete Teachers', only: ['destroy']),*/
         ];
     }
 
@@ -45,8 +50,8 @@ class TeacherController extends Controller
         if( $request->ajax() ) {
             $teacher = $this->teacherRepository->getAll();
             return DataTables::of($teacher)
-                ->addColumn('role', function ($admin) {
-                    return $admin->role->name ?? __('Without Role');
+                ->addColumn('role', function ($teacher) {
+                    return $teacher->role->name ?? __('Without Role');
                 })
                 ->addColumn('actions', 'admin.pages.teacher.partials.actions')
                 ->addColumn('active', 'admin.pages.teacher.partials.active')
@@ -81,12 +86,12 @@ class TeacherController extends Controller
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
-            return redirect()->route('admin.teachers.create');
+            return redirect()->route(auth()->getDefaultDriver().'.teachers.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route('admin.teachers.index');
+            return redirect()->route(auth()->getDefaultDriver().'.teachers.index');
         }
 
-        return redirect()->route('admin.teachers.edit', $record->id);
+        return redirect()->route(auth()->getDefaultDriver().'.teachers.edit', $record->id);
     }
 
     /**
@@ -96,7 +101,7 @@ class TeacherController extends Controller
     {   
         if ($id != auth()->guard('teacher')->user()->id) {
             toastr()->error(__('It is not your profile to edit.'));
-            return redirect(route('admin.teachers.show', auth()->guard('teacher')->user()->id));
+            return redirect(route(auth()->getDefaultDriver().'.teachers.show', auth()->guard('teacher')->user()->id));
         }
         return view('admin.pages.teacher.show');
     }
@@ -127,9 +132,9 @@ class TeacherController extends Controller
             toastr()->error(__('Something went wrong.'));  
         }
         if ($request->save == 'new') {
-            return redirect()->route('admin.teachers.create');
+            return redirect()->route(auth()->getDefaultDriver().'.teachers.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route('admin.teachers.index');
+            return redirect()->route(auth()->getDefaultDriver().'.teachers.index');
         }
 
         return redirect()->back();

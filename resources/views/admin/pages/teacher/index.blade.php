@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
 @section('page_title', __("Teachers"))
 @section('breadcrumb')
-	@include('admin.partials.breadcrumb', ['breads' => [__('Teachers & Permissions'), __('Teachers')]])
+	@include('admin.partials.breadcrumb', ['breads' => [__('Admins & users'), __('Teachers')]])
 @endsection
 
 @include('admin.partials.datatable-plugins')
@@ -18,7 +18,7 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route(auth()->getDefaultDriver().'.admins.create')}}" class="btn btn-success mg-b-20">{{__('Add Admin')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.teachers.create')}}" class="btn btn-success mg-b-20">{{__('Add Teacher')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>

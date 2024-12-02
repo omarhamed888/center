@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Teacher;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Rule;
+use Modules\AdminRoleAuthModule\Models\Admin;
 use App\Models\Student;
 use App\Models\Teacher;
-use Modules\AdminRoleAuthModule\Models\Admin;
 
 class TeacherRequest extends FormRequest
 {
@@ -36,8 +38,8 @@ class TeacherRequest extends FormRequest
                     'unique:teachers',
                     function ($attribute, $value, $fail) {
                         if (
-                            Admin::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
-                            Student::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
+                            Admin::where('phone', $value)->exists() ||
+                            Student::where('phone', $value)->exists() ||
                             Teacher::where('whatsapp', $value)->exists()
                         )
                             $fail(__("The $attribute already exists."));
@@ -51,8 +53,8 @@ class TeacherRequest extends FormRequest
                     'unique:teachers',
                     function ($attribute, $value, $fail) {
                         if (
-                            Admin::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
-                            Student::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
+                            Admin::where('phone', $value)->exists() ||
+                            Student::where('phone', $value)->exists() ||
                             Teacher::where('phone', $value)->exists()
                         )
                             $fail(__("The $attribute already exists."));
@@ -63,6 +65,8 @@ class TeacherRequest extends FormRequest
                 'password'    => ['required','string','confirmed',Password::defaults()],
                 'role'        => 'required|string|min:1',
                 'image'       => 'nullable|file|image',
+                'address'     => 'nullable|string',
+                'notes'       => 'nullable|string',
             ];
         } else {
             $rules = [
@@ -76,7 +80,7 @@ class TeacherRequest extends FormRequest
                     Rule::unique('teachers')->ignore($this->teacher),
                     function ($attribute, $value, $fail) {
                         if (
-                            Admin::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
+                            Admin::where('phone', $value)->exists() ||
                             Student::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
                             Teacher::where('whatsapp', $value)->where('id', '!=', $this->teacher)->exists()
                         )
@@ -91,7 +95,7 @@ class TeacherRequest extends FormRequest
                     Rule::unique('teachers')->ignore($this->teacher),
                     function ($attribute, $value, $fail) {
                         if (
-                            Admin::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
+                            Admin::where('phone', $value)->exists() ||
                             Student::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
                             Teacher::where('phone', $value)->where('id', '!=', $this->teacher)->exists()
                         )
@@ -108,6 +112,8 @@ class TeacherRequest extends FormRequest
                 'password'    => ['nullable','string','confirmed',Password::defaults()],
                 'role'        => 'required|string|min:1',
                 'image'       => 'nullable|file|image',
+                'address'     => 'nullable|string',
+                'notes'       => 'nullable|string',
             ];
         }
         return $rules;

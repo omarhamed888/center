@@ -211,7 +211,11 @@ return [
         "api_key"               => "مفتاح API",
         "project_id"            => "ID المشروع",
         "sender_id"             => "ID المرسل",
-        "app_id"                => "ID التطبيق"
+        "app_id"                => "ID التطبيق",
+
+        "whatsapp"              => "رقم الواتس",
+        "notes"                 => "الملاحظات",
+        "address"               => "العنوان",
     ],
 
 ];

@@ -61,7 +61,7 @@
                 ajax: {
 			        dataType: "JSON",  
 			        type: "GET",
-			        url: '{{ route('admin.departments.index') }}',
+			        url: '{{ route(auth()->getDefaultDriver().'.departments.index') }}',
 			        data: [],
 			        async: true,
 			        error: function (xhr, error, code) {

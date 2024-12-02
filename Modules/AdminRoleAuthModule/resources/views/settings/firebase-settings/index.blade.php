@@ -8,7 +8,7 @@
         <div class="col-xl-12 col-lg-12 col-md-12 mb-3 mb-md-0">
             <div class="card">
                 <div class="card-body">
-                    <form class="row row-sm" method="POST" action="{{route('admin.firebase-settings.update', 0)}}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
+                    <form class="row row-sm" method="POST" action="{{route(auth()->getDefaultDriver().'.firebase-settings.update', 0)}}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
                         @csrf
                         @method('PUT')
                         <div class="row mb-20 m-0">
