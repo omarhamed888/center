@@ -6,5 +6,16 @@
 
     "admin": "أدمن",    
     "teacher": "مدرس",    
-    "student": "طالب"    
+    "student": "طالب",
+
+    "Departments Settings": "إعدادات الشعب",
+    "Departments": "الشعب",
+    "Departments Table": "جدول الشعب",
+    "Add Department": "إضافة شعبة",
+    "Edit Department": "تعديل شعبة",
+
+    "View Departments": "عرض الشعب",
+    "Create Departments": "إضافة شعب",
+    "Edit Departments": "تعديل شعب",
+    "Delete Departments": "حذف شعب"
 }

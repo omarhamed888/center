@@ -207,8 +207,11 @@ return [
         "mail_port"             => "منفذ البريد",
         "mail_useremail"        => "البريد الالكتروني للمستخدم",
         "mail_password"         => "كلمة المرور",
-        "region_id"             => "المنطقة",
-        "branch_id"             => "الفرع",
+
+        "api_key"               => "مفتاح API",
+        "project_id"            => "ID المشروع",
+        "sender_id"             => "ID المرسل",
+        "app_id"                => "ID التطبيق"
     ],
 
 ];

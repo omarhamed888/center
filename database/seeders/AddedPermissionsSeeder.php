@@ -17,22 +17,16 @@ class AddedPermissionsSeeder extends Seeder
     public function run()
     {
         $permissions = [
-            
+            // Departments
+            'View Departments',
+            'Create Departments',
+            'Edit Departments',
+            'Delete Departments',
         ];
 
         if (Features::accessible('regions-branches-feature')) {
             $array = [
-                // Regions
-                'View Regions',
-                'Create Regions',
-                'Edit Regions',
-                'Delete Regions',
-
-                // Branches
-                'View Branches',
-                'Create Branches',
-                'Edit Branches',
-                'Delete Branches',
+                
             ];
             $permissions = array_merge($permissions, $array);
         }

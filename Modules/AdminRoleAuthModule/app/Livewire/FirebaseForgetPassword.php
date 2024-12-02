@@ -30,7 +30,7 @@ class FirebaseForgetPassword extends Component
 
     public function checkPhoneNumber()
     {
-        if (empty($this->firebaseSettings)) 
+        if (empty($this->firebaseSettings) || count(array_filter($this->firebaseSettings)) != count($this->firebaseSettings)) 
             return $this->alertMessage(__('Firebase settings does not exist, please contact the admin.'), 'error', __('error'));
         if ($this->phone) {
             $user = (Admin::where('phone', $this->phone)->first() ?? Teacher::where('phone', $this->phone)->first()) ?? Student::where('phone', $this->phone)->first();

@@ -18,6 +18,7 @@
     "Admins & users": "مدراء ومستخدمين",
     "Settings & Roles": "إعدادات وصلاحيات",
     "SMTP Settings": "إعداد بروتوكول البريد الإلكتروني",
+    "Firebase Settings": "إعدادات Firebase",
 
     "Dashboard Login": "دخول لوحة التحكم",
     "Welcome back!": "مرحبًا بك مجددًا!",
@@ -190,5 +191,9 @@
     "Email sent, please check your email.": "تم إرسال البريد الإلكتروني، يرجى التحقق من بريدك الإلكتروني.",
     "Something went wrong! please, try again.": "حدث خطأ ما! يرجى المحاولة مرة أخرى.",
 
-    "File Manager": "إدارة الملفات"
+    "File Manager": "إدارة الملفات",
+
+    "Enter": "أدخل",
+    "View Firebase Settings":"عرض إعدادات Firebase",
+    "Edit Firebase Settings":"تعديل إعدادات Firebase"
 }
