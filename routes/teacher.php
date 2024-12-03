@@ -5,8 +5,8 @@ use Modules\AdminRoleAuthModule\Http\Controllers\Auth\AuthenticatedSessionContro
 
 Route::group(['middleware' => ['auth:teacher', 'password.confirm:teacher.password.confirm,1', 'LocaleMiddleware']], function () {
 
-    require __DIR__ . '/public_routes.php';
     require __DIR__ . '/../Modules/AdminRoleAuthModule/routes/module_routes.php';
+    require __DIR__ . '/public_routes.php';
     
 });
 

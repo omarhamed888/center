@@ -8,7 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
-class FileManagerController extends Controller
+class FileManagerController extends Controller implements HasMiddleware
 {
     public static function middleware(): array
     {

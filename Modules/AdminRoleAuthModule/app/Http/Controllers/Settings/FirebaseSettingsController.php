@@ -11,7 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
-class FirebaseSettingsController extends Controller
+class FirebaseSettingsController extends Controller implements HasMiddleware
 {
     protected $firebaseRepository;
 

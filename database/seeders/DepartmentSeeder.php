@@ -26,7 +26,7 @@ class DepartmentSeeder extends Seeder
                 'name' => 'Scientific',
             ],
             'ar' => [
-                'name' => 'علمى',
+                'name' => 'علمي',
             ]
         ]);
 
@@ -39,7 +39,7 @@ class DepartmentSeeder extends Seeder
                 'name' => 'Literary',
             ],
             'ar' => [
-                'name' => 'ادبى',
+                'name' => 'أدبي',
             ]
         ]);
     }

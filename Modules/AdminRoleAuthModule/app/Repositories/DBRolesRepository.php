@@ -20,9 +20,9 @@ class DBRolesRepository implements RolesRepositoryInterface
         return Role::get();
     }
 
-    public function getRolesByGuard()
+    public function getRolesByGuard(string $guard_name = 'admin')
     {
-        return Role::where('guard_name', auth()->getDefaultDriver())->get();
+        return Role::where('guard_name', $guard_name)->get();
     }
 
     public function getPermissionsByGuard(string $guard = 'admin')
@@ -62,7 +62,7 @@ class DBRolesRepository implements RolesRepositoryInterface
 
     public function delete(int $id)
     {
-        $currentRole = auth()->guard('admin')->user()->getRoleNames()->first();
+        $currentRole = auth()->user()->getRoleNames()->first();
         $role = $this->findById($id);
         if ($role->name == $currentRole) 
             return toastr()->error(__('You cannot delete your own role.'));

@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use App\Repositories\DBDepartmentsRepository;
+use App\Repositories\DBTeachersRepository;
+use App\Repositories\DBStudentsRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -14,6 +16,14 @@ class RepositoryServiceProvider extends ServiceProvider
     {
         $this->app->bind('DepartmentCrudRepository', function($app) {
             return new DBDepartmentsRepository();
+        });
+
+        $this->app->bind('TeacherCrudRepository', function($app) {
+            return new DBTeachersRepository();
+        });
+
+        $this->app->bind('StudentCrudRepository', function($app) {
+            return new DBStudentsRepository();
         });
     }
 

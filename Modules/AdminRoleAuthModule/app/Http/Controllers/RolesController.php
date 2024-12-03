@@ -12,7 +12,7 @@ use DataTables;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
-class RolesController extends Controller
+class RolesController extends Controller implements HasMiddleware
 {
     protected $roleRepository;
 
@@ -71,12 +71,12 @@ class RolesController extends Controller
             toastr()->error(__('Something went wrong.'));  
         }
         if ($request->save == 'new') {
-            return redirect()->route('admin.roles.create');
+            return redirect()->route(auth()->getDefaultDriver().'.roles.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route('admin.roles.index');
+            return redirect()->route(auth()->getDefaultDriver().'.roles.index');
         }
 
-        return redirect()->route('admin.roles.edit', $record->id);
+        return redirect()->route(auth()->getDefaultDriver().'.roles.edit', $record->id);
     }
 
     /**
@@ -103,9 +103,9 @@ class RolesController extends Controller
             toastr()->error(__('Something went wrong.'));  
         }
         if ($request->save == 'new') {
-            return redirect()->route('admin.roles.create');
+            return redirect()->route(auth()->getDefaultDriver().'.roles.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route('admin.roles.index');
+            return redirect()->route(auth()->getDefaultDriver().'.roles.index');
         }
 
         return redirect()->back();

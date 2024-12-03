@@ -17,5 +17,31 @@
     "View Departments": "عرض الشعب",
     "Create Departments": "إضافة شعب",
     "Edit Departments": "تعديل شعب",
-    "Delete Departments": "حذف شعب"
+    "Delete Departments": "حذف شعب",
+    "View Teachers": "عرض مدرسين",
+    "Create Teachers": "إضافة مدرسين",
+    "Edit Teachers": "تعديل مدرسين",
+    "Delete Teachers": "حذف مدرسين",
+    "View Students": "عرض طلاب",
+    "Create Students": "إضافة طلاب",
+    "Edit Students": "تعديل طلاب",
+    "Delete Students": "حذف طلاب",
+
+    "Teachers": "المدرسين",
+    "Code": "الكود",
+    "Teachers Table": "جدول المدرسين",
+    "Add Teacher": "إضافة مدرس",
+    "WhatsApp No.": "رقم الواتس",
+    "Enter WhatsApp No.": "أدخل رقم الواتس",
+    "Notes": "ملاحظات",
+    "Enter Notes": "أدخل ملاحظتك",
+    "New Teacher": "مدرس جديد",
+    "The phone already exists." : "الهاتف موجود بالفعل.",
+    "The whatsapp already exists.": "رقم الواتس موجود بالفعل.",
+    "The user_name already exists.": "اسم المستخدم موجود بالفعل.",
+
+    "Students": "الطلاب",
+    "Students Table": "جدول الطلاب",
+    "Add Student": "إضافة طالب",
+    "New Student": "طالب جديد"
 }

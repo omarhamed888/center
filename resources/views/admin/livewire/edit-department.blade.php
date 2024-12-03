@@ -5,7 +5,7 @@
         </div>
     </div>
     @if ($modalData)
-        <form wire:loading.remove action="{{route('admin.departments.update', $modalData->id)}}" method="POST" enctype="multipart/form-data" class="advanced-form myForm" id="my-form-id" data-parsley-validate x-data x-init="
+        <form wire:loading.remove action="{{route(auth()->getDefaultDriver().'.departments.update', $modalData->id)}}" method="POST" enctype="multipart/form-data" class="advanced-form myForm" id="my-form-id" data-parsley-validate x-data x-init="
             $nextTick(() => initializeParsley());
         ">
             @csrf

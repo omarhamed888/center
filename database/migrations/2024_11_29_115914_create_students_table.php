@@ -14,9 +14,11 @@ return new class extends Migration
         Schema::create('students', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('code')->unique();
             $table->string('user_name')->unique();
             $table->string('email')->nullable()->unique();
             $table->string('phone')->nullable()->unique();
+            $table->string('whatsapp')->nullable()->unique();
             $table->string('national_id')->nullable()->unique();
             $table->string('address')->nullable();
             $table->text('notes')->nullable();

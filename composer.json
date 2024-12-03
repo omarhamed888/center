@@ -12,6 +12,7 @@
         "php": "^8.2",
         "alexusmai/laravel-file-manager": "^3.2",
         "astrotomic/laravel-translatable": "^11.15",
+        "binary-cats/laravel-sku": "^0.7.0",
         "doctrine/dbal": "^4.2",
         "laravel/framework": "^11.31",
         "laravel/helpers": "^1.7",
