@@ -7,11 +7,70 @@ use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Traits\HasRoles;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use BinaryCats\Sku\HasSku;
+use BinaryCats\Sku\Concerns\SkuOptions;
+use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
+use App\Traits\VisibleToScopeTrait;
+use Storage;
 
 class Student extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\StudentFactory> */
-    use HasRoles, HasFactory, softDeletes;
+    use HasRoles, HasSku, HasFactory, softDeletes, VisibleToScopeTrait;
 
     protected $guard_name = 'student';
+
+    protected $fillable = [
+        'name',
+        'code',
+        'user_name',
+        'email',
+        'phone',
+        'whatsapp',
+        'national_id',
+        'address',
+        'notes',
+        'password',
+        'image',
+        'active'
+    ];
+
+    protected static function boot() {
+        parent::boot();
+        static::addGlobalScope(new RecordOrderScope('students.id', 'desc'));
+    }
+
+    public function skuOptions() : SkuOptions
+    {
+        return SkuOptions::make()
+            //->from(['label', 'another_field'])
+            ->target('code')
+            //->using('_')
+            ->forceUnique(true)
+            ->generateOnCreate(true)
+            ->refreshOnUpdate(false);
+    }
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    public function getImageAttribute($value)
+    {
+        if ($value != null && Storage::disk('public')->exists($value))
+            return Storage::disk('public')->url($value);
+
+        return @asset('') . 'assets/admin/images/default.png';
+    }
+
+    public function getRoleAttribute()
+    {
+        return $this->roles()->first();
+    }
+
+    public function getRoleIdAttribute()
+    {
+        return $this->roles->pluck('id')->first();
+    }
 }

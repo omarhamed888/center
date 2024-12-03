@@ -23,7 +23,7 @@
 								<thead>
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
-										<th class="border-bottom-0">{{__('code')}}</th>
+										<th class="border-bottom-0">{{__('Code')}}</th>
 										<th class="border-bottom-0">{{__('Name')}}</th>
 										<th class="border-bottom-0">{{__('User Name')}}</th>
 										<th class="border-bottom-0">{{__('Phone')}}</th>

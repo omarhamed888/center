@@ -107,7 +107,7 @@ class TeacherController extends Controller implements HasMiddleware
     public function edit($id): View
     {
         $teacher = $this->teacherRepository->findById($id);
-        $roles = $this->roleRepository->getRolesByGuard();
+        $roles = $this->roleRepository->getRolesByGuard('teacher');
         return view('admin.pages.teacher.edit', compact('teacher', 'roles'));
     }
 

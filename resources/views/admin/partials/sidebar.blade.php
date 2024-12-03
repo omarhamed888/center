@@ -74,7 +74,8 @@
 			@endif
 			@endif
 			@if( auth()->user()->can('View Admins') || 
-				auth()->user()->can('View Teachers')
+				auth()->user()->can('View Teachers') ||
+				auth()->user()->can('View Students')
 			)
 			<li class="side-item side-item-category">{{__('Admins & users')}}</li>
 				@can('View Admins')
@@ -86,7 +87,12 @@
 				<li class="slide {{request()->segment(3) == 'teachers'?'active':''}}">
 					<a class="side-menu__item" href="{{ route(auth()->getDefaultDriver().'.teachers.index') }}"><svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 26 26"><path fill="" d="M20 17a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H9.46c.35.61.54 1.3.54 2h10v11h-9v2m4-10v2H9v13H7v-6H5v6H3v-8H1.5V9a2 2 0 0 1 2-2zM8 4a2 2 0 0 1-2 2a2 2 0 0 1-2-2a2 2 0 0 1 2-2a2 2 0 0 1 2 2"/></svg><span class="side-menu__label">{{__('Teachers')}}</span></a>
 				</li>
-			@endcan
+				@endcan
+				@can('View Students')
+				<li class="slide {{request()->segment(3) == 'students'?'active':''}}">
+					<a class="side-menu__item" href="{{ route(auth()->getDefaultDriver().'.students.index') }}"><svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 26 26"><path fill="" d="m16 7.78l-.313.095l-12.5 4.188L.345 13L2 13.53v8.75c-.597.347-1 .98-1 1.72a2 2 0 1 0 4 0c0-.74-.403-1.373-1-1.72v-8.06l2 .655V20c0 .82.5 1.5 1.094 1.97c.594.467 1.332.797 2.218 1.093c1.774.59 4.112.937 6.688.937s4.914-.346 6.688-.938c.886-.295 1.624-.625 2.218-1.093C25.5 21.5 26 20.82 26 20v-5.125l2.813-.938L31.655 13l-2.843-.938l-12.5-4.187zm0 2.095L25.375 13L16 16.125L6.625 13zm-8 5.688l7.688 2.562l.312.094l.313-.095L24 15.562V20c0 .01.004.126-.313.375c-.316.25-.883.565-1.625.813C20.58 21.681 18.395 22 16 22s-4.58-.318-6.063-.813c-.74-.247-1.308-.563-1.624-.812C7.995 20.125 8 20.01 8 20z"/></svg><span class="side-menu__label">{{__('Students')}}</span></a>
+				</li>
+				@endcan
 			@endif
 		</ul>
 	</div>
