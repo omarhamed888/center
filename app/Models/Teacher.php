@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Traits\HasRoles;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use BinaryCats\Sku\HasSku;
+use BinaryCats\Sku\Concerns\SkuOptions;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
 use App\Traits\VisibleToScopeTrait;
 use Storage;
@@ -14,12 +16,13 @@ use Storage;
 class Teacher extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\TeacherFactory> */
-    use HasRoles, HasFactory, softDeletes, VisibleToScopeTrait;
+    use HasRoles, HasSku, HasFactory, softDeletes, VisibleToScopeTrait;
 
     protected $guard_name = 'teacher';
 
     protected $fillable = [
         'name',
+        'code',
         'user_name',
         'email',
         'phone',
@@ -35,6 +38,17 @@ class Teacher extends Authenticatable
     protected static function boot() {
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('teachers.id', 'desc'));
+    }
+
+    public function skuOptions() : SkuOptions
+    {
+        return SkuOptions::make()
+            //->from(['label', 'another_field'])
+            ->target('code')
+            //->using('_')
+            ->forceUnique(true)
+            ->generateOnCreate(true)
+            ->refreshOnUpdate(false);
     }
 
     protected $hidden = [

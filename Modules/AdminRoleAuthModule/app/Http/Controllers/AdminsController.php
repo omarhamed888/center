@@ -15,7 +15,7 @@ use DataTables;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
-class AdminsController extends Controller
+class AdminsController extends Controller implements HasMiddleware
 {
     protected $adminRepository;
     protected $roleRepository;

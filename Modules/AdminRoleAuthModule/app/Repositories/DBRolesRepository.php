@@ -62,7 +62,7 @@ class DBRolesRepository implements RolesRepositoryInterface
 
     public function delete(int $id)
     {
-        $currentRole = auth()->guard('admin')->user()->getRoleNames()->first();
+        $currentRole = auth()->user()->getRoleNames()->first();
         $role = $this->findById($id);
         if ($role->name == $currentRole) 
             return toastr()->error(__('You cannot delete your own role.'));

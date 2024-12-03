@@ -32,5 +32,6 @@
     "Enter Notes": "أدخل ملاحظتك",
     "New Teacher": "مدرس جديد",
     "The phone already exists." : "الهاتف موجود بالفعل.",
-    "The whatsapp already exists.": "رقم الواتس موجود بالفعل."
+    "The whatsapp already exists.": "رقم الواتس موجود بالفعل.",
+    "The user_name already exists.": "اسم المستخدم موجود بالفعل."
 }

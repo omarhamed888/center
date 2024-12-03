@@ -23,6 +23,7 @@
 								<thead>
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
+										<th class="border-bottom-0">{{__('code')}}</th>
 										<th class="border-bottom-0">{{__('Name')}}</th>
 										<th class="border-bottom-0">{{__('User Name')}}</th>
 										<th class="border-bottom-0">{{__('Phone')}}</th>
@@ -61,6 +62,7 @@
                 ajax: '{{ route(auth()->getDefaultDriver().'.teachers.index') }}',
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
+                    { data: 'code', name: 'code' },
                     { data: 'name', name: 'name' },
                     { data: 'user_name', name: 'user_name' },
                     { data: 'phone', name: 'phone' },

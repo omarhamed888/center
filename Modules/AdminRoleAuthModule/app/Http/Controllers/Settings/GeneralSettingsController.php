@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
-class GeneralSettingsController extends Controller
+class GeneralSettingsController extends Controller implements HasMiddleware
 {
     protected $generalRepository;
 

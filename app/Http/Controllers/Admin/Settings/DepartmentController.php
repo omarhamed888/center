@@ -13,7 +13,7 @@ use App\Repositories\DBDepartmentsRepository;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
-class DepartmentController extends Controller
+class DepartmentController extends Controller implements HasMiddleware
 {
     protected $departmentRepository;
 

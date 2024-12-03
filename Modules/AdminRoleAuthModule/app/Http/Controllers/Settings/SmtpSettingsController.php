@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
-class SmtpSettingsController extends Controller
+class SmtpSettingsController extends Controller implements HasMiddleware
 {
     protected $smtpRepository;
 

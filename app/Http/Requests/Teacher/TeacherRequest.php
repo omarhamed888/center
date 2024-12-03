@@ -29,7 +29,18 @@ class TeacherRequest extends FormRequest
         if ($this->getMethod() == 'POST') {
             $rules = [
                 'name'        => 'required|string',
-                'user_name'   => 'required|string|unique:teachers',
+                'user_name'   => [
+                    'required',
+                    'string',
+                    'unique:teachers',
+                    function ($attribute, $value, $fail) {
+                        if (
+                            Admin::where('user_name', $value)->exists() ||
+                            Student::where('user_name', $value)->exists()
+                        )
+                            $fail(__("The $attribute already exists."));
+                    }
+                ],
                 'phone'       => [
                     'required',
                     'numeric',
@@ -39,7 +50,7 @@ class TeacherRequest extends FormRequest
                     function ($attribute, $value, $fail) {
                         if (
                             Admin::where('phone', $value)->exists() ||
-                            Student::where('phone', $value)->exists() ||
+                            Student::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
                             Teacher::where('whatsapp', $value)->exists()
                         )
                             $fail(__("The $attribute already exists."));
@@ -54,7 +65,7 @@ class TeacherRequest extends FormRequest
                     function ($attribute, $value, $fail) {
                         if (
                             Admin::where('phone', $value)->exists() ||
-                            Student::where('phone', $value)->exists() ||
+                            Student::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
                             Teacher::where('phone', $value)->exists()
                         )
                             $fail(__("The $attribute already exists."));
@@ -71,7 +82,18 @@ class TeacherRequest extends FormRequest
         } else {
             $rules = [
                 'name'        => 'required|string',
-                'user_name'   => ['required', 'string', Rule::unique('teachers')->ignore($this->teacher)],
+                'user_name'   => [
+                    'required',
+                    'string',
+                    Rule::unique('teachers')->ignore($this->teacher),
+                    function ($attribute, $value, $fail) {
+                        if (
+                            Admin::where('user_name', $value)->exists() ||
+                            Student::where('user_name', $value)->exists()
+                        )
+                            $fail(__("The $attribute already exists."));
+                    }
+                ],
                 'phone'       => [
                     'required', 
                     'numeric', 

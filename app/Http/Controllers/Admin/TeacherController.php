@@ -12,13 +12,11 @@ use App\Http\Requests\Teacher\TeacherUpdateAccountRequest;
 use App\Http\Requests\Teacher\TeacherUpdatePasswordRequest;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Spatie\Permission\Middleware\PermissionMiddleware;
-use Spatie\Permission\Middleware\RoleMiddleware;
 use Illuminate\Support\Facades\App;
 use Illuminate\View\View;
 use DataTables;
 
-class TeacherController extends Controller
+class TeacherController extends Controller implements HasMiddleware
 {
     protected $teacherRepository;
     protected $roleRepository;
@@ -26,13 +24,10 @@ class TeacherController extends Controller
     public static function middleware(): array
     {
         return [
-            new Middleware(['permission:View Teachers,guard:teacher'], only: ['index']),
-            //'permission:'.auth()->getDefaultDriver().'|View Teachers',
-            //new Middleware(PermissionMiddleware::using('View Teachers,'.auth()->getDefaultDriver()), only:['index']),
-            //new Middleware('permission:View Teachers,guard:'.auth()->getDefaultDriver(), only: ['index']),
-            /*new Middleware('permission:Create Teachers', only: ['create', 'store']),
+            new Middleware('permission:View Teachers', only: ['index']),
+            new Middleware('permission:Create Teachers', only: ['create', 'store']),
             new Middleware('permission:Edit Teachers', only: ['edit', 'update', 'changeActive']),
-            new Middleware('permission:Delete Teachers', only: ['destroy']),*/
+            new Middleware('permission:Delete Teachers', only: ['destroy'])
         ];
     }
 

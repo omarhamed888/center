@@ -13,7 +13,7 @@ use DataTables;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
-class LanguagesController extends Controller
+class LanguagesController extends Controller implements HasMiddleware
 {
     protected $languageRepository;
 

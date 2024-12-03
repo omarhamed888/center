@@ -13,7 +13,7 @@ class DBTeachersRepository implements TeacherRepositoryInterface
     public function getAll()
     {
         return Teacher::with('roles')
-            ->select(['id', 'name', 'user_name', 'phone', 'active'])
+            ->select(['id', 'code', 'name', 'user_name', 'phone', 'active'])
             ->get();
     }
 
