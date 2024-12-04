@@ -42,6 +42,10 @@
     "Create Student Behaviors": "إضافة إعدادات سلوك الطالب",
     "Edit Student Behaviors": "تعديل إعدادات سلوك الطالب",
     "Delete Student Behaviors": "حذف إعدادات سلوك الطالب",
+    "View Types": "عرض أنواع",
+    "Create Types": "إنشاء أنواع",
+    "Edit Types": "تحرير أنواع",
+    "Delete Types": "حذف أنواع",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -60,6 +64,8 @@
     "Students Table": "جدول الطلاب",
     "Add Student": "إضافة طالب",
     "New Student": "طالب جديد",
+    "User Type": "النوع",
+    "Edit Student": "تعديل طالب",
 
     "Study Classes Settings": "إعدادات المرحلة الدراسية",
     "Study Classes": "المرحلة الدراسية",
@@ -86,5 +92,11 @@
     "Student Behaviors Table": "جدول سلوكيات الطالب",
     "Add Student Behavior": "إضافة سلوك الطالب",
     "Edit Student Behavior": "تعديل سلوك الطالب",
-    "Color": "اللون"
+    "Color": "اللون",
+
+    "Types Settings": "أعدادات الأنواع",
+    "Types": "الأنواع",
+    "Types Table": "جدول الأنواع",
+    "Add Type": "إضافة نوع",
+    "Edit Type": "تعديل نوع"
 }

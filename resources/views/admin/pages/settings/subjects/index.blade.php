@@ -1,5 +1,5 @@
 @extends('admin.layouts.master')
-@section('page_title', __("Subjects"))
+@section('page_title', __("Subjects Settings"))
 @section('breadcrumb')
 	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Subjects Settings')]])
 @endsection

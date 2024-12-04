@@ -24,4 +24,9 @@ class Department extends Model implements TranslatableContract
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('departments.id', 'DESC'));
     }
+
+    public function subjects()
+    {
+        return $this->hasMany(Subject::class);
+    }
 }

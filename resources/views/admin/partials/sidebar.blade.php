@@ -89,6 +89,9 @@
                     @can('View Student Behaviors')
                         <li><a class="slide-item {{request()->segment(3) == 'student-behaviors'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.student-behaviors.index') }}">{{__('Student Behaviors Settings')}}</a></li>
 					@endcan
+					@can('View Types')
+                        <li><a class="slide-item {{request()->segment(3) == 'types'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.types.index') }}">{{__('Types Settings')}}</a></li>
+					@endcan
 				</ul>
 			</li>
 			@endif

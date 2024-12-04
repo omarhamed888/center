@@ -58,6 +58,12 @@ class AddedPermissionsSeeder extends Seeder
             'Create Student Behaviors',
             'Edit Student Behaviors',
             'Delete Student Behaviors',
+
+            // Types
+            'View Types',
+            'Create Types',
+            'Edit Types',
+            'Delete Types',
         ];
 
         if (Features::accessible('regions-branches-feature')) {

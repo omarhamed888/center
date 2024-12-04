@@ -1,5 +1,5 @@
 @extends('admin.layouts.master')
-@section('page_title', __("Study Classes"))
+@section('page_title', __("Study Classes Settings"))
 @section('breadcrumb')
 	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Study Classes Settings')]])
 @endsection

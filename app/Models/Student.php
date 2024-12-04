@@ -24,6 +24,7 @@ class Student extends Authenticatable
         'name',
         'code',
         'user_name',
+        'type_id',
         'email',
         'phone',
         'whatsapp',
@@ -72,5 +73,10 @@ class Student extends Authenticatable
     public function getRoleIdAttribute()
     {
         return $this->roles->pluck('id')->first();
+    }
+
+    public function type()
+    {
+        return $this->belongsTo(Type::class, 'type_id', 'id');
     }
 }

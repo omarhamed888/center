@@ -9,6 +9,9 @@ class DBDepartmentsRepository implements CrudRepositoryInterface
     public function getAll()
     {
         return Department::withTranslation()
+            ->with(['subjects' => function ($query) {
+                $query->withTranslation();
+            }])
             ->select(['id', 'active'])
             ->get();
     }
@@ -57,6 +60,9 @@ class DBDepartmentsRepository implements CrudRepositoryInterface
     public function getActiveRecords()
     {
         return Department::withTranslation()
+            ->with(['subjects' => function ($query) {
+                $query->withTranslation();
+            }])
             ->where('active', 1)
             ->get();
     }

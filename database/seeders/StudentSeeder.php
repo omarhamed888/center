@@ -26,7 +26,8 @@ class StudentSeeder extends Seeder
             'user_name'      => 'student',
             'phone'          => '01001111114',
             'password'       => Hash::make("123456789"),
-            'image'          => 'students/default.png'
+            'image'          => 'students/default.png',
+            'type_id'        => 1
         ]);
 
         $student->assignRole('Student');

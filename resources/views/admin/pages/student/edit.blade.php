@@ -37,6 +37,17 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="form-group">
+                                        <label class="form-label">{{__('User Type')}} <span class="tx-danger">*</span></label>
+                                        <select class="form-control" name="type_id" required>
+                                            <option value="">{{__('Select')}}</option>
+                                            @foreach ($types as $type)
+                                                <option value="{{$type->id}}" {{$student->type_id==$type->id?'selected':''}}>{{$type->name}}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-group">
                                         <label class="form-label">{{__('Phone')}} <span class="tx-danger">*</span></label>
                                         <input class="form-control" name="phone" placeholder="{{__('Enter Phone')}}" required type="text" data-parsley-pattern="^[\d\+\-\.\(\)\/\s]*$" value="{{$student->phone}}">
                                     </div>

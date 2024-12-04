@@ -20,6 +20,7 @@ class StudentController extends Controller implements HasMiddleware
 {
     protected $studentRepository;
     protected $roleRepository;
+    protected $typeRepository;
 
     public static function middleware(): array
     {
@@ -34,6 +35,7 @@ class StudentController extends Controller implements HasMiddleware
     public function __construct(RolesRepositoryInterface $roleRepository)
     {
         $this->studentRepository = App::make('StudentCrudRepository');
+        $this->typeRepository = App::make('TypeCrudRepository');
         $this->roleRepository = $roleRepository;
     }
 
@@ -62,7 +64,8 @@ class StudentController extends Controller implements HasMiddleware
     public function create(): View
     {
         $roles = $this->roleRepository->getRolesByGuard('student');
-        return view('admin.pages.student.create', compact('roles'));
+        $types = $this->typeRepository->getActiveRecords();
+        return view('admin.pages.student.create', compact('roles', 'types'));
     }
 
     /**
@@ -108,7 +111,8 @@ class StudentController extends Controller implements HasMiddleware
     {
         $student = $this->studentRepository->findById($id);
         $roles = $this->roleRepository->getRolesByGuard('student');
-        return view('admin.pages.student.edit', compact('student', 'roles'));
+        $types = $this->typeRepository->getActiveRecords();
+        return view('admin.pages.student.edit', compact('student', 'roles', 'types'));
     }
 
     /**

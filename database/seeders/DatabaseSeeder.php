@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             AdminRoleAuthModuleDatabaseSeeder::class,
+            TypeSeeder::class,
             TeacherSeeder::class,
             StudentSeeder::class,
             DepartmentSeeder::class,

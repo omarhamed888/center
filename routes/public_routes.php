@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Settings\StudyClassController;
 use App\Http\Controllers\Admin\Settings\SubjectController;
 use App\Http\Controllers\Admin\Settings\ClassroomController;
 use App\Http\Controllers\Admin\Settings\StudentBehaviorController;
+use App\Http\Controllers\Admin\Settings\TypeController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -31,6 +32,10 @@ Route::prefix('settings')->group(function () {
     // Student Behaviors Settings
     Route::resource('student-behaviors', StudentBehaviorController::class)->except(['create', 'edit', 'show']);
 	Route::post('student-behaviors/changeActive', [StudentBehaviorController::class, 'changeActive'])->name('student-behavior-active');
+
+	//Types Settings
+    Route::resource('types', TypeController::class)->except(['create', 'edit', 'show']);
+	Route::post('types/changeActive', [TypeController::class, 'changeActive'])->name('type-active');
 });
 
 Route::prefix('users')->group(function () {

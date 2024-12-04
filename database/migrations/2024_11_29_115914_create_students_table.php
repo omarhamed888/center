@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('code')->unique();
             $table->string('user_name')->unique();
+            $table->bigInteger('type_id')->unsigned()->nullable();
             $table->string('email')->nullable()->unique();
             $table->string('phone')->nullable()->unique();
             $table->string('whatsapp')->nullable()->unique();
@@ -28,6 +29,8 @@ return new class extends Migration
             $table->rememberToken();
             $table->timestamps();
             $table->softDeletes();
+
+            $table->foreign('type_id')->references('id')->on('types')->onDelete('set null');
         });
     }
 

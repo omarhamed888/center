@@ -10,6 +10,7 @@ use App\Repositories\DBStudyClassesRepository;
 use App\Repositories\DBSubjectsRepository;
 use App\Repositories\DBClassroomsRepository;
 use App\Repositories\DBStudentBehaviorsRepository;
+use App\Repositories\DBTypesRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -37,11 +38,17 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind('SubjectCrudRepository', function($app) {
             return new DBSubjectsRepository();
         });
+        
         $this->app->bind('ClassroomCrudRepository', function($app) {
             return new DBClassroomsRepository();
         });
+        
         $this->app->bind('StudentBehaviorsCrudRepository', function($app) {
             return new DBStudentBehaviorsRepository();
+        });
+
+        $this->app->bind('TypeCrudRepository', function($app) {
+            return new DBTypesRepository();
         });
     }
 
