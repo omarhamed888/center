@@ -11,6 +11,7 @@ use App\Repositories\DBSubjectsRepository;
 use App\Repositories\DBClassroomsRepository;
 use App\Repositories\DBStudentBehaviorsRepository;
 use App\Repositories\DBTypesRepository;
+use App\Repositories\DBHomeworkStatusRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -49,6 +50,10 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->bind('TypeCrudRepository', function($app) {
             return new DBTypesRepository();
+        });
+
+        $this->app->bind('HomeworkStatusCrudRepository', function($app) {
+            return new DBHomeworkStatusRepository();
         });
     }
 

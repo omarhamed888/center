@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\Settings\SubjectController;
 use App\Http\Controllers\Admin\Settings\ClassroomController;
 use App\Http\Controllers\Admin\Settings\StudentBehaviorController;
 use App\Http\Controllers\Admin\Settings\TypeController;
+use App\Http\Controllers\Admin\Settings\HomeworkStatusController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -36,6 +37,10 @@ Route::prefix('settings')->group(function () {
 	//Types Settings
     Route::resource('types', TypeController::class)->except(['create', 'edit', 'show']);
 	Route::post('types/changeActive', [TypeController::class, 'changeActive'])->name('type-active');
+
+	// Student Homework Status
+    Route::resource('homework-status', HomeworkStatusController::class)->except(['create', 'edit', 'show']);
+	Route::post('homework-status/changeActive', [HomeworkStatusController::class, 'changeActive'])->name('homework-status-active');
 });
 
 Route::prefix('users')->group(function () {

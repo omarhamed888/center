@@ -64,6 +64,12 @@ class AddedPermissionsSeeder extends Seeder
             'Create Types',
             'Edit Types',
             'Delete Types',
+
+            // Homework Status
+            'View Homework Status',
+            'Create Homework Status',
+            'Edit Homework Status',
+            'Delete Homework Status',
         ];
 
         if (Features::accessible('regions-branches-feature')) {

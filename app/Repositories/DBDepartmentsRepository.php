@@ -34,24 +34,24 @@ class DBDepartmentsRepository implements CrudRepositoryInterface
 
     public function update(int $id, array $request)
     {
-        $region = $this->findById($id, $request['locale']);
-        $region->translateOrNew($request['locale'])->name = $request['name'];
-        return $region->save();
+        $data = $this->findById($id, $request['locale']);
+        $data->translateOrNew($request['locale'])->name = $request['name'];
+        return $data->save();
     }
 
     public function delete(int $id)
     {
-        $region = $this->findById($id);
-        return $region->delete();
+        $data = $this->findById($id);
+        return $data->delete();
     }
 
     public function active(int $id, string $value)
     {
-        $region = $this->findById($id);
-        if (!$region)
+        $data = $this->findById($id);
+        if (!$data)
             return response()->json( array('type' => 'error', 'text' => __('Something went wrong during the process.')) );
-        $region->active = ($value == 'true') ? 1 : 0;
-        $region->save();
+        $data->active = ($value == 'true') ? 1 : 0;
+        $data->save();
         if ($value == 'true') 
             return response()->json( array('type' => 'success', 'text' => __('Record activated successfully.')) );
         return response()->json( array('type' => 'success', 'text' => __('Record deactivated successfully.')) );

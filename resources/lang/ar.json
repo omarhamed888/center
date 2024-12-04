@@ -1,5 +1,6 @@
 {
     "Hi, welcome back!": "مرحبًا بك مرة أخرى!",
+    "Dashboard & Statistics": "لوحة التحكم والإحصائيات",
 
     "Address": "العنوان",
     "Enter Address": "أدخل العنوان",
@@ -46,6 +47,10 @@
     "Create Types": "إنشاء أنواع",
     "Edit Types": "تحرير أنواع",
     "Delete Types": "حذف أنواع",
+    "View Homework Status": "عرض حالة الواجب",
+    "Create Homework Status": "إنشاء حالة الواجب",
+    "Edit Homework Status": "تحرير حالة الواجب",
+    "Delete Homework Status": "حذف حالة الواجب",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -98,5 +103,11 @@
     "Types": "الأنواع",
     "Types Table": "جدول الأنواع",
     "Add Type": "إضافة نوع",
-    "Edit Type": "تعديل نوع"
+    "Edit Type": "تعديل نوع",
+
+    "Homework Status Settings": "أعدادات حالة الواجب",
+    "Homework Status": "حالة الواجب",
+    "Homework Status Table": "جدول حالة الواجب",
+    "Add Homework Status": "إضافة حالة الواجب",
+    "Edit Homework Status": "تعديل حالة الواجب"
 }
