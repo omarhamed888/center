@@ -26,6 +26,22 @@
     "Create Students": "إضافة طلاب",
     "Edit Students": "تعديل طلاب",
     "Delete Students": "حذف طلاب",
+    "View Study Classes": "عرض المرحلة الدراسية",
+    "Create Study Classes": "إضافة مرحلة دراسية",
+    "Edit Study Classes": "تعديل مرحلة دراسية",
+    "Delete Study Classes": "حذف مرحلة دراسية",
+    "View Subjects": "عرض المواد الدراسية",
+    "Create Subjects": "إضافة مادة دراسية",
+    "Edit Subjects": "تعديل مادة دراسية",
+    "Delete Subjects": "حذف مادة دراسية",
+    "View Classrooms": "عرض القاعات الدراسية",
+    "Create Classrooms": "إضافة قاعة دراسية",
+    "Edit Classrooms": "تعديل قاعة دراسية",
+    "Delete Classrooms": "حذف قاعة دراسية",
+    "View Student Behaviors": "عرض إعدادات سلوكيات الطالب",
+    "Create Student Behaviors": "إضافة إعدادات سلوك الطالب",
+    "Edit Student Behaviors": "تعديل إعدادات سلوك الطالب",
+    "Delete Student Behaviors": "حذف إعدادات سلوك الطالب",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -43,5 +59,32 @@
     "Students": "الطلاب",
     "Students Table": "جدول الطلاب",
     "Add Student": "إضافة طالب",
-    "New Student": "طالب جديد"
+    "New Student": "طالب جديد",
+
+    "Study Classes Settings": "إعدادات المرحلة الدراسية",
+    "Study Classes": "المرحلة الدراسية",
+    "Study Classes Table": "جدول المرحلة الدراسية",
+    "Add Study Class": "إضافة مرحلة دراسية",
+    "Edit Study Class": "تعديل مرحلة دراسية",
+    
+    
+    "Subjects Settings": "إعدادات المواد الدراسية",
+    "Subjects": "المواد الدراسية",
+    "Subjects Table": "جدول المواد الدراسية",
+    "Add Subject": "إضافة مادة دراسية",
+    "Edit Subject": "تعديل مادة دراسية",
+    "Department": "الشعبة",
+    
+    "Classrooms Settings": "إعدادات القاعات الدراسية",
+    "Classrooms": "القاعات الدراسية",
+    "Classrooms Table": "جدول القاعات الدراسية",
+    "Add Classroom": "إضافة قاعة دراسية",
+    "Edit Classroom": "تعديل قاعة دراسية",
+    
+    "Student Behaviors Settings": "إعدادات سلوكيات الطالب",
+    "Student Behaviors": "سلوكيات الطالب",
+    "Student Behaviors Table": "جدول سلوكيات الطالب",
+    "Add Student Behavior": "إضافة سلوك الطالب",
+    "Edit Student Behavior": "تعديل سلوك الطالب",
+    "Color": "اللون"
 }

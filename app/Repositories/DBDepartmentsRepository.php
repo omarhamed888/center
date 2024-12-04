@@ -54,4 +54,11 @@ class DBDepartmentsRepository implements CrudRepositoryInterface
         return response()->json( array('type' => 'success', 'text' => __('Record deactivated successfully.')) );
     }
 
+    public function getActiveRecords()
+    {
+        return Department::withTranslation()
+            ->where('active', 1)
+            ->get();
+    }
+
 }

@@ -10,7 +10,7 @@
 				</a>
 				<div class="dropdown-menu dropdown-menu-left dropdown-menu-arrow" x-placement="bottom-end">
 					@foreach ($languages as $language)
-						<a href="{{ route('admin.language-switch', $language->code) }}" class="dropdown-item d-flex" onclick='$("#global-loader").fadeIn()'>
+						<a href="{{ route(auth()->getDefaultDriver().'.language-switch', $language->code) }}" class="dropdown-item d-flex" onclick='$("#global-loader").fadeIn()'>
 							<span class="avatar ml-3 align-self-center bg-transparent span-right"><img src="{{$language->image}}" alt="{{$language->name}}"></span>
 							<div class="d-flex">
 								<span class="mt-2">{{$language->name}}</span>

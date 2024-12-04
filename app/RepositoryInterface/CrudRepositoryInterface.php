@@ -15,4 +15,6 @@ interface CrudRepositoryInterface {
     public function delete(int $id);
 
     public function active(int $id, string $value);
+
+    public function getActiveRecords();
 }

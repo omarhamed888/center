@@ -4,6 +4,10 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\TeacherController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\Settings\DepartmentController;
+use App\Http\Controllers\Admin\Settings\StudyClassController;
+use App\Http\Controllers\Admin\Settings\SubjectController;
+use App\Http\Controllers\Admin\Settings\ClassroomController;
+use App\Http\Controllers\Admin\Settings\StudentBehaviorController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -11,6 +15,22 @@ Route::prefix('settings')->group(function () {
 	// Depaetments Settings
 	Route::resource('departments', DepartmentController::class)->except(['create', 'edit', 'show']);
 	Route::post('departments/changeActive', [DepartmentController::class, 'changeActive'])->name('department-active');
+
+	// Classes Settings
+	Route::resource('study-classes', StudyClassController::class)->except(['create', 'edit', 'show']);
+	Route::post('study-classes/changeActive', [StudyClassController::class, 'changeActive'])->name('study-class-active');
+
+	// Subjects Settings
+    Route::resource('subjects', SubjectController::class)->except(['create', 'edit', 'show']);
+	Route::post('subjects/changeActive', [SubjectController::class, 'changeActive'])->name('subject-active');
+
+    // Classrooms Settings
+    Route::resource('classrooms', ClassroomController::class)->except(['create', 'edit', 'show']);
+	Route::post('classrooms/changeActive', [ClassroomController::class, 'changeActive'])->name('classroom-active');
+
+    // Student Behaviors Settings
+    Route::resource('student-behaviors', StudentBehaviorController::class)->except(['create', 'edit', 'show']);
+	Route::post('student-behaviors/changeActive', [StudentBehaviorController::class, 'changeActive'])->name('student-behavior-active');
 });
 
 Route::prefix('users')->group(function () {

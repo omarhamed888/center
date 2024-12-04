@@ -34,6 +34,30 @@ class AddedPermissionsSeeder extends Seeder
             'Create Students',
             'Edit Students',
             'Delete Students',
+
+            // Study Classes
+            'View Study Classes',
+            'Create Study Classes',
+            'Edit Study Classes',
+            'Delete Study Classes',
+
+            // Subjects
+            'View Subjects',
+            'Create Subjects',
+            'Edit Subjects',
+            'Delete Subjects',
+
+            // Classrooms
+            'View Classrooms',
+            'Create Classrooms',
+            'Edit Classrooms',
+            'Delete Classrooms',
+            
+            // Student Behaviors
+            'View Student Behaviors',
+            'Create Student Behaviors',
+            'Edit Student Behaviors',
+            'Delete Student Behaviors',
         ];
 
         if (Features::accessible('regions-branches-feature')) {

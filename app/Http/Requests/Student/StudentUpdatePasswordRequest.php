@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Requests\Teacher;
+namespace App\Http\Requests\Student;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\Rule;
 
-class TeacherUpdatePasswordRequest extends FormRequest
+class StudentUpdatePasswordRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.

@@ -6,6 +6,10 @@ use Illuminate\Support\ServiceProvider;
 use App\Repositories\DBDepartmentsRepository;
 use App\Repositories\DBTeachersRepository;
 use App\Repositories\DBStudentsRepository;
+use App\Repositories\DBStudyClassesRepository;
+use App\Repositories\DBSubjectsRepository;
+use App\Repositories\DBClassroomsRepository;
+use App\Repositories\DBStudentBehaviorsRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -24,6 +28,20 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->bind('StudentCrudRepository', function($app) {
             return new DBStudentsRepository();
+        });
+
+        $this->app->bind('StudyClassCrudRepository', function($app) {
+            return new DBStudyClassesRepository();
+        });
+
+        $this->app->bind('SubjectCrudRepository', function($app) {
+            return new DBSubjectsRepository();
+        });
+        $this->app->bind('ClassroomCrudRepository', function($app) {
+            return new DBClassroomsRepository();
+        });
+        $this->app->bind('StudentBehaviorsCrudRepository', function($app) {
+            return new DBStudentBehaviorsRepository();
         });
     }
 

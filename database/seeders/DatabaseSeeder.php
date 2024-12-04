@@ -18,6 +18,10 @@ class DatabaseSeeder extends Seeder
             TeacherSeeder::class,
             StudentSeeder::class,
             DepartmentSeeder::class,
+            StudyClassSeeder::class,
+            SubjectSeeder::class,
+            ClassroomSeeder::class,
+            StudentBehaviorSeeder::class,
         ]);
     }
 }
