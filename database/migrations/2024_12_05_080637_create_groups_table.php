@@ -18,6 +18,10 @@ return new class extends Migration
             $table->bigInteger('teacher_id')->unsigned()->nullable();
             $table->bigInteger('classroom_id')->unsigned()->nullable();
             $table->boolean('active')->default(1);
+            $table->decimal('payment_teacher', 8, 2)->default(0.00);
+            $table->decimal('payment_student', 8, 2)->default(0.00);
+            $table->integer('student_number')->default(0);
+            $table->integer('session_number')->default(0);
             $table->timestamps();
             $table->softDeletes();
             $table->foreign('study_class_id')->references('id')->on('study_classes')->onDelete('set null');

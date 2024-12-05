@@ -21,7 +21,17 @@ class Group extends Model implements TranslatableContract
 
     public $translatedAttributes = ['name'];
 
-    public $fillable = ['active', 'study_class_id', 'subject_id', 'teacher_id', 'classroom_id'];
+    public $fillable = [
+        'active', 
+        'study_class_id', 
+        'subject_id', 
+        'teacher_id', 
+        'classroom_id',
+        'payment_teacher',
+        'payment_student',
+        'student_number',
+        'session_number',
+    ];
 
     protected static function boot() {
         parent::boot();
