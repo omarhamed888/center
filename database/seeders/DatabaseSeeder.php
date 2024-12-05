@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             StudentBehaviorSeeder::class,
             HomeworkStatusSeeder::class,
             ExpensesTypeSeeder::class,
+            PaymentStatusSeeder::class,
         ]);
     }
 }

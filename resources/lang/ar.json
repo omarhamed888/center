@@ -55,6 +55,10 @@
     "Create Expenses Types": "إنشاء أنواع المصروفات",
     "Edit Expenses Types": "تحرير أنواع المصروفات",
     "Delete Expenses Types": "حذف أنواع المصروفات",
+    "View Payment Status": "عرض حالات الدفع",
+    "Create Payment Status": "إنشاء حالات الدفع",
+    "Edit Payment Status": "تحرير حالات الدفع",
+    "Delete Payment Status": "حذف حالات الدفع",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -119,5 +123,11 @@
     "Expenses Types": "أنواع المصروفات",
     "Expenses Types Table": "جدول أنواع المصروفات",
     "Add Expenses Type": "إضافة نوع مصروف",
-    "Edit Expenses Type": "تعديل نوع مصروف"
+    "Edit Expenses Type": "تعديل نوع مصروف",
+
+    "Payment Status Settings": "أعدادات حالات الدفع",
+    "Payment Status": "أنواع حالات الدفع",
+    "Payment Status Table": "جدول حالات الدفع",
+    "Add Payment Status": "إضافة حالة الدفع",
+    "Edit Payment Status": "تعديل حالة الدفع"
 }
