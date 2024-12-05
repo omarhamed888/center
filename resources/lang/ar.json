@@ -5,8 +5,8 @@
     "Address": "العنوان",
     "Enter Address": "أدخل العنوان",
 
-    "admin": "أدمن",    
-    "teacher": "مدرس",    
+    "admin": "أدمن",
+    "teacher": "مدرس",
     "student": "طالب",
 
     "Departments Settings": "إعدادات الشعب",
@@ -51,6 +51,10 @@
     "Create Homework Status": "إنشاء حالة الواجب",
     "Edit Homework Status": "تحرير حالة الواجب",
     "Delete Homework Status": "حذف حالة الواجب",
+    "View Expenses Types": "عرض أنواع المصروفات",
+    "Create Expenses Types": "إنشاء أنواع المصروفات",
+    "Edit Expenses Types": "تحرير أنواع المصروفات",
+    "Delete Expenses Types": "حذف أنواع المصروفات",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -77,21 +81,21 @@
     "Study Classes Table": "جدول المرحلة الدراسية",
     "Add Study Class": "إضافة مرحلة دراسية",
     "Edit Study Class": "تعديل مرحلة دراسية",
-    
-    
+
+
     "Subjects Settings": "إعدادات المواد الدراسية",
     "Subjects": "المواد الدراسية",
     "Subjects Table": "جدول المواد الدراسية",
     "Add Subject": "إضافة مادة دراسية",
     "Edit Subject": "تعديل مادة دراسية",
     "Department": "الشعبة",
-    
+
     "Classrooms Settings": "إعدادات القاعات الدراسية",
     "Classrooms": "القاعات الدراسية",
     "Classrooms Table": "جدول القاعات الدراسية",
     "Add Classroom": "إضافة قاعة دراسية",
     "Edit Classroom": "تعديل قاعة دراسية",
-    
+
     "Student Behaviors Settings": "إعدادات سلوكيات الطالب",
     "Student Behaviors": "سلوكيات الطالب",
     "Student Behaviors Table": "جدول سلوكيات الطالب",
@@ -109,5 +113,11 @@
     "Homework Status": "حالة الواجب",
     "Homework Status Table": "جدول حالة الواجب",
     "Add Homework Status": "إضافة حالة الواجب",
-    "Edit Homework Status": "تعديل حالة الواجب"
+    "Edit Homework Status": "تعديل حالة الواجب",
+
+    "Expenses Types Settings": "أعدادات أنواع المصروفات",
+    "Expenses Types": "أنواع المصروفات",
+    "Expenses Types Table": "جدول أنواع المصروفات",
+    "Add Expenses Type": "إضافة نوع مصروف",
+    "Edit Expenses Type": "تعديل نوع مصروف"
 }

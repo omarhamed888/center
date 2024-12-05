@@ -52,7 +52,7 @@ class AddedPermissionsSeeder extends Seeder
             'Create Classrooms',
             'Edit Classrooms',
             'Delete Classrooms',
-            
+
             // Student Behaviors
             'View Student Behaviors',
             'Create Student Behaviors',
@@ -70,11 +70,17 @@ class AddedPermissionsSeeder extends Seeder
             'Create Homework Status',
             'Edit Homework Status',
             'Delete Homework Status',
+
+            // Homework Status
+            'View Expenses Types',
+            'Create Expenses Types',
+            'Edit Expenses Types',
+            'Delete Expenses Types',
         ];
 
         if (Features::accessible('regions-branches-feature')) {
             $array = [
-                
+
             ];
             $permissions = array_merge($permissions, $array);
         }
