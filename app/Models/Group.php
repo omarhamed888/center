@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
+use App\Traits\VisibleToScopeTrait;
+
+class Group extends Model implements TranslatableContract
+{
+    /** @use HasFactory<\Database\Factories\GroupFactory> */
+    use HasFactory, Translatable, softDeletes, VisibleToScopeTrait;
+
+    protected $table = 'groups';
+
+    public $translationModel = 'App\Models\GroupTranslation';
+
+    public $translatedAttributes = ['name'];
+
+    public $fillable = ['active', 'study_class_id', 'subject_id', 'teacher_id', 'classroom_id'];
+
+    protected static function boot() {
+        parent::boot();
+        static::addGlobalScope(new RecordOrderScope('groups.id', 'DESC'));
+    }
+
+    public function studyClass()
+    {
+        return $this->belongsTo(StudyClass::class, 'study_class_id', 'id');
+    }
+
+    public function subject()
+    {
+        return $this->belongsTo(Subject::class, 'subject_id', 'id');
+    }
+
+    public function teacher()
+    {
+        return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
+    }
+
+    public function classroom()
+    {
+        return $this->belongsTo(Classroom::class, 'classroom_id', 'id');
+    }
+}

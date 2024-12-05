@@ -24,4 +24,9 @@ class StudyClass extends Model implements TranslatableContract
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('study_classes.id', 'DESC'));
     }
+
+    public function groups()
+    {
+        return $this->hasMany(Group::class);
+    }
 }
