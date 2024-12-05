@@ -22,10 +22,10 @@
 			<li class="slide">
 				<a class="side-menu__item" href="{{ route(auth()->getDefaultDriver().'.dashboard') }}"><svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24"><path fill="" d="M13 9V3h8v6zM3 13V3h8v10zm10 8V11h8v10zM3 21v-6h8v6z"/></svg><span class="side-menu__label">{{__('Dashboard')}}</span></a>
 			</li>
-			@if( auth()->user()->can('View Admin Roles') || 
-                auth()->user()->can('View General Settings') || 
+			@if( auth()->user()->can('View Admin Roles') ||
+                auth()->user()->can('View General Settings') ||
                 auth()->user()->can('View Languages') ||
-                auth()->user()->can('View SMTP Settings') || 
+                auth()->user()->can('View SMTP Settings') ||
                 auth()->user()->can('View File Manager') ||
                 auth()->user()->can('View Departments') ||
                 auth()->user()->can('View Study Classes') ||
@@ -33,7 +33,8 @@
                 auth()->user()->can('View Classrooms') ||
                 auth()->user()->can('View StudentBehaviors') ||
                 auth()->user()->can('View Types') ||
-                auth()->user()->can('View Homework Status') )
+                auth()->user()->can('View Homework Status') ||
+                auth()->user()->can('View Expenses Types'))
 			<li class="side-item side-item-category">{{__('Settings & Roles')}}</li>
 			@can('View Admin Roles')
 				<li class="slide {{request()->segment(2) == 'roles'?'active':''}}">
@@ -41,9 +42,9 @@
 						<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24"><path fill="" d="M6 22q-.825 0-1.412-.587T4 20V10q0-.825.588-1.412T6 8h1V6q0-2.075 1.463-3.537T12 1t3.538 1.463T17 6v2h1q.825 0 1.413.588T20 10v10q0 .825-.587 1.413T18 22zm6-5q.825 0 1.413-.587T14 15t-.587-1.412T12 13t-1.412.588T10 15t.588 1.413T12 17M9 8h6V6q0-1.25-.875-2.125T12 3t-2.125.875T9 6z"/></svg><span class="side-menu__label">{{__('Roles')}}</span></a>
 				</li>
 			@endcan
-			@if( auth()->user()->can('View General Settings') || 
+			@if( auth()->user()->can('View General Settings') ||
                 auth()->user()->can('View Languages') ||
-                auth()->user()->can('View SMTP Settings') || 
+                auth()->user()->can('View SMTP Settings') ||
                 auth()->user()->can('View File Manager') ||
                 auth()->user()->can('View Departments') ||
                 auth()->user()->can('View Study Classes') ||
@@ -51,7 +52,8 @@
                 auth()->user()->can('View Classrooms') ||
                 auth()->user()->can('View StudentBehaviors') ||
                 auth()->user()->can('View Types') ||
-                auth()->user()->can('View Homework Status') )
+                auth()->user()->can('View Homework Status') ||
+                auth()->user()->can('View Expenses Types'))
 			<li class="slide">
 				<a class="side-menu__item" data-toggle="slide" href="javascript:void(0)"><svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24"><path fill="" d="M12 15.5A3.5 3.5 0 0 1 8.5 12A3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5a3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64z"/></svg><span class="side-menu__label">{{__('Settings')}}</span><i class="angle fe fe-chevron-down"></i></a>
 				<ul class="slide-menu">
@@ -99,11 +101,14 @@
 					@can('View Homework Status')
                         <li><a class="slide-item {{request()->segment(3) == 'types'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.homework-status.index') }}">{{__('Homework Status Settings')}}</a></li>
 					@endcan
+                    @can('View Expenses Types')
+                        <li><a class="slide-item {{request()->segment(3) == 'expenses-types'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.expenses-types.index') }}">{{__('Expenses Types Settings')}}</a></li>
+					@endcan
 				</ul>
 			</li>
 			@endif
 			@endif
-			@if( auth()->user()->can('View Admins') || 
+			@if( auth()->user()->can('View Admins') ||
 				auth()->user()->can('View Teachers') ||
 				auth()->user()->can('View Students')
 			)
