@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->bigInteger('group_id')->unsigned();
             $table->string('locale')->index();
-            $table->string('name')->unique();
+            $table->string('name');
             $table->timestamps();
             $table->unique(['group_id', 'locale']);
             $table->foreign('group_id')->references('id')->on('groups')->onDelete('cascade');

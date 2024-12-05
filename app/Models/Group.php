@@ -22,10 +22,10 @@ class Group extends Model implements TranslatableContract
     public $translatedAttributes = ['name'];
 
     public $fillable = [
-        'active', 
-        'study_class_id', 
-        'subject_id', 
-        'teacher_id', 
+        'active',
+        'study_class_id',
+        'subject_id',
+        'teacher_id',
         'classroom_id',
         'payment_teacher',
         'payment_student',
