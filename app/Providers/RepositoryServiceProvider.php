@@ -13,6 +13,7 @@ use App\Repositories\DBStudentBehaviorsRepository;
 use App\Repositories\DBTypesRepository;
 use App\Repositories\DBHomeworkStatusRepository;
 use App\Repositories\DBExpensesTypesRepository;
+use App\Repositories\DBPaymentStatusRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -56,8 +57,13 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind('HomeworkStatusCrudRepository', function($app) {
             return new DBHomeworkStatusRepository();
         });
+
         $this->app->bind('ExpensesTypeCrudRepository', function($app) {
             return new DBExpensesTypesRepository();
+        });
+
+        $this->app->bind('PaymentStatusCrudRepository', function($app) {
+            return new DBPaymentStatusRepository();
         });
     }
 
