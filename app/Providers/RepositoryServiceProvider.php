@@ -14,6 +14,8 @@ use App\Repositories\DBTypesRepository;
 use App\Repositories\DBHomeworkStatusRepository;
 use App\Repositories\DBExpensesTypesRepository;
 use App\Repositories\DBPaymentStatusRepository;
+use App\RepositoryInterface\GradeRepositoryInterface;
+use App\Repositories\DBGradeRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -65,6 +67,9 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind('PaymentStatusCrudRepository', function($app) {
             return new DBPaymentStatusRepository();
         });
+
+        $this->app->bind(GradeRepositoryInterface::class, DBGradeRepository::class);
+
     }
 
     /**

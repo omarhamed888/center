@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Settings\TypeController;
 use App\Http\Controllers\Admin\Settings\HomeworkStatusController;
 use App\Http\Controllers\Admin\Settings\ExpensesTypeController;
 use App\Http\Controllers\Admin\Settings\PaymentStatusController;
+use App\Http\Controllers\Admin\Settings\GradesController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -52,6 +53,8 @@ Route::prefix('settings')->group(function () {
     Route::resource('payment-status', PaymentStatusController::class)->except(['create', 'edit', 'show']);
 	Route::post('payment-status/changeActive', [PaymentStatusController::class, 'changeActive'])->name('payment-status-active');
 
+	// Grades Settings
+    Route::resource('grades', GradesController::class);
 });
 
 Route::prefix('users')->group(function () {

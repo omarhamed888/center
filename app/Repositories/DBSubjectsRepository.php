@@ -12,6 +12,9 @@ class DBSubjectsRepository implements CrudRepositoryInterface
             ->with(['department' => function ($query) {
                 $query->withTranslation();
             }])
+            ->with(['grades' => function ($query) {
+                $query->withTranslation();
+            }])
             ->select(['id', 'active', 'department_id'])
             ->get();
     }
