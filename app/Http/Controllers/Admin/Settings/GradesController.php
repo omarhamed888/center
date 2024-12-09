@@ -61,40 +61,73 @@ class GradesController extends Controller implements HasMiddleware
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreGradesRequest $request)
+    public function store(GradesRequest $request): RedirectResponse
     {
-        //
-    }
+        try {
+            $record = $this->gradeRepository->create($request->validated());
+            if ($record)
+                toastr()->success(__('Record successfully created.'));
+            else
+                return redirect()->back();
+        } catch (\Exception $e) {
+            //dd($e->getMessage());
+            toastr()->error(__('Something went wrong.'));
+        }
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.grades.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver().'.grades.index');
+        }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Grades $grades)
-    {
-        //
+        return redirect()->route(auth()->getDefaultDriver().'.grades.edit', $record->id);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Grades $grades)
+    public function edit($id): View
     {
-        //
+        return view('admin.pages.grade-system.edit', compact('id'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateGradesRequest $request, Grades $grades)
+    public function update(GradesRequest $request, $grade): RedirectResponse
     {
-        //
+        try {
+            $record = $this->gradeRepository->update($grade, $request->validated());
+            if ($record)
+                toastr()->success(__('Record successfully updated.'));
+            else
+                return redirect()->back();  
+        } catch (\Exception $e) {
+            dd($e->getMessage());
+            toastr()->error(__('Something went wrong.'));  
+        }
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.grades.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver().'.grades.index');
+        }
+
+        return redirect()->back();
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Grades $grades)
+    public function destroy($id): RedirectResponse
     {
-        //
+        try {
+            $return = $this->gradeRepository->delete($id);
+            if (!$return)
+                toastr()->error(__('You cannot delete your own account.'));
+            else 
+                toastr()->success(__('Record successfully deleted.'));
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong.'));  
+        }
+        return redirect()->back();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class GradesRequest extends FormRequest
 {
@@ -11,7 +12,7 @@ class GradesRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -21,8 +22,35 @@ class GradesRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            //
-        ];
+        if ($this->getMethod() == 'POST') {
+            $rules = [
+                'subject_id'   => 'required|numeric|exists:subjects,id',
+                'final_grade'  => 'required|integer',
+                'grading_type' => ['required', 'string', Rule::in(['percentage', 'absolute'])],
+                'color'        => 'required|array',
+                'color.*'      => 'string',
+                'name'         => 'required|array',
+                'name.*'       => 'string|distinct',
+                'min_value'    => 'required|array',
+                'min_value.*'  => 'numeric|distinct',
+                'max_value'    => 'required|array',
+                'max_value.*'  => 'numeric|distinct',
+            ];
+        } else {
+            $rules = [
+                'subject_id'   => 'required|numeric|exists:subjects,id',
+                'final_grade'  => 'required|integer',
+                'grading_type' => ['required', 'string', Rule::in(['percentage', 'absolute'])],
+                'color'        => 'required|array',
+                'color.*'      => 'string',
+                'name'         => 'required|array',
+                'name.*'       => 'string|distinct',
+                'min_value'    => 'required|array',
+                'min_value.*'  => 'numeric|distinct',
+                'max_value'    => 'required|array',
+                'max_value.*'  => 'numeric|distinct',
+            ];
+        }
+        return $rules;
     }
 }

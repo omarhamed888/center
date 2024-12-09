@@ -67,9 +67,9 @@
 			    },
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
-                    { data: 'subject', name: 'subject.name' },
-                    { data: 'final_grade', name: 'subject.final_grade' },
-                    { data: 'grade_type', name: 'subject.grade_type' },
+                    { data: 'name', name: 'name' },
+                    { data: 'final_grade', name: 'final_grade' },
+                    { data: 'grading_type', name: 'grading_type' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',

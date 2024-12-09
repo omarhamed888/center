@@ -2,46 +2,73 @@
 
 namespace App\Repositories;
 use App\RepositoryInterface\GradeRepositoryInterface;
+use Illuminate\Support\Facades\App;
 use App\Models\Grade;
+use App\Models\Subject;
 
 class DBGradeRepository implements GradeRepositoryInterface
 {
+    private $subjectRepository;
+
+    public function __construct()
+    {
+        $this->subjectRepository = App::make('SubjectCrudRepository');
+    }
+
     public function getAll()
     {
-        return Grade::withTranslation()
-            ->with(['subject' => function ($query) {
-                $query->withTranslation();
-            }])
+        return Subject::withTranslation()
+            ->whereHas('grades')
+            ->with(['grades' => function ($query) {
+                    $query->withTranslation();
+                }])
             ->get();
     }
 
     public function create(array $request)
     {
+        $subject = $this->subjectRepository->findById($request['subject_id']);
+        $subject->final_grade = $request['final_grade'];
+        $subject->grading_type = $request['grading_type'];
+        $subject->save();
         $locale = getDefaultLanguageCode();
-        $data = [
-            $locale => [
-                'name' => $request['name']
-            ]
-        ];
-        return Grade::create($data);
+        foreach ($request['name'] as $key => $value) {
+            $data = [
+                'subject_id' => $request['subject_id'],
+                'color'      => $request['color'][$key],
+                'min_value'  => $request['min_value'][$key],
+                'max_value'  => $request['max_value'][$key],
+                $locale => [
+                    'name' => $value
+                ]
+            ];
+            Grade::create($data);
+        }
+        
+        return $this->findById($request['subject_id']);
     }
 
-    public function findById($id, $locale = null)
+    public function findById($id)
     {
-        return Grade::withTranslation($locale)->findOrFail($id);
+        return Subject::withTranslation()
+            ->where('id', $id)
+            ->whereHas('grades')
+            ->with(['grades' => function ($query) {
+                    $query->withTranslation();
+                }])
+            ->first();
     }
 
     public function update(int $id, array $request)
     {
-        $data = $this->findById($id, $request['locale']);
-        $data->translateOrNew($request['locale'])->name = $request['name'];
-        return $data->save();
+        $this->delete($id);
+        return $this->create($request);
     }
 
     public function delete(int $id)
     {
         $data = $this->findById($id);
-        return $data->delete();
+        return $data->grades()->delete();
     }
 
 }
