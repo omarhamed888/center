@@ -9,6 +9,16 @@ class DBGroupsRepository implements CrudRepositoryInterface
     public function getAll()
     {
         return Group::withTranslation()
+            ->with(['teacher'])
+            ->with(['subject' => function ($query) {
+                $query->withTranslation();
+            }])
+            ->with(['classroom' => function ($query) {
+                $query->withTranslation();
+            }])
+            ->with(['study_class' => function ($query) {
+                $query->withTranslation();
+            }])
             ->get();
     }
 
@@ -28,11 +38,10 @@ class DBGroupsRepository implements CrudRepositoryInterface
 
     public function update(int $id, array $request)
     {
-        $group = $this->findById($id, $request['locale']);
-        $group->translateOrNew($request['locale'])->name = $request['name'];
-        foreach ($request as $field=>$value) {
+        $group = $this->findById($id);
+        $group->translateOrNew()->name = $request['name'];
+        foreach ($request as $field => $value)
             $group->$field = $value;
-        }
         return $group->save();
     }
 
@@ -58,6 +67,16 @@ class DBGroupsRepository implements CrudRepositoryInterface
     {
         return Group::withTranslation()
             ->where('active', 1)
+            ->with(['teacher'])
+            ->with(['subject' => function ($query) {
+                $query->withTranslation();
+            }])
+            ->with(['classroom' => function ($query) {
+                $query->withTranslation();
+            }])
+            ->with(['study_class' => function ($query) {
+                $query->withTranslation();
+            }])
             ->get();
     }
 

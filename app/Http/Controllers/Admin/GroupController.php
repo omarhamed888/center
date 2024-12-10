@@ -1,19 +1,55 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
 use App\Models\Group;
 use App\Http\Requests\GroupRequest;
-use App\Http\Requests\UpdateGroupRequest;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Support\Facades\App;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use DataTables;
 
-class GroupController extends Controller
+class GroupController extends Controller implements HasMiddleware
 {
+    protected $groupsRepository, $studyClassesRepository, $subjectsRepository, $teachersRepository, $classroomsRepository;
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:View Groups', only: ['index']),
+            new Middleware('permission:Create Groups', only: ['create', 'store']),
+            new Middleware('permission:Edit Groups', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Delete Groups', only: ['destroy']),
+        ];
+    }
+
+    public function __construct()
+    {
+        $this->groupsRepository = App::make('GroupsCrudRepository');
+        $this->studyClassesRepository = App::make('StudyClassCrudRepository');
+        $this->subjectsRepository = App::make('SubjectCrudRepository');
+        $this->teachersRepository = App::make('TeacherCrudRepository');
+        $this->classroomsRepository = App::make('ClassroomCrudRepository');
+    }
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
+        if ($request->ajax()) {
 
+            $groups = $this->groupsRepository->getAll();
+
+            return DataTables::of($groups)
+                ->addColumn('actions', function ($group) {
+                    return view('admin.pages.groups.partials.actions', ['id' => $group->id])->render();
+                })
+                ->rawColumns(['actions'])
+                ->make(true);
+        }
+        return view('admin.pages.groups.index');
     }
 
     /**
@@ -21,7 +57,12 @@ class GroupController extends Controller
      */
     public function create()
     {
-        //
+        $studyClasses = $this->studyClassesRepository->getActiveRecords();
+        $subjects = $this->subjectsRepository->getActiveRecords();
+        $teachers = $this->teachersRepository->getActiveRecords();
+        $classrooms = $this->classroomsRepository->getActiveRecords();
+
+        return view('admin.pages.groups.create',compact('studyClasses', 'subjects', 'teachers', 'classrooms'));
     }
 
     /**
@@ -29,38 +70,74 @@ class GroupController extends Controller
      */
     public function store(GroupRequest $request)
     {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(Group $group)
-    {
-        //
+        try {
+            $group = $this->groupsRepository->create($request->validated());
+            toastr()->success(__('Record successfully created.'));
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong.'));
+        }
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.groups.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver().'.groups.index');
+        }
+        return redirect()->route(auth()->getDefaultDriver().'.groups.edit', $group->id);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Group $group)
+    public function edit($groupId)
     {
-        //
+        try {
+            $group = Group::findOrFail($groupId);
+
+            $studyClasses = $this->studyClassesRepository->getActiveRecords();
+            $subjects = $this->subjectsRepository->getActiveRecords();
+            $teachers = $this->teachersRepository->getActiveRecords();
+            $classrooms = $this->classroomsRepository->getActiveRecords();
+
+            return view('admin.pages.groups.edit', compact('group', 'studyClasses', 'subjects', 'teachers', 'classrooms'));
+        } catch (\Exception $e) {
+            toastr()->error(__('Unable to find the specified group.'));
+            return redirect()->route('admin.groups.index');
+        }
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(GroupRequest $request, Group $group)
+    public function update(GroupRequest $request, $id)
     {
-        //
+        try {
+            $this->groupsRepository->update($id, $request->validated());
+
+            toastr()->success(__('Record successfully updated.'));
+        } catch (\Exception $e) {
+            dd($e);
+            toastr()->error(__('Something went wrong.'));
+        }
+
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.groups.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver().'.groups.index');
+        }
+
+        return redirect()->back();
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Group $group)
+    public function destroy($id)
     {
-        //
+        try {
+            $return = $this->groupsRepository->delete($id);
+            toastr()->success(__('Record successfully deleted.'));
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong.'));
+        }
+        return redirect()->back();
     }
 }

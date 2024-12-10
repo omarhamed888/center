@@ -29,15 +29,14 @@ class GroupRequest extends FormRequest
                 'subject_id'      => 'required|exists:subjects,id',
                 'teacher_id'      => 'required|exists:teachers,id',
                 'classroom_id'    => 'required|exists:classrooms,id',
-                'payment_teacher' => 'required|decimal',
-                'payment_student' => 'required|decimal',
-                'student_number'  => 'required|integer',
-                'session_number'  => 'nullable|integer',
+                'payment_teacher' => 'required|numeric|gt:0',
+                'payment_student' => 'required|numeric|gt:0',
+                'student_number'  => 'required|integer|gt:0'
             ];
         } else {
             return [
                 'locale'  => [
-                    'required',
+                    'nullable',
                     'string',
                     Rule::in(config()->get('translatable.locales')),
                     'exists:languages,code'
@@ -52,10 +51,9 @@ class GroupRequest extends FormRequest
                 'subject_id'      => 'required|exists:subjects,id',
                 'teacher_id'      => 'required|exists:teachers,id',
                 'classroom_id'    => 'required|exists:classrooms,id',
-                'payment_teacher' => 'required|decimal',
-                'payment_student' => 'required|decimal',
-                'student_number'  => 'required|integer',
-                'session_number'  => 'nullable|integer',
+                'payment_teacher' => 'required|numeric|gt:0',
+                'payment_student' => 'required|numeric|gt:0',
+                'student_number'  => 'required|integer|gt:0',
             ];
         }
     }

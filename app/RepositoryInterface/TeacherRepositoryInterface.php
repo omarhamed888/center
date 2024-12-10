@@ -19,4 +19,6 @@ interface TeacherRepositoryInterface {
     public function updateAccount(array $request);
 
     public function updatePassword(array $request);
+
+    public function getActiveRecords();
 }

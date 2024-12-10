@@ -12,7 +12,8 @@ use App\Repositories\DBClassroomsRepository;
 use App\Repositories\DBStudentBehaviorsRepository;
 use App\Repositories\DBTypesRepository;
 use App\Repositories\DBHomeworkStatusRepository;
-
+use App\Repositories\DBGroupsRepository;
+use App\Repositories\DBStudentGroupsRepository;
 class RepositoryServiceProvider extends ServiceProvider
 {
     /**
@@ -39,11 +40,11 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind('SubjectCrudRepository', function($app) {
             return new DBSubjectsRepository();
         });
-        
+
         $this->app->bind('ClassroomCrudRepository', function($app) {
             return new DBClassroomsRepository();
         });
-        
+
         $this->app->bind('StudentBehaviorsCrudRepository', function($app) {
             return new DBStudentBehaviorsRepository();
         });
@@ -54,6 +55,14 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->bind('HomeworkStatusCrudRepository', function($app) {
             return new DBHomeworkStatusRepository();
+        });
+
+        $this->app->bind('GroupsCrudRepository', function($app) {
+            return new DBGroupsRepository();
+        });
+
+        $this->app->bind('StudentGroupsCrudRepository', function($app) {
+            return new DBStudentGroupsRepository();
         });
     }
 

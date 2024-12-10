@@ -38,7 +38,7 @@ class Group extends Model implements TranslatableContract
         static::addGlobalScope(new RecordOrderScope('groups.id', 'DESC'));
     }
 
-    public function studyClass()
+    public function study_class()
     {
         return $this->belongsTo(StudyClass::class, 'study_class_id', 'id');
     }
@@ -56,5 +56,10 @@ class Group extends Model implements TranslatableContract
     public function classroom()
     {
         return $this->belongsTo(Classroom::class, 'classroom_id', 'id');
+    }
+
+    public function student_group()
+    {
+        return $this->hasMany(StudentGroup::class);
     }
 }
