@@ -28,13 +28,13 @@ class GradesRequest extends FormRequest
                 'final_grade'  => 'required|integer',
                 'grading_type' => ['required', 'string', Rule::in(['percentage', 'absolute'])],
                 'color'        => 'required|array',
-                'color.*'      => 'string',
+                'color.*'      => 'required|string',
                 'name'         => 'required|array',
-                'name.*'       => 'string|distinct',
+                'name.*'       => 'required|string|distinct',
                 'min_value'    => 'required|array',
-                'min_value.*'  => 'numeric|distinct',
+                'min_value.*'  => 'required|numeric|distinct',
                 'max_value'    => 'required|array',
-                'max_value.*'  => 'numeric|distinct',
+                'max_value.*'  => 'required|numeric|distinct',
             ];
         } else {
             $rules = [
@@ -42,13 +42,13 @@ class GradesRequest extends FormRequest
                 'final_grade'  => 'required|integer',
                 'grading_type' => ['required', 'string', Rule::in(['percentage', 'absolute'])],
                 'color'        => 'required|array',
-                'color.*'      => 'string',
+                'color.*'      => 'required|string',
                 'name'         => 'required|array',
-                'name.*'       => 'string|distinct',
+                'name.*'       => 'required|string|distinct',
                 'min_value'    => 'required|array',
-                'min_value.*'  => 'numeric|distinct',
+                'min_value.*'  => 'required|numeric|distinct',
                 'max_value'    => 'required|array',
-                'max_value.*'  => 'numeric|distinct',
+                'max_value.*'  => 'required|numeric|distinct',
             ];
         }
         return $rules;

@@ -22,10 +22,10 @@ class GradesController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            /*new Middleware('permission:View Grades', only: ['index']),
-            new Middleware('permission:Create Grades', only: ['create', 'store']),
-            new Middleware('permission:Edit Grades', only: ['edit', 'update']),
-            new Middleware('permission:Delete Grades', only: ['destroy'])*/
+            new Middleware('permission:View Subject Grades', only: ['index']),
+            new Middleware('permission:Create Subject Grades', only: ['create', 'store']),
+            new Middleware('permission:Edit Subject Grades', only: ['edit', 'update']),
+            new Middleware('permission:Delete Subject Grades', only: ['destroy'])
         ];
     }
 
@@ -79,7 +79,7 @@ class GradesController extends Controller implements HasMiddleware
             return redirect()->route(auth()->getDefaultDriver().'.grades.index');
         }
 
-        return redirect()->route(auth()->getDefaultDriver().'.grades.edit', $record->id);
+        return redirect()->route(auth()->getDefaultDriver().'.grades.edit', $record);
     }
 
     /**
@@ -111,7 +111,7 @@ class GradesController extends Controller implements HasMiddleware
             return redirect()->route(auth()->getDefaultDriver().'.grades.index');
         }
 
-        return redirect()->back();
+        return redirect()->route(auth()->getDefaultDriver().'.grades.edit', $record);
     }
 
     /**

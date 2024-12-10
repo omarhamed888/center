@@ -220,6 +220,11 @@ return [
         "color"                 => "اللون",
 
         'type_id'               => "النوع",
+
+        'final_grade'           => 'الدرجة النهائية',
+        'grading_type'          => 'نوع الدرجة',
+        'min_value'             => 'أقل قيمة',
+        'max_value'             => 'أعلى قيمة',
     ],
 
 ];

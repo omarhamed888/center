@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
-@section('page_title', __('Suject\'s Grades'))
+@section('page_title', __('Edit Suject\'s Grades'))
 @section('breadcrumb')
-    @include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Suject\'s Grades')]])
+    @include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Edit Suject\'s Grades')]])
 @endsection
 
 @push('css')

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->bigInteger('grade_id')->unsigned();
             $table->string('locale')->index();
-            $table->string('name')->unique();
+            $table->string('name');
             $table->timestamps();
             $table->unique(['grade_id', 'locale']);
             $table->foreign('grade_id')->references('id')->on('grades')->onDelete('cascade');

@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
-@section('page_title', __("Grades Settings"))
+@section('page_title', __("Subject Grades Settings"))
 @section('breadcrumb')
-	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Grades Settings')]])
+	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Subject Grades Settings')]])
 @endsection
 
 @include('admin.partials.datatable-plugins')
@@ -12,7 +12,7 @@
 				<div class="card mg-b-20">
 					<div class="card-header pb-0">
 						<div class="d-flex justify-content-between">
-							<h4 class="card-title mg-b-0">{{__('Grades Table')}}</h4>
+							<h4 class="card-title mg-b-0">{{__('Subject Grades Table')}}</h4>
 							<i class="mdi mdi-dots-horizontal text-gray"></i>
 						</div>
 					</div>
@@ -25,7 +25,7 @@
 										<th class="border-bottom-0">{{__('ID')}}</th>
 										<th class="border-bottom-0">{{__('Subject')}}</th>
 										<th class="border-bottom-0">{{__('Final Grade')}}</th>
-										<th class="border-bottom-0">{{__('Grade Type')}}</th>
+										<th class="border-bottom-0">{{__('Grading Type')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>
 									</tr>
 								</thead>

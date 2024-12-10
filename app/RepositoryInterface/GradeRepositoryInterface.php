@@ -4,6 +4,8 @@ namespace App\RepositoryInterface;
 
 interface GradeRepositoryInterface {
 
+    public function getSubjectsHaveNoGrades();
+
     public function getAll();
 
     public function create(array $request);

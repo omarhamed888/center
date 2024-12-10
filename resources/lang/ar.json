@@ -59,6 +59,10 @@
     "Create Payment Status": "إنشاء حالات الدفع",
     "Edit Payment Status": "تحرير حالات الدفع",
     "Delete Payment Status": "حذف حالات الدفع",
+    "View Subject Grades": "عرض درجات المواد",
+    "Create Subject Grades": "إنشاء درجات المواد",
+    "Edit Subject Grades": "تحرير درجات المواد",
+    "Delete Subject Grades": "حذف درجات المواد",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -129,5 +133,21 @@
     "Payment Status": "أنواع حالات الدفع",
     "Payment Status Table": "جدول حالات الدفع",
     "Add Payment Status": "إضافة حالة الدفع",
-    "Edit Payment Status": "تعديل حالة الدفع"
+    "Edit Payment Status": "تعديل حالة الدفع",
+
+    "Subject Grades Settings": "إعدادات درجات المواد",
+    "Add Subject's Grades": "إضافة درجات لمادة",
+    "Subject Grades Table": "جدول درجات المواد",
+    "Subject": "المادة",
+    "Final Grade": "الدرجة النهائية",
+    "Grading Type": "نوع التقييم",
+    "Percentage": "نسبة مئوية",
+    "Absolute": "درجة ثابته",
+    "Add Suject's Grades": "إضافة درجات مادة",
+    "Enter Final Grade": "أدخل الدرجة النهائية",
+    "Add Grade": "أضف درجة",
+    "Grade": "الدرجة",
+    "Enter Grade Name": "أضف التقدير",
+    "Enter Grade Min Value": "أضف الحد الأدنى",
+    "Enter Grade Max Value": "أضف لحد الأقصى"
 }

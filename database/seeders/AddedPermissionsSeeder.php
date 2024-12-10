@@ -77,11 +77,17 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Expenses Types',
             'Delete Expenses Types',
 
-            // Homework Status
+            // Payment Status
             'View Payment Status',
             'Create Payment Status',
             'Edit Payment Status',
             'Delete Payment Status',
+
+            // Subject Grades
+            'View Subject Grades',
+            'Create Subject Grades',
+            'Edit Subject Grades',
+            'Delete Subject Grades',
         ];
 
         if (Features::accessible('regions-branches-feature')) {

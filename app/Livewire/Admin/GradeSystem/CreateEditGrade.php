@@ -11,7 +11,7 @@ use App\RepositoryInterface\GradeRepositoryInterface;
 class CreateEditGrade extends Component
 {
     protected $subjectRepository;
-    protected GradeRepositoryInterface $gradeRepository;
+    protected $gradeRepository;
     public $subjects;
     public $subject = null;
     public $subject_id = null;
@@ -22,7 +22,6 @@ class CreateEditGrade extends Component
     public function __construct()
     {
         $this->subjectRepository = App::make('SubjectCrudRepository');
-        $this->subjects = $this->subjectRepository->getActiveRecords();
         $this->gradeRepository = app(GradeRepositoryInterface::class);
     }
 
@@ -39,12 +38,14 @@ class CreateEditGrade extends Component
                 } else {
                     $this->inputs->push(['name' => $grade->name, 'min_value' => $grade->min_value, 'max_value' => $grade->max_value, 'color' => $grade->color]);
                 }
-                $this->dispatch('addItem', ['key' => $key, 'color' => $grade->color]);
+                $this->dispatch('addItem', ['key' => $key+1, 'color' => $grade->color]);
             }
+            $this->subjects = $this->gradeRepository->getSubjectsHaveNoGrades($subject_id);
         } else {
             $this->fill([
                 'inputs' => collect([['name' => '', 'min_value' => '', 'max_value' => '', 'color' =>'']]),
             ]);
+            $this->subjects = $this->gradeRepository->getSubjectsHaveNoGrades();
         }
     }
 
@@ -75,7 +76,7 @@ class CreateEditGrade extends Component
         $this->inputs->pull($key);
         $this->inputs = $this->inputs->values();
         foreach ($this->inputs as $key => $value)
-            $this->dispatch('addItem', ['key' => $key, 'color' => $value['color']]);
+            $this->dispatch('addItem', ['key' => $key+1, 'color' => $value['color']]);
     }
 
     public function render(): View

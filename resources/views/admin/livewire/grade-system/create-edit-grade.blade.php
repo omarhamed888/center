@@ -81,10 +81,11 @@
             var color = null;
             if (data[0].color)
                 color = data[0].color;
-            initializeColorPicker(data[0].key, color);
+            initializeColorPicker((data[0].key-1), color);
         });
 
         function initializeColorPicker(key, color) {
+            console.log(key, color);
             setTimeout(() => {
                 $('#color_'+key+'_input').spectrum({
                     showButtons: false,
@@ -92,7 +93,7 @@
                 });
                 if (color)
                     spectrum("set", color);
-            }, 50);
+            }, 3);
         }
     </script>
 @endpush
