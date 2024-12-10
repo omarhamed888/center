@@ -23,9 +23,9 @@ class PaymentStatusSeeder extends Seeder
         ],
         [
             'active' => 1,
-            'color' => '#28A745',
+            'color' => '#DC3545',
             'en' => [
-                'name' => 'Demands',
+                'name' => 'pending',
             ],
             'ar' => [
                 'name' => 'مطالب',
@@ -39,7 +39,7 @@ class PaymentStatusSeeder extends Seeder
             'active' => 1,
             'color' => '#FD7E14',
             'en' => [
-                'name' => 'reduced',
+                'name' => 'discount',
             ],
             'ar' => [
                 'name' => 'مخفض',
@@ -57,6 +57,20 @@ class PaymentStatusSeeder extends Seeder
             ],
             'ar' => [
                 'name' => 'معفى'
+            ]
+        ]);
+
+        PaymentStatus::updateOrCreate([
+            'id' => 4
+        ],
+        [
+            'active' => 1,
+            'color' => '#28A745',
+            'en' => [
+                'name' => 'complete',
+            ],
+            'ar' => [
+                'name' => 'مدفوع'
             ]
         ]);
     }

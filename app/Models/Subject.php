@@ -19,7 +19,7 @@ class Subject extends Model implements TranslatableContract
 
     public $translatedAttributes = ['name'];
 
-    public $fillable = ['active', 'department_id'];
+    public $fillable = ['active', 'department_id', 'final_grade', 'grading_type'];
 
     protected static function boot() {
         parent::boot();
@@ -29,6 +29,11 @@ class Subject extends Model implements TranslatableContract
     public function department()
     {
         return $this->belongsTo(Department::class, 'department_id', 'id');
+    }
+
+    public function grades()
+    {
+        return $this->hasMany(Grade::class);
     }
 
 }

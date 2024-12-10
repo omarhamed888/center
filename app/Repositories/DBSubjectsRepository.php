@@ -12,6 +12,9 @@ class DBSubjectsRepository implements CrudRepositoryInterface
             ->with(['department' => function ($query) {
                 $query->withTranslation();
             }])
+            ->with(['grades' => function ($query) {
+                $query->withTranslation();
+            }])
             ->select(['id', 'active', 'department_id'])
             ->get();
     }
@@ -30,7 +33,14 @@ class DBSubjectsRepository implements CrudRepositoryInterface
 
     public function findById($id, $locale = null)
     {
-        return Subject::withTranslation($locale)->with('department')->findOrFail($id);
+        return Subject::withTranslation($locale)
+            ->with(['department' => function ($query) {
+                $query->withTranslation();
+            }])
+            ->with(['grades' => function ($query) {
+                $query->withTranslation();
+            }])
+            ->findOrFail($id);
     }
 
     public function update(int $id, array $request)
@@ -64,6 +74,9 @@ class DBSubjectsRepository implements CrudRepositoryInterface
     {
         return Subject::withTranslation()
             ->with(['department' => function ($query) {
+                $query->withTranslation();
+            }])
+            ->with(['grades' => function ($query) {
                 $query->withTranslation();
             }])
             ->where('active', 1)
