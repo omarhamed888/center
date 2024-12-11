@@ -62,4 +62,14 @@ class Group extends Model implements TranslatableContract
     {
         return $this->hasMany(StudentGroup::class);
     }
+
+    public function academic_year()
+    {
+        return $this->belongsTo(AcademicYear::class, 'academic_year_id', 'id');
+    }
+
+    public function group_schedule()
+    {
+        return $this->hasMany(GroupSchedule::class);
+    }
 }

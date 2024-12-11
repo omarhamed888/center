@@ -63,6 +63,10 @@
     "Create Subject Grades": "إنشاء درجات المواد",
     "Edit Subject Grades": "تحرير درجات المواد",
     "Delete Subject Grades": "حذف درجات المواد",
+    "View Academic Years": "عرض العام الدراسي",
+    "Create Academic Years": "إنشاء العام الدراسي",
+    "Edit Academic Years": "تحرير العام الدراسي",
+    "Delete Academic Years": "حذف العام الدراسي",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -151,5 +155,21 @@
     "Enter Grade Min Value": "أضف الحد الأدنى",
     "Enter Grade Max Value": "أضف لحد الأقصى",
 
-    "monthly": "شهريh"
+    "monthly": "شهريh",
+
+    "Sunday": "الأحد",
+    "Monday": "الإثنين",
+    "Tuesday": "الثلاثاء",
+    "Wednesday": "الأربعاء",
+    "Thursday": "الخميس",
+    "Friday": "الجمعة",
+    "Saturday": "السبت",
+    "Unknown": "غير معرف",
+
+    "Academic Years Settings": "إعدادات العام الدراسي",
+    "Academic Years Table": "جدول السنوات الدراسية",
+    "Add Academic Year": "إضافة سنة دراسية",
+    "Start Date": "تاريخ البدء",
+    "End Date": "تاريخ الانتهاء",
+    "Edit Academic Year": "تعديل السنة الدراسية"
 }

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin\Settings;
 use App\Http\Requests\Settings\ClassroomRequest;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\Repositories\DBClassroomsRepository;
 use Illuminate\Http\RedirectResponse;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\App;
@@ -21,8 +20,8 @@ class ClassroomController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Classrooms', only: ['index']),
-            new Middleware('permission:Create Classrooms', only: ['create', 'store']),
-            new Middleware('permission:Edit Classrooms', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Create Classrooms', only: ['store']),
+            new Middleware('permission:Edit Classrooms', only: ['update', 'changeActive']),
             new Middleware('permission:Delete Classrooms', only: ['destroy']),
         ];
     }
@@ -56,7 +55,6 @@ class ClassroomController extends Controller implements HasMiddleware
         try {
             $this->classroomRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
-
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
         }
@@ -72,7 +70,6 @@ class ClassroomController extends Controller implements HasMiddleware
             $this->classroomRepository->update($classrooms, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
@@ -87,7 +84,7 @@ class ClassroomController extends Controller implements HasMiddleware
             $this->classroomRepository->delete($id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

@@ -8,10 +8,9 @@ use Illuminate\Http\Request;
 use App\Models\Department;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
-use DataTables;
-use App\Repositories\DBDepartmentsRepository;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use DataTables;
 
 class DepartmentController extends Controller implements HasMiddleware
 {
@@ -21,8 +20,8 @@ class DepartmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Departments', only: ['index']),
-            new Middleware('permission:Create Departments', only: ['create', 'store']),
-            new Middleware('permission:Edit Departments', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Create Departments', only: ['store']),
+            new Middleware('permission:Edit Departments', only: ['update', 'changeActive']),
             new Middleware('permission:Delete Departments', only: ['destroy']),
         ];
     }

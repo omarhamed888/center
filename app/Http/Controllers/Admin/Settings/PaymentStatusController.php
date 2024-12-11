@@ -20,8 +20,8 @@ class PaymentStatusController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Payment Status', only: ['index']),
-            new Middleware('permission:Create Payment Status', only: ['create', 'store']),
-            new Middleware('permission:Edit Payment Status', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Create Payment Status', only: ['store']),
+            new Middleware('permission:Edit Payment Status', only: ['update', 'changeActive']),
             new Middleware('permission:Delete Payment Status', only: ['destroy']),
         ];
     }

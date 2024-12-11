@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
-use App\Repositories\DBStudentBehaviorsRepository;
 use DataTables;
 
 class StudentBehaviorController extends Controller implements HasMiddleware
@@ -20,8 +19,8 @@ class StudentBehaviorController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Student Behaviors', only: ['index']),
-            new Middleware('permission:Create Student Behaviors', only: ['create', 'store']),
-            new Middleware('permission:Edit Student Behaviors', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Create Student Behaviors', only: ['store']),
+            new Middleware('permission:Edit Student Behaviors', only: ['update', 'changeActive']),
             new Middleware('permission:Delete Student Behaviors', only: ['destroy']),
         ];
     }
