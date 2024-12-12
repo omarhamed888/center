@@ -18,6 +18,7 @@ class CreateEditGroupSchedule extends Component
     protected $groupRepository;
     protected $groupScheduleRepository;
     public $groups;
+    public $group_id;
     public $group = null;
     public $inputs;
 
@@ -40,13 +41,11 @@ class CreateEditGroupSchedule extends Component
                 } else {
                     $this->inputs->push(['day_of_week' => $grade->name, 'start_time' => $grade->min_value, 'end_time' => $grade->max_value]);
                 }
-                $this->dispatch('addItem', ['key' => $key+1/*, 'start_time' => $grade->color, 'end_time' => $grade->color*/]);
+                $this->dispatch('addItem', ['key' => $key+1]);
             }
             $this->groups = $this->groupScheduleRepository->getGroupsHaveNoSchedules($group_id);
         } else {
-            $this->fill([
-                'inputs' => collect([['day_of_week' => '', 'start_time' => '', 'end_time' => '']]),
-            ]);
+            $this->addInput();
             $this->groups = $this->groupScheduleRepository->getGroupsHaveNoSchedules();
         }
     }
@@ -69,9 +68,14 @@ class CreateEditGroupSchedule extends Component
 
     public function addInput()
     {
-        dd($this->inputs);
-        $this->inputs->push(['day_of_week' => '', 'start_time' => '', 'end_time' => '']);
-        $this->dispatch('addItem', ['key' => count($this->inputs)/*, 'start_time' => null, 'end_time' => null*/]);
+        if ( empty($this->inputs) ) {
+            $this->fill([
+                'inputs' => collect([['day_of_week' => '', 'start_time' => '', 'end_time' => '']]),
+            ]);
+        } else {
+            $this->inputs->push(['day_of_week' => '', 'start_time' => '', 'end_time' => '']);
+        }
+        $this->dispatch('addItem', ['key' => count($this->inputs)]);
     }
 
     public function removeInput($key)
@@ -79,14 +83,17 @@ class CreateEditGroupSchedule extends Component
         $this->inputs->pull($key);
         $this->inputs = $this->inputs->values();
         foreach ($this->inputs as $key => $value)
-            $this->dispatch('addItem', ['key' => $key+1/*, 'start_time' => $value['start_time'], 'end_time' => $value['end_time']*/]);
+            $this->dispatch('addItem', ['key' => $key+1]);
     }
 
     #[On('setTime')]
     public function setTime($key, $name, $value)
     {
-        $this->inputs[0] = collect($this->inputs[0]);
-        $this->inputs[0]->put($name, $value);
+        return $this->inputs = $this->inputs->transform(function ($item, $itemKey) use ($key, $name, $value) {
+            if ($itemKey == $key) 
+                $item[$name] = $value;
+            return $item;
+        });
     }
 
     public function render(): View

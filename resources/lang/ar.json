@@ -171,5 +171,8 @@
     "Add Academic Year": "إضافة سنة دراسية",
     "Start Date": "تاريخ البدء",
     "End Date": "تاريخ الانتهاء",
-    "Edit Academic Year": "تعديل السنة الدراسية"
+    "Edit Academic Year": "تعديل السنة الدراسية",
+
+    "Time slots for the same day must not overlap.": "لا يجب أن تتداخل الفترات الزمنية لنفس اليوم.",
+    "There is a scheduling conflict.": "هناك تعارض في الجدول الزمني."
 }

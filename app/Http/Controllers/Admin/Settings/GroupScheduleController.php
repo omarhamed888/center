@@ -59,8 +59,9 @@ class GroupScheduleController extends Controller implements HasMiddleware
     /**
      * Store a newly created resource in storage.
      */
-    public function store(GradesRequest $request): RedirectResponse
+    public function store(GroupScheduleRequest $request): RedirectResponse
     {
+        dd($request);
         try {
             $record = $this->groupScheduleRepository->create($request->validated());
             if ($record)
