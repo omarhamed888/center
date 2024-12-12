@@ -5,26 +5,7 @@
 @endsection
 
 @push('css')
-    <link href="{{asset('assets/admin')}}/plugins/spectrum-colorpicker/spectrum.css" rel="stylesheet">
-    <style type="text/css">
-        .sp-container {
-            background-color: #fff;
-            border-color: #d0d7e8;
-            z-index: 99999 !important;
-        }
-        .sp-replacer.sp-light {
-            width: 100%;
-            height: 40px;
-            border-radius: 3px;
-        }
-        .sp-preview {
-            width: 92%;
-            height: 30px;
-        }
-        .sp-dd {
-            margin-top: 6px;
-        }
-    </style>
+    <link rel="stylesheet" href="{{asset('assets/admin')}}/plugins/timepicker/jquery.datetimepicker.min.css">
 @endpush
 
 @section('content')
@@ -45,11 +26,14 @@
 @endsection
 
 @push('js')
-    <script src="{{asset('assets/admin')}}/plugins/spectrum-colorpicker/spectrum.js"></script>
+    <script src="{{asset('assets/admin')}}/plugins/timepicker/jquery.datetimepicker.full.min.js"></script>
+
     <script type="text/javascript">
-        $('.colorpicker').spectrum({
-            showButtons: false,
-            preferredFormat: "hex",
+        $('.timepicker').datetimepicker({
+            format: 'H:i',
+            datepicker: false,
+            step: 15,
+            autoclose: true
         });
     </script>
 @endpush

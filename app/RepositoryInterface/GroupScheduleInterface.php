@@ -4,7 +4,7 @@ namespace App\RepositoryInterface;
 
 interface GroupScheduleInterface {
 
-    public function getGroupsHaveNoSchedules($group_id = null)
+    public function getGroupsHaveNoSchedules($group_id = null);
 
     public function getAll();
 

@@ -8,6 +8,13 @@ use App\Models\Group;
 
 class DBGroupScheduleRepository implements GroupScheduleInterface
 {
+    private $groupRepository;
+
+    public function __construct()
+    {
+        $this->groupRepository = App::make('GroupsCrudRepository');
+    }
+
     public function getGroupsHaveNoSchedules($group_id = null)
     {
         $data = Group::withTranslation()

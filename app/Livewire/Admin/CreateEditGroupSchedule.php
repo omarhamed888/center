@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\Admin\GradeSystem;
+namespace App\Livewire\Admin;
 
 use Livewire\Component;
 use Livewire\Attributes\On;
@@ -23,7 +23,7 @@ class CreateEditGroupSchedule extends Component
 
     public function __construct()
     {
-        $this->groupRepository = App::make('SubjectCrudRepository');
+        $this->groupRepository = App::make('GroupsCrudRepository');
         $this->groupScheduleRepository = app(GroupScheduleInterface::class);
     }
 
@@ -40,7 +40,7 @@ class CreateEditGroupSchedule extends Component
                 } else {
                     $this->inputs->push(['day_of_week' => $grade->name, 'start_time' => $grade->min_value, 'end_time' => $grade->max_value]);
                 }
-                $this->dispatch('addItem', ['key' => $key+1, 'color' => $grade->color]);
+                $this->dispatch('addItem', ['key' => $key+1/*, 'start_time' => $grade->color, 'end_time' => $grade->color*/]);
             }
             $this->groups = $this->groupScheduleRepository->getGroupsHaveNoSchedules($group_id);
         } else {
@@ -51,15 +51,15 @@ class CreateEditGroupSchedule extends Component
         }
     }
 
-    public function getSubjectData()
+    public function getGroupData()
     {
         $this->resetComponentData();
         if ($this->group_id)
-            $this->group = $this->subjectRepository->findById($this->group_id);
-        if ($this->group) {
+            $this->group = $this->groupRepository->findById($this->group_id);
+        /*if ($this->group) {
             $this->final_grade = $this->group->final_grade;
             $this->grading_type = $this->group->grading_type;
-        }
+        }*/
     }
 
     public function resetComponentData()
@@ -69,8 +69,9 @@ class CreateEditGroupSchedule extends Component
 
     public function addInput()
     {
-        $this->inputs->push(['name' => '', 'min_value' => '', 'max_value' => '', 'color' =>'']);
-        $this->dispatch('addItem', ['key' => count($this->inputs), 'color' => null]);
+        dd($this->inputs);
+        $this->inputs->push(['day_of_week' => '', 'start_time' => '', 'end_time' => '']);
+        $this->dispatch('addItem', ['key' => count($this->inputs)/*, 'start_time' => null, 'end_time' => null*/]);
     }
 
     public function removeInput($key)
@@ -78,11 +79,18 @@ class CreateEditGroupSchedule extends Component
         $this->inputs->pull($key);
         $this->inputs = $this->inputs->values();
         foreach ($this->inputs as $key => $value)
-            $this->dispatch('addItem', ['key' => $key+1, 'color' => $value['color']]);
+            $this->dispatch('addItem', ['key' => $key+1/*, 'start_time' => $value['start_time'], 'end_time' => $value['end_time']*/]);
+    }
+
+    #[On('setTime')]
+    public function setTime($key, $name, $value)
+    {
+        $this->inputs[0] = collect($this->inputs[0]);
+        $this->inputs[0]->put($name, $value);
     }
 
     public function render(): View
     {
-        return view('admin.livewire.grade-system.create-edit-grade');
+        return view('admin.livewire.create-edit-group-schedule');
     }
 }
