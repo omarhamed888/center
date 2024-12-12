@@ -6,6 +6,8 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use App\Models\Student;
 use App\Models\Group;
+use App\Repositories\DBStudentGroupsRepository;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
 
 class StudentsSearch extends Component
@@ -14,22 +16,43 @@ class StudentsSearch extends Component
     protected $paginationTheme = 'bootstrap';
 
     public $search = '';
-    public $perPage = 10;
+    public $perPage = 5;
+    public $studentsGroup = null;
     public $selectedStudents = [];
     public $groupId;
-    public $groups;
+    public $dataGroups;
+    public $isUpdated = false;
+    protected $studentGroupsRepository;
+
+    public function __construct()
+    {
+        $this->studentGroupsRepository = App::make(DBStudentGroupsRepository::class);
+    }
 
     public function mount($groupId = null)
     {
-        $locale = app()->getLocale();
-        $this->groups = Group::join('group_translations', 'groups.id', '=', 'group_translations.group_id')
-            ->leftJoin('student_groups', 'groups.id', '=', 'student_groups.group_id')
-            ->where('group_translations.locale', $locale)
-            ->whereNull('student_groups.group_id')
-            ->select('groups.id', 'group_translations.name as name')
-            ->get();
-        $this->groupId = $groupId ?? null;
-        $this->selectedStudents = Session::get('selected_students', []);
+        $this->dataGroups = $this->studentGroupsRepository->getGroups($groupId)->get();
+
+        if ($groupId) {
+            $this->isUpdated = true;
+            $this->groupId = $groupId;
+            $this->loadGroupStudents();
+
+            $group = Group::find($this->groupId);
+            $this->groupName = $group ?? $group->name;
+        }
+    }
+
+    public function loadGroupStudents()
+    {
+        $studentsGroup = $this->studentGroupsRepository->getGroupStudents($this->groupId);
+        foreach ( $studentsGroup as $student) {
+            $this->selectedStudents[$student->id] = [
+                'id' => $student->id,
+                'name' => $student->name,
+                'code' => $student->code,
+            ];
+        }
     }
 
     public function addStudent($id)
@@ -41,7 +64,6 @@ class StudentsSearch extends Component
                 'name' => $student->name,
                 'code' => $student->code,
             ];
-            Session::put('selected_students', $this->selectedStudents);
         }
     }
 
@@ -49,68 +71,43 @@ class StudentsSearch extends Component
     {
         if (array_key_exists($id, $this->selectedStudents)) {
             unset($this->selectedStudents[$id]);
-            Session::put('selected_students', $this->selectedStudents);
         }
     }
 
     public function saveStudents()
     {
         try {
-            $this->validate([
-                'selectedStudents' => 'required|array',
-                'selectedStudents.*.id' => 'required|exists:students,id',
-                'groupId' => 'required|exists:groups,id',
-            ]);
+            if ($this->isUpdated) {
+                \DB::table('student_groups')->where('group_id', $this->groupId)->delete();
+            }
 
             foreach ($this->selectedStudents as $student) {
-                $existingStudentGroup = \DB::table('student_groups')
-                    ->where('group_id', $this->groupId)
-                    ->where('student_id', $student['id'])
-                    ->exists();
-
-                if (!$existingStudentGroup) {
-                    \DB::table('student_groups')->insert([
-                        'group_id' => $this->groupId,
-                        'student_id' => $student['id'],
-                    ]);
-                }
+                \DB::table('student_groups')->insert([
+                    'group_id' => $this->groupId,
+                    'student_id' => $student['id'],
+                ]);
             }
+
             $this->selectedStudents = [];
-            Session::forget('selected_students');
-
-            toastr()->success(__('Record successfully created.'));
-
+            toastr()->success(__('Record successfully saved.'));
             return redirect()->route(auth()->getDefaultDriver().'.student-groups.index');
         } catch (\Exception $e) {
-            \Log::error('Error saving students to group', [
-                'group_id' => $this->groupId,
-                'selected_students' => $this->selectedStudents,
-                'error' => $e->getMessage(),
-            ]);
             toastr()->error(__('Something went wrong.'));
         }
     }
 
     public function render()
     {
-        $excludedStudentIds = array_map(fn($student) => (int) $student['id'], $this->selectedStudents);
+        $excludedStudentIds = array_keys($this->selectedStudents);
 
-        $students = Student::query()
-            ->when($this->search, function ($query) {
-                $query->where(function ($subQuery) {
-                    $subQuery->where('name', 'like', '%' . $this->search . '%')
-                            ->orWhere('code', 'like', '%' . $this->search . '%');
-                });
-            })
-            ->when(!empty($excludedStudentIds), function ($query) use ($excludedStudentIds) {
-                $query->whereNotIn('id', $excludedStudentIds);
-            })
+        $students = $this->studentGroupsRepository->getStudents($excludedStudentIds, $this->search)
             ->paginate($this->perPage);
 
         return view('livewire.students-search', [
             'students' => $students,
             'selectedStudents' => $this->selectedStudents,
-            'groups' => $this->groups,
+            'groups' => $this->dataGroups,
+            'groupName' => $this->groupName ?? '',
         ]);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\StudentGroup;
+use App\Models\Group;
 use App\Http\Requests\StudentGroupRequest;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -32,21 +33,16 @@ class StudentGroupController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            /*$studentGroups = Group::join('group_translations', 'groups.id', '=', 'group_translations.group_id')
-                ->where('group_translations.locale', app()->getLocale())
-                ->select(
-                    'groups.id',
-                    'group_translations.name',
-                    'groups.student_number',
-                    \DB::raw('(groups.student_number - (SELECT COUNT(*) FROM student_groups WHERE student_groups.group_id = groups.id)) AS remain')
-                );*/
             $data = $this->studentGroupsRepository->getAll();
             return DataTables::of($data)
                 ->editColumn('remain', function($data) {
                     return $data->student_number - $data->student_group->count();
                 })
+                ->addColumn('actions', function ($group) {
+                    return view('admin.pages.student-groups.partials.actions', ['id' => $group->id])->render();
+                })
                 ->addIndexColumn()
-                ->rawColumns(['remain'])
+                ->rawColumns(['remain', 'actions'])
                 ->make(true);
         }
 
@@ -66,7 +62,18 @@ class StudentGroupController extends Controller implements HasMiddleware
      */
     public function store(StudentGroupRequest $request)
     {
-
+        try {
+            $group = $this->studentGroupsRepository->create($request->validated());
+            toastr()->success(__('Record successfully created.'));
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong.'));
+        }
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.student-groups.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver().'.student-groups.index');
+        }
+        return redirect()->route(auth()->getDefaultDriver().'.student-groups.edit', $group->id);
     }
 
     /**
@@ -80,9 +87,12 @@ class StudentGroupController extends Controller implements HasMiddleware
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(StudentGroup $studentGroup)
+
+    public function edit($id)
     {
-        //
+        $group = Group::findOrFail($id);
+        $students = $this->studentGroupsRepository->getGroupStudents($id);
+        return view('admin.pages.student-groups.edit', compact('group'));
     }
 
     /**
@@ -96,8 +106,15 @@ class StudentGroupController extends Controller implements HasMiddleware
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(StudentGroup $studentGroup)
+    public function destroy($id)
     {
-        //
+        try {
+            $return = $this->studentGroupsRepository->deleteById('group_id', $id);
+            toastr()->success(__('Record successfully deleted.'));
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong.'));
+        }
+
+        return redirect()->back();
     }
 }

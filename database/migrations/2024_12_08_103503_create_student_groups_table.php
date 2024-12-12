@@ -13,7 +13,6 @@ return new class extends Migration
     {
         Schema::create('student_groups', function (Blueprint $table) {
             $table->id();
-            $table->softDeletes();
             $table->bigInteger('student_id')->unsigned()->nullable();
             $table->bigInteger('group_id')->unsigned()->nullable();
             $table->timestamps();

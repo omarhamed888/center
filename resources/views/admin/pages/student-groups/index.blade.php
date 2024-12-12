@@ -27,6 +27,7 @@
                                     <th class="border-bottom-0">{{__('Group Name')}}</th>
                                     <th class="border-bottom-0">{{__('Student Number')}}</th>
                                     <th class="border-bottom-0">{{__('Remain')}}</th>
+                                    <th class="border-bottom-0">{{__('Actions')}}</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -59,6 +60,7 @@
                     { data: 'name', name: 'name', title: 'Group Name' },
                     { data: 'student_number', name: 'student_number', title: 'Student Number' },
                     { data: 'remain', name: 'remain', title: 'Remaining' },
+                    { data: 'actions', name: 'actions', orderable: false, searchable: false },
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',
                 buttons: [

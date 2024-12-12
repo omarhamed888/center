@@ -4,13 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
 
 class StudentGroup extends Model
 {
     /** @use HasFactory<\Database\Factories\GroupFactory> */
-    use HasFactory, softDeletes;
+    use HasFactory;
 
     protected $table = 'student_groups';
 
