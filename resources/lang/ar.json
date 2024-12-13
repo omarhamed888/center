@@ -67,6 +67,10 @@
     "Create Academic Years": "إنشاء العام الدراسي",
     "Edit Academic Years": "تحرير العام الدراسي",
     "Delete Academic Years": "حذف العام الدراسي",
+    "View Group Schedules": "عرض مواعيد مجموعات",
+    "Create Group Schedules": "إنشاء مواعيد مجموعات",
+    "Edit Group Schedules": "تحرير مواعيد مجموعات",
+    "Delete Group Schedules": "حذف مواعيد مجموعات",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -189,6 +193,5 @@
     "Add Schedule": "أضف جدول زمني",
     "Schedule": "جدول",
     "Enter Start Time": "أدخل وقت البدء",
-    "Enter End Time": "أدخل وقت الانتهاء",
-    "Edit Group Schedules": "تعديل مواعيد مجموعة"
+    "Enter End Time": "أدخل وقت الانتهاء"
 }
