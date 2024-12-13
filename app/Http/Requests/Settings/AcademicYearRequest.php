@@ -4,6 +4,7 @@ namespace App\Http\Requests\Settings;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Rules\UniquAcademicYear;
 
 class AcademicYearRequest extends FormRequest
 {
@@ -26,7 +27,7 @@ class AcademicYearRequest extends FormRequest
             return [
                 'name'       => 'required|string',
                 'start_date' => 'required|date|before:end_date',
-                'end_date'   => 'required|date|after:start_date',
+                'end_date'   => ['required', 'date', 'after:start_date', new UniquAcademicYear(request('start_date'), request('end_date'))],
             ];
         } else {
             return [
@@ -38,7 +39,7 @@ class AcademicYearRequest extends FormRequest
                 ],
                 'name'       => 'required|string',
                 'start_date' => 'required|date|before:end_date',
-                'end_date'   => 'required|date|after:start_date',
+                'end_date'   => ['required', 'date', 'after:start_date', new UniquAcademicYear(request('start_date'), request('end_date'), $this->academic_year)],
             ];
         }
     }

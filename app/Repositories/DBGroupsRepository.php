@@ -33,7 +33,21 @@ class DBGroupsRepository implements CrudRepositoryInterface
 
     public function findById($id, $locale = null)
     {
-        return Group::withTranslation($locale)->findOrFail($id);
+        return Group::withTranslation($locale)
+            ->with([
+                'teacher', 
+                'group_schedule',
+                'subject' => function ($query) {
+                    $query->withTranslation();
+                },
+                'classroom' => function ($query) {
+                    $query->withTranslation();
+                },
+                'study_class' => function ($query) {
+                    $query->withTranslation();
+                }
+            ])
+            ->findOrFail($id);
     }
 
     public function update(int $id, array $request)

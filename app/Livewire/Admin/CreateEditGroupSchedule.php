@@ -10,11 +10,6 @@ use App\RepositoryInterface\GroupScheduleInterface;
 
 class CreateEditGroupSchedule extends Component
 {
-    /*
-    public $group_id = null;
-    public $final_grade = null;
-    public $grading_type = null;*/
-
     protected $groupRepository;
     protected $groupScheduleRepository;
     public $groups;
@@ -32,14 +27,14 @@ class CreateEditGroupSchedule extends Component
     {
         if ($group_id) {
             $this->group_id = $group_id;
-            $this->getSubjectData();
-            foreach ($this->group->grades as $key => $grade) {
+            $this->getGroupData();
+            foreach ($this->group->group_schedule as $key => $schedule) {
                 if ($key == 0) {
                     $this->fill([
-                        'inputs' => collect([['day_of_week' => $grade->name, 'start_time' => $grade->min_value, 'end_time' => $grade->max_value]]),
+                        'inputs' => collect([['day_of_week' => $schedule->day_of_week, 'start_time' => $schedule->start_time, 'end_time' => $schedule->end_time, 'schedule_id' => $schedule->id]]),
                     ]);
                 } else {
-                    $this->inputs->push(['day_of_week' => $grade->name, 'start_time' => $grade->min_value, 'end_time' => $grade->max_value]);
+                    $this->inputs->push(['day_of_week' => $schedule->day_of_week, 'start_time' => $schedule->start_time, 'end_time' => $schedule->end_time, 'schedule_id' => $schedule->id]);
                 }
                 $this->dispatch('addItem', ['key' => $key+1]);
             }
@@ -53,12 +48,8 @@ class CreateEditGroupSchedule extends Component
     public function getGroupData()
     {
         $this->resetComponentData();
-        if ($this->group_id)
+        if ($this->group_id) 
             $this->group = $this->groupRepository->findById($this->group_id);
-        /*if ($this->group) {
-            $this->final_grade = $this->group->final_grade;
-            $this->grading_type = $this->group->grading_type;
-        }*/
     }
 
     public function resetComponentData()
@@ -70,10 +61,10 @@ class CreateEditGroupSchedule extends Component
     {
         if ( empty($this->inputs) ) {
             $this->fill([
-                'inputs' => collect([['day_of_week' => '', 'start_time' => '', 'end_time' => '']]),
+                'inputs' => collect([['day_of_week' => '', 'start_time' => '', 'end_time' => '', 'schedule_id' => null]]),
             ]);
         } else {
-            $this->inputs->push(['day_of_week' => '', 'start_time' => '', 'end_time' => '']);
+            $this->inputs->push(['day_of_week' => '', 'start_time' => '', 'end_time' => '', 'schedule_id' => null]);
         }
         $this->dispatch('addItem', ['key' => count($this->inputs)]);
     }

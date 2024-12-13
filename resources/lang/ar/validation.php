@@ -228,8 +228,6 @@ return [
 
         "start_date"            => "تاريخ البداية",
         "end_date"              => "تاريخ النهاية",
-        'teacher_schedule_conflict' => 'يوجد تضارب في مواعيد المدرس في يوم :day بين :start_time و :end_time.',
-        'classroom_schedule_conflict' => 'يوجد تضارب في مواعيد القاغة في يوم :day بين :start_time و :end_time.',
     ],
 
 ];

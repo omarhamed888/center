@@ -61,7 +61,6 @@ class GroupScheduleController extends Controller implements HasMiddleware
      */
     public function store(GroupScheduleRequest $request): RedirectResponse
     {
-        dd($request);
         try {
             $record = $this->groupScheduleRepository->create($request->validated());
             if ($record)
@@ -73,12 +72,12 @@ class GroupScheduleController extends Controller implements HasMiddleware
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.grades.create');
+            return redirect()->route(auth()->getDefaultDriver().'.group-schedules.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver().'.grades.index');
+            return redirect()->route(auth()->getDefaultDriver().'.group-schedules.index');
         }
 
-        return redirect()->route(auth()->getDefaultDriver().'.grades.edit', $record);
+        return redirect()->route(auth()->getDefaultDriver().'.group-schedules.edit', $record);
     }
 
     /**
@@ -86,16 +85,16 @@ class GroupScheduleController extends Controller implements HasMiddleware
      */
     public function edit($id): View
     {
-        return view('admin.pages.grade-system.edit', compact('id'));
+        return view('admin.pages.group-schedules.edit', compact('id'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(GradesRequest $request, $grade): RedirectResponse
+    public function update(GroupScheduleRequest $request, $group_schedule): RedirectResponse
     {
         try {
-            $record = $this->groupScheduleRepository->update($grade, $request->validated());
+            $record = $this->groupScheduleRepository->update($group_schedule, $request->validated());
             if ($record)
                 toastr()->success(__('Record successfully updated.'));
             else
@@ -105,12 +104,12 @@ class GroupScheduleController extends Controller implements HasMiddleware
             toastr()->error(__('Something went wrong.'));  
         }
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.grades.create');
+            return redirect()->route(auth()->getDefaultDriver().'.group-schedules.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver().'.grades.index');
+            return redirect()->route(auth()->getDefaultDriver().'.group-schedules.index');
         }
 
-        return redirect()->route(auth()->getDefaultDriver().'.grades.edit', $record);
+        return redirect()->route(auth()->getDefaultDriver().'.group-schedules.edit', $record);
     }
 
     /**

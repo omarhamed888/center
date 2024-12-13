@@ -172,7 +172,23 @@
     "Start Date": "تاريخ البدء",
     "End Date": "تاريخ الانتهاء",
     "Edit Academic Year": "تعديل السنة الدراسية",
+    "There is a conflict with an existing period.": "هناك تعارض مع فترة موجودة.",
 
     "Time slots for the same day must not overlap.": "لا يجب أن تتداخل الفترات الزمنية لنفس اليوم.",
-    "There is a scheduling conflict.": "هناك تعارض في الجدول الزمني."
+    "There is a scheduling conflict.": "هناك تعارض في الجدول الزمني.",
+    "teacher_schedule_conflict": "يوجد تعارض في جدول المدرس ليوم :day_of_week من :start_time إلى :end_time.",
+    "classroom_schedule_conflict": "يوجد تضارب في مواعيد القاغة في يوم :day_of_week بين :start_time و :end_time.",
+    "Group Schedules Settings": "إعدادات مواعيد الموجموعات",
+    "Group Schedules Table": "جدول مواعيد المجموعات",
+    "Add Group Schedules": "إضافة مواعيد مجموعة",
+    "Group": "المجموعة",
+    "Groups": "المجموعات",
+    "Teacher": "المدرس",
+    "Study Class": "المرحلة الدراسية",
+    "Classroom": "القاعة",
+    "Add Schedule": "أضف جدول زمني",
+    "Schedule": "جدول",
+    "Enter Start Time": "أدخل وقت البدء",
+    "Enter End Time": "أدخل وقت الانتهاء",
+    "Edit Group Schedules": "تعديل مواعيد مجموعة"
 }

@@ -26,6 +26,9 @@ class DBGroupScheduleRepository implements GroupScheduleInterface
                 },
                 'classroom' => function ($query) {
                     $query->withTranslation();
+                },
+                'study_class' => function ($query) {
+                    $query->withTranslation();
                 }
             ])
             ->whereDoesntHave('group_schedule');
@@ -44,48 +47,37 @@ class DBGroupScheduleRepository implements GroupScheduleInterface
 
     public function create(array $request)
     {
-        /*$subject = $this->subjectRepository->findById($request['subject_id']);
-        $subject->final_grade = $request['final_grade'];
-        $subject->grading_type = $request['grading_type'];
-        $subject->save();
-        $locale = getDefaultLanguageCode();
-        foreach ($request['name'] as $key => $value) {
+        foreach ($request['time_slots'] as $key => $value) {
             $data = [
-                'subject_id' => $request['subject_id'],
-                'color'      => $request['color'][$key],
-                'min_value'  => $request['min_value'][$key],
-                'max_value'  => $request['max_value'][$key],
-                $locale => [
-                    'name' => $value
-                ]
+                'group_id'    => $request['group_id'],
+                'day_of_week' => $value['day_of_week'],
+                'start_time'  => $value['start_time'],
+                'end_time'    => $value['end_time']
             ];
-            Grade::create($data);
+            GroupSchedule::create($data);
         }
-        
-        return $request['subject_id'];*/
+        return $request['group_id'];
     }
 
     public function findById($id)
     {
-        /*return Subject::withTranslation()
+        return Group::withTranslation()
             ->where('id', $id)
-            ->whereHas('grades')
-            ->with(['grades' => function ($query) {
-                    $query->withTranslation();
-                }])
-            ->first();*/
+            ->whereHas('group_schedule')
+            ->with(['group_schedule'])
+            ->first();
     }
 
     public function update(int $id, array $request)
     {
-        /*$this->delete($id);
-        return $this->create($request);*/
+        $this->delete($id);
+        return $this->create($request);
     }
 
     public function delete(int $id)
     {
-        /*$data = $this->findById($id);
-        return $data->grades()->delete();*/
+        $data = $this->findById($id);
+        return $data->group_schedule()->delete();
     }
 
 }

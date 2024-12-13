@@ -12,6 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('group_schedules', function (Blueprint $table) {
+            $table->id();
             $table->bigInteger('group_id')->unsigned()->index();
             $table->tinyInteger('day_of_week')->index();
             $table->time('start_time')->index();

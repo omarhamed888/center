@@ -24,17 +24,32 @@ class GroupScheduleRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'subject_id'     => 'required|numeric|exists:subjects,id',
-            'time_slots'     => [
-                'required', 
-                'array', 
-                new UniqueTimeSlots($this->time_slots),
-                new UniqueGroupSchedule($this->group_id, $this->time_slots)
-            ],
-            'time_slots.*.day_of_week' => 'required|integer|min:0|max:6',
-            'time_slots.*.start_time'  => 'required|date_format:H:i',
-            'time_slots.*.end_time'    => 'required|date_format:H:i|after:time_slots.*.start_time',
-        ];
+        if ($this->getMethod() == 'POST') {
+            return [
+                'group_id'     => 'required|numeric|exists:subjects,id',
+                'time_slots'     => [
+                    'required', 
+                    'array', 
+                    new UniqueTimeSlots($this->time_slots),
+                    new UniqueGroupSchedule($this->group_id, $this->time_slots)
+                ],
+                'time_slots.*.day_of_week' => 'required|integer|min:0|max:6',
+                'time_slots.*.start_time'  => 'required|date_format:H:i',
+                'time_slots.*.end_time'    => 'required|date_format:H:i|after:time_slots.*.start_time',
+            ];
+        } else {
+            return [
+                'group_id'     => 'required|numeric|exists:subjects,id',
+                'time_slots'     => [
+                    'required', 
+                    'array', 
+                    new UniqueTimeSlots($this->time_slots),
+                    new UniqueGroupSchedule($this->group_id, $this->time_slots)
+                ],
+                'time_slots.*.day_of_week' => 'required|integer|min:0|max:6',
+                'time_slots.*.start_time'  => 'required|date_format:H:i',
+                'time_slots.*.end_time'    => 'required|date_format:H:i|after:time_slots.*.start_time',
+            ];
+        }
     }
 }
