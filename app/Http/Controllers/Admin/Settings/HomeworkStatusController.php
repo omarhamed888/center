@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
-use App\Repositories\DBHomeworkStatusRepository;
 use DataTables;
 
 class HomeworkStatusController extends Controller implements HasMiddleware
@@ -20,8 +19,8 @@ class HomeworkStatusController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Homework Status', only: ['index']),
-            new Middleware('permission:Create Homework Status', only: ['create', 'store']),
-            new Middleware('permission:Edit Homework Status', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Create Homework Status', only: ['store']),
+            new Middleware('permission:Edit Homework Status', only: ['update', 'changeActive']),
             new Middleware('permission:Delete Homework Status', only: ['destroy']),
         ];
     }

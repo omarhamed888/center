@@ -1,0 +1,39 @@
+@extends('admin.layouts.master')
+@section('page_title', __('Add Group Schedules'))
+@section('breadcrumb')
+    @include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Add Group Schedules')]])
+@endsection
+
+@push('css')
+    <link rel="stylesheet" href="{{asset('assets/admin')}}/plugins/timepicker/jquery.datetimepicker.min.css">
+@endpush
+
+@section('content')
+        <div class="row">
+            <div class="col-lg-12 col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <form method="POST" id="my-form-id" action="{{route(auth()->getDefaultDriver().'.group-schedules.store')}}" enctype="multipart/form-data" autocomplete="nop">
+                            @csrf
+                            <livewire:admin.create-edit-group-schedule />
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('js')
+    <script src="{{asset('assets/admin')}}/plugins/timepicker/jquery.datetimepicker.full.min.js"></script>
+
+    <script type="text/javascript">
+        $('.timepicker').datetimepicker({
+            format: 'H:i',
+            datepicker: false,
+            step: 15,
+            autoclose: true
+        });
+    </script>
+@endpush

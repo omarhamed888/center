@@ -225,6 +225,9 @@ return [
         'grading_type'          => 'نوع الدرجة',
         'min_value'             => 'أقل قيمة',
         'max_value'             => 'أعلى قيمة',
+
+        "start_date"            => "تاريخ البداية",
+        "end_date"              => "تاريخ النهاية",
     ],
 
 ];

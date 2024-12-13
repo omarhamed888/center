@@ -8,10 +8,9 @@ use App\Http\Requests\Settings\ExpensesTypeRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
-use DataTables;
-use App\Repositories\DBExpensesTypesRepository;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use DataTables;
 
 class ExpensesTypeController extends Controller implements HasMiddleware
 {
@@ -21,8 +20,8 @@ class ExpensesTypeController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Expenses Types', only: ['index']),
-            new Middleware('permission:Create Expenses Types', only: ['create', 'store']),
-            new Middleware('permission:Edit Expenses Types', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Create Expenses Types', only: ['store']),
+            new Middleware('permission:Edit Expenses Types', only: ['update', 'changeActive']),
             new Middleware('permission:Delete Expenses Types', only: ['destroy']),
         ];
     }

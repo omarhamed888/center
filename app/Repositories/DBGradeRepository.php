@@ -36,8 +36,8 @@ class DBGradeRepository implements GradeRepositoryInterface
         return Subject::withTranslation()
             ->whereHas('grades')
             ->with(['grades' => function ($query) {
-                    $query->withTranslation();
-                }])
+                $query->withTranslation();
+            }])
             ->get();
     }
 
