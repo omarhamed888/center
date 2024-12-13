@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Repositories;
+
 use App\RepositoryInterface\CrudRepositoryInterface;
 use App\Models\StudentGroup;
 use App\Models\Group;
@@ -17,7 +18,18 @@ class DBStudentGroupsRepository implements CrudRepositoryInterface
 
     public function create(array $request)
     {
-        return StudentGroup::create($request);
+        $groupId = $request['group_id'];
+        $studentIds = $request['student_id'];
+
+        $studentGroups = [];
+
+        foreach ($studentIds as $studentId) {
+            $studentGroups[] = [
+                'group_id' => $groupId,
+                'student_id' => $studentId,
+            ];
+        }
+        return StudentGroup::insert($studentGroups);
     }
 
     public function findById($id, $locale = null)
@@ -27,11 +39,34 @@ class DBStudentGroupsRepository implements CrudRepositoryInterface
 
     public function update(int $id, array $request)
     {
-        $studentGroup = $this->findById($id);
-        foreach ($request as $field=>$value) {
-            $studentGroup->$field = $value;
+        $groupId = $request['group_id'];
+        $newStudentIds = $request['student_id'];
+        
+        $existingStudentIds = StudentGroup::where('group_id', $groupId)
+            ->pluck('student_id')
+            ->toArray();
+
+        $studentsToRemove = array_diff($existingStudentIds, $newStudentIds);
+        $studentsToAdd = array_diff($newStudentIds, $existingStudentIds);
+
+        if (!empty($studentsToRemove)) {
+            StudentGroup::where('group_id', $groupId)
+                ->whereIn('student_id', $studentsToRemove)
+                ->delete();
         }
-        return $studentGroup->save();
+
+        $studentGroups = [];
+        foreach ($studentsToAdd as $studentId) {
+            $studentGroups[] = [
+                'group_id' => $groupId,
+                'student_id' => $studentId,
+            ];
+        }
+
+        if (!empty($studentGroups)) {
+            StudentGroup::insert($studentGroups);
+        }
+        return true;
     }
 
     public function delete(int $id)
@@ -86,5 +121,15 @@ class DBStudentGroupsRepository implements CrudRepositoryInterface
             ->when(!empty($excludedStudentIds), function ($query) use ($excludedStudentIds) {
                 $query->whereNotIn('id', $excludedStudentIds);
             });
+    }
+
+    public function findByGroupId($groupId)
+    {
+        return StudentGroup::where('group_id', $groupId)->firstOrFail();
+    }
+
+    public function getAllByGroupId($groupId)
+    {
+        return StudentGroup::where('group_id', $groupId)->get();
     }
 }

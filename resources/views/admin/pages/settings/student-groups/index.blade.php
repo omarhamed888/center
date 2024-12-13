@@ -57,9 +57,9 @@
                 ajax: '{{ route('admin.student-groups.index') }}',
                 columns: [
                     { data: 'id', name: 'id', visible: false },
-                    { data: 'name', name: 'name', title: 'Group Name' },
-                    { data: 'student_number', name: 'student_number', title: 'Student Number' },
-                    { data: 'remain', name: 'remain', title: 'Remaining' },
+                    { data: 'name', name: 'name' },
+                    { data: 'student_number', name: 'student_number' },
+                    { data: 'remain', name: 'remain' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false },
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',

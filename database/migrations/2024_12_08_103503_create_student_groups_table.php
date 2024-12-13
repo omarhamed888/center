@@ -16,8 +16,11 @@ return new class extends Migration
             $table->bigInteger('student_id')->unsigned()->nullable();
             $table->bigInteger('group_id')->unsigned()->nullable();
             $table->timestamps();
+
             $table->foreign('student_id')->references('id')->on('students')->onDelete('set null');
             $table->foreign('group_id')->references('id')->on('groups')->onDelete('set null');
+
+            $table->unique(['student_id', 'group_id']);
         });
     }
 

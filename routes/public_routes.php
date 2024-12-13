@@ -10,8 +10,8 @@ use App\Http\Controllers\Admin\Settings\ClassroomController;
 use App\Http\Controllers\Admin\Settings\StudentBehaviorController;
 use App\Http\Controllers\Admin\Settings\TypeController;
 use App\Http\Controllers\Admin\Settings\HomeworkStatusController;
-use App\Http\Controllers\Admin\GroupController;
-use App\Http\Controllers\Admin\StudentGroupController;
+use App\Http\Controllers\Admin\Settings\GroupController;
+use App\Http\Controllers\Admin\Settings\StudentGroupController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -44,8 +44,10 @@ Route::prefix('settings')->group(function () {
     Route::resource('homework-status', HomeworkStatusController::class)->except(['create', 'edit', 'show']);
 	Route::post('homework-status/changeActive', [HomeworkStatusController::class, 'changeActive'])->name('homework-status-active');
 
+	// Groups Settings 
     Route::resource('groups', GroupController::class);
 
+	// Students Groups Settings 
     Route::resource('student-groups', StudentGroupController::class);
 });
 

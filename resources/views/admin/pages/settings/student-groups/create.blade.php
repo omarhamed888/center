@@ -13,15 +13,17 @@
             <div class="col-lg-12 col-md-12">
                 <div class="card">
                     <div class="card-body">
+                        <form method="POST" action="{{ route('admin.student-groups.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
+                            @csrf
                             <div class="modal-body row m-2">
-
                                 <div class="container">
-                                    @livewire('students-search')
+                                    @livewire('admin.students-search')
+                                    
                                 </div>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-</div>
 @endsection

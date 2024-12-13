@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\Settings;
 
 use App\Models\Group;
-use App\Http\Requests\GroupRequest;
+use App\Http\Requests\Settings\GroupRequest;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\App;
@@ -44,12 +44,12 @@ class GroupController extends Controller implements HasMiddleware
 
             return DataTables::of($groups)
                 ->addColumn('actions', function ($group) {
-                    return view('admin.pages.groups.partials.actions', ['id' => $group->id])->render();
+                    return view('admin.pages.settings.groups.partials.actions', ['id' => $group->id])->render();
                 })
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.groups.index');
+        return view('admin.pages.settings.groups.index');
     }
 
     /**
@@ -62,7 +62,7 @@ class GroupController extends Controller implements HasMiddleware
         $teachers = $this->teachersRepository->getActiveRecords();
         $classrooms = $this->classroomsRepository->getActiveRecords();
 
-        return view('admin.pages.groups.create',compact('studyClasses', 'subjects', 'teachers', 'classrooms'));
+        return view('admin.pages.settings.groups.create',compact('studyClasses', 'subjects', 'teachers', 'classrooms'));
     }
 
     /**
@@ -79,7 +79,7 @@ class GroupController extends Controller implements HasMiddleware
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.groups.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver().'.groups.index');
+            return redirect()->route(auth()->getDefaultDriver() . '.groups.index');
         }
         return redirect()->route(auth()->getDefaultDriver().'.groups.edit', $group->id);
     }
@@ -89,19 +89,14 @@ class GroupController extends Controller implements HasMiddleware
      */
     public function edit($groupId)
     {
-        try {
-            $group = Group::findOrFail($groupId);
+        $group = Group::findOrFail($groupId);
 
-            $studyClasses = $this->studyClassesRepository->getActiveRecords();
-            $subjects = $this->subjectsRepository->getActiveRecords();
-            $teachers = $this->teachersRepository->getActiveRecords();
-            $classrooms = $this->classroomsRepository->getActiveRecords();
+        $studyClasses = $this->studyClassesRepository->getActiveRecords();
+        $subjects = $this->subjectsRepository->getActiveRecords();
+        $teachers = $this->teachersRepository->getActiveRecords();
+        $classrooms = $this->classroomsRepository->getActiveRecords();
 
-            return view('admin.pages.groups.edit', compact('group', 'studyClasses', 'subjects', 'teachers', 'classrooms'));
-        } catch (\Exception $e) {
-            toastr()->error(__('Unable to find the specified group.'));
-            return redirect()->route('admin.groups.index');
-        }
+        return view('admin.pages.settings.groups.edit', compact('group', 'studyClasses', 'subjects', 'teachers', 'classrooms'));
     }
 
     /**

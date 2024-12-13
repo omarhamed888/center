@@ -13,9 +13,15 @@
         <div class="col-lg-12 col-md-12">
             <div class="card">
                 <div class="card-body">
-                    <div class="container">
-                        @livewire('students-search', ['groupId' => $group->id])
-                    </div>
+                    <form action="{{ route('admin.student-groups.update', $studentGroup->id) }}" method="POST">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-body row m-2">
+                            <div class="container">
+                                @livewire('admin.students-search', ['groupId' => $group->id])
+                            </div>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
