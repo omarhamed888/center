@@ -12,6 +12,11 @@ use App\Http\Controllers\Admin\Settings\TypeController;
 use App\Http\Controllers\Admin\Settings\HomeworkStatusController;
 use App\Http\Controllers\Admin\Settings\GroupController;
 use App\Http\Controllers\Admin\Settings\StudentGroupController;
+use App\Http\Controllers\Admin\Settings\ExpensesTypeController;
+use App\Http\Controllers\Admin\Settings\PaymentStatusController;
+use App\Http\Controllers\Admin\Settings\GradesController;
+use App\Http\Controllers\Admin\Settings\AcademicYearController;
+use App\Http\Controllers\Admin\Settings\GroupScheduleController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -49,6 +54,24 @@ Route::prefix('settings')->group(function () {
 
 	// Students Groups Settings 
     Route::resource('student-groups', StudentGroupController::class);
+
+    // Student Expenses Types
+    Route::resource('expenses-types', ExpensesTypeController::class)->except(['create', 'edit', 'show']);
+	Route::post('expenses-types/changeActive', [ExpensesTypeController::class, 'changeActive'])->name('expenses-type-active');
+
+    // Student Payment Status
+    Route::resource('payment-status', PaymentStatusController::class)->except(['create', 'edit', 'show']);
+	Route::post('payment-status/changeActive', [PaymentStatusController::class, 'changeActive'])->name('payment-status-active');
+
+	// Academic Years Settings
+    Route::resource('academic-years', AcademicYearController::class)->except(['create', 'edit', 'show']);
+	Route::post('academic-years/changeActive', [AcademicYearController::class, 'changeActive'])->name('payment-status-active');
+
+	// Grades Settings
+    Route::resource('grades', GradesController::class);
+
+    // Group Schedules
+    Route::resource('group-schedules', GroupScheduleController::class);
 });
 
 Route::prefix('users')->group(function () {

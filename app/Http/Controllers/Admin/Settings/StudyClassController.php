@@ -19,8 +19,8 @@ class StudyClassController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Study Classes', only: ['index']),
-            new Middleware('permission:Create Study Classes', only: ['create', 'store']),
-            new Middleware('permission:Edit Study Classes', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Create Study Classes', only: ['store']),
+            new Middleware('permission:Edit Study Classes', only: ['update', 'changeActive']),
             new Middleware('permission:Delete Study Classes', only: ['destroy']),
         ];
     }

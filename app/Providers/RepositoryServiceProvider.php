@@ -12,8 +12,16 @@ use App\Repositories\DBClassroomsRepository;
 use App\Repositories\DBStudentBehaviorsRepository;
 use App\Repositories\DBTypesRepository;
 use App\Repositories\DBHomeworkStatusRepository;
-use App\Repositories\DBGroupsRepository;
 use App\Repositories\DBStudentGroupsRepository;
+use App\Repositories\DBExpensesTypesRepository;
+use App\Repositories\DBPaymentStatusRepository;
+use App\Repositories\DBAcademicYearRepository;
+use App\RepositoryInterface\GradeRepositoryInterface;
+use App\Repositories\DBGradeRepository;
+use App\Repositories\DBGroupsRepository;
+use App\Repositories\DBGroupScheduleRepository;
+use App\RepositoryInterface\GroupScheduleInterface;
+
 class RepositoryServiceProvider extends ServiceProvider
 {
     /**
@@ -57,6 +65,18 @@ class RepositoryServiceProvider extends ServiceProvider
             return new DBHomeworkStatusRepository();
         });
 
+        $this->app->bind('ExpensesTypeCrudRepository', function($app) {
+            return new DBExpensesTypesRepository();
+        });
+
+        $this->app->bind('PaymentStatusCrudRepository', function($app) {
+            return new DBPaymentStatusRepository();
+        });
+
+        $this->app->bind('AcademicYearCrudRepository', function($app) {
+            return new DBAcademicYearRepository();
+        });
+
         $this->app->bind('GroupsCrudRepository', function($app) {
             return new DBGroupsRepository();
         });
@@ -64,6 +84,11 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind('StudentGroupsCrudRepository', function($app) {
             return new DBStudentGroupsRepository();
         });
+
+        $this->app->bind(GradeRepositoryInterface::class, DBGradeRepository::class);
+
+        $this->app->bind(GroupScheduleInterface::class, DBGroupScheduleRepository::class);
+
     }
 
     /**

@@ -20,8 +20,8 @@ class SubjectController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Subjects', only: ['index']),
-            new Middleware('permission:Create Subjects', only: ['create', 'store']),
-            new Middleware('permission:Edit Subjects', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Create Subjects', only: ['store']),
+            new Middleware('permission:Edit Subjects', only: ['update', 'changeActive']),
             new Middleware('permission:Delete Subjects', only: ['destroy']),
         ];
     }

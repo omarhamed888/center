@@ -15,6 +15,8 @@ return new class extends Migration
             $table->id();
             $table->bigInteger('department_id')->unsigned()->nullable();
             $table->boolean('active')->default(1);
+            $table->integer('final_grade')->default(0);
+            $table->enum('grading_type', ['percentage', 'absolute'])->default('absolute');
             $table->timestamps();
             $table->softDeletes();
             $table->foreign('department_id')->references('id')->on('departments')->onDelete('set null');

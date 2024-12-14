@@ -18,5 +18,8 @@ class AppConstants
         if (!defined('BASIC_ROLES_IDs')) {
             define('BASIC_ROLES_IDs', [1, 2]);
         }
+        if (!defined('WEEK_DAYES')) {
+            define('WEEK_DAYES', [ 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+        }
     }
 }

@@ -17,6 +17,7 @@ return new class extends Migration
             $table->bigInteger('subject_id')->unsigned()->nullable();
             $table->bigInteger('teacher_id')->unsigned()->nullable();
             $table->bigInteger('classroom_id')->unsigned()->nullable();
+            $table->bigInteger('academic_year_id')->unsigned()->nullable();
             $table->boolean('active')->default(1);
             $table->decimal('payment_teacher', 8, 2)->default(0.00);
             $table->decimal('payment_student', 8, 2)->default(0.00);
@@ -28,6 +29,7 @@ return new class extends Migration
             $table->foreign('subject_id')->references('id')->on('subjects')->onDelete('set null');
             $table->foreign('teacher_id')->references('id')->on('teachers')->onDelete('set null');
             $table->foreign('classroom_id')->references('id')->on('classrooms')->onDelete('set null');
+            $table->foreign('academic_year_id')->references('id')->on('academic_years')->onDelete('set null');
         });
     }
 

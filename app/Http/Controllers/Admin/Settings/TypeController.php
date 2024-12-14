@@ -20,8 +20,8 @@ class TypeController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Types', only: ['index']),
-            new Middleware('permission:Create Types', only: ['create', 'store']),
-            new Middleware('permission:Edit Types', only: ['edit', 'update', 'changeActive']),
+            new Middleware('permission:Create Types', only: ['store']),
+            new Middleware('permission:Edit Types', only: ['update', 'changeActive']),
             new Middleware('permission:Delete Types', only: ['destroy']),
         ];
     }

@@ -82,6 +82,36 @@ class AddedPermissionsSeeder extends Seeder
             'Create Students Groups',
             'Edit Students Groups',
             'Delete Students Groups',
+          
+            // Homework Status
+            'View Expenses Types',
+            'Create Expenses Types',
+            'Edit Expenses Types',
+            'Delete Expenses Types',
+
+            // Payment Status
+            'View Payment Status',
+            'Create Payment Status',
+            'Edit Payment Status',
+            'Delete Payment Status',
+
+            // Subject Grades
+            'View Subject Grades',
+            'Create Subject Grades',
+            'Edit Subject Grades',
+            'Delete Subject Grades',
+
+            // Academic Years
+            'View Academic Years',
+            'Create Academic Years',
+            'Edit Academic Years',
+            'Delete Academic Years',
+
+            // Group Schedules
+            'View Group Schedules',
+            'Create Group Schedules',
+            'Edit Group Schedules',
+            'Delete Group Schedules',
         ];
 
         if (Features::accessible('regions-branches-feature')) {
