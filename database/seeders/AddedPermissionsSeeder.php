@@ -71,6 +71,18 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Homework Status',
             'Delete Homework Status',
 
+            // Groups
+            'View Groups',
+            'Create Groups',
+            'Edit Groups',
+            'Delete Groups',
+
+            // Students Groups
+            'View Students Groups',
+            'Create Students Groups',
+            'Edit Students Groups',
+            'Delete Students Groups',
+          
             // Homework Status
             'View Expenses Types',
             'Create Expenses Types',

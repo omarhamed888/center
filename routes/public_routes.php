@@ -10,6 +10,8 @@ use App\Http\Controllers\Admin\Settings\ClassroomController;
 use App\Http\Controllers\Admin\Settings\StudentBehaviorController;
 use App\Http\Controllers\Admin\Settings\TypeController;
 use App\Http\Controllers\Admin\Settings\HomeworkStatusController;
+use App\Http\Controllers\Admin\Settings\GroupController;
+use App\Http\Controllers\Admin\Settings\StudentGroupController;
 use App\Http\Controllers\Admin\Settings\ExpensesTypeController;
 use App\Http\Controllers\Admin\Settings\PaymentStatusController;
 use App\Http\Controllers\Admin\Settings\GradesController;
@@ -46,6 +48,12 @@ Route::prefix('settings')->group(function () {
 	// Student Homework Status
     Route::resource('homework-status', HomeworkStatusController::class)->except(['create', 'edit', 'show']);
 	Route::post('homework-status/changeActive', [HomeworkStatusController::class, 'changeActive'])->name('homework-status-active');
+
+	// Groups Settings 
+    Route::resource('groups', GroupController::class);
+
+	// Students Groups Settings 
+    Route::resource('student-groups', StudentGroupController::class);
 
     // Student Expenses Types
     Route::resource('expenses-types', ExpensesTypeController::class)->except(['create', 'edit', 'show']);

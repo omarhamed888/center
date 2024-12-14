@@ -19,7 +19,7 @@ class DBTeachersRepository implements TeacherRepositoryInterface
 
     public function create(array $request)
     {
-        if (isset($request['image'])) 
+        if (isset($request['image']))
             $request['image'] = $this->verifyAndUpload($request, 'image', 'teachers');
         $request['password'] = Hash::make($request['password']);
         $teacher = Teacher::create($request);
@@ -52,7 +52,7 @@ class DBTeachersRepository implements TeacherRepositoryInterface
         if (auth()->guard('teacher')->id() == $id)
             return false;
         $teacher = $this->findById($id);
-        if ($teacher->getRawOriginal('image') != null) 
+        if ($teacher->getRawOriginal('image') != null)
             $this->deleteFile('teachers/'.$teacher->getRawOriginal('image'));
         return $teacher->delete();
     }
@@ -66,7 +66,7 @@ class DBTeachersRepository implements TeacherRepositoryInterface
             return response()->json( array('type' => 'error', 'text' => __('Something went wrong during the process.')) );
         $teacher->active = ($value == 'true') ? 1 : 0;
         $teacher->save();
-        if ($value == 'true') 
+        if ($value == 'true')
             return response()->json( array('type' => 'success', 'text' => __('Record activated successfully.')) );
         return response()->json( array('type' => 'success', 'text' => __('Record deactivated successfully.')) );
     }
@@ -94,10 +94,16 @@ class DBTeachersRepository implements TeacherRepositoryInterface
                 toastr()->error(__('New password can not be the old password!'));
                 return false;
             }
-    
+
         } else{
             toastr()->error(__('Old password does not matched.'));
             return false;
         }
+    }
+
+    public function getActiveRecords()
+    {
+        return Teacher::where('active', 1)
+            ->get();
     }
 }

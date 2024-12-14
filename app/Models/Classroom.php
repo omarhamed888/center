@@ -24,4 +24,9 @@ class Classroom extends Model implements TranslatableContract
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('classrooms.id', 'DESC'));
     }
+
+    public function groups()
+    {
+        return $this->hasMany(Group::class);
+    }
 }

@@ -73,4 +73,9 @@ class Teacher extends Authenticatable
     {
         return $this->roles->pluck('id')->first();
     }
+
+    public function groups()
+    {
+        return $this->hasMany(Group::class);
+    }
 }

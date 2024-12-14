@@ -79,4 +79,9 @@ class Student extends Authenticatable
     {
         return $this->belongsTo(Type::class, 'type_id', 'id');
     }
+
+    public function student_group()
+    {
+        return $this->hasMany(StudentGroup::class);
+    }
 }

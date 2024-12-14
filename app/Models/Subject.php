@@ -31,6 +31,11 @@ class Subject extends Model implements TranslatableContract
         return $this->belongsTo(Department::class, 'department_id', 'id');
     }
 
+    public function groups()
+    {
+        return $this->hasMany(Group::class);
+    }
+  
     public function grades()
     {
         return $this->hasMany(Grade::class);

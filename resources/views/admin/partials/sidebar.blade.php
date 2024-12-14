@@ -34,6 +34,8 @@
                 auth()->user()->can('View StudentBehaviors') ||
                 auth()->user()->can('View Types') ||
                 auth()->user()->can('View Homework Status') ||
+                auth()->user()->can('View Groups') ||
+                auth()->user()->can('View Students Groups') ||
                 auth()->user()->can('View Expenses Types') ||
                 auth()->user()->can('View Payment Status') ||
                 auth()->user()->can('View Subject Grades') ||
@@ -56,6 +58,9 @@
                 auth()->user()->can('View Classrooms') ||
                 auth()->user()->can('View StudentBehaviors') ||
                 auth()->user()->can('View Types') ||
+                auth()->user()->can('View Homework Status')||
+                auth()->user()->can('View Groups') ||
+                auth()->user()->can('View Students Groups') ||
                 auth()->user()->can('View Homework Status') ||
                 auth()->user()->can('View Expenses Types') ||
                 auth()->user()->can('View Payment Status') ||
@@ -109,6 +114,12 @@
 					@can('View Homework Status')
                         <li><a class="slide-item {{request()->segment(3) == 'types'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.homework-status.index') }}">{{__('Homework Status Settings')}}</a></li>
 					@endcan
+                    @can('View Groups')
+                        <li><a class="slide-item {{request()->segment(3) == 'groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.groups.index') }}">{{__('Groups Settings')}}</a></li>
+					@endcan
+					@can('View Students Groups')
+                        <li><a class="slide-item {{request()->segment(3) == 'student-groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.student-groups.index') }}">{{__('Students Groups Settings')}}</a></li>
+          @endcan
                     @can('View Expenses Types')
                         <li><a class="slide-item {{request()->segment(3) == 'expenses-types'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.expenses-types.index') }}">{{__('Expenses Types Settings')}}</a></li>
 					@endcan
