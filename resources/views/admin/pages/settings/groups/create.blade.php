@@ -25,6 +25,20 @@
 
                                 <div class="col-6">
                                     <div class="form-group">
+                                        <label class="form-label">{{ __('Academic Years') }} <span class="tx-danger">*</span></label>
+                                        <select class="form-control" name="academic_year_id" required>
+                                            <option value="">{{ __('Select') }}</option>
+                                            @foreach ($academic_years as $academic_year)
+                                                <option value="{{ $academic_year->id }}" {{ old('academic_year_id') == $academic_year->id ? 'selected' : '' }}>
+                                                    {{ $academic_year->name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="col-6">
+                                    <div class="form-group">
                                         <label class="form-label">{{ __('Study Class') }} <span class="tx-danger">*</span></label>
                                         <select class="form-control" name="study_class_id" required>
                                             <option value="">{{ __('Select Study Class') }}</option>

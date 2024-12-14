@@ -13,6 +13,7 @@ use App\Repositories\DBStudentBehaviorsRepository;
 use App\Repositories\DBTypesRepository;
 use App\Repositories\DBHomeworkStatusRepository;
 use App\Repositories\DBStudentGroupsRepository;
+use App\RepositoryInterface\StudentGroupInterface;
 use App\Repositories\DBExpensesTypesRepository;
 use App\Repositories\DBPaymentStatusRepository;
 use App\Repositories\DBAcademicYearRepository;
@@ -81,9 +82,7 @@ class RepositoryServiceProvider extends ServiceProvider
             return new DBGroupsRepository();
         });
 
-        $this->app->bind('StudentGroupsCrudRepository', function($app) {
-            return new DBStudentGroupsRepository();
-        });
+        $this->app->bind(StudentGroupInterface::class, DBStudentGroupsRepository::class);
 
         $this->app->bind(GradeRepositoryInterface::class, DBGradeRepository::class);
 

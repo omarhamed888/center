@@ -119,7 +119,7 @@
 					@endcan
 					@can('View Students Groups')
                         <li><a class="slide-item {{request()->segment(3) == 'student-groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.student-groups.index') }}">{{__('Students Groups Settings')}}</a></li>
-          @endcan
+          			@endcan
                     @can('View Expenses Types')
                         <li><a class="slide-item {{request()->segment(3) == 'expenses-types'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.expenses-types.index') }}">{{__('Expenses Types Settings')}}</a></li>
 					@endcan

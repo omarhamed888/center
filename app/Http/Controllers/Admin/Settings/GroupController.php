@@ -13,7 +13,7 @@ use DataTables;
 
 class GroupController extends Controller implements HasMiddleware
 {
-    protected $groupsRepository, $studyClassesRepository, $subjectsRepository, $teachersRepository, $classroomsRepository;
+    protected $groupsRepository, $studyClassesRepository, $subjectsRepository, $teachersRepository, $classroomsRepository, $academicYearRepository;
 
     public static function middleware(): array
     {
@@ -32,6 +32,7 @@ class GroupController extends Controller implements HasMiddleware
         $this->subjectsRepository = App::make('SubjectCrudRepository');
         $this->teachersRepository = App::make('TeacherCrudRepository');
         $this->classroomsRepository = App::make('ClassroomCrudRepository');
+        $this->academicYearRepository = App::make('AcademicYearCrudRepository');
     }
     /**
      * Display a listing of the resource.
@@ -61,8 +62,9 @@ class GroupController extends Controller implements HasMiddleware
         $subjects = $this->subjectsRepository->getActiveRecords();
         $teachers = $this->teachersRepository->getActiveRecords();
         $classrooms = $this->classroomsRepository->getActiveRecords();
+        $academic_years = $this->academicYearRepository->getAll();
 
-        return view('admin.pages.settings.groups.create',compact('studyClasses', 'subjects', 'teachers', 'classrooms'));
+        return view('admin.pages.settings.groups.create',compact('studyClasses', 'subjects', 'teachers', 'classrooms', 'academic_years'));
     }
 
     /**
@@ -95,8 +97,9 @@ class GroupController extends Controller implements HasMiddleware
         $subjects = $this->subjectsRepository->getActiveRecords();
         $teachers = $this->teachersRepository->getActiveRecords();
         $classrooms = $this->classroomsRepository->getActiveRecords();
+        $academic_years = $this->academicYearRepository->getAll();
 
-        return view('admin.pages.settings.groups.edit', compact('group', 'studyClasses', 'subjects', 'teachers', 'classrooms'));
+        return view('admin.pages.settings.groups.edit', compact('group', 'studyClasses', 'subjects', 'teachers', 'classrooms', 'academic_years'));
     }
 
     /**

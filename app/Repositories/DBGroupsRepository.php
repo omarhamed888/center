@@ -9,16 +9,20 @@ class DBGroupsRepository implements CrudRepositoryInterface
     public function getAll()
     {
         return Group::withTranslation()
-            ->with(['teacher'])
-            ->with(['subject' => function ($query) {
-                $query->withTranslation();
-            }])
-            ->with(['classroom' => function ($query) {
-                $query->withTranslation();
-            }])
-            ->with(['study_class' => function ($query) {
-                $query->withTranslation();
-            }])
+            ->with([
+                'teacher', 
+                'group_schedule',
+                'academic_year',
+                'subject' => function ($query) {
+                    $query->withTranslation();
+                },
+                'classroom' => function ($query) {
+                    $query->withTranslation();
+                },
+                'study_class' => function ($query) {
+                    $query->withTranslation();
+                }
+            ])
             ->get();
     }
 
@@ -37,6 +41,7 @@ class DBGroupsRepository implements CrudRepositoryInterface
             ->with([
                 'teacher', 
                 'group_schedule',
+                'academic_year',
                 'subject' => function ($query) {
                     $query->withTranslation();
                 },
@@ -81,16 +86,20 @@ class DBGroupsRepository implements CrudRepositoryInterface
     {
         return Group::withTranslation()
             ->where('active', 1)
-            ->with(['teacher'])
-            ->with(['subject' => function ($query) {
-                $query->withTranslation();
-            }])
-            ->with(['classroom' => function ($query) {
-                $query->withTranslation();
-            }])
-            ->with(['study_class' => function ($query) {
-                $query->withTranslation();
-            }])
+            ->with([
+                'teacher', 
+                'group_schedule',
+                'academic_year',
+                'subject' => function ($query) {
+                    $query->withTranslation();
+                },
+                'classroom' => function ($query) {
+                    $query->withTranslation();
+                },
+                'study_class' => function ($query) {
+                    $query->withTranslation();
+                }
+            ])
             ->get();
     }
 

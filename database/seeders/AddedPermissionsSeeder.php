@@ -83,7 +83,7 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Students Groups',
             'Delete Students Groups',
           
-            // Homework Status
+            // Expenses Types
             'View Expenses Types',
             'Create Expenses Types',
             'Edit Expenses Types',

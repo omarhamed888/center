@@ -25,7 +25,7 @@ class AcademicYearSeeder extends Seeder
             'start_date' => "2024-12-01",
             "end_date" => "2025-01-31",
             'ar' => [
-                'name' => 'التيرم الأول ١',
+                'name' => 'التيرم الأول ',
             ]
         ]);
     }

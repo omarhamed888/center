@@ -25,6 +25,7 @@ class GroupRequest extends FormRequest
         if ($this->getMethod() == 'POST') {
             return [
                 'name'            => 'required|string',
+                'academic_year_id'=> 'required|exists:academic_years,id',
                 'study_class_id'  => 'required|exists:study_classes,id',
                 'subject_id'      => 'required|exists:subjects,id',
                 'teacher_id'      => 'required|exists:teachers,id',
@@ -47,6 +48,7 @@ class GroupRequest extends FormRequest
                     'string',
                     Rule::unique('group_translations')->ignore($this->group, 'group_id'),
                 ],
+                'academic_year_id'=> 'required|exists:academic_years,id',
                 'study_class_id'  => 'required|exists:study_classes,id',
                 'subject_id'      => 'required|exists:subjects,id',
                 'teacher_id'      => 'required|exists:teachers,id',

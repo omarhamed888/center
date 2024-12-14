@@ -6,7 +6,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use App\Models\Student;
 use App\Models\Group;
-use App\Repositories\DBStudentGroupsRepository;
+use App\RepositoryInterface\StudentGroupInterface;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
 
@@ -27,7 +27,7 @@ class StudentsSearch extends Component
 
     public function __construct()
     {
-        $this->studentGroupsRepository = App::make(DBStudentGroupsRepository::class);
+        $this->studentGroupsRepository = app(StudentGroupInterface::class);
     }
 
     public function mount($groupId = null)

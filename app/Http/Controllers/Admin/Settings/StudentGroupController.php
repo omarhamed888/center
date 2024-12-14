@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\StudentGroup;
 use App\Models\Group;
+use App\RepositoryInterface\StudentGroupInterface;
 use App\Http\Requests\Settings\StudentGroupRequest;
 use Illuminate\Support\Facades\App;
 use Illuminate\Http\Request;
@@ -14,9 +15,9 @@ class StudentGroupController extends Controller
 {
     protected $studentGroupsRepository;
 
-    public function __construct()
+    public function __construct(StudentGroupInterface $studentGroupsRepository)
     {
-        $this->studentGroupsRepository = App::make('StudentGroupsCrudRepository');
+        $this->studentGroupsRepository = $studentGroupsRepository;
     }
 
     public function index(Request $request)

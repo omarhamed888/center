@@ -23,6 +23,7 @@ class Group extends Model implements TranslatableContract
 
     public $fillable = [
         'active',
+        'academic_year_id',
         'study_class_id',
         'subject_id',
         'teacher_id',

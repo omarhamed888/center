@@ -2,12 +2,12 @@
 
 namespace App\Repositories;
 
-use App\RepositoryInterface\CrudRepositoryInterface;
+use App\RepositoryInterface\StudentGroupInterface;
 use App\Models\StudentGroup;
 use App\Models\Group;
 use App\Models\Student;
 
-class DBStudentGroupsRepository implements CrudRepositoryInterface
+class DBStudentGroupsRepository implements StudentGroupInterface
 {
     public function getAll()
     {
@@ -73,16 +73,6 @@ class DBStudentGroupsRepository implements CrudRepositoryInterface
     {
         $data = $this->findById($id);
         return $data->delete();
-    }
-
-    public function active(int $id, string $value)
-    {
-
-    }
-
-    public function getActiveRecords()
-    {
-
     }
 
     public function deleteById($id, $value)
