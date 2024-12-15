@@ -41,7 +41,19 @@ class DBGroupScheduleRepository implements GroupScheduleInterface
     {
         return Group::withTranslation()
             ->whereHas('group_schedule')
-            ->with(['group_schedule'])
+            ->with([
+                'group_schedule', 
+                'teacher', 
+                'subject' => function ($query) {
+                    $query->withTranslation();
+                },
+                'classroom' => function ($query) {
+                    $query->withTranslation();
+                },
+                'study_class' => function ($query) {
+                    $query->withTranslation();
+                }
+            ])
             ->get();
     }
 

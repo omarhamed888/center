@@ -13,12 +13,14 @@ return new class extends Migration
     {
         Schema::create('student_groups', function (Blueprint $table) {
             $table->id();
+            $table->bigInteger('academic_year_id')->unsigned()->nullable();
             $table->bigInteger('student_id')->unsigned()->nullable();
             $table->bigInteger('group_id')->unsigned()->nullable();
             $table->timestamps();
 
-            $table->foreign('student_id')->references('id')->on('students')->onDelete('set null');
-            $table->foreign('group_id')->references('id')->on('groups')->onDelete('set null');
+            $table->foreign('student_id')->references('id')->on('students')->onDelete('cascade');
+            $table->foreign('group_id')->references('id')->on('groups')->onDelete('cascade');
+            $table->foreign('academic_year_id')->references('id')->on('academic_years')->onDelete('cascade');
 
             $table->unique(['student_id', 'group_id']);
         });

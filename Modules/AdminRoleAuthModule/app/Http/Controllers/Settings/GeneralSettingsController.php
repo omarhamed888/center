@@ -20,8 +20,8 @@ class GeneralSettingsController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:View General Settings', only: ['index']),
-            new Middleware('permission:Edit General Settings', only: ['update']),
+            new Middleware('permission:View Site Settings', only: ['index']),
+            new Middleware('permission:Edit Site Settings', only: ['update']),
         ];
     }
 

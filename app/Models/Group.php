@@ -34,6 +34,8 @@ class Group extends Model implements TranslatableContract
         'session_number',
     ];
 
+    protected $appends = ['remain'];
+
     protected static function boot() {
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('groups.id', 'DESC'));
@@ -72,5 +74,10 @@ class Group extends Model implements TranslatableContract
     public function group_schedule()
     {
         return $this->hasMany(GroupSchedule::class);
+    }
+
+    public function getRemainAttribute()
+    {
+        return $this->student_number - $this->student_group()->count();
     }
 }

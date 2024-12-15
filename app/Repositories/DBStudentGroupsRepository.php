@@ -12,7 +12,10 @@ class DBStudentGroupsRepository implements StudentGroupInterface
     public function getAll()
     {
         return Group::withTranslation()
-            ->whereHas('student_group')
+            ->whereHas('student_group', function ($query) {
+                $query->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
+            })
+            ->withCount('student_group')
             ->get();
     }
 
@@ -20,8 +23,19 @@ class DBStudentGroupsRepository implements StudentGroupInterface
     {
         $groupId = $request['group_id'];
         $studentIds = $request['student_id'];
+        $academic_year_id = $request['academic_year_id'];
 
-        $studentGroups = [];
+        $data = array_map(function ($studentId) use ($groupId, $academic_year_id) {
+            return [
+                'student_id'       => $studentId,
+                'group_id'         => $groupId,
+                'academic_year_id' => $academic_year_id
+            ];
+        }, $studentIds);
+
+        return StudentGroup::insert($data);
+
+        /*$studentGroups = [];
 
         foreach ($studentIds as $studentId) {
             $studentGroups[] = [
@@ -29,7 +43,7 @@ class DBStudentGroupsRepository implements StudentGroupInterface
                 'student_id' => $studentId,
             ];
         }
-        return StudentGroup::insert($studentGroups);
+        return StudentGroup::insert($studentGroups);*/
     }
 
     public function findById($id, $locale = null)
@@ -41,6 +55,7 @@ class DBStudentGroupsRepository implements StudentGroupInterface
     {
         $groupId = $request['group_id'];
         $newStudentIds = $request['student_id'];
+        $academic_year_id = $request['academic_year_id'];
         
         $existingStudentIds = StudentGroup::where('group_id', $groupId)
             ->pluck('student_id')
@@ -60,6 +75,7 @@ class DBStudentGroupsRepository implements StudentGroupInterface
             $studentGroups[] = [
                 'group_id' => $groupId,
                 'student_id' => $studentId,
+                'academic_year_id' => $academic_year_id,
             ];
         }
 
@@ -93,6 +109,7 @@ class DBStudentGroupsRepository implements StudentGroupInterface
     {
         $query = Group::withTranslation()
             ->with('student_group')
+            ->whereHas('group_schedule')
             ->whereDoesntHave('student_group');
 
         if ($groupId) {

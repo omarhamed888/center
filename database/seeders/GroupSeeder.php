@@ -24,7 +24,7 @@ class GroupSeeder extends Seeder
         [
             'study_class_id' => 1,
             "subject_id" => 1,
-            "teacher_id" => 1,
+            "teacher_id" => 2,
             "classroom_id" => 1,
             "academic_year_id" => 1,
             "payment_teacher" => 3000,

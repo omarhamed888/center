@@ -37,9 +37,9 @@ class AdminPermissionsSeeder extends Seeder
             'Edit Admin Roles',
             'Delete Admin Roles',
 
-            // General Settings
-            'View General Settings',
-            'Edit General Settings',
+            // Site Settings
+            'View Site Settings',
+            'Edit Site Settings',
         ];
 
         if (Features::accessible('languages-feature')) {

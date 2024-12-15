@@ -17,28 +17,29 @@
         </select>
     </div>
 
-    @if($selectedGroupDetails)
+    @if($groupDetails)
         <div class="group-details mt-4">
         <h5>{{__('Group Details')}}</h3>
         <div class="row">
             <div class="col-md-4">
-                <strong>{{__('Group Name')}}:</strong> {{ $selectedGroupDetails['name'] }}
+                <strong>{{__('Group Name')}}:</strong> {{ $groupDetails->name }}
             </div>
             <div class="col-md-4">
-                <strong>{{__('Study Class')}}:</strong> {{ $selectedGroupDetails['study_class'] }}
+                <strong>{{__('Study Class')}}:</strong> {{ $groupDetails->study_class->name }}
             </div>
             <div class="col-md-4">
-                <strong>{{__('Subject')}}:</strong> {{ $selectedGroupDetails['subject'] }}
+                <strong>{{__('Subject')}}:</strong> {{ $groupDetails->subject->name }}
             </div>
             <div class="col-md-4">
-                <strong>{{__('Teacher')}}:</strong> {{ $selectedGroupDetails['teacher'] }}
+                <strong>{{__('Teacher')}}:</strong> {{ $groupDetails->teacher->name }}
             </div>
             <div class="col-md-4 mt-2">
-                <strong>{{__('Classroom')}}:</strong> {{ $selectedGroupDetails['classroom'] }}
+                <strong>{{__('Classroom')}}:</strong> {{ $groupDetails->classroom->name }}
             </div>
             <div class="col-md-4 mt-2">
-                <strong>{{__('Student Number')}}:</strong> {{ $selectedGroupDetails['student_number'] }}
+                <strong>{{__('Student Number')}}:</strong> {{ $groupDetails->student_number -  count($selectedStudents)}}
             </div>
+            <input type="hidden" name="academic_year_id" value="{{$groupDetails->academic_year_id}}">
         </div>
     </div>
     @endif
@@ -72,7 +73,7 @@
     <div class="mb-3 col-6">
         <label>{{__('Search For Student')}}</label>
         <input
-            required
+            {{-- required --}}
             type="text"
             class="form-control"
             placeholder="{{__('Search...')}}"
@@ -116,3 +117,12 @@
 
     @include('adminroleauthmodule::includes.save-buttons')
 </div>
+
+@push('js')
+    <script type="text/javascript">
+        Livewire.on('alert',(data)=>{
+            var data = data[0];
+            toastr[data.type](data.message);
+        });
+    </script>
+@endpush

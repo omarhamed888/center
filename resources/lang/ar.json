@@ -9,6 +9,8 @@
     "teacher": "مدرس",
     "student": "طالب",
 
+    "Student Affairs Department": "إدارة شئون الطلاب",
+
     "Departments Settings": "إعدادات الشعب",
     "Departments": "الشعب",
     "Departments Table": "جدول الشعب",
@@ -181,6 +183,8 @@
     "Remove": "حذف",
     "No Data Found": "لا يوجد بيانات",
     "No more students can be added to this group. Maximum student limit reached.": "لا يمكن اضافة طالب جديد. اكتمل عدد طلاب المجموعة",
+    "The student has a scheduling conflict within the same period.": "لدى الطالب تعارض في الجدول الزمني ضمن نفس الفترة.",
+    "The student is already registered in a group with a conflicting schedule.": "لقد تم تسجيل الطالب بالفعل في مجموعة ذات جدول زمني متعارض.",
 
     "Expenses Types Settings": "أعدادات أنواع المصروفات",
     "Expenses Types": "أنواع المصروفات",
@@ -233,7 +237,7 @@
     "There is a scheduling conflict.": "هناك تعارض في الجدول الزمني.",
     "teacher_schedule_conflict": "يوجد تعارض في جدول المدرس ليوم :day_of_week من :start_time إلى :end_time.",
     "classroom_schedule_conflict": "يوجد تضارب في مواعيد القاغة في يوم :day_of_week بين :start_time و :end_time.",
-    "Group Schedules Settings": "إعدادات مواعيد الموجموعات",
+    "Group Schedules Settings": "إعدادات مواعيد المجموعات",
     "Group Schedules Table": "جدول مواعيد المجموعات",
     "Add Group Schedules": "إضافة مواعيد مجموعة",
     "Group": "المجموعة",

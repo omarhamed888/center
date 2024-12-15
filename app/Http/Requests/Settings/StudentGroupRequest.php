@@ -35,6 +35,7 @@ class StudentGroupRequest extends FormRequest
                         }),
                 ],
                 'group_id' => 'required|exists:groups,id',
+                'academic_year_id' => 'required|exists:academic_years,id',
             ];
         } else {
             $rules = [
@@ -48,6 +49,7 @@ class StudentGroupRequest extends FormRequest
                         ->ignore($this->route('id'), 'group_id'),
                 ],
                 'group_id' => 'required|exists:groups,id',
+                'academic_year_id' => 'required|exists:academic_years,id',
             ];
 
             foreach ($this->student_id as $index => $studentId) {

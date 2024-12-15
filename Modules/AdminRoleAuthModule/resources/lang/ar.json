@@ -16,7 +16,7 @@
     "Settings": "الإعدادات",
     "Language Settings": "إعدادات اللغة",
     "Admins & users": "مدراء ومستخدمين",
-    "Settings & Roles": "إعدادات وصلاحيات",
+    "Users & Roles": "المستخدمين وصلاحيات",
     "SMTP Settings": "إعداد بروتوكول البريد الإلكتروني",
     "Firebase Settings": "إعدادات Firebase",
 
@@ -144,8 +144,8 @@
     "Create Languages": "إنشاء لغة",
     "Edit Languages": "تعديل لغة",
     "Delete Languages": "حذف لغة",
-    "View General Settings": "عرض الإعدادات العامة",
-    "Edit General Settings": "تعديل الإعدادات العامة",
+    "View Site Settings": "عرض الإعدادات الموقع",
+    "Edit Site Settings": "تعديل الإعدادات الموقع",
     "View SMTP Settings": "عرض إعدادات البروتوكول",
     "Edit SMTP Settings": "تعديل إعدادات البروتوكول",
     "View File Manager": "عرض إدارة الملفات",
@@ -166,6 +166,7 @@
     "Please choose another default language before changing this one.": "يرجى اختيار لغة افتراضية أخرى قبل تغيير هذه اللغة.",
 
     "General Settings": "إعدادات عامة",
+    "Site Settings": "إعدادات الموقع",
     "Logo": "اللوجو",
     "Icon": "الأيكون",
     "Site Name": "إسم الموقع",

@@ -21,14 +21,12 @@ class StudentGroupController extends Controller
     }
 
     public function index(Request $request)
-    {
-        if ($request->ajax()) {
+    {        if ($request->ajax()) {
             $data = $this->studentGroupsRepository->getAll();
             return DataTables::of($data)
-                ->editColumn('remain', function($data) {
-                    $remaining = $data->student_number;
-                    return abs($remaining);
-                })
+                /*->editColumn('remain', function($data) {
+                    return $data->remain;
+                })*/
                 ->editColumn('student_number', function($data) {
                     return $data->student_group->count();
                 })
@@ -36,7 +34,7 @@ class StudentGroupController extends Controller
                     return view('admin.pages.settings.student-groups.partials.actions', ['id' => $group->id])->render();
                 })
                 ->addIndexColumn()
-                ->rawColumns(['remain', 'actions'])
+                ->rawColumns(['remain', 'student_number', 'actions'])
                 ->make(true);
         }
 
@@ -60,6 +58,7 @@ class StudentGroupController extends Controller
             $this->studentGroupsRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
             return redirect()->back();
         }
@@ -92,7 +91,7 @@ class StudentGroupController extends Controller
             $studentGroup = $this->studentGroupsRepository->update($id, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
 
