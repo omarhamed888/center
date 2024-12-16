@@ -118,6 +118,12 @@ class AddedPermissionsSeeder extends Seeder
             'Create Expenses',
             'Edit Expenses',
             'Delete Expenses',
+
+            // Exam Enrollment Settings
+            'View Exam Enrollment',
+            'Create Exam Enrollment',
+            'Edit Exam Enrollment',
+            'Delete Exam Enrollment',
         ];
 
         if (Features::accessible('regions-branches-feature')) {

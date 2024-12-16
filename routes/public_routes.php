@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\Settings\GradesController;
 use App\Http\Controllers\Admin\Settings\AcademicYearController;
 use App\Http\Controllers\Admin\Settings\GroupScheduleController;
 use App\Http\Controllers\Admin\FinanceController;
+use App\Http\Controllers\Admin\ExamEnrollmentController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -76,6 +77,9 @@ Route::prefix('settings')->group(function () {
 
     // center Expances Settings
     Route::resource('expences', FinanceController::class);
+
+    // Exam Enrollment Settings
+    Route::resource('exam-enrollment', ExamEnrollmentController::class);
 });
 
 Route::prefix('users')->group(function () {
