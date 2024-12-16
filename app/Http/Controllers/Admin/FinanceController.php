@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Finance;
+use App\Http\Requests\FinanceRequest;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\App;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use DataTables;
+
+class FinanceController extends Controller implements HasMiddleware
+{
+    protected $financesRepository, $expensesTypeRepository;
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:View Expenses', only: ['index']),
+            new Middleware('permission:Create Expenses', only: ['store']),
+            new Middleware('permission:Edit Expenses', only: ['update', 'changeActive']),
+            new Middleware('permission:Delete Expenses', only: ['destroy']),
+        ];
+    }
+
+    public function __construct()
+    {
+        $this->financesRepository = App::make('financesCrudRepository');
+        $this->expensesTypeRepository = App::make('ExpensesTypeCrudRepository');
+    }
+
+    /**
+     * Display a listing of the resource.
+     */
+    public function index(Request $request)
+    {
+        if( $request->ajax() ) {
+            $finances = $this->financesRepository->getAll();
+            return DataTables::of($finances)
+                ->addColumn('actions', 'admin.pages.finance.partials.actions')
+                ->rawColumns(['actions'])
+                ->make(true);
+        }
+        return view('admin.pages.finance.index');
+    }
+
+    public function create()
+    {
+        $expensesTypes = $this->expensesTypeRepository->getActiveRecords();
+
+        return view('admin.pages.finance.create',compact( 'expensesTypes'));
+    }
+
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(FinanceRequest $request): RedirectResponse
+    {
+        try {
+            $finance = $this->financesRepository->create($request->validated());
+            toastr()->success(__('Record successfully created.'));
+        } catch (\Exception $e) {
+            dd($e);
+            toastr()->error(__('Something went wrong.'));
+        }
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.expences.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver() . '.expences.index');
+        }
+        return redirect()->route(auth()->getDefaultDriver().'.expences.edit', $finance->id);
+    }
+
+    public function edit($groupId)
+    {
+        $finance = Finance::findOrFail($groupId);
+
+        $expensesTypes = $this->expensesTypeRepository->getActiveRecords();
+
+        return view('admin.pages.finance.edit', compact('finance', 'expensesTypes'));
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(FinanceRequest $request, $finances): RedirectResponse
+    {
+        try {
+            $this->financesRepository->update($finances, $request->validated());
+            toastr()->success(__('Record successfully updated.'));
+        } catch (\Exception $e) {
+            dd($e);
+            toastr()->error(__('Something went wrong.'));
+        }
+
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.expences.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver() . '.expences.index');
+        }
+        return redirect()->back();
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy($id): RedirectResponse
+    {
+        try {
+            $this->financesRepository->delete($id);
+            toastr()->success(__('Record successfully deleted.'));
+        } catch (\Exception $e) {
+            dd($e->getMessage());
+            toastr()->error(__('Something went wrong.'));
+        }
+        return redirect()->back();
+    }
+}

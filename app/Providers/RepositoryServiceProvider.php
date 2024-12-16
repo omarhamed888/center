@@ -22,6 +22,7 @@ use App\Repositories\DBGradeRepository;
 use App\Repositories\DBGroupsRepository;
 use App\Repositories\DBGroupScheduleRepository;
 use App\RepositoryInterface\GroupScheduleInterface;
+use App\Repositories\DBFinancesRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -80,6 +81,10 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->bind('GroupsCrudRepository', function($app) {
             return new DBGroupsRepository();
+        });
+
+        $this->app->bind('financesCrudRepository', function($app) {
+            return new DBFinancesRepository();
         });
 
         $this->app->bind(StudentGroupInterface::class, DBStudentGroupsRepository::class);
