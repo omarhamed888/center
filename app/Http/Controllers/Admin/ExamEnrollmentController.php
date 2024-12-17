@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use DataTables;
-
+use App\Models\Group;
 
 class ExamEnrollmentController extends Controller
 {
@@ -71,17 +71,31 @@ class ExamEnrollmentController extends Controller
     public function store(ExamEnrollmentRequest $request)
     {
         try {
-            $examEnrollment = $this->examEnrollmentRepository->create($request->validated());
+            $group = Group::findOrFail($request->group_id);
+
+            $data = $request->validated();
+            $data['academic_year_id'] = $group->academic_year_id;
+            $data['teacher_id'] = $group->teacher_id;
+            $data['subject_id'] = $group->subject_id;
+
+            $examEnrollment = $this->examEnrollmentRepository->create($data);
+
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
+
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.create');
         } elseif ($request->save == 'close') {
             return redirect()->route(auth()->getDefaultDriver() . '.exam-enrollment.index');
         }
         return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.edit', $examEnrollment->id);
+    }
+
+    public function show(){
+
     }
 
     /**
@@ -98,9 +112,32 @@ class ExamEnrollmentController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateExamEnrollmentRequest $request, ExamEnrollment $examEnrollment)
+    public function update(ExamEnrollmentRequest $request, $examEnrollmentId)
     {
-        //
+        try {
+            $examEnrollment = ExamEnrollment::findOrFail($examEnrollmentId);
+            $group = Group::findOrFail($request->group_id);
+
+            $data = $request->validated();
+            $data['academic_year_id'] = $group->academic_year_id;
+            $data['teacher_id'] = $group->teacher_id;
+            $data['subject_id'] = $group->subject_id;
+
+            $this->examEnrollmentRepository->update($examEnrollmentId, $data);
+
+            toastr()->success(__('Record successfully updated.'));
+        } catch (\Exception $e) {
+            dd($e);
+            toastr()->error(__('Something went wrong.'));
+        }
+
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver() . '.exam-enrollment.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver() . '.exam-enrollment.index');
+        }
+
+        return redirect()->back();
     }
 
     /**

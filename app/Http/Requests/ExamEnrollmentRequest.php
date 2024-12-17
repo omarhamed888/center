@@ -24,15 +24,15 @@ class ExamEnrollmentRequest extends FormRequest
         if ($this->getMethod() == 'POST') {
             return [
                 'name'              => 'required|string',
-                'image'             => 'nullable|numeric|gt:0',
-                'test_date'         => 'required|date_format:Y-m-d',
+                'image'             => 'nullable|image|mimes:jpg,jpeg,png,gif|max:2048',
+                'test_date'         => 'nullable|date_format:Y-m-d',
                 'group_id'          => 'required|exists:groups,id',
             ];
         } else {
             return [
                 'name'              => 'required|string',
-                'image'             => 'required|numeric|gt:0',
-                'test_date'         => 'required|date_format:Y-m-d',
+                'image'             => 'nullable|image|mimes:jpg,jpeg,png,gif|max:2048',
+                'test_date'         => 'nullable|date_format:Y-m-d',
                 'group_id'          => 'required|exists:groups,id',
             ];
         }

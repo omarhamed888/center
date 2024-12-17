@@ -24,8 +24,8 @@ return new class extends Migration
 
             $table->foreign('group_id')->references('id')->on('groups')->onDelete('set null');
             $table->foreign('academic_year_id')->references('id')->on('academic_years')->onDelete('set null');
-            $table->foreign('teacher_id')->references('id')->on('groups')->onDelete('set null');
-            $table->foreign('subject_id')->references('id')->on('academic_years')->onDelete('set null');
+            $table->foreign('teacher_id')->references('id')->on('teachers')->onDelete('set null');
+            $table->foreign('subject_id')->references('id')->on('subjects')->onDelete('set null');
 
         });
     }

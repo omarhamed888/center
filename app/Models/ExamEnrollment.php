@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
+use Storage;
 
 class ExamEnrollment extends Model
 {
@@ -14,15 +15,33 @@ class ExamEnrollment extends Model
     protected $table = 'exam_enrollments';
 
     protected $fillable = [
-        'name', 
-        'image', 
-        'test_date', 
-        'group_id'
+        'name',
+        'image',
+        'test_date',
+        'group_id',
+        'academic_year_id',
+        'teacher_id',
+        'subject_id',
     ];
 
     protected static function boot() {
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('exam_enrollments.id', 'DESC'));
+
+        static::creating(function ($model) {
+            if (is_null($model->test_date)) {
+                $model->test_date = now()->toDateString();
+            }
+        });
+    }
+
+    public function getImageAttribute($value)
+    {
+        if (!empty($value) && Storage::disk('public')->exists($value)) {
+            return Storage::disk('public')->url($value);
+        }
+
+        return asset('assets/admin/images/default.png');
     }
 
     public function group()

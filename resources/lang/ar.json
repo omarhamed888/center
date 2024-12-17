@@ -85,6 +85,10 @@
     "Create Expenses": "إنشاء المصروفات",
     "Edit Expenses": "تحرير المصروفات",
     "Delete Expenses": "حذف المصروفات",
+    "View Exam Enrollment": "عرض تسجيل الامتحانات",
+    "Create Exam Enrollment": "إنشاء امتحانات",
+    "Edit Exam Enrollment": "تحرير الامتحانات",
+    "Delete Exam Enrollment": "حذف الامتحانات",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -266,5 +270,13 @@
     "Select Expences Type": "اختر نوع المصروف",
     "Enter your note": "ادخل الملاحظات",
     "New Expences": "مصروف جديد",
-    "Edit Expences": "تعديل مصروف"
+    "Edit Expences": "تعديل مصروف",
+
+    "Exam Enrollments": "تسجيل الامتحانات",
+    "Exames Table": "جدول الامتحانات",
+    "Add Exame": "اضافة امتحان",
+    "Enter Exam Name": "ادخل اسم الامتحان",
+    "Edit Exam Enrollment": "تعديل تسجيل الامتحان",
+    "New Exam Enrollment": "تسجيل امتحان جديد"
+
 }

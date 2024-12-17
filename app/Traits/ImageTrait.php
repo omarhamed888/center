@@ -33,5 +33,5 @@ trait ImageTrait {
             return redirect()->back();
         }
     }
-    
+
 }
