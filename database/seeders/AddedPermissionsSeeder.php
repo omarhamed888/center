@@ -124,6 +124,12 @@ class AddedPermissionsSeeder extends Seeder
             'Create Exam Enrollment',
             'Edit Exam Enrollment',
             'Delete Exam Enrollment',
+
+            // Exam Grades Settings
+            'View Exam Grades',
+            'Create Exam Grades',
+            'Edit Exam Grades',
+            'Delete Exam Grades',
         ];
 
         if (Features::accessible('regions-branches-feature')) {

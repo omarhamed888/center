@@ -51,16 +51,16 @@ class ExamEnrollment extends Model
 
     public function academic_year()
     {
-        return $this->belongsTo(Group::class, 'academic_year_id', 'id');
+        return $this->belongsTo(AcademicYear::class, 'academic_year_id', 'id');
     }
 
     public function teacher()
     {
-        return $this->belongsTo(Group::class, 'teacher_id', 'id');
+        return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
     }
 
     public function subject()
     {
-        return $this->belongsTo(Group::class, 'subject_id', 'id');
+        return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 }

@@ -22,8 +22,9 @@ use App\Repositories\DBGradeRepository;
 use App\Repositories\DBGroupsRepository;
 use App\Repositories\DBGroupScheduleRepository;
 use App\RepositoryInterface\GroupScheduleInterface;
-use App\Repositories\DBFinancesRepository; 
+use App\Repositories\DBFinancesRepository;
 use App\Repositories\DBExamEnrollmentRepository;
+use App\Repositories\DBExamGradesRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -90,6 +91,10 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->bind('examEnrollmentCrudRepository', function($app) {
             return new DBExamEnrollmentRepository();
+        });
+
+        $this->app->bind('examGradesCrudRepository', function($app) {
+            return new DBExamGradesRepository();
         });
 
         $this->app->bind(StudentGroupInterface::class, DBStudentGroupsRepository::class);

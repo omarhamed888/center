@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\Settings\AcademicYearController;
 use App\Http\Controllers\Admin\Settings\GroupScheduleController;
 use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\ExamEnrollmentController;
+use App\Http\Controllers\Admin\ExamGradesController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -80,6 +81,10 @@ Route::prefix('settings')->group(function () {
 
     // Exam Enrollment Settings
     Route::resource('exam-enrollment', ExamEnrollmentController::class);
+
+    // Exam Grades Settings
+    Route::resource('exam-grade', ExamGradesController::class);
+    
 });
 
 Route::prefix('users')->group(function () {
