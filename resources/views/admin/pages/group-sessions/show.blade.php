@@ -17,7 +17,7 @@
 					<div class="card-body">
 						<table class="table table-bordered mg-b-0 text-md-nowrap">
 							<tr>
-		                        <th width="15%">{{__('Date')}}</th><td>{{$session->session_date}}</td>
+		                        <th width="15%">{{__('Date & Time')}}</th><td>{{$session->session_date}}</td>
 		                        <th width="15%">{{__('Group')}}</th><td>{{$session->group->name}}</td>
 		                    </tr>
 		                    <tr>

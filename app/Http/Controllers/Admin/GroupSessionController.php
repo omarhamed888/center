@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\View\View;
 use DataTables;
 
-class GroupSessionController extends Controller
+class GroupSessionController extends Controller implements HasMiddleware
 {
     protected $groupSessionRepository;
 

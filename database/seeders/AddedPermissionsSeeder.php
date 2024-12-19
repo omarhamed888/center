@@ -118,6 +118,7 @@ class AddedPermissionsSeeder extends Seeder
             'Create Group Sessions',
             'Edit Group Sessions',
             'Delete Group Sessions',
+            'Edit Students Attendance',
         ];
 
         if (Features::accessible('regions-branches-feature')) {
