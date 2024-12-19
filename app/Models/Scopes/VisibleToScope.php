@@ -13,7 +13,8 @@ class VisibleToScope implements Scope
      */
     public function apply(Builder $builder, Model $model)
     {
-        $user = auth()->user();
+        $guard = auth()->getDefaultDriver();
+        $user = auth($guard)->user();
 
         $modelClass = get_class($builder->getModel());
         $modelName = class_basename($modelClass);
@@ -22,6 +23,12 @@ class VisibleToScope implements Scope
             return $builder;
         }
 
+        if ($guard === 'teacher') {
+            return $builder->where('teacher_id', $user->id);
+        } elseif ($guard === 'student') {
+            return $builder->where('student_id', $user->id);
+        }
+        
         return true;
     }
 }

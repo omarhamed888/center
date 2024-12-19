@@ -124,7 +124,6 @@
 			@endif
 			@if(auth()->user()->can('View Groups') ||
                 auth()->user()->can('View Students Groups') ||
-                auth()->user()->can('View Subject Grades') ||
                 auth()->user()->can('View Group Schedules') )
             <li class="slide">
 				<a class="side-menu__item" data-toggle="slide" href="javascript:void(0)">
@@ -138,6 +137,9 @@
 					@endcan
 					@can('View Students Groups')
                         <li><a class="slide-item {{request()->segment(3) == 'student-groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.student-groups.index') }}">{{__('Students Groups Settings')}}</a></li>
+          			@endcan
+          			@can('View Group Sessions')
+                        <li><a class="slide-item {{request()->segment(3) == 'group-sessions'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.group-sessions.index') }}">{{__('Group Sessions')}}</a></li>
           			@endcan
 				</ul>
 			</li>
