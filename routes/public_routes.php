@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\Settings\PaymentStatusController;
 use App\Http\Controllers\Admin\Settings\GradesController;
 use App\Http\Controllers\Admin\Settings\AcademicYearController;
 use App\Http\Controllers\Admin\Settings\GroupScheduleController;
+use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\GroupSessionController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
@@ -50,10 +51,10 @@ Route::prefix('settings')->group(function () {
     Route::resource('homework-status', HomeworkStatusController::class)->except(['create', 'edit', 'show']);
 	Route::post('homework-status/changeActive', [HomeworkStatusController::class, 'changeActive'])->name('homework-status-active');
 
-	// Groups Settings 
+	// Groups Settings
     Route::resource('groups', GroupController::class);
 
-	// Students Groups Settings 
+	// Students Groups Settings
     Route::resource('student-groups', StudentGroupController::class);
 
     // Student Expenses Types
@@ -73,6 +74,9 @@ Route::prefix('settings')->group(function () {
 
     // Group Schedules
     Route::resource('group-schedules', GroupScheduleController::class);
+
+    // center Expances Settings
+    Route::resource('expences', FinanceController::class);
 });
 
 // Group Sessions

@@ -82,7 +82,7 @@ class AddedPermissionsSeeder extends Seeder
             'Create Students Groups',
             'Edit Students Groups',
             'Delete Students Groups',
-          
+
             // Expenses Types
             'View Expenses Types',
             'Create Expenses Types',
@@ -112,6 +112,12 @@ class AddedPermissionsSeeder extends Seeder
             'Create Group Schedules',
             'Edit Group Schedules',
             'Delete Group Schedules',
+          
+            // Expenses Settings
+            'View Expenses',
+            'Create Expenses',
+            'Edit Expenses',
+            'Delete Expenses',
 
             // Group Sessions
             'View Group Sessions',
