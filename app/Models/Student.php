@@ -10,13 +10,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use BinaryCats\Sku\HasSku;
 use BinaryCats\Sku\Concerns\SkuOptions;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
-use App\Traits\VisibleToScopeTrait;
 use Storage;
 
 class Student extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\StudentFactory> */
-    use HasRoles, HasSku, HasFactory, softDeletes, VisibleToScopeTrait;
+    use HasRoles, HasSku, HasFactory, softDeletes;
 
     protected $guard_name = 'student';
 

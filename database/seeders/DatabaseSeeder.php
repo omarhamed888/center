@@ -29,6 +29,8 @@ class DatabaseSeeder extends Seeder
             PaymentStatusSeeder::class,
             PaymentSettingsSeeder::class,
             GroupSeeder::class,
+            GroupScheduleSeeder::class,
+            StudentGroupSeeder::class,
         ]);
     }
 }

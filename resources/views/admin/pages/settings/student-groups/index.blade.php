@@ -19,7 +19,7 @@
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <a href="{{route('admin.student-groups.create')}}" class="btn btn-success mg-b-20">{{__('Add Students Group')}} <i class="typcn typcn-plus"></i></a>
+                        <a href="{{route(auth()->getDefaultDriver().'.student-groups.create')}}" class="btn btn-success mg-b-20">{{__('Add Students Group')}} <i class="typcn typcn-plus"></i></a>
                         <table class="table text-md-nowrap" id="example1">
                             <thead>
                                 <tr>
@@ -54,7 +54,7 @@
                 },
                 "lengthMenu": [[10, 25, 50], [10, 25, 50]],
                 "pageLength": 10,
-                ajax: '{{ route('admin.student-groups.index') }}',
+                ajax: '{{ route(auth()->getDefaultDriver().'.student-groups.index') }}',
                 columns: [
                     { data: 'id', name: 'id', visible: false },
                     { data: 'name', name: 'name' },

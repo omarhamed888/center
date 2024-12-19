@@ -112,6 +112,13 @@ class AddedPermissionsSeeder extends Seeder
             'Create Group Schedules',
             'Edit Group Schedules',
             'Delete Group Schedules',
+
+            // Group Sessions
+            'View Group Sessions',
+            'Create Group Sessions',
+            'Edit Group Sessions',
+            'Delete Group Sessions',
+            'Edit Students Attendance',
         ];
 
         if (Features::accessible('regions-branches-feature')) {
