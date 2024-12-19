@@ -11,7 +11,7 @@ class GroupSessionRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +22,9 @@ class GroupSessionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'group_id'   => 'required|numeric|exists:groups,id',
+            'start_date' => 'nullable|date',
+            'start_time' => 'nullable|date_format:H:i',
         ];
     }
 }

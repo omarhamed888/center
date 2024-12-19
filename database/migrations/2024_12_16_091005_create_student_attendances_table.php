@@ -14,11 +14,11 @@ return new class extends Migration
     {
         Schema::create('student_attendances', function (Blueprint $table) {
             $table->id();
-            $table->bigInteger('session_id')->unsigned()->index();
+            $table->bigInteger('group_session_id')->unsigned()->index();
             $table->bigInteger('student_id')->unsigned()->index();
             $table->boolean('active')->default(0);
             $table->timestamps();
-            $table->foreign('session_id')->references('id')->on('group_sessions')->onDelete('cascade');
+            $table->foreign('group_session_id')->references('id')->on('group_sessions')->onDelete('cascade');
             $table->foreign('student_id')->references('id')->on('students')->onDelete('cascade');
         });
     }

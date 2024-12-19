@@ -7,7 +7,7 @@ use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
 
 class StudentAttendance extends Model
 {
-    public $fillable = ['session_id', 'student_id', 'active'];
+    public $fillable = ['group_session_id', 'student_id', 'active'];
 
     protected static function boot() {
         parent::boot();
@@ -16,7 +16,7 @@ class StudentAttendance extends Model
 
     public function session()
     {
-        return $this->belongsTo(Session::class, 'session_id', 'id');
+        return $this->belongsTo(GroupSession::class, 'group_session_id', 'id');
     }
 
     public function student()

@@ -13,7 +13,7 @@
         <div class="col-lg-12 col-md-12">
             <div class="card">
                 <div class="card-body">
-                    <form action="{{ route('admin.student-groups.update', $studentGroup->id) }}" method="POST">
+                    <form action="{{ route(auth()->getDefaultDriver().'.student-groups.update', $studentGroup->id) }}" method="POST">
                         @csrf
                         @method('PUT')
                         <div class="modal-body row m-2">

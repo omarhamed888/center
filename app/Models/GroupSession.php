@@ -11,11 +11,17 @@ class GroupSession extends Model
     /** @use HasFactory<\Database\Factories\SessionFactory> */
     use HasFactory;
 
-    public $fillable = ['group_id', 'academic_year_id', 'session_date'];
+    protected $casts = [
+        'session_date'  => 'datetime:Y-m-d H:i'
+    ];
+
+    public $fillable = ['group_id', 'teacher_id', 'subject_id', 'academic_year_id', 'session_date'];
+
+    protected $appends = ['count_active'];
 
     protected static function boot() {
         parent::boot();
-        static::addGlobalScope(new RecordOrderScope('group_sessions.id', 'DESC'));
+        static::addGlobalScope(new RecordOrderScope('group_sessions.session_date', 'DESC'));
     }
 
     public function group()
@@ -23,13 +29,29 @@ class GroupSession extends Model
         return $this->belongsTo(Group::class, 'group_id', 'id');
     }
 
+    public function teacher()
+    {
+        return $this->belongsTo(Group::class, 'teacher_id', 'id');
+    }
+
+    public function subject()
+    {
+        return $this->belongsTo(Group::class, 'subject_id', 'id');
+    }
+
     public function academic_year()
     {
         return $this->belongsTo(AcademicYear::class, 'academic_year_id', 'id');
     }
 
-    public function session_attendance()
+    public function student_attendance()
     {
-        return $this->hasMany(SessionAttendance::class);
+        return $this->hasMany(StudentAttendance::class);
     }
+
+    public function getCountActiveAttribute()
+    {
+        return $this->student_attendance->where('active', 1)->count();
+    }
+
 }
