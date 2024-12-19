@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
-@section('page_title', __("Exam Enrollments"))
+@section('page_title', __("Exam Grades"))
 @section('breadcrumb')
-	@include('admin.partials.breadcrumb', ['breads' => [__('Exam Enrollments'), __('Exam Enrollments')]])
+	@include('admin.partials.breadcrumb', ['breads' => [__('Exam Grades'), __('Exam Grades')]])
 @endsection
 
 @include('admin.partials.datatable-plugins')
@@ -58,8 +58,8 @@
                 ajax: '{{ route('admin.exam-grade.index') }}',
                 columns: [
                     { data: 'id', name: 'id', visible: false },
-                    { data: 'exam_enrollment.name', name: 'exam_enrollment.name' },
-                    { data: 'exam_enrollment.test_date', name: 'exam_enrollment.test_date' },
+                    { data: 'name', name: 'name' },
+                    { data: 'test_date', name: 'test_date' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false },
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExamGrades;
+use App\Models\ExamEnrollment;
 use App\Http\Requests\ExamGradesRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -43,12 +44,6 @@ class ExamGradesController extends Controller
             $examGrade = $this->examGradeRepository->getAll();
 
             return DataTables::of($examGrade)
-                ->addColumn('exam_enrollment.name', function($row) {
-                    return $row->exam_enrollment->name;
-                })
-                ->addColumn('exam_enrollment.test_date', function($row) {
-                    return $row->exam_enrollment->test_date;
-                })
                 ->addColumn('actions', function ($row) {
                     return view('admin.pages.exam-grade.partials.actions', ['id' => $row->id]);
                 })
@@ -88,24 +83,17 @@ class ExamGradesController extends Controller
             return redirect()->route(auth()->getDefaultDriver().'.exam-grade.index');
         }
 
-        return redirect()->route(auth()->getDefaultDriver().'.exam-grade.edit', $request->group_id);
-    }
-
-    public function show(){
-
+        return redirect()->route(auth()->getDefaultDriver().'.exam-grade.edit', $request->test_id);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit($examGradeId)
+    public function edit($id)
     {
-        $examGrade = $this->examGradeRepository->findById($examGradeId);
-
-        $examEnrollments = $this->examEnrollmentRepository->getAll();
-        $groups = $this->groupsRepository->getActiveRecords();
-
-        return view('admin.pages.exam-grade.edit', compact('examGrade', 'examEnrollments', 'groups'));
+        $exam = ExamEnrollment::findOrFail($id);
+        $studentGrade = $this->examGradeRepository->findByTestId($id);
+        return view('admin.pages.exam-grade.edit', compact('exam', 'studentGrade'));
     }
 
     /**
@@ -114,26 +102,17 @@ class ExamGradesController extends Controller
     public function update(ExamGradesRequest $request, $examGradeId)
     {
         try {
-            $examEnrollment = ExamGrades::findOrFail($examGradeId);
-            // $group = Group::findOrFail($request->group_id);
-
-            $data = $request->validated();
-            // $data['academic_year_id'] = $group->academic_year_id;
-            // $data['teacher_id'] = $group->teacher_id;
-            // $data['subject_id'] = $group->subject_id;
-
-            $this->examEnrollmentRepository->update($examGradeId, $data);
-
+            $this->examGradeRepository->update($examGradeId, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
+            return redirect()->back();
         }
 
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver() . '.exam-grade.create');
+            return redirect()->route(auth()->getDefaultDriver().'.exam-grade.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.exam-grade.index');
+            return redirect()->route(auth()->getDefaultDriver().'.exam-grade.index');
         }
 
         return redirect()->back();
@@ -145,7 +124,7 @@ class ExamGradesController extends Controller
     public function destroy($id)
     {
         try {
-            $this->examGradeRepository->delete($id);
+            $return = $this->examGradeRepository->delete('test_id', $id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
             dd($e->getMessage());

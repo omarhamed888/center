@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
-@section('page_title', __('New Exam Enrollment'))
+@section('page_title', __('New Exam Grade'))
 @section('breadcrumb')
-    @include('admin.partials.breadcrumb', ['breads' => [__('Exam Enrollments'), __('New Exam Enrollment')]])
+    @include('admin.partials.breadcrumb', ['breads' => [__('Exam Grades'), __('New Exam Grade')]])
 @endsection
 
 @section('content')
@@ -11,7 +11,7 @@
                 <div class="card-body">
                     <form method="POST" action="{{ route('admin.exam-grade.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
                         @csrf
-                        @livewire('exam-details')
+                        @livewire('admin.exam-details')
                     </form>
                 </div>
             </div>

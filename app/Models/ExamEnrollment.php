@@ -63,4 +63,9 @@ class ExamEnrollment extends Model
     {
         return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
+
+    public function student_grade()
+    {
+        return $this->hasMany(ExamGrades::class, 'test_id', 'id');
+    }
 }

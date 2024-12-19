@@ -27,14 +27,15 @@ class ExamGradesRequest extends FormRequest
                 'student_ids' => 'required|array',
                 'student_ids.*' => 'exists:students,id',
                 'grades' => 'required|array',
-                'grades.*' => 'nullable|numeric|min:0',
+                'grades.*' => 'required|numeric|min:0',
             ];
         } else {
             return [
-                'name'              => 'required|string',
-                'image'             => 'nullable|image|mimes:jpg,jpeg,png,gif|max:2048',
-                'test_date'         => 'nullable|date_format:Y-m-d',
-                'group_id'          => 'required|exists:groups,id',
+                'test_id' => 'required|exists:exam_enrollments,id',
+                'student_ids' => 'required|array',
+                'student_ids.*' => 'exists:students,id',
+                'grades' => 'required|array',
+                'grades.*' => 'required|numeric|min:0',
             ];
         }
     }

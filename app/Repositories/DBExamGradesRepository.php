@@ -1,16 +1,19 @@
 <?php
 
 namespace App\Repositories;
-use App\RepositoryInterface\CrudRepositoryInterface;
+use App\RepositoryInterface\ExamGradesInterface;
+use App\Models\ExamEnrollment;
 use App\Models\ExamGrades;
 
-class DBExamGradesRepository implements CrudRepositoryInterface
+class DBExamGradesRepository implements ExamGradesInterface
 {
     public function getAll()
     {
-        return ExamGrades::with([
-            'exam_enrollment',
-        ])->get();
+        return ExamEnrollment::whereHas('student_grade', function ($query) {
+            $query->whereColumn('exam_enrollments.id', 'exam_grades.test_id');
+        })
+        ->withCount('student_grade')
+        ->get();
     }
 
     public function create(array $request)
@@ -34,29 +37,64 @@ class DBExamGradesRepository implements CrudRepositoryInterface
         return true;
     }
 
-    public function findById($id, $locale = null)
+    public function findById($id)
     {
         return ExamGrades::findOrFail($id);
     }
 
     public function update(int $id, array $data)
     {
-        $examGrade = $this->findById($id);
-        $examGrade->update($data);
-        return $examGrade;
+        $testId = $data['test_id'];
+        $grades = $data['grades']; 
+
+        foreach ($grades as $studentId => $grade) {
+            $this->updateGrade([
+                'student_id' => $studentId,
+                'grade' => $grade,
+                'test_id' => $testId
+            ]);
+        }
+
+        return true;
     }
 
-    public function delete(int $id)
+    public function delete($id, $value)
     {
-        $data = $this->findById($id);
-        return $data->delete();
+        return ExamGrades::where($id, $value)->delete();
     }
 
-    public function active(int $id, string $value)
+    public function getExams($examId = null)
     {
+        $query = ExamEnrollment::with('student_grade')
+            ->whereDoesntHave('student_grade');
+
+        if ($examId) {
+            $query->orWhere('id', $examId);
+        }
+
+        return $query;
     }
 
-    public function getActiveRecords()
+    public function getGradesForExam($examId)
     {
+        return ExamGrades::where('test_id', $examId)->pluck('grade', 'student_id')->toArray();
     }
+
+    public function findByTestId($testId)
+    {
+        return ExamGrades::where('test_id', $testId)->first();
+    }
+
+    public function updateGrade(array $data)
+    {
+        $grade = ExamGrades::where('test_id', $data['test_id'])
+            ->where('student_id', $data['student_id'])
+            ->first();
+
+        if ($grade) {
+            return $grade->update(['grade' => $data['grade']]);
+        }
+        return false;
+    }
+
 }
