@@ -119,6 +119,12 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Expenses',
             'Delete Expenses',
 
+            // Exam Enrollment Settings
+            'View Exam Enrollment',
+            'Create Exam Enrollment',
+            'Edit Exam Enrollment',
+            'Delete Exam Enrollment',
+
             // Group Sessions
             'View Group Sessions',
             'Create Group Sessions',
