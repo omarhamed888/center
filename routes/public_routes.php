@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\Settings\AcademicYearController;
 use App\Http\Controllers\Admin\Settings\GroupScheduleController;
 use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\ExamEnrollmentController;
+use App\Http\Controllers\Admin\GroupSessionController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -81,6 +82,10 @@ Route::prefix('settings')->group(function () {
     // Exam Enrollment Settings
     Route::resource('exam-enrollment', ExamEnrollmentController::class);
 });
+
+// Group Sessions
+Route::resource('group-sessions', GroupSessionController::class);
+Route::post('group-sessions/student-attendance/{session_id}', [GroupSessionController::class, 'updateStudentAttendance'])->name('group-sessions.student-attendance');
 
 Route::prefix('users')->group(function () {
 	//Teacher

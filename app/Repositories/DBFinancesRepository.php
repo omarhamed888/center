@@ -9,7 +9,9 @@ class DBFinancesRepository implements CrudRepositoryInterface
     public function getAll()
     {
         return Finance::with([
-            'expenses_type'
+            'expenses_type' => function ($query) {
+                $query->withTranslation();
+            },
         ])
         ->get();
     }
@@ -44,6 +46,7 @@ class DBFinancesRepository implements CrudRepositoryInterface
 
     public function getActiveRecords()
     {
+
     }
 
 }

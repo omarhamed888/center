@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Requests\GroupSessionRequest;
+use App\Http\Requests\StudentAttendanceRequest;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use App\RepositoryInterface\GroupSessionInterface;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\App;
+use Illuminate\View\View;
+use DataTables;
+
+class GroupSessionController extends Controller implements HasMiddleware
+{
+    protected $groupSessionRepository;
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:View Group Sessions', only: ['index']),
+            new Middleware('permission:Create Group Sessions', only: ['store']),
+            new Middleware('permission:Edit Group Sessions', only: ['edit', 'update']),
+            new Middleware('permission:Delete Group Sessions', only: ['destroy']),
+            new Middleware('permission:Edit Students Attendance', only: ['show', 'updateStudentAttendance'])
+        ];
+    }
+
+    public function __construct(GroupSessionInterface $groupSessionRepository)
+    {
+        $this->groupSessionRepository = $groupSessionRepository;
+    }
+
+    /**
+     * Display a listing of the resource.
+     */
+    public function index(Request $request)
+    {
+        if( $request->ajax() ) {
+            $sessions = $this->groupSessionRepository->getAll();
+            return DataTables::of($sessions)
+                ->addColumn('actions', 'admin.pages.group-sessions.partials.actions')
+                ->rawColumns(['actions'])
+                ->make(true);
+        }
+        $groups = $this->groupSessionRepository->getGroupsWithStudents();
+        return view('admin.pages.group-sessions.index', compact('groups'));
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(GroupSessionRequest $request)
+    {
+        try {
+            $recordId = $this->groupSessionRepository->create($request->validated());
+            toastr()->success(__('Record successfully created.'));
+        } catch (\Exception $e) {
+            // dd($e->getMessage());
+            toastr()->error(__('Something went wrong.'));
+        }
+        return redirect()->route(auth()->getDefaultDriver().'.group-sessions.show', $recordId);
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show($id)
+    {
+        $session = $this->groupSessionRepository->findById($id);
+        if ($session)
+            return view('admin.pages.group-sessions.show', compact('session'));
+        toastr()->error(__('Something went wrong.'));
+        return redirect()->route(auth()->getDefaultDriver().'.group-sessions.index');
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(GroupSessionRequest $request, $group_session)
+    {
+        try {
+            $this->groupSessionRepository->update($group_session, $request->validated());
+            toastr()->success(__('Record successfully updated.'));
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong.'));
+        }
+        return redirect()->back();
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy($id)
+    {
+        try {
+            $this->groupSessionRepository->delete($id);
+            toastr()->success(__('Record successfully deleted.'));
+        } catch (\Exception $e) {
+            // dd($e->getMessage());
+            toastr()->error(__('Something went wrong.'));
+        }
+        return redirect()->back();
+    }
+
+    public function updateStudentAttendance(StudentAttendanceRequest $request, $session_id)
+    {
+        try {
+            $this->groupSessionRepository->updateStudentAttendance($session_id, $request->validated());
+            toastr()->success(__('Record successfully updated.'));
+        } catch (\Exception $e) {
+            // dd($e->getMessage());
+            toastr()->error(__('Something went wrong.'));
+        }
+        if ($request->save == 'close') 
+            return redirect()->route(auth()->getDefaultDriver().'.group-sessions.index');
+        return redirect()->route(auth()->getDefaultDriver().'.group-sessions.show', $session_id);
+    }
+}
