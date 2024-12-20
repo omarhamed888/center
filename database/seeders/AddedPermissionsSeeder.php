@@ -125,6 +125,12 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Exam Enrollment',
             'Delete Exam Enrollment',
 
+            // Exam Grades Settings
+            'View Exam Grades',
+            'Create Exam Grades',
+            'Edit Exam Grades',
+            'Delete Exam Grades',
+
             // Group Sessions
             'View Group Sessions',
             'Create Group Sessions',
