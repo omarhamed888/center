@@ -18,7 +18,7 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route('admin.groups.create')}}" class="btn btn-success mg-b-20">{{__('Add Group')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.groups.create')}}" class="btn btn-success mg-b-20">{{__('Add Group')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
@@ -58,7 +58,16 @@
                 },
                 "lengthMenu": [[10, 25, 50], [10, 25, 50]],
                 "pageLength": 10,
-                ajax: '{{ route('admin.groups.index') }}',
+                ajax: {
+			        dataType: "JSON",
+			        type: "GET",
+			        url: '{{ route(auth()->getDefaultDriver().'.groups.index') }}',
+			        data: [],
+			        async: true,
+			        error: function (xhr, error, code) {
+			            console.log(xhr, code);
+			        }
+			    },
                 columns: [
                     { data: 'id', name: 'id', visible: false },
                     { data: 'name', name: 'name' },

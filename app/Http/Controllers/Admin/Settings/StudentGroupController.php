@@ -96,9 +96,9 @@ class StudentGroupController extends Controller
         }
 
         if ($request->save == 'new') {
-            return redirect()->route('admin.student-groups.create');
+            return redirect()->route(auth()->getDefaultDriver().'.student-groups.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route('admin.student-groups.index');
+            return redirect()->route(auth()->getDefaultDriver().'.student-groups.index');
         }
         return redirect()->back();
     }

@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Repositories;
+use App\RepositoryInterface\GroupSessionInterface;
+use Illuminate\Support\Facades\App;
+use App\Models\GroupSession;
+use App\Models\Group;
+use App\Models\StudentAttendance;
+use Carbon\Carbon;
+
+class DBGroupSessionRepository implements GroupSessionInterface
+{
+    private $groupRepository;
+
+    public function __construct()
+    {
+        $this->groupRepository = App::make('GroupsCrudRepository');
+    }
+
+    public function getGroupsWithStudents()
+    {
+        return Group::withTranslation()
+            ->whereHas('student_group')
+            ->with([
+                'group_schedule', 
+                'teacher', 
+                'subject' => function ($query) {
+                    $query->withTranslation();
+                },
+                'classroom' => function ($query) {
+                    $query->withTranslation();
+                },
+                'study_class' => function ($query) {
+                    $query->withTranslation();
+                }
+            ])->get();
+    }
+
+    public function getAll()
+    {
+        return GroupSession::
+            with([
+                'group' => function ($query) {
+                    $query->withTranslation();
+                },
+                'teacher',
+                'student_attendance',
+                'academic_year'=> function ($query) {
+                    $query->withTranslation();
+                },
+                'subject' => function ($query) {
+                    $query->withTranslation();
+                }
+            ])
+            ->get();
+    }
+
+    public function create(array $request)
+    {
+        $group = $this->groupRepository->findById($request['group_id']);
+        $now = Carbon::now();
+        $currentTime = $now->format('H:i:s');
+        $currentDate = $now->format('Y-m-d');
+        $date = $request['start_date']??$currentDate;
+        $time = $request['start_time']?$request['start_time'].':00':$currentTime;
+        $dateTime = $date.' '.$time;
+        $session = GroupSession::create([
+            'group_id' => $group->id,
+            'teacher_id' => $group->teacher_id,
+            'subject_id' => $group->subject_id,
+            'academic_year_id' => $group->academic_year_id,
+            'session_date' => $dateTime,
+        ]);
+        $studentIds = $group->student_group->pluck('student_id')->toArray();
+        $data = array_map(function ($studentId) use ($session) {
+                return [
+                    'group_session_id' => $session->id,
+                    'student_id' => $studentId,
+                ];
+            }, $studentIds);
+        StudentAttendance::insert($data);
+        return $session->id;
+    }
+
+    public function findById($id)
+    {
+        return GroupSession::where('id', $id)
+            ->with([
+                'group'=> function ($query) {
+                    $query->withTranslation();
+                },
+                'teacher',
+                'student_attendance',
+                'academic_year'=> function ($query) {
+                    $query->withTranslation();
+                },
+                'subject' => function ($query) {
+                    $query->withTranslation();
+                }
+            ])
+            ->first();
+    }
+
+    public function update(int $id, array $request)
+    {
+        $session = $this->findById($id);
+        $now = Carbon::now();
+        $currentTime = $now->format('H:i:s');
+        $currentDate = $now->format('Y-m-d');
+        $date = $request['start_date']??$currentDate;
+        $time = $request['start_time']?$request['start_time'].':00':$currentTime;
+        $dateTime = $date.' '.$time;
+        $session->session_date = $dateTime;
+        return $session->save();
+    }
+
+    public function delete(int $id)
+    {
+        $data = $this->findById($id);
+        return $data->delete();
+    }
+
+    public function updateStudentAttendance(int $id, array $request)
+    {
+        if (isset($request['student_id'])) {
+            StudentAttendance::where('group_session_id', $id)
+                ->whereIn('student_id', $request['student_id'])
+                ->update(['active' => 1]);
+
+            StudentAttendance::where('group_session_id', $id)
+                ->whereNotIn('student_id', $request['student_id'])
+                ->update(['active' => 0]);
+        }
+        return true;
+    }
+
+}

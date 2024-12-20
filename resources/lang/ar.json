@@ -93,6 +93,11 @@
     "Create Exam Grades": "إنشاء درجات الامتحانات",
     "Edit Exam Grades": "تحرير درجات الامتحانات",
     "Delete Exam Grades": "حذف درجات الامتحانات",
+    "View Group Sessions": "عرض الحصص",
+    "Create Group Sessions": "إنشاء حصة",
+    "Edit Group Sessions": "تحرير حصة",
+    "Delete Group Sessions": "حذف حصة",
+    "Edit Students Attendance": "تعديل حضور الطلاب",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -292,5 +297,14 @@
     "Students in Group": "الطلبه فى المجموعه",
     "Enter grade": "ادخل الدرجه",
     "Edit Exam Grade": "تعديل درجه الامتحان",
-    "":""
+  
+    "Group Sessions": "حصص المجموعات",
+    "Group Sessions Table": "جدول حصص المجموعات",
+    "Session Date Time": "تاريخ ووقت الحصة",
+    "Add Group Session": "إضافة حصة لمجموعة",
+    "Start Time": "وقت البدء",
+    "Do not choose start date or start time if you want to use current date time.": "لا تقم باختيار تاريخ البدء أو وقت البدء إذا كنت تريد استخدام التاريخ والوقت الحالي.",
+    "Students Attendance": "حضور الطلاب",
+    "Date & Time": "التاريخ والوقت",
+    "Edit Group Session": "تعديل حصة لمجموعة"
 }
