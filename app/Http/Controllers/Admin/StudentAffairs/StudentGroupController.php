@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Settings;
+namespace App\Http\Controllers\Admin\StudentAffairs;
 
 use App\Http\Controllers\Controller;
 use App\Models\StudentGroup;
 use App\Models\Group;
 use App\RepositoryInterface\StudentGroupInterface;
-use App\Http\Requests\Settings\StudentGroupRequest;
+use App\Http\Requests\StudentAffairs\StudentGroupRequest;
 use Illuminate\Support\Facades\App;
 use Illuminate\Http\Request;
 use DataTables;
@@ -31,14 +31,14 @@ class StudentGroupController extends Controller
                     return $data->student_group->count();
                 })
                 ->addColumn('actions', function ($group) {
-                    return view('admin.pages.settings.student-groups.partials.actions', ['id' => $group->id])->render();
+                    return view('admin.pages.student-affairs.student-groups.partials.actions', ['id' => $group->id])->render();
                 })
                 ->addIndexColumn()
                 ->rawColumns(['remain', 'student_number', 'actions'])
                 ->make(true);
         }
 
-        return view('admin.pages.settings.student-groups.index');
+        return view('admin.pages.student-affairs.student-groups.index');
     }
 
     /**
@@ -46,7 +46,7 @@ class StudentGroupController extends Controller
     */
     public function create(Request $request)
     {
-        return view('admin.pages.settings.student-groups.create');
+        return view('admin.pages.student-affairs.student-groups.create');
     }
 
     /**
@@ -79,7 +79,7 @@ class StudentGroupController extends Controller
     {
         $group = Group::findOrFail($id);
         $studentGroup = $this->studentGroupsRepository->findByGroupId($id);
-        return view('admin.pages.settings.student-groups.edit', compact('group', 'studentGroup'));
+        return view('admin.pages.student-affairs.student-groups.edit', compact('group', 'studentGroup'));
     }
 
     /**

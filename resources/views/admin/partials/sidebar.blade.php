@@ -26,11 +26,11 @@
                 auth()->user()->can('View Admins') ||
                 auth()->user()->can('View Teachers') ||
                 auth()->user()->can('View Students') )
-			<li class="slide">
-				<a class="side-menu__item" data-toggle="slide" href="javascript:void(0)"><svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="" d="M10 12c2.21 0 4-1.79 4-4s-1.79-4-4-4s-4 1.79-4 4s1.79 4 4 4m0-6a2 2 0 1 1 0 4c-1.11 0-2-.89-2-2s.9-2 2-2m2 14H2v-3c0-2.67 5.33-4 8-4c1 0 2.38.19 3.71.56c-.3.56-.48 1.18-.5 1.83c-.98-.29-2.1-.49-3.21-.49c-2.97 0-6.1 1.46-6.1 2.1v1.1H12zm8.8-3v-1.5c0-1.4-1.4-2.5-2.8-2.5s-2.8 1.1-2.8 2.5V17c-.6 0-1.2.6-1.2 1.2v3.5c0 .7.6 1.3 1.2 1.3h5.5c.7 0 1.3-.6 1.3-1.2v-3.5c0-.7-.6-1.3-1.2-1.3m-1.3 0h-3v-1.5c0-.8.7-1.3 1.5-1.3s1.5.5 1.5 1.3z"/></svg><span class="side-menu__label">{{__('Users & Roles')}}</span><i class="angle fe fe-chevron-down"></i></a>
+			<li class="slide {{request()->segment(2) == 'users'?'is-expanded':''}}">
+				<a class="side-menu__item {{request()->segment(2) == 'users'?'active':''}}" data-toggle="slide" href="javascript:void(0)"><svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="" d="M10 12c2.21 0 4-1.79 4-4s-1.79-4-4-4s-4 1.79-4 4s1.79 4 4 4m0-6a2 2 0 1 1 0 4c-1.11 0-2-.89-2-2s.9-2 2-2m2 14H2v-3c0-2.67 5.33-4 8-4c1 0 2.38.19 3.71.56c-.3.56-.48 1.18-.5 1.83c-.98-.29-2.1-.49-3.21-.49c-2.97 0-6.1 1.46-6.1 2.1v1.1H12zm8.8-3v-1.5c0-1.4-1.4-2.5-2.8-2.5s-2.8 1.1-2.8 2.5V17c-.6 0-1.2.6-1.2 1.2v3.5c0 .7.6 1.3 1.2 1.3h5.5c.7 0 1.3-.6 1.3-1.2v-3.5c0-.7-.6-1.3-1.2-1.3m-1.3 0h-3v-1.5c0-.8.7-1.3 1.5-1.3s1.5.5 1.5 1.3z"/></svg><span class="side-menu__label">{{__('Users & Roles')}}</span><i class="angle fe fe-chevron-down"></i></a>
 				<ul class="slide-menu">
 					@can('View Admin Roles')
-						<li><a class="slide-item {{request()->segment(2) == 'roles'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.roles.index') }}">{{__('Roles')}}</a></li>
+						<li><a class="slide-item {{request()->segment(3) == 'roles'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.roles.index') }}">{{__('Roles')}}</a></li>
 					@endcan
 					@can('View Admins')
 						<li><a class="slide-item {{request()->segment(3) == 'admins'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.admins.index') }}">{{__('Admins')}}</a></li>
@@ -60,7 +60,7 @@
                 auth()->user()->can('View Expenses Types') ||
                 auth()->user()->can('View Payment Status') ||
                 auth()->user()->can('View Academic Years') )
-			<li class="slide">
+			<li class="slide {{request()->segment(2) == 'settings'?'is-expanded':''}}">
 				<a class="side-menu__item" data-toggle="slide" href="javascript:void(0)"><svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24"><path fill="" d="M12 15.5A3.5 3.5 0 0 1 8.5 12A3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5a3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64z"/></svg><span class="side-menu__label">{{__('General Settings')}}</span><i class="angle fe fe-chevron-down"></i></a>
 				<ul class="slide-menu">
 					@can('View General Settings')
@@ -123,34 +123,43 @@
 			</li>
 			@endif
 			@if(auth()->user()->can('View Groups') ||
+                auth()->user()->can('View Group Schedules') ||
                 auth()->user()->can('View Students Groups') ||
-                auth()->user()->can('View Group Schedules') )
-            <li class="slide">
+                auth()->user()->can('View Group Sessions') ||
+                auth()->user()->can('View Exam Enrollment') ||
+                auth()->user()->can('View Exam Grades') )
+            <li class="slide {{request()->segment(2) == 'student-affairs'?'is-expanded':''}}">
 				<a class="side-menu__item" data-toggle="slide" href="javascript:void(0)">
 					<svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="" d="M1 20v-2.8q0-.85.438-1.562T2.6 14.55q1.55-.775 3.15-1.162T9 13t3.25.388t3.15 1.162q.725.375 1.163 1.088T17 17.2V20zm18 0v-3q0-1.1-.612-2.113T16.65 13.15q1.275.15 2.4.513t2.1.887q.9.5 1.375 1.112T23 17v3zM9 12q-1.65 0-2.825-1.175T5 8t1.175-2.825T9 4t2.825 1.175T13 8t-1.175 2.825T9 12m10-4q0 1.65-1.175 2.825T15 12q-.275 0-.7-.062t-.7-.138q.675-.8 1.038-1.775T15 8t-.362-2.025T13.6 4.2q.35-.125.7-.163T15 4q1.65 0 2.825 1.175T19 8"/></svg><span class="side-menu__label">{{__('Student Affairs Department')}}</span><i class="angle fe fe-chevron-down"></i></a>
 				<ul class="slide-menu">
 					@can('View Groups')
-                        <li><a class="slide-item {{request()->segment(3) == 'groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.groups.index') }}">{{__('Groups Settings')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.groups.index') }}">{{__('Groups')}}</a></li>
 					@endcan
 					@can('View Group Schedules')
-                        <li><a class="slide-item {{request()->segment(3) == 'group-schedules'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.group-schedules.index') }}">{{__('Group Schedules Settings')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'group-schedules'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.group-schedules.index') }}">{{__('Group Schedules')}}</a></li>
 					@endcan
 					@can('View Students Groups')
-                        <li><a class="slide-item {{request()->segment(3) == 'student-groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.student-groups.index') }}">{{__('Students Groups Settings')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'student-groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.student-groups.index') }}">{{__('Students Groups')}}</a></li>
           			@endcan
           			@can('View Group Sessions')
                         <li><a class="slide-item {{request()->segment(3) == 'group-sessions'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.group-sessions.index') }}">{{__('Group Sessions')}}</a></li>
+          			@endcan
+          			@can('View Exam Enrollment')
+                        <li><a class="slide-item {{request()->segment(3) == 'exam-enrollment'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.exam-enrollment.index') }}">{{__('Exam Enrollments')}}</a></li>
+          			@endcan
+          			@can('View Exam Grades')
+                        <li><a class="slide-item {{request()->segment(3) == 'exam-grade'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.exam-grade.index') }}">{{__('Exam Grades')}}</a></li>
           			@endcan
 				</ul>
 			</li>
 			@endif
             @if(auth()->user()->can('View Expenses'))
-            <li class="slide">
+            <li class="slide {{request()->segment(2) == 'financial-management'?'is-expanded':''}}">
 				<a class="side-menu__item" data-toggle="slide" href="javascript:void(0)">
                     <svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="" d="M12 12.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7M10.5 16a1.5 1.5 0 1 1 3 0a1.5 1.5 0 0 1-3 0"/><path fill="" d="M17.526 5.116L14.347.659L2.658 9.997L2.01 9.99V10H1.5v12h21V10h-.962l-1.914-5.599zM19.425 10H9.397l7.469-2.546l1.522-.487zM15.55 5.79L7.84 8.418l6.106-4.878zM3.5 18.169v-4.34A3 3 0 0 0 5.33 12h13.34a3 3 0 0 0 1.83 1.83v4.34A3 3 0 0 0 18.67 20H5.332A3.01 3.01 0 0 0 3.5 18.169"/></svg><span class="side-menu__label">{{__('Financial Management')}}</span><i class="angle fe fe-chevron-down"></i></a>
 				<ul class="slide-menu">
 					@can('View Expenses')
-                        <li><a class="slide-item {{request()->segment(3) == 'expenses'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.expences.index') }}">{{__('Expenses Settings')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'expenses'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.expences.index') }}">{{__('Expenses')}}</a></li>
 					@endcan
 				</ul>
 			</li>

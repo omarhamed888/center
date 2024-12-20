@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\Models\Grades;
-use App\Http\Requests\GradesRequest;
+use App\Http\Requests\Settings\GradesRequest;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -43,11 +43,11 @@ class GradesController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $grades = $this->gradeRepository->getAll();
             return DataTables::of($grades)
-                ->addColumn('actions', 'admin.pages.grade-system.partials.actions')
+                ->addColumn('actions', 'admin.pages.settings.grade-system.partials.actions')
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.grade-system.index');
+        return view('admin.pages.settings.grade-system.index');
     }
 
     /**
@@ -55,7 +55,7 @@ class GradesController extends Controller implements HasMiddleware
      */
     public function create(): View
     {
-        return view('admin.pages.grade-system.create');
+        return view('admin.pages.settings.grade-system.create');
     }
 
     /**
@@ -87,7 +87,7 @@ class GradesController extends Controller implements HasMiddleware
      */
     public function edit($id): View
     {
-        return view('admin.pages.grade-system.edit', compact('id'));
+        return view('admin.pages.settings.grade-system.edit', compact('id'));
     }
 
     /**

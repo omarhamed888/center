@@ -14,10 +14,10 @@ Route::prefix('users')->group(function () {
     Route::post('changeActive', [AdminsController::class, 'changeActive'])->name('admin-active');
     Route::post('updateAccount', [AdminsController::class, 'updateAccount'])->name('update-account');
     Route::post('updatePassword', [AdminsController::class, 'updatePassword'])->name('update-password');
-});
 
-//Roles
-Route::resource('roles', RolesController::class);
+    //Roles
+    Route::resource('roles', RolesController::class);
+});
 
 //Settings
 Route::prefix('settings')->group(function () {

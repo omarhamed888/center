@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Settings;
+namespace App\Http\Controllers\Admin\StudentAffairs;
 
 use App\Models\Group;
-use App\Http\Requests\Settings\GroupRequest;
+use App\Http\Requests\StudentAffairs\GroupRequest;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\App;
@@ -45,12 +45,12 @@ class GroupController extends Controller implements HasMiddleware
 
             return DataTables::of($groups)
                 ->addColumn('actions', function ($group) {
-                    return view('admin.pages.settings.groups.partials.actions', ['id' => $group->id])->render();
+                    return view('admin.pages.student-affairs.groups.partials.actions', ['id' => $group->id])->render();
                 })
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.settings.groups.index');
+        return view('admin.pages.student-affairs.groups.index');
     }
 
     /**
@@ -64,7 +64,7 @@ class GroupController extends Controller implements HasMiddleware
         $classrooms = $this->classroomsRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
 
-        return view('admin.pages.settings.groups.create',compact('studyClasses', 'subjects', 'teachers', 'classrooms', 'academic_years'));
+        return view('admin.pages.student-affairs.groups.create',compact('studyClasses', 'subjects', 'teachers', 'classrooms', 'academic_years'));
     }
 
     /**
@@ -99,7 +99,7 @@ class GroupController extends Controller implements HasMiddleware
         $classrooms = $this->classroomsRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
 
-        return view('admin.pages.settings.groups.edit', compact('group', 'studyClasses', 'subjects', 'teachers', 'classrooms', 'academic_years'));
+        return view('admin.pages.student-affairs.groups.edit', compact('group', 'studyClasses', 'subjects', 'teachers', 'classrooms', 'academic_years'));
     }
 
     /**

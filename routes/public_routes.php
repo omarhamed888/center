@@ -10,17 +10,17 @@ use App\Http\Controllers\Admin\Settings\ClassroomController;
 use App\Http\Controllers\Admin\Settings\StudentBehaviorController;
 use App\Http\Controllers\Admin\Settings\TypeController;
 use App\Http\Controllers\Admin\Settings\HomeworkStatusController;
-use App\Http\Controllers\Admin\Settings\GroupController;
-use App\Http\Controllers\Admin\Settings\StudentGroupController;
 use App\Http\Controllers\Admin\Settings\ExpensesTypeController;
 use App\Http\Controllers\Admin\Settings\PaymentStatusController;
 use App\Http\Controllers\Admin\Settings\GradesController;
 use App\Http\Controllers\Admin\Settings\AcademicYearController;
-use App\Http\Controllers\Admin\Settings\GroupScheduleController;
+use App\Http\Controllers\Admin\StudentAffairs\StudentGroupController;
+use App\Http\Controllers\Admin\StudentAffairs\GroupController;
+use App\Http\Controllers\Admin\StudentAffairs\GroupScheduleController;
+use App\Http\Controllers\Admin\StudentAffairs\ExamEnrollmentController;
+use App\Http\Controllers\Admin\StudentAffairs\ExamGradesController;
+use App\Http\Controllers\Admin\StudentAffairs\GroupSessionController;
 use App\Http\Controllers\Admin\FinanceController;
-use App\Http\Controllers\Admin\ExamEnrollmentController;
-use App\Http\Controllers\Admin\ExamGradesController;
-use App\Http\Controllers\Admin\GroupSessionController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -53,12 +53,6 @@ Route::prefix('settings')->group(function () {
     Route::resource('homework-status', HomeworkStatusController::class)->except(['create', 'edit', 'show']);
 	Route::post('homework-status/changeActive', [HomeworkStatusController::class, 'changeActive'])->name('homework-status-active');
 
-	// Groups Settings
-    Route::resource('groups', GroupController::class);
-
-	// Students Groups Settings
-    Route::resource('student-groups', StudentGroupController::class);
-
     // Student Expenses Types
     Route::resource('expenses-types', ExpensesTypeController::class)->except(['create', 'edit', 'show']);
 	Route::post('expenses-types/changeActive', [ExpensesTypeController::class, 'changeActive'])->name('expenses-type-active');
@@ -73,24 +67,33 @@ Route::prefix('settings')->group(function () {
 
 	// Grades Settings
     Route::resource('grades', GradesController::class);
-
-    // Group Schedules
-    Route::resource('group-schedules', GroupScheduleController::class);
-
-    // center Expances Settings
-    Route::resource('expences', FinanceController::class);
-
-    // Exam Enrollment Settings
-    Route::resource('exam-enrollment', ExamEnrollmentController::class);
-
-    // Exam Grades Settings
-    Route::resource('exam-grade', ExamGradesController::class);
-    
 });
 
-// Group Sessions
-Route::resource('group-sessions', GroupSessionController::class);
-Route::post('group-sessions/student-attendance/{session_id}', [GroupSessionController::class, 'updateStudentAttendance'])->name('group-sessions.student-attendance');
+Route::prefix('student-affairs')->group(function () {
+	// Groups Settings
+	Route::resource('groups', GroupController::class);
+
+	// Group Schedules
+	Route::resource('group-schedules', GroupScheduleController::class);
+
+	// Students Groups Settings
+	Route::resource('student-groups', StudentGroupController::class);
+
+	// Group Sessions
+	Route::resource('group-sessions', GroupSessionController::class);
+	Route::post('group-sessions/student-attendance/{session_id}', [GroupSessionController::class, 'updateStudentAttendance'])->name('group-sessions.student-attendance');
+
+	// Exam Enrollment Settings
+	Route::resource('exam-enrollment', ExamEnrollmentController::class);
+
+	// Exam Grades Settings
+	Route::resource('exam-grade', ExamGradesController::class);
+});
+
+Route::prefix('financial-management')->group(function () {
+	// center Expances Settings
+    Route::resource('expences', FinanceController::class);
+});
 
 Route::prefix('users')->group(function () {
 	//Teacher

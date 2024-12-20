@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Settings;
+namespace App\Http\Controllers\Admin\StudentAffairs;
 
-use App\Http\Requests\Settings\GroupScheduleRequest;
+use App\Http\Requests\StudentAffairs\GroupScheduleRequest;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use App\RepositoryInterface\GroupScheduleInterface;
@@ -41,11 +41,11 @@ class GroupScheduleController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $data = $this->groupScheduleRepository->getAll();
             return DataTables::of($data)
-                ->addColumn('actions', 'admin.pages.group-schedules.partials.actions')
+                ->addColumn('actions', 'admin.pages.student-affairs.group-schedules.partials.actions')
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.group-schedules.index');
+        return view('admin.pages.student-affairs.group-schedules.index');
     }
 
     /**
@@ -53,7 +53,7 @@ class GroupScheduleController extends Controller implements HasMiddleware
      */
     public function create(): View
     {
-        return view('admin.pages.group-schedules.create');
+        return view('admin.pages.student-affairs.group-schedules.create');
     }
 
     /**
@@ -85,7 +85,7 @@ class GroupScheduleController extends Controller implements HasMiddleware
      */
     public function edit($id): View
     {
-        return view('admin.pages.group-schedules.edit', compact('id'));
+        return view('admin.pages.student-affairs.group-schedules.edit', compact('id'));
     }
 
     /**

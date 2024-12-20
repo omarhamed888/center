@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\StudentAffairs;
 
-use App\Http\Requests\GroupSessionRequest;
-use App\Http\Requests\StudentAttendanceRequest;
+use App\Http\Requests\StudentAffairs\GroupSessionRequest;
+use App\Http\Requests\StudentAffairs\StudentAttendanceRequest;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -42,12 +42,12 @@ class GroupSessionController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $sessions = $this->groupSessionRepository->getAll();
             return DataTables::of($sessions)
-                ->addColumn('actions', 'admin.pages.group-sessions.partials.actions')
+                ->addColumn('actions', 'admin.pages.student-affairs.group-sessions.partials.actions')
                 ->rawColumns(['actions'])
                 ->make(true);
         }
         $groups = $this->groupSessionRepository->getGroupsWithStudents();
-        return view('admin.pages.group-sessions.index', compact('groups'));
+        return view('admin.pages.student-affairs.group-sessions.index', compact('groups'));
     }
 
     /**
@@ -72,7 +72,7 @@ class GroupSessionController extends Controller implements HasMiddleware
     {
         $session = $this->groupSessionRepository->findById($id);
         if ($session)
-            return view('admin.pages.group-sessions.show', compact('session'));
+            return view('admin.pages.student-affairs.group-sessions.show', compact('session'));
         toastr()->error(__('Something went wrong.'));
         return redirect()->route(auth()->getDefaultDriver().'.group-sessions.index');
     }

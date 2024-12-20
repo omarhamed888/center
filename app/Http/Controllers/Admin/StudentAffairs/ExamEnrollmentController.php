@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\StudentAffairs;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExamEnrollment;
-use App\Http\Requests\ExamEnrollmentRequest;
+use App\Http\Requests\StudentAffairs\ExamEnrollmentRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
@@ -45,11 +45,11 @@ class ExamEnrollmentController extends Controller
 
             $examEnrollment = $this->examEnrollmentRepository->getAll();
             return DataTables::of($examEnrollment)
-                ->addColumn('actions', 'admin.pages.exam-enrollment.partials.actions')
+                ->addColumn('actions', 'admin.pages.student-affairs.exam-enrollment.partials.actions')
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.exam-enrollment.index');
+        return view('admin.pages.student-affairs.exam-enrollment.index');
     }
 
     /**
@@ -62,7 +62,7 @@ class ExamEnrollmentController extends Controller
         $teachers = $this->teachersRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
 
-        return view('admin.pages.exam-enrollment.create',compact('groups', 'subjects', 'teachers', 'academic_years'));
+        return view('admin.pages.student-affairs.exam-enrollment.create',compact('groups', 'subjects', 'teachers', 'academic_years'));
     }
 
     /**
@@ -106,7 +106,7 @@ class ExamEnrollmentController extends Controller
         $examEnrollment = ExamEnrollment::findOrFail($examEnrollmentId);
         $groups = $this->groupsRepository->getActiveRecords();
 
-        return view('admin.pages.exam-enrollment.edit', compact('groups', 'examEnrollment'));
+        return view('admin.pages.student-affairs.exam-enrollment.edit', compact('groups', 'examEnrollment'));
     }
 
     /**

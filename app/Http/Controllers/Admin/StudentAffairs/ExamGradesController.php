@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\StudentAffairs;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExamGrades;
 use App\Models\ExamEnrollment;
-use App\Http\Requests\ExamGradesRequest;
+use App\Http\Requests\StudentAffairs\ExamGradesRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
@@ -45,12 +45,12 @@ class ExamGradesController extends Controller
 
             return DataTables::of($examGrade)
                 ->addColumn('actions', function ($row) {
-                    return view('admin.pages.exam-grade.partials.actions', ['id' => $row->id]);
+                    return view('admin.pages.student-affairs.exam-grade.partials.actions', ['id' => $row->id]);
                 })
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.exam-grade.index');
+        return view('admin.pages.student-affairs.exam-grade.index');
     }
 
     /**
@@ -60,7 +60,7 @@ class ExamGradesController extends Controller
     {
         $exam_enrollments = $this->examEnrollmentRepository->getAll();
 
-        return view('admin.pages.exam-grade.create',compact('exam_enrollments'));
+        return view('admin.pages.student-affairs.exam-grade.create',compact('exam_enrollments'));
     }
 
     /**
@@ -93,7 +93,7 @@ class ExamGradesController extends Controller
     {
         $exam = ExamEnrollment::findOrFail($id);
         $studentGrade = $this->examGradeRepository->findByTestId($id);
-        return view('admin.pages.exam-grade.edit', compact('exam', 'studentGrade'));
+        return view('admin.pages.student-affairs.exam-grade.edit', compact('exam', 'studentGrade'));
     }
 
     /**

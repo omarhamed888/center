@@ -49,8 +49,8 @@
 				</div>
 			</div>
 		</div>
-		@include('admin.pages.group-sessions.modals.create')
-		@include('admin.pages.group-sessions.modals.edit')
+		@include('admin.pages.student-affairs.group-sessions.modals.create')
+		@include('admin.pages.student-affairs.group-sessions.modals.edit')
 	</div>
 	<!-- Container closed -->
 </div>
