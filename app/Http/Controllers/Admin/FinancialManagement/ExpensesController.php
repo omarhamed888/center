@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Admin\FinancialManagement;
 
 use App\Http\Controllers\Controller;
 use App\Models\Finance;
-use App\Http\Requests\FinanceRequest;
+use App\Http\Requests\FinancialManagement\ExpensesRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
@@ -12,7 +12,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use DataTables;
 
-class FinanceController extends Controller implements HasMiddleware
+class ExpensesController extends Controller implements HasMiddleware
 {
     protected $financesRepository, $expensesTypeRepository;
 
@@ -40,25 +40,25 @@ class FinanceController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $finances = $this->financesRepository->getAll();
             return DataTables::of($finances)
-                ->addColumn('actions', 'admin.pages.finance.partials.actions')
+                ->addColumn('actions', 'admin.pages.financial-management.expenses.partials.actions')
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.finance.index');
+        return view('admin.pages.financial-management.expenses.index');
     }
 
     public function create()
     {
         $expensesTypes = $this->expensesTypeRepository->getActiveRecords();
 
-        return view('admin.pages.finance.create',compact( 'expensesTypes'));
+        return view('admin.pages.financial-management.expenses.create',compact( 'expensesTypes'));
     }
 
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(FinanceRequest $request): RedirectResponse
+    public function store(ExpensesRequest $request): RedirectResponse
     {
         try {
             $finance = $this->financesRepository->create($request->validated());
@@ -81,13 +81,13 @@ class FinanceController extends Controller implements HasMiddleware
 
         $expensesTypes = $this->expensesTypeRepository->getActiveRecords();
 
-        return view('admin.pages.finance.edit', compact('finance', 'expensesTypes'));
+        return view('admin.pages.financial-management.expenses.edit', compact('finance', 'expensesTypes'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(FinanceRequest $request, $finances): RedirectResponse
+    public function update(ExpensesRequest $request, $finances): RedirectResponse
     {
         try {
             $this->financesRepository->update($finances, $request->validated());

@@ -20,7 +20,7 @@ use App\Http\Controllers\Admin\StudentAffairs\GroupScheduleController;
 use App\Http\Controllers\Admin\StudentAffairs\ExamEnrollmentController;
 use App\Http\Controllers\Admin\StudentAffairs\ExamGradesController;
 use App\Http\Controllers\Admin\StudentAffairs\GroupSessionController;
-use App\Http\Controllers\Admin\FinanceController;
+use App\Http\Controllers\Admin\FinancialManagement\ExpensesController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -70,29 +70,29 @@ Route::prefix('settings')->group(function () {
 });
 
 Route::prefix('student-affairs')->group(function () {
-	// Groups Settings
+	// Groups
 	Route::resource('groups', GroupController::class);
 
 	// Group Schedules
 	Route::resource('group-schedules', GroupScheduleController::class);
 
-	// Students Groups Settings
+	// Students Groups
 	Route::resource('student-groups', StudentGroupController::class);
 
 	// Group Sessions
 	Route::resource('group-sessions', GroupSessionController::class);
 	Route::post('group-sessions/student-attendance/{session_id}', [GroupSessionController::class, 'updateStudentAttendance'])->name('group-sessions.student-attendance');
 
-	// Exam Enrollment Settings
+	// Exam Enrollment
 	Route::resource('exam-enrollment', ExamEnrollmentController::class);
 
-	// Exam Grades Settings
+	// Exam Grades
 	Route::resource('exam-grade', ExamGradesController::class);
 });
 
 Route::prefix('financial-management')->group(function () {
-	// center Expances Settings
-    Route::resource('expences', FinanceController::class);
+	// Expances
+    Route::resource('expences', ExpensesController::class);
 });
 
 Route::prefix('users')->group(function () {
