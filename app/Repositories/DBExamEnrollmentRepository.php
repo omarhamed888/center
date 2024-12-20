@@ -68,6 +68,7 @@ class DBExamEnrollmentRepository implements CrudRepositoryInterface
 
     public function getActiveRecords()
     {
+        
     }
     
 }

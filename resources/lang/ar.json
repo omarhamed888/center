@@ -170,6 +170,7 @@
     "Teacher": "المعلم",
     "Classroom": "القاعة الدراسية",
     "Student Number": "عدد الطلاب",
+    "Student Remain Number": "عدد المتبقي",
     "Payment Teacher": "قيمة الشهر للمعلم",
     "Payment Student": "قيمة الشهر للسنتر",
     "Select Study Class": "اختر الصف الدراسى",
@@ -202,6 +203,7 @@
     "No more students can be added to this group. Maximum student limit reached.": "لا يمكن اضافة طالب جديد. اكتمل عدد طلاب المجموعة",
     "The student has a scheduling conflict within the same period.": "لدى الطالب تعارض في الجدول الزمني ضمن نفس الفترة.",
     "The student is already registered in a group with a conflicting schedule.": "لقد تم تسجيل الطالب بالفعل في مجموعة ذات جدول زمني متعارض.",
+    "Choose group first.": "قم بإختيار مجموعة دراسية  أولا.",
 
     "Expenses Types Settings": "أعدادات أنواع المصروفات",
     "Expenses Types": "أنواع المصروفات",

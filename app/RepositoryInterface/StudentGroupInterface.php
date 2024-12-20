@@ -4,17 +4,13 @@ namespace App\RepositoryInterface;
 
 interface StudentGroupInterface {
 
-    public function getAll(/*$group_id = null*/);
+    public function getAll();
 
     public function create(array $request);
 
-    public function findById(array $request);
+    public function update(array $request);
 
-    public function update(int $id, array $request);
-
-    public function delete(int $id);
-
-    public function deleteById(int $id, $value);
+    public function delete(int $id, int $academic_year_id);
 
     public function getGroupStudents(int $id);
 
@@ -22,7 +18,4 @@ interface StudentGroupInterface {
 
     public function getStudents(array $excludedStudentIds, $search);
 
-    public function findByGroupId(int $id);
-
-    public function getAllByGroupId(int $id);
 }

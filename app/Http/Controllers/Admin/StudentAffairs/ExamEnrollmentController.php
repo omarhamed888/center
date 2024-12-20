@@ -42,7 +42,6 @@ class ExamEnrollmentController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-
             $examEnrollment = $this->examEnrollmentRepository->getAll();
             return DataTables::of($examEnrollment)
                 ->addColumn('actions', 'admin.pages.student-affairs.exam-enrollment.partials.actions')
@@ -61,7 +60,6 @@ class ExamEnrollmentController extends Controller
         $subjects = $this->subjectsRepository->getActiveRecords();
         $teachers = $this->teachersRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
-
         return view('admin.pages.student-affairs.exam-enrollment.create',compact('groups', 'subjects', 'teachers', 'academic_years'));
     }
 
@@ -72,17 +70,13 @@ class ExamEnrollmentController extends Controller
     {
         try {
             $group = Group::findOrFail($request->group_id);
-
             $data = $request->validated();
             $data['academic_year_id'] = $group->academic_year_id;
             $data['teacher_id'] = $group->teacher_id;
             $data['subject_id'] = $group->subject_id;
-
             $examEnrollment = $this->examEnrollmentRepository->create($data);
-
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 

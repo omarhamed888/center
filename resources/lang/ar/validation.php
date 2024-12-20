@@ -207,27 +207,22 @@ return [
         "mail_port"             => "منفذ البريد",
         "mail_useremail"        => "البريد الالكتروني للمستخدم",
         "mail_password"         => "كلمة المرور",
-
         "api_key"               => "مفتاح API",
         "project_id"            => "ID المشروع",
         "sender_id"             => "ID المرسل",
         "app_id"                => "ID التطبيق",
-
         "whatsapp"              => "رقم الواتس",
         "notes"                 => "الملاحظات",
         "address"               => "العنوان",
-
         "color"                 => "اللون",
-
         'type_id'               => "النوع",
-
         'final_grade'           => 'الدرجة النهائية',
         'grading_type'          => 'نوع الدرجة',
         'min_value'             => 'أقل قيمة',
         'max_value'             => 'أعلى قيمة',
-
         "start_date"            => "تاريخ البداية",
         "end_date"              => "تاريخ النهاية",
+        "student_id"            => "الطلاب",
     ],
 
 ];

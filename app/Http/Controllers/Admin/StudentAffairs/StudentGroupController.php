@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin\StudentAffairs;
 
 use App\Http\Controllers\Controller;
 use App\Models\StudentGroup;
-use App\Models\Group;
+// use App\Models\Group;
 use App\RepositoryInterface\StudentGroupInterface;
 use App\Http\Requests\StudentAffairs\StudentGroupRequest;
 use Illuminate\Support\Facades\App;
@@ -13,10 +13,11 @@ use DataTables;
 
 class StudentGroupController extends Controller
 {
-    protected $studentGroupsRepository;
+    protected $studentGroupsRepository, $groupsRepository;
 
     public function __construct(StudentGroupInterface $studentGroupsRepository)
     {
+        $this->groupsRepository = App::make('GroupsCrudRepository');
         $this->studentGroupsRepository = $studentGroupsRepository;
     }
 
@@ -24,17 +25,9 @@ class StudentGroupController extends Controller
     {        if ($request->ajax()) {
             $data = $this->studentGroupsRepository->getAll();
             return DataTables::of($data)
-                /*->editColumn('remain', function($data) {
-                    return $data->remain;
-                })*/
-                ->editColumn('student_number', function($data) {
-                    return $data->student_group->count();
-                })
-                ->addColumn('actions', function ($group) {
-                    return view('admin.pages.student-affairs.student-groups.partials.actions', ['id' => $group->id])->render();
-                })
+                ->addColumn('actions', 'admin.pages.student-affairs.student-groups.partials.actions')
                 ->addIndexColumn()
-                ->rawColumns(['remain', 'student_number', 'actions'])
+                ->rawColumns(['actions'])
                 ->make(true);
         }
 
@@ -58,17 +51,14 @@ class StudentGroupController extends Controller
             $this->studentGroupsRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
-            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
             return redirect()->back();
         }
-
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.student-groups.create');
         } elseif ($request->save == 'close') {
             return redirect()->route(auth()->getDefaultDriver().'.student-groups.index');
         }
-
         return redirect()->route(auth()->getDefaultDriver().'.student-groups.edit', $request->group_id);
     }
 
@@ -77,9 +67,12 @@ class StudentGroupController extends Controller
      */
     public function edit($id)
     {
-        $group = Group::findOrFail($id);
-        $studentGroup = $this->studentGroupsRepository->findByGroupId($id);
-        return view('admin.pages.student-affairs.student-groups.edit', compact('group', 'studentGroup'));
+        $group = $this->groupsRepository->findById($id);
+        if ($group)
+            return view('admin.pages.student-affairs.student-groups.edit', compact('group'));
+
+        toastr()->error(__('Something went wrong.'));
+        return redirect()->route(auth()->getDefaultDriver().'.student-groups.index');
     }
 
     /**
@@ -88,13 +81,11 @@ class StudentGroupController extends Controller
     public function update(StudentGroupRequest $request, $id)
     {
         try {
-            $studentGroup = $this->studentGroupsRepository->update($id, $request->validated());
+            $studentGroup = $this->studentGroupsRepository->update($request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
-
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.student-groups.create');
         } elseif ($request->save == 'close') {
@@ -106,12 +97,12 @@ class StudentGroupController extends Controller
     public function destroy($id)
     {
         try {
-            $return = $this->studentGroupsRepository->deleteById('group_id', $id);
+            $group = $this->groupsRepository->findById($id);
+            $return = $this->studentGroupsRepository->delete($id, $group->academic_year_id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
         }
-
         return redirect()->back();
     }
 }

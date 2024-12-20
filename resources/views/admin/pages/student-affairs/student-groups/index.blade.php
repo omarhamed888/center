@@ -58,7 +58,7 @@
                 columns: [
                     { data: 'id', name: 'id', visible: false },
                     { data: 'name', name: 'name' },
-                    { data: 'student_number', name: 'student_number' },
+                    { data: 'student_group_count', name: 'student_group_count' },
                     { data: 'remain', name: 'remain' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false },
                 ],

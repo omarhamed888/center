@@ -17,7 +17,7 @@
                             @csrf
                             <div class="modal-body row m-2">
                                 <div class="container">
-                                    @livewire('admin.students-search')
+                                    @livewire('admin.student-group')
                                     
                                 </div>
                             </div>
