@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\GroupSession;
 use App\Http\Requests\GroupSessionRequest;
 use App\Http\Requests\StudentAttendanceRequest;
 use App\Http\Controllers\Controller;

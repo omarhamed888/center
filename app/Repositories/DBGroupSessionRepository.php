@@ -40,10 +40,14 @@ class DBGroupSessionRepository implements GroupSessionInterface
     {
         return GroupSession::
             with([
-                'group', 
+                'group' => function ($query) {
+                    $query->withTranslation();
+                },
                 'teacher',
                 'student_attendance',
-                'academic_year',
+                'academic_year'=> function ($query) {
+                    $query->withTranslation();
+                },
                 'subject' => function ($query) {
                     $query->withTranslation();
                 }
@@ -82,10 +86,14 @@ class DBGroupSessionRepository implements GroupSessionInterface
     {
         return GroupSession::where('id', $id)
             ->with([
-                'group', 
+                'group'=> function ($query) {
+                    $query->withTranslation();
+                },
                 'teacher',
                 'student_attendance',
-                'academic_year',
+                'academic_year'=> function ($query) {
+                    $query->withTranslation();
+                },
                 'subject' => function ($query) {
                     $query->withTranslation();
                 }
