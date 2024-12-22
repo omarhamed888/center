@@ -5,6 +5,7 @@ use App\RepositoryInterface\GroupSessionInterface;
 use Illuminate\Support\Facades\App;
 use App\Models\GroupSession;
 use App\Models\Group;
+use App\Models\DailyFollowUp;
 use App\Models\StudentAttendance;
 use Carbon\Carbon;
 
@@ -134,4 +135,26 @@ class DBGroupSessionRepository implements GroupSessionInterface
         return true;
     }
 
+    public function updateDailyFollowUp(int $session_id, array $request)
+    {
+        $session = $this->findById($session_id);
+        $academic_year_id = $session->group->academic_year_id;
+
+        foreach ($request['student_ids'] as $studentId) {
+            DailyFollowUp::updateOrCreate(
+                [
+                    'group_session_id' => $session_id,
+                    'student_id' => $studentId,
+                ],
+                [
+                    'homework_status_id' => $request['homework_status_ids'][$studentId] ?? null,
+                    'student_behavior_id' => $request['student_behavior_ids'][$studentId] ?? null,
+                    'academic_year_id' => $academic_year_id,
+                    'note' => $request['notes'][$studentId] ?? null,
+                ]
+            );
+        }
+
+        return true;
+    }
 }

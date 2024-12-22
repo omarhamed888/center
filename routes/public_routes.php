@@ -81,7 +81,9 @@ Route::prefix('student-affairs')->group(function () {
 
 	// Group Sessions
 	Route::resource('group-sessions', GroupSessionController::class);
+	Route::get('group-sessions/{id}/dailyFollowUp', [App\Http\Controllers\Admin\StudentAffairs\GroupSessionController::class, 'dailyFollowUp'])->name('group-sessions.dailyFollowUp');
 	Route::post('group-sessions/student-attendance/{session_id}', [GroupSessionController::class, 'updateStudentAttendance'])->name('group-sessions.student-attendance');
+	Route::post('group-sessions/daily-follow-up/{session_id}', [GroupSessionController::class, 'updateDailyFollowUp'])->name('group-sessions.daily-follow-up');
 
 	// Exam Enrollment
 	Route::resource('exam-enrollment', ExamEnrollmentController::class);

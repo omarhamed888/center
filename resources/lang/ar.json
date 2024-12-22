@@ -99,6 +99,11 @@
     "Delete Group Sessions": "حذف حصة",
     "Edit Students Attendance": "تعديل حضور الطلاب",
 
+    "View Daily Follow-Up": "عرض المتابعات اليومية",
+    "Create Daily Follow-Up": "إنشاء متابعة يومية",
+    "Edit Daily Follow-Up": "تحرير متابعة يومية",
+    "Delete Daily Follow-Up": "حذف متابعة يومية",
+
     "Teachers": "المدرسين",
     "Code": "الكود",
     "Teachers Table": "جدول المدرسين",
@@ -308,5 +313,8 @@
     "Do not choose start date or start time if you want to use current date time.": "لا تقم باختيار تاريخ البدء أو وقت البدء إذا كنت تريد استخدام التاريخ والوقت الحالي.",
     "Students Attendance": "حضور الطلاب",
     "Date & Time": "التاريخ والوقت",
-    "Edit Group Session": "تعديل حصة لمجموعة"
+    "Edit Group Session": "تعديل حصة لمجموعة",
+
+    "Daily Follow-Up": "المتابعات اليومية",
+    "Student Behavior": "سلوك الطالب"
 }
