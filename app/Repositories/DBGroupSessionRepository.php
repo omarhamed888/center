@@ -45,6 +45,8 @@ class DBGroupSessionRepository implements GroupSessionInterface
                     $query->withTranslation();
                 },
                 'teacher',
+                'daily_follow_up',
+                'students',
                 'student_attendance',
                 'academic_year'=> function ($query) {
                     $query->withTranslation();
@@ -154,7 +156,6 @@ class DBGroupSessionRepository implements GroupSessionInterface
                 ]
             );
         }
-
         return true;
     }
 }

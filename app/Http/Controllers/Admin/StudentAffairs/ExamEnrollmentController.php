@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\StudentAffairs;
 use App\Http\Controllers\Controller;
 use App\Models\ExamEnrollment;
 use App\Http\Requests\StudentAffairs\ExamEnrollmentRequest;
+use App\RepositoryInterface\ExamEnrollmentInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
@@ -27,10 +28,9 @@ class ExamEnrollmentController extends Controller
         ];
     }
 
-    public function __construct()
+    public function __construct(ExamEnrollmentInterface $examEnrollmentRepository)
     {
-        $this->examEnrollmentRepository = App::make('examEnrollmentCrudRepository');
-        $this->groupsRepository = App::make('GroupsCrudRepository');
+        $this->examEnrollmentRepository = $examEnrollmentRepository;
         $this->subjectsRepository = App::make('SubjectCrudRepository');
         $this->teachersRepository = App::make('TeacherCrudRepository');
         $this->academicYearRepository = App::make('AcademicYearCrudRepository');
@@ -56,7 +56,7 @@ class ExamEnrollmentController extends Controller
      */
     public function create()
     {
-        $groups = $this->groupsRepository->getActiveRecords();
+        $groups = $this->examEnrollmentRepository->getGroups();
         $subjects = $this->subjectsRepository->getActiveRecords();
         $teachers = $this->teachersRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
@@ -98,7 +98,7 @@ class ExamEnrollmentController extends Controller
     public function edit($examEnrollmentId)
     {
         $examEnrollment = ExamEnrollment::findOrFail($examEnrollmentId);
-        $groups = $this->groupsRepository->getActiveRecords();
+        $groups = $this->examEnrollmentRepository->getGroups();
 
         return view('admin.pages.student-affairs.exam-enrollment.edit', compact('groups', 'examEnrollment'));
     }

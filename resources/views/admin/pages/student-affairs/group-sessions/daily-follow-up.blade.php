@@ -31,8 +31,9 @@
 		            </table>
 
                     <div class="mt-4">
-                        <form action="{{ route(auth()->getDefaultDriver().'.group-sessions.daily-follow-up', $session->id) }}" method="POST">
+                        <form action="{{ route(auth()->getDefaultDriver().'.group-sessions.daily-follow-up', $session->id) }}" method="POST" data-parsley-validate>
                             @csrf
+                            <input type="hidden" name="session_id" value="{{ $session->id }}">
                             <table class="table table-bordered">
                                 <thead>
                                     <tr>
@@ -43,43 +44,32 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                @foreach($students as $student)
+                                @foreach($session->students as $student)
                                     <tr>
                                         <td>
-                                            {{ $student->student->name }}
-                                            <input type="hidden" name="student_ids[]" value="{{ $student->student_id }}">
-                                            <input type="hidden" name="session_id" value="{{ $session->id }}">
+                                            {{ $student->name }}
+                                            <input type="hidden" name="student_ids[]" value="{{ $student->id }}">
                                         </td>
                                         <td>
-                                            <select name="homework_status_ids[{{ $student->student_id }}]" class="form-control" required>
-                                                <option value="" {{ !isset($dailyFollowUpData[$student->student_id]) || !$dailyFollowUpData[$student->student_id]->homework_status_id ? 'selected' : '' }}>
-                                                    {{ __('Select Status') }}
-                                                </option>
+                                            <select name="homework_status_ids[{{ $student->id }}]" class="form-control" required>
                                                 @foreach($homeworkStatus as $status)
-                                                    <option value="{{ $status->id }}"
-                                                            {{ isset($dailyFollowUpData[$student->student_id]) && $dailyFollowUpData[$student->student_id]->homework_status_id == $status->id ? 'selected' : '' }}>
+                                                    <option value="{{ $status->id }}" {{$student->daily_follow_up($session->id)->homework_status_id == $status->id ? 'selected' : ''}}>
                                                         {{ $status->name }}
                                                     </option>
                                                 @endforeach
                                             </select>
                                         </td>
                                         <td>
-                                            <select name="student_behavior_ids[{{ $student->student_id }}]" class="form-control" required>
-                                                <option value="" {{ !isset($dailyFollowUpData[$student->student_id]) || !$dailyFollowUpData[$student->student_id]->student_behavior_id ? 'selected' : '' }}>
-                                                    {{ __('Select Behaviour') }}
-                                                </option>
+                                            <select name="student_behavior_ids[{{ $student->id }}]" class="form-control" required>
                                                 @foreach($studentBehaviours as $studentBehaviour)
-                                                    <option value="{{ $studentBehaviour->id }}"
-                                                            {{ isset($dailyFollowUpData[$student->student_id]) && $dailyFollowUpData[$student->student_id]->student_behavior_id == $studentBehaviour->id ? 'selected' : '' }}>
+                                                    <option value="{{ $studentBehaviour->id }}" {{$student->daily_follow_up($session->id)->student_behavior_id == $studentBehaviour->id ? 'selected' : ''}}>
                                                         {{ $studentBehaviour->name }}
                                                     </option>
                                                 @endforeach
                                             </select>
                                         </td>
                                         <td>
-                                            <textarea name="notes[{{ $student->student_id }}]" class="form-control" rows="2">
-                                                {{ isset($dailyFollowUpData[$student->student_id]) ? $dailyFollowUpData[$student->student_id]->note : '' }}
-                                            </textarea>
+                                            <textarea name="notes[{{ $student->id }}]" class="form-control" rows="2">{{$student->daily_follow_up($session->id)->note}}</textarea>
                                         </td>
                                     </tr>
                                 @endforeach

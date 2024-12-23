@@ -132,18 +132,13 @@ class GroupSessionController extends Controller implements HasMiddleware
         $session = $this->groupSessionRepository->findById($id);
         $homeworkStatus = $this->homeworkStatusRepository->getAll();
         $studentBehaviours = $this->studentBehaviourRepository->getAll();
-        $academic_years = $this->academicYearRepository->getAll();
 
-        if ($session && $session->group) {
-            $students = $session->group->student_group;
-            
-            $dailyFollowUpData = DailyFollowUp::where('group_session_id', $session->id)->get()->keyBy('student_id');
-            
-            return view('admin.pages.student-affairs.group-sessions.daily-follow-up', compact('session', 'students', 'homeworkStatus', 'studentBehaviours', 'dailyFollowUpData', 'academic_years'));
+        if ($session) {
+            return view('admin.pages.student-affairs.group-sessions.daily-follow-up', compact('session', 'homeworkStatus', 'studentBehaviours'));
         } else {
             toastr()->error(__('Something went wrong.'));
+            return redirect()->route('admin.group-sessions.index');
         }
-        return redirect()->route('admin.group-sessions.index');
     }
 
     public function updateDailyFollowUp(DailyFollowUpRequest $request, $session_id)

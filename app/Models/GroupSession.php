@@ -31,12 +31,12 @@ class GroupSession extends Model
 
     public function teacher()
     {
-        return $this->belongsTo(Group::class, 'teacher_id', 'id');
+        return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
     }
 
     public function subject()
     {
-        return $this->belongsTo(Group::class, 'subject_id', 'id');
+        return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 
     public function academic_year()
@@ -52,6 +52,16 @@ class GroupSession extends Model
     public function getCountActiveAttribute()
     {
         return $this->student_attendance->where('active', 1)->count();
+    }
+
+    public function daily_follow_up()
+    {
+        return $this->hasMany(DailyFollowUp::class);
+    }
+
+    public function students()
+    {
+        return $this->hasManyThrough(Student::class, StudentAttendance::class, 'group_session_id', 'id', 'id', 'id');
     }
 
 }

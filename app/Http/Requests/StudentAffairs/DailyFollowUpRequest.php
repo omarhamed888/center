@@ -22,13 +22,13 @@ class DailyFollowUpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'student_ids.*' => 'exists:students,id',
-            'homework_status_ids' => 'required|array',
-            'homework_status_ids.*' => 'exists:homework_statuses,id',
-            'student_behavior_ids' => 'required|array',
+            'student_ids.*'          => 'exists:students,id',
+            'homework_status_ids'    => 'required|array',
+            'homework_status_ids.*'  => 'exists:homework_statuses,id',
+            'student_behavior_ids'   => 'required|array',
             'student_behavior_ids.*' => 'exists:student_behaviors,id',
-            'notes' => 'nullable|array',
-            'notes.*' => 'nullable|string',
+            'notes'                  => 'nullable|array',
+            'notes.*'                => 'nullable|string',
         ];
     }
 }

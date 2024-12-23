@@ -41,7 +41,7 @@ class ExamEnrollment extends Model
             return Storage::disk('public')->url($value);
         }
 
-        return asset('assets/admin/images/default.png');
+        return asset('assets/admin/images/no-image.jpg');
     }
 
     public function group()
