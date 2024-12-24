@@ -90,6 +90,7 @@ Route::prefix('student-affairs')->group(function () {
 
 	// Exam Grades
 	Route::resource('exam-grade', ExamGradesController::class);
+    Route::get('exam-grade/{id}/check-grade', [App\Http\Controllers\Admin\StudentAffairs\ExamGradesController::class, 'checkGrade'])->name('exam-grade.checkGrade');
 });
 
 Route::prefix('financial-management')->group(function () {

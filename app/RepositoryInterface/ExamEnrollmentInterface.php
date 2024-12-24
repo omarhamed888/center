@@ -4,7 +4,7 @@ namespace App\RepositoryInterface;
 
 interface ExamEnrollmentInterface {
 
-    public function getGroups();
+    public function getGroupsWithStudents();
 
     public function getAll();
 

@@ -60,8 +60,8 @@ class ExamGradesController extends Controller
     public function create()
     {
         $exam_enrollments = $this->examEnrollmentRepository->getAll();
-
-        return view('admin.pages.student-affairs.exam-grade.create',compact('exam_enrollments'));
+        $exam = null;
+        return view('admin.pages.student-affairs.exam-grade.create',compact('exam_enrollments', 'exam'));
     }
 
     /**
@@ -132,5 +132,17 @@ class ExamGradesController extends Controller
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
+    }
+
+    public function checkGrade($id)
+    {
+        $exam = ExamEnrollment::findOrFail($id);
+        $studentGrade = $this->examGradeRepository->findByTestId($id);
+
+        if ($studentGrade) {
+            return view('admin.pages.student-affairs.exam-grade.edit', compact('exam', 'studentGrade'));
+        } else {
+            return view('admin.pages.student-affairs.exam-grade.create', compact('exam'));
+        }
     }
 }

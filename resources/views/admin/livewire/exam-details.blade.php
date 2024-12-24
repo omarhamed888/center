@@ -1,45 +1,44 @@
 <div>
     <div class="form-group mb-3 col-6">
         <label for="test_id">{{ __('Select Exam') }}</label>
-        <select wire:change="getExamDetails($event.target.value)" class="form-control" required 
-            {{ $test_id ? 'disabled' : '' }}>
-            <option value="{{ $test_id ? $test_id : '' }}">{{ $test_id ? $testName : __('Select Exam') }}</option>
-            @foreach($exams as $exam)
-                <option value="{{ $exam->id }}" 
-                        {{ $exam->id == $test_id ? 'selected' : '' }}>
-                    {{ $exam->name }}
-                </option>
-            @endforeach
-        </select>
+        <select wire:change="getExamDetails($event.target.value)" class="form-control" required
+        {{ $isUpdated ? 'disabled' : '' }}>
+        <option value="{{ $test_id ? $test_id : '' }}">
+            @if ($isUpdated)
+                {{ $test_id ? $testName : '' }}
+            @else
+                {{ __('Select Exam') }}
+            @endif
+        </option>
+        @foreach($exams as $exam)
+            <option value="{{ $exam->id }}" {{ $exam->id == $test_id ? 'selected' : '' }}>
+                {{ $exam->name }}
+            </option>
+        @endforeach
+    </select>
     </div>
 
     @if($examDetails)
-        <div class="group-details mt-4">
-            <h5>{{__('Exam Details')}}</h5>
-            <div class="row">
-                <div class="col-md-4">
-                    <strong>{{__('Name')}}:</strong> {{ $examDetails->name }}
-                </div>
-                <div class="col-md-4">
-                    <strong>{{__('Date')}}:</strong> {{ $examDetails->test_date }}
-                </div>
-                <div class="col-md-4">
-                    <strong>{{__('Teacher')}}:</strong> {{ $examDetails->teacher->name }}
-                </div>
-                <div class="col-md-4">
-                    <strong>{{__('Subject')}}:</strong> {{ $examDetails->subject->name }}
-                </div>
-                <div class="col-md-4 mt-2">
-                    <strong>{{__('Group')}}:</strong> {{ $examDetails->group->name }}
-                </div>
-
-                <input type="hidden" name="test_id" value="{{ $examDetails->id }}">
-            </div>
-        </div>
+        <input type="hidden" name="test_id" value="{{ $examDetails->id }}">
+        <label>{{ __('Exam Details') }}</label>
+        <table class="table table-bordered mg-b-0 text-md-nowrap">
+            <tr>
+                <th width="15%">{{__('Name')}}</th><td>{{$examDetails->name}}</td>
+                <th width="15%">{{__('Date')}}</th><td>{{$examDetails->test_date}}</td>
+            </tr>
+            <tr>
+                <th width="15%">{{__('Teacher')}}</th><td>{{$examDetails->teacher->name}}</td>
+                <th width="15%">{{__('Subject')}}</th><td>{{$examDetails->subject->name}}</td>
+            </tr>
+            <tr>
+                <th width="15%">{{__('Group')}}</th><td>{{$examDetails->group->name}}</td>
+                <th width="15%">{{__('Final Grade')}}</th><td>{{$examDetails->subject->final_grade}}</td>
+            </tr>
+        </table>
 
         <div class="mt-4">
             <h5>{{__('Students in Group')}}: {{ $examDetails->group->name }}</h5>
-            
+
             <table class="table table-bordered">
                 <thead>
                     <tr>
@@ -56,15 +55,13 @@
                             </td>
                             <td>
                             <input
-                                wire:model.debounce.500ms="grades.{{ $studentGroup->student->id }}"
-                                wire:change="updateGrade({{ $studentGroup->student->id }}, $event.target.value)"
-                                type="number"
+                                wire:model="grades.{{ $studentGroup->student->id }}"
+                                type="text"
                                 name="grades[]"
                                 class="form-control"
                                 placeholder="{{__('Enter grade')}}"
-                                min="0"
-                                step= .5 
                                 value="{{ $grades[$studentGroup->student->id] ?? '' }}"
+                                wire:keyup.debounce.250ms="checkMaxGrade({{ $studentGroup->student->id }})"
                             />
                             </td>
                         </tr>
@@ -76,3 +73,12 @@
 
     @include('adminroleauthmodule::includes.save-buttons')
 </div>
+
+@push('js')
+    <script type="text/javascript">
+        Livewire.on('alert',(data)=>{
+            var data = data[0];
+            toastr[data.type](data.message);
+        });
+    </script>
+@endpush

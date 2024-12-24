@@ -304,7 +304,7 @@
     "Students in Group": "الطلبه فى المجموعه",
     "Enter grade": "ادخل الدرجه",
     "Edit Exam Grade": "تعديل درجه الامتحان",
-  
+
     "Group Sessions": "حصص المجموعات",
     "Group Sessions Table": "جدول حصص المجموعات",
     "Session Date Time": "تاريخ ووقت الحصة",
@@ -317,5 +317,8 @@
 
     "Daily Follow-Up": "المتابعات اليومية",
     "Student Behavior": "سلوك الطالب",
-    "Do not choose date if you want to use current date.": "لا تختار التاريخ إذا كنت تريد استخدام التاريخ الحالي."
+    "Do not choose date if you want to use current date.": "لا تختار التاريخ إذا كنت تريد استخدام التاريخ الحالي.",
+    "Grade should be numeric.": "يجب ان تكون الدرجة قيمة رقمية",
+    "Final Grade Is ": "الدرجة النهائية",
+    " You Can't Exceed This Grade": "لا يمكنك ان تتعدى هذه القيمه"
 }

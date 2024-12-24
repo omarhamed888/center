@@ -56,7 +56,7 @@ class ExamEnrollmentController extends Controller
      */
     public function create()
     {
-        $groups = $this->examEnrollmentRepository->getGroups();
+        $groups = $this->examEnrollmentRepository->getGroupsWithStudents();
         $subjects = $this->subjectsRepository->getActiveRecords();
         $teachers = $this->teachersRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
@@ -98,7 +98,7 @@ class ExamEnrollmentController extends Controller
     public function edit($examEnrollmentId)
     {
         $examEnrollment = ExamEnrollment::findOrFail($examEnrollmentId);
-        $groups = $this->examEnrollmentRepository->getGroups();
+        $groups = $this->examEnrollmentRepository->getGroupsWithStudents();
 
         return view('admin.pages.student-affairs.exam-enrollment.edit', compact('groups', 'examEnrollment'));
     }

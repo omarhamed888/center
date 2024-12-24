@@ -10,25 +10,23 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
 {
     use ImageTrait;
 
-    public function getGroups()
+    public function getGroupsWithStudents()
     {
         return Group::withTranslation()
+            ->whereHas('student_group')
+            ->whereHas('subject', function ($query) {
+                $query->whereHas('grades');
+            })
             ->with([
-                'teacher', 
                 'group_schedule',
-                'academic_year',
-                'subject' => function ($query) {
-                    $query->withTranslation();
-                },
+                'teacher',
                 'classroom' => function ($query) {
                     $query->withTranslation();
                 },
                 'study_class' => function ($query) {
                     $query->withTranslation();
                 }
-            ])
-            ->whereHas('student_group')
-            ->get();
+            ])->get();
     }
 
     public function getAll()
@@ -82,5 +80,5 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
 
         return $data->delete();
     }
-    
+
 }
