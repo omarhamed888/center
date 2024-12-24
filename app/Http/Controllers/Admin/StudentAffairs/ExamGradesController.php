@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamGrades;
 use App\Models\ExamEnrollment;
 use App\Http\Requests\StudentAffairs\ExamGradesRequest;
+use App\RepositoryInterface\ExamEnrollmentInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
@@ -27,11 +28,11 @@ class ExamGradesController extends Controller
         ];
     }
 
-    public function __construct()
+    public function __construct(ExamEnrollmentInterface $examEnrollmentRepository)
     {
         $this->groupsRepository = App::make('GroupsCrudRepository');
         $this->examGradeRepository = App::make('examGradesCrudRepository');
-        $this->examEnrollmentRepository = App::make('examEnrollmentCrudRepository');
+        $this->examEnrollmentRepository = $examEnrollmentRepository;
         $this->subjectsRepository = App::make('SubjectCrudRepository');
     }
 
