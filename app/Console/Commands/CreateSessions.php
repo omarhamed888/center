@@ -35,28 +35,28 @@ class CreateSessions extends Command
         $currentDateTime = $now->format('Y-m-d H:i');
 
         $groups = Group::whereHas('academic_year', function ($query) use ($now) {
-            $query->where('start_date', '<=', $now)
-                  ->where('end_date', '>=', $now);
-        })
-        ->whereHas('group_schedule', function ($query) use ($todayDayOfWeek, $currentTime) {
-            $query->where('day_of_week', $todayDayOfWeek)
-                  ->where('start_time', $currentTime);
-        })
-        ->with([
-            'teacher', 
-            'group_schedule',
-            'academic_year',
-            'subject' => function ($query) {
-                $query->withTranslation();
-            },
-            'classroom' => function ($query) {
-                $query->withTranslation();
-            },
-            'study_class' => function ($query) {
-                $query->withTranslation();
-            }
-        ])
-        ->get();
+                $query->where('start_date', '<=', $now)
+                      ->where('end_date', '>=', $now);
+            })
+            ->whereHas('group_schedule', function ($query) use ($todayDayOfWeek, $currentTime) {
+                $query->where('day_of_week', $todayDayOfWeek)
+                      ->where('start_time', $currentTime);
+            })
+            ->with([
+                'teacher', 
+                'group_schedule',
+                'academic_year',
+                'subject' => function ($query) {
+                    $query->withTranslation();
+                },
+                'classroom' => function ($query) {
+                    $query->withTranslation();
+                },
+                'study_class' => function ($query) {
+                    $query->withTranslation();
+                }
+            ])
+            ->get();
 
         foreach ($groups as $group) {
             $sessionExists = GroupSession::where('group_id', $group->id)
