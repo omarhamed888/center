@@ -45,7 +45,7 @@ class DBExamGradesRepository implements ExamGradesInterface
     public function update(int $id, array $data)
     {
         $testId = $data['test_id'];
-        $grades = $data['grades']; 
+        $grades = $data['grades'];
 
         foreach ($grades as $studentId => $grade) {
             $this->updateGrade([

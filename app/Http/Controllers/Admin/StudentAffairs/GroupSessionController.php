@@ -12,11 +12,14 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\App;
 use Illuminate\View\View;
+use App\Models\Student;
+use App\Models\DailyFollowUp;
+use App\Http\Requests\StudentAffairs\DailyFollowUpRequest;
 use DataTables;
 
 class GroupSessionController extends Controller implements HasMiddleware
 {
-    protected $groupSessionRepository;
+    protected $groupSessionRepository, $homeworkStatusRepository, $studentBehaviourRepository, $academicYearRepository;
 
     public static function middleware(): array
     {
@@ -25,13 +28,17 @@ class GroupSessionController extends Controller implements HasMiddleware
             new Middleware('permission:Create Group Sessions', only: ['store']),
             new Middleware('permission:Edit Group Sessions', only: ['edit', 'update']),
             new Middleware('permission:Delete Group Sessions', only: ['destroy']),
-            new Middleware('permission:Edit Students Attendance', only: ['show', 'updateStudentAttendance'])
+            new Middleware('permission:Edit Students Attendance', only: ['show', 'updateStudentAttendance']),
+            new Middleware('permission:Edit Students Attendance', only: ['show', 'updateStudentAttendance', 'updateDailyFollowUp']),
         ];
     }
 
     public function __construct(GroupSessionInterface $groupSessionRepository)
     {
         $this->groupSessionRepository = $groupSessionRepository;
+        $this->homeworkStatusRepository = App::make('HomeworkStatusCrudRepository');
+        $this->studentBehaviourRepository = App::make('StudentBehaviorsCrudRepository');
+        $this->academicYearRepository = App::make('AcademicYearCrudRepository');
     }
 
     /**
@@ -115,8 +122,36 @@ class GroupSessionController extends Controller implements HasMiddleware
             // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
-        if ($request->save == 'close') 
+        if ($request->save == 'close')
             return redirect()->route(auth()->getDefaultDriver().'.group-sessions.index');
         return redirect()->route(auth()->getDefaultDriver().'.group-sessions.show', $session_id);
+    }
+
+    public function dailyFollowUp($id)
+    {
+        $session = $this->groupSessionRepository->findById($id);
+        $homeworkStatus = $this->homeworkStatusRepository->getAll();
+        $studentBehaviours = $this->studentBehaviourRepository->getAll();
+
+        if ($session) {
+            return view('admin.pages.student-affairs.group-sessions.daily-follow-up', compact('session', 'homeworkStatus', 'studentBehaviours'));
+        } else {
+            toastr()->error(__('Something went wrong.'));
+            return redirect()->route('admin.group-sessions.index');
+        }
+    }
+
+    public function updateDailyFollowUp(DailyFollowUpRequest $request, $session_id)
+    {
+        try {
+            $this->groupSessionRepository->updateDailyFollowUp($session_id, $request->validated());
+            toastr()->success(__('Record successfully updated.'));
+        } catch (\Exception $e) {
+            // dd($e->getMessage());
+            toastr()->error(__('Something went wrong.'));
+        }
+        if ($request->save == 'close')
+            return redirect()->route(auth()->getDefaultDriver().'.group-sessions.index');
+        return redirect()->route('admin.group-sessions.dailyFollowUp', $session_id);
     }
 }

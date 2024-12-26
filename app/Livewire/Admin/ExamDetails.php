@@ -19,6 +19,8 @@ class ExamDetails extends Component
     public $student_ids = [];
     public $isUpdated = false;
     public $examData;
+    public $final_grade;
+
     protected $examGradeRepository, $examEnrollmentRepository;
 
     public function __construct()
@@ -60,14 +62,28 @@ class ExamDetails extends Component
             $this->grades = collect($gradesData)->mapWithKeys(function ($grade, $studentId) {
                 return [$studentId => $grade];
             })->toArray();
+
+            $this->final_grade = $this->examDetails->subject->final_grade;
         }
     }
 
-    public function updateGrade($studentId, $grade)
-    {
-        if (in_array($studentId, $this->student_ids)) {
-            $this->grades[$studentId] = $grade;
+    public function checkMaxGrade($studentId){
+        if (!is_numeric($this->grades[$studentId])){
+            $this->grades[$studentId] = 0;
+            return $this->alertMessage( __('Grade should be numeric.'), 'error');
         }
+        if($this->grades[$studentId] > $this->final_grade){
+            $this->grades[$studentId] = $this->final_grade;
+            return $this->alertMessage( __('Final Grade Is ').$this->final_grade. __(' You Can\'t Exceed This Grade'), 'error');
+        }
+    }
+
+    public function alertMessage($message, $type)
+    {
+        $this->dispatch(
+            'alert',
+            ['type' => $type,  'message' => $message]
+        );
     }
 
     public function render()

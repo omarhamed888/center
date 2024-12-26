@@ -112,7 +112,7 @@ class AddedPermissionsSeeder extends Seeder
             'Create Group Schedules',
             'Edit Group Schedules',
             'Delete Group Schedules',
-          
+
             // Expenses Settings
             'View Expenses',
             'Create Expenses',
@@ -137,6 +137,12 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Group Sessions',
             'Delete Group Sessions',
             'Edit Students Attendance',
+
+            // Daily Follow-Up Settings
+            'View Daily Follow-Up',
+            'Create Daily Follow-Up',
+            'Edit Daily Follow-Up',
+            'Delete Daily Follow-Up',
         ];
 
         if (Features::accessible('regions-branches-feature')) {
