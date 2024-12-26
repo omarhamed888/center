@@ -13,7 +13,7 @@
             <div class="col-lg-12 col-md-12">
                 <div class="card">
                     <div class="card-body">
-                        <form method="POST" action="{{ route('admin.exam-enrollment.update', $examEnrollment->id) }}" enctype="multipart/form-data" autocomplete="off" data-parsley-validate>
+                        <form method="POST" action="{{ route(auth()->getDefaultDriver().'.exam-enrollment.update', $examEnrollment->id) }}" enctype="multipart/form-data" autocomplete="off" data-parsley-validate>
                             @csrf
                             @method('PUT')
 

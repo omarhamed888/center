@@ -18,7 +18,7 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route('admin.exam-enrollment.create')}}" class="btn btn-success mg-b-20">{{__('Add Exame')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.exam-enrollment.create')}}" class="btn btn-success mg-b-20">{{__('Add Exame')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
@@ -56,7 +56,7 @@
                 },
                 "lengthMenu": [[10, 25, 50], [10, 25, 50]],
                 "pageLength": 10,
-                ajax: '{{ route('admin.exam-enrollment.index') }}',
+                ajax: '{{ route(auth()->getDefaultDriver().'.exam-enrollment.index') }}',
                 columns: [
                     { data: 'id', name: 'id', visible: false },
                     { data: 'name', name: 'name' },

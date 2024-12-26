@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
 @section('page_title', __("Expenceses"))
 @section('breadcrumb')
-	@include('admin.partials.breadcrumb', ['breads' => [__('Expenceses'), __('Expenceses')]])
+	@include('admin.partials.breadcrumb', ['breads' => [__('Financial Management'), __('Expenceses')]])
 @endsection
 
 @include('admin.partials.datatable-plugins')
@@ -18,7 +18,7 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route('admin.expences.create')}}" class="btn btn-success mg-b-20">{{__('Add Expences')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.expences.create')}}" class="btn btn-success mg-b-20">{{__('Add Expences')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
@@ -56,7 +56,7 @@
                 },
                 "lengthMenu": [[10, 25, 50], [10, 25, 50]],
                 "pageLength": 10,
-                ajax: '{{ route('admin.expences.index') }}',
+                ajax: '{{ route(auth()->getDefaultDriver().'.expences.index') }}',
                 columns: [
                     { data: 'id', name: 'id', visible: false },
                     { data: 'expenses_type.name', name: 'expenses_type.name' },

@@ -21,6 +21,8 @@ use App\Http\Controllers\Admin\StudentAffairs\ExamEnrollmentController;
 use App\Http\Controllers\Admin\StudentAffairs\ExamGradesController;
 use App\Http\Controllers\Admin\StudentAffairs\GroupSessionController;
 use App\Http\Controllers\Admin\FinancialManagement\ExpensesController;
+use App\Http\Controllers\Admin\FinancialManagement\StudentTransactionController;
+use App\Http\Controllers\Admin\FinancialManagement\TeacherTransactionController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -93,6 +95,10 @@ Route::prefix('student-affairs')->group(function () {
 Route::prefix('financial-management')->group(function () {
 	// Expances
     Route::resource('expences', ExpensesController::class);
+    // Student Transactions
+    Route::resource('student-transactions', StudentTransactionController::class);
+    // Teacher Transactions
+    Route::resource('teacher-transactions', TeacherTransactionController::class);
 });
 
 Route::prefix('users')->group(function () {

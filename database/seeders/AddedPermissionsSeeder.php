@@ -113,19 +113,19 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Group Schedules',
             'Delete Group Schedules',
           
-            // Expenses Settings
+            // Expenses
             'View Expenses',
             'Create Expenses',
             'Edit Expenses',
             'Delete Expenses',
 
-            // Exam Enrollment Settings
+            // Exam Enrollment
             'View Exam Enrollment',
             'Create Exam Enrollment',
             'Edit Exam Enrollment',
             'Delete Exam Enrollment',
 
-            // Exam Grades Settings
+            // Exam Grades
             'View Exam Grades',
             'Create Exam Grades',
             'Edit Exam Grades',
@@ -137,6 +137,18 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Group Sessions',
             'Delete Group Sessions',
             'Edit Students Attendance',
+
+            // Student Transactions
+            'View Student Transactions',
+            'Create Student Transactions',
+            'Edit Student Transactions',
+            'Delete Student Transactions',
+
+            // Teacher Transactions
+            'View Teacher Transactions',
+            'Create Teacher Transactions',
+            'Edit Teacher Transactions',
+            'Delete Teacher Transactions',
         ];
 
         if (Features::accessible('regions-branches-feature')) {

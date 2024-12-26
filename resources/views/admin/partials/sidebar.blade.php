@@ -161,6 +161,12 @@
 					@can('View Expenses')
                         <li><a class="slide-item {{request()->segment(3) == 'expenses'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.expences.index') }}">{{__('Expenses')}}</a></li>
 					@endcan
+					@can('View Student Transactions')
+                        <li><a class="slide-item {{request()->segment(3) == 'student-transactions'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.student-transactions.index') }}">{{__('Student Transactions')}}</a></li>
+					@endcan
+					@can('View Teacher Transactions')
+                        <li><a class="slide-item {{request()->segment(3) == 'teacher-transactions'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.teacher-transactions.index') }}">{{__('Teacher Transactions')}}</a></li>
+					@endcan
 				</ul>
 			</li>
 			@endif

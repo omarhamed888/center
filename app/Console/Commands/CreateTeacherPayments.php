@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use App\Models\Group;
 use App\Models\TeacherTransaction;
+use App\Models\TeacherTransactionDetail;
 use Carbon\Carbon;
 
 class CreateTeacherPayments extends Command
@@ -33,43 +34,53 @@ class CreateTeacherPayments extends Command
         $nextMonth = $now->addMonth()->format('Y-m');
         $previousMonth = $now->subMonth()->format('Y-m');
         $currentAcademicYearId = getCurrentAcademicYear();
+        $paymentType = getPaymentType();
 
-        $groups = Group::whereHas('academic_year', function ($query) use ($now) {
-                $query->where('start_date', '<=', $now)
-                      ->where('end_date', '>=', $now);
-            })
-            ->with([
-                'teacher', 
-                'academic_year',
-                'student_group'
-            ])
-            ->get();
+        if ($currentAcademicYearId && $paymentType == 'monthly') {
+            $groups = Group::where('academic_year_id', $currentAcademicYearId)
+                ->whereHas('student_group', function ($q) use ($currentAcademicYearId) {
+                        $q->where('academic_year_id', $currentAcademicYearId);
+                    })
+                ->with([
+                    'teacher', 
+                    'academic_year',
+                    'student_group'
+                ])
+                ->get();
 
-        foreach ($groups as $group) {
-            $existingPayment = TeacherTransaction::where('group_id', $group->id)
-                ->where('teacher_id', $group->teacher_id)
-                ->where('billing_month', $previousMonth)
-                ->where('academic_year_id', $group->academic_year_id)
-                ->exists();
+            foreach ($groups as $group) {
+                $existingPayment = TeacherTransaction::where('billing_month', $previousMonth)
+                    ->where('academic_year_id', $group->academic_year_id)
+                    ->whereHas('transactions', function ($q) use ($group) {
+                        $q->where('teacher_id', $group->teacher_id)
+                            ->where('group_id', $group->id);
+                    })
+                    ->exists();
 
-            if (!$existingPayment) {
-                $payment = TeacherTransaction::create([
-                    'billing_month' => $previousMonth,
-                    'group_id' => $group->id,
-                    'teacher_id' => $group->teacher_id,
-                    'academic_year_id' => $group->academic_year_id,
-                    'amount' => $group->payment_teacher,
-                    'paid' => $group->payment_teacher,
-                    'payment_date' => $now,
-                ]);
+                if (!$existingPayment) {
+                    $transaction = TeacherTransaction::updateOrCreate([
+                        'billing_month' => $previousMonth,
+                        'academic_year_id' => $group->academic_year_id
+                    ], [
+                        'billing_month' => $previousMonth,
+                        'academic_year_id' => $group->academic_year_id
+                    ]);
+                    $payment = TeacherTransactionDetail::create([
+                        'teacher_transaction_id' => $transaction->id,
+                        'group_id' => $group->id,
+                        'teacher_id' => $group->teacher_id,
+                        'amount' => $group->payment_teacher,
+                        'payment_date' => $now,
+                    ]);
 
-                $this->info("Payment created for teacher group.");
-            } else {
-                $this->info("Payment for this month is already recorded.");
+                    $this->info("Payment created for teacher group.");
+                } else {
+                    $this->info("Payment for this month is already recorded.");
+                }
             }
-        }
 
-        $this->info('Teacher payment check completed.');
+            $this->info('Teacher payment check completed.');
+        }
     }
 
 }

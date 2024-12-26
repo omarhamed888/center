@@ -83,4 +83,9 @@ class Student extends Authenticatable
     {
         return $this->hasMany(StudentGroup::class);
     }
+
+    public function transactions()
+    {
+        return $this->hasMany(StudentTransactionDetail::class);
+    }
 }
