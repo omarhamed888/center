@@ -53,7 +53,7 @@
                                         <td>
                                             <select name="homework_status_ids[{{ $student->id }}]" class="form-control" required>
                                                 @foreach($homeworkStatus as $status)
-                                                    <option value="{{ $status->id }}" {{$student->daily_follow_up($session->id)->homework_status_id == $status->id ? 'selected' : ''}}>
+                                                    <option value="{{ $status->id }}" {{$student->daily_follow_up($session->id)?($student->daily_follow_up($session->id)->homework_status_id == $status->id ? 'selected' : ''):''}}>
                                                         {{ $status->name }}
                                                     </option>
                                                 @endforeach
@@ -62,14 +62,14 @@
                                         <td>
                                             <select name="student_behavior_ids[{{ $student->id }}]" class="form-control" required>
                                                 @foreach($studentBehaviours as $studentBehaviour)
-                                                    <option value="{{ $studentBehaviour->id }}" {{$student->daily_follow_up($session->id)->student_behavior_id == $studentBehaviour->id ? 'selected' : ''}}>
+                                                    <option value="{{ $studentBehaviour->id }}" {{$student->daily_follow_up($session->id)?($student->daily_follow_up($session->id)->student_behavior_id == $studentBehaviour->id ? 'selected' : ''):''}}>
                                                         {{ $studentBehaviour->name }}
                                                     </option>
                                                 @endforeach
                                             </select>
                                         </td>
                                         <td>
-                                            <textarea name="notes[{{ $student->id }}]" class="form-control" rows="2">{{$student->daily_follow_up($session->id)->note}}</textarea>
+                                            <textarea name="notes[{{ $student->id }}]" class="form-control" rows="2">{{$student->daily_follow_up($session->id)?($student->daily_follow_up($session->id)->note):''}}</textarea>
                                         </td>
                                     </tr>
                                 @endforeach

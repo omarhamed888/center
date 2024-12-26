@@ -43,8 +43,11 @@ class GradesController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $grades = $this->gradeRepository->getAll();
             return DataTables::of($grades)
+                ->editColumn('grading_type', function($grade) {
+                    return __($grade->grading_type);
+                })
                 ->addColumn('actions', 'admin.pages.settings.grade-system.partials.actions')
-                ->rawColumns(['actions'])
+                ->rawColumns(['actions', 'grading_type'])
                 ->make(true);
         }
         return view('admin.pages.settings.grade-system.index');
