@@ -23,6 +23,10 @@ class StudentTransactionDetail extends Model
         'payment_date'
     ];
 
+    protected $casts = [
+        'payment_date'  => 'datetime'
+    ];
+
     protected static function boot() {
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('student_transaction_details.id', 'DESC'));

@@ -6,6 +6,10 @@ interface StudentTransactionInterface
 {
     public function getAll();
 
+    public function getGroupsWithStudents(int $groupId = null);
+
+    public function getGroupStudents(int $groupId, string $billing_month = null, string $search = '');
+
     public function create(array $request);
 
     public function findById(int $id);

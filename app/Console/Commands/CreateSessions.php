@@ -43,6 +43,7 @@ class CreateSessions extends Command
                       ->where('start_time', $currentTime);
             })
             ->with([
+                'student_group',
                 'teacher', 
                 'group_schedule',
                 'academic_year',
@@ -60,6 +61,7 @@ class CreateSessions extends Command
 
         foreach ($groups as $group) {
             $sessionExists = GroupSession::where('group_id', $group->id)
+                ->where('academic_year_id', $group->academic_year_id)
                 ->where('session_date', $currentDateTime)
                 ->exists();
 
@@ -72,7 +74,10 @@ class CreateSessions extends Command
                     'session_date' => $currentDateTime,
                 ]);
 
-                $studentIds = $group->student_group->pluck('student_id')->toArray();
+                $studentIds = $group->student_group()
+                    ->where('student_groups.academic_year_id', $group->academic_year_id)
+                    ->pluck('student_id')
+                    ->toArray();
 
                 $data = array_map(function ($studentId) use ($session) {
                         return [

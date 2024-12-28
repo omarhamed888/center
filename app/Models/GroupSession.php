@@ -31,12 +31,12 @@ class GroupSession extends Model
 
     public function teacher()
     {
-        return $this->belongsTo(Group::class, 'teacher_id', 'id');
+        return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
     }
 
     public function subject()
     {
-        return $this->belongsTo(Group::class, 'subject_id', 'id');
+        return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 
     public function academic_year()

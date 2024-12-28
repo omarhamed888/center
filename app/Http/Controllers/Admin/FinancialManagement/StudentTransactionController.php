@@ -20,10 +20,10 @@ class StudentTransactionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            /*new Middleware('permission:View Student Transactions', only: ['index']),
+            new Middleware('permission:View Student Transactions', only: ['index']),
             new Middleware('permission:Create Student Transactions', only: ['store']),
             new Middleware('permission:Edit Student Transactions', only: ['update']),
-            new Middleware('permission:Delete Student Transactions', only: ['destroy']),*/
+            new Middleware('permission:Delete Student Transactions', only: ['destroy']),
         ];
     }
 
@@ -49,48 +49,42 @@ class StudentTransactionController extends Controller implements HasMiddleware
 
     public function create()
     {
-        $expensesTypes = $this->expensesTypeRepository->getActiveRecords();
-
-        return view('admin.pages.financial-management.expenses.create',compact( 'expensesTypes'));
+        return view('admin.pages.financial-management.student-transactions.create');
     }
 
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(ExpensesRequest $request): RedirectResponse
+    public function store(StudentTransactionRequest $request): RedirectResponse
     {
         try {
-            $finance = $this->financesRepository->create($request->validated());
+            $recordId = $this->transactionsRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.expences.create');
+            return redirect()->route(auth()->getDefaultDriver().'.student-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.expences.index');
+            return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.index');
         }
-        return redirect()->route(auth()->getDefaultDriver().'.expences.edit', $finance->id);
+        return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit', $recordId);
     }
 
-    public function edit($groupId)
+    public function edit($id)
     {
-        $finance = Finance::findOrFail($groupId);
-
-        $expensesTypes = $this->expensesTypeRepository->getActiveRecords();
-
-        return view('admin.pages.financial-management.expenses.edit', compact('finance', 'expensesTypes'));
+        $transaction = $this->transactionsRepository->findById($id);
+        return view('admin.pages.financial-management.student-transactions.edit', compact('transaction'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(ExpensesRequest $request, $finances): RedirectResponse
+    public function update(StudentTransactionRequest $request, $id): RedirectResponse
     {
         try {
-            $this->financesRepository->update($finances, $request->validated());
+            $this->transactionsRepository->update($id, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
             dd($e);
@@ -98,9 +92,9 @@ class StudentTransactionController extends Controller implements HasMiddleware
         }
 
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.expences.create');
+            return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.expences.index');
+            return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.edit.index');
         }
         return redirect()->back();
     }
@@ -111,10 +105,9 @@ class StudentTransactionController extends Controller implements HasMiddleware
     public function destroy($id): RedirectResponse
     {
         try {
-            $this->financesRepository->delete($id);
+            $this->transactionsRepository->delete($id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
-            dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

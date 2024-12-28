@@ -55,6 +55,7 @@
                                     </div>
                                 </div>
                                 @include('adminroleauthmodule::includes.save-buttons')
+                            </div>
                         </form>
                     </div>
                 </div>
@@ -76,5 +77,3 @@
 		});
 	</script>
 @endpush
-
-

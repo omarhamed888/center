@@ -98,6 +98,14 @@
     "Edit Group Sessions": "تحرير حصة",
     "Delete Group Sessions": "حذف حصة",
     "Edit Students Attendance": "تعديل حضور الطلاب",
+    "View Student Transactions": "عرض معاملة الطلاب",
+    "Create Student Transactions": "إنشاء معاملة الطلاب",
+    "Edit Student Transactions": "تحرير معاملة الطلاب",
+    "Delete Student Transactions": "حذف معاملة الطلاب",
+    "View Teacher Transactions": "عرض معاملة المدرسين",
+    "Create Teacher Transactions": "إنشاء معاملة المدرسين",
+    "Edit Teacher Transactions": "تحرير معاملة المدرسين",
+    "Delete Teacher Transactions": "حذف معاملة المدرسين",
 
     "Teachers": "المدرسين",
     "Code": "الكود",
@@ -308,5 +316,27 @@
     "Do not choose start date or start time if you want to use current date time.": "لا تقم باختيار تاريخ البدء أو وقت البدء إذا كنت تريد استخدام التاريخ والوقت الحالي.",
     "Students Attendance": "حضور الطلاب",
     "Date & Time": "التاريخ والوقت",
-    "Edit Group Session": "تعديل حصة لمجموعة"
+    "Edit Group Session": "تعديل حصة لمجموعة",
+
+    "Paid amount should be between ": "ينبغي أن يكون المبلغ المدفوع بين ",
+    "Edit Student Transaction": "تعديل معاملة الطالب",
+    "Add Student Transaction": "إضافة معاملة الطالب",
+    "Billing Month": "إستحقاق شهر",
+    "Academic Year": "العام الدراسي",
+    "Name (Code)": "الإسم (الكود)",
+    "Search by name or code ...": "البحث حسب الاسم أو الكود ...",
+    "Payment Date": "تاريخ الدفع",
+    "Amount": "القيمة",
+    "Paid": "المدفوع",
+    "Remain": "المتبقي",
+    "Status": "حالة الدفع",
+    "Student Transactions": "معاملات الطلاب",
+    "Total Amount": "المبلغ الإجمالي",
+    "Total Discount": "إجمالي الخصم",
+    "Total Paid": "إجمالي المدفوع",
+    "Total Remain": "إجمالي المتبقي",
+    "Student Transactions Table": "جدول معاملات الطلاب",
+    "Add Transactions": "إضافة المعاملات",
+    
+    "Teacher Transactions": "معاملات المدرسين"
 }

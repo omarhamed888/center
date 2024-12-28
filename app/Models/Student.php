@@ -88,4 +88,5 @@ class Student extends Authenticatable
     {
         return $this->hasMany(StudentTransactionDetail::class);
     }
+
 }

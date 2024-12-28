@@ -63,7 +63,7 @@ class Group extends Model implements TranslatableContract
 
     public function student_group()
     {
-        return $this->hasMany(StudentGroup::class);
+        return $this->hasMany(StudentGroup::class, 'group_id', 'id');
     }
 
     public function academic_year()
@@ -78,6 +78,17 @@ class Group extends Model implements TranslatableContract
 
     public function getRemainAttribute()
     {
-        return $this->student_number - $this->student_group()->count();
+        return $this->student_number - $this->student_group()->where('student_groups.academic_year_id', $this->academic_year_id)->count();
     }
+
+    public function students()
+    {
+        return $this->hasManyThrough(Student::class, StudentGroup::class, 'group_id', 'id', 'id', 'student_id');
+    }
+
+    public function student_transactions()
+    {
+        return $this->hasMany(StudentTransaction::class);
+    }
+
 }

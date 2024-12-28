@@ -12,7 +12,7 @@ interface StudentGroupInterface {
 
     public function delete(int $id, int $academic_year_id);
 
-    public function getGroupStudents(int $id);
+    public function getGroupStudents(int $id, int $academic_year_id = null);
 
     public function getGroups(int $id);
 

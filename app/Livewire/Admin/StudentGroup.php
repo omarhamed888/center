@@ -19,6 +19,7 @@ class StudentGroup extends Component
     public $search = '';
     public $perPage = 5;
     public $studentsGroup = null;
+    public $academicYearId = null;
     public $selectedStudents = [];
     public $remain;
     public $groupId;
@@ -44,6 +45,7 @@ class StudentGroup extends Component
         if ($groupId) {
             $this->isUpdated = true;
             $this->groupId = $groupId;
+            $this->academicYearId = $this->dataGroups->first()->academic_year_id;
             $this->loadGroupDetails();
             $this->loadGroupStudents();
         }
@@ -56,7 +58,7 @@ class StudentGroup extends Component
 
     public function loadGroupStudents()
     {
-        $studentsGroup = $this->studentGroupsRepository->getGroupStudents($this->groupId);
+        $studentsGroup = $this->studentGroupsRepository->getGroupStudents($this->groupId, $this->academicYearId);
 	    foreach ($studentsGroup as $student) {
             $this->selectedStudents[$student->id] = [
                 'id' => $student->id,
