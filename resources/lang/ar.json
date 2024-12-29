@@ -331,5 +331,9 @@
     "Select Academic Year": "اختر الصف الدراسى",
     "Status": "الحاله",
     "No Attendance Records Found": "لا يوجد تسجيلات حضور",
-    "Student Attendance": "حضور الطالب"
+    "Student Attendance": "حضور الطالب",
+    "Expense Type": "نوع المصروف",
+    "Center Expenses Report": "مصروفات المركز",
+    "Select Expense Type": "اختر نوع المصروف",
+    "No Expenses Found": "لا يوجد مصروفات"
 }

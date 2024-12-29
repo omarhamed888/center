@@ -10,7 +10,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Student;
-use App\Models\ExamGrades;
+use App\Models\Finance;
 use DataTables;
 
 class ReportsController extends Controller implements HasMiddleware
@@ -83,5 +83,10 @@ class ReportsController extends Controller implements HasMiddleware
     public function AttendanceAbsence()
     {
         return view('admin.pages.reports.attendance-absence');
+    }
+
+    public function CenterExpenses(Request $request)
+    {
+        return view('admin.pages.reports.center-expenses');
     }
 }

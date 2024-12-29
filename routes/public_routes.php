@@ -102,6 +102,7 @@ Route::prefix('financial-management')->group(function () {
 Route::prefix('reports')->group(function () {
     Route::get('daily-follow-up', [ReportsController::class, 'dailyFollowUp'])->name('daily-follow-up');
 	Route::get('attendance-absence', [ReportsController::class, 'AttendanceAbsence'])->name('attendance-absence');
+    Route::get('center-expenses', [ReportsController::class, 'CenterExpenses'])->name('center-expenses');
 });
 
 Route::prefix('users')->group(function () {
