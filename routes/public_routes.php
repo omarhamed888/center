@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\StudentAffairs\ExamEnrollmentController;
 use App\Http\Controllers\Admin\StudentAffairs\ExamGradesController;
 use App\Http\Controllers\Admin\StudentAffairs\GroupSessionController;
 use App\Http\Controllers\Admin\FinancialManagement\ExpensesController;
+use App\Http\Controllers\Admin\ReportsController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -96,6 +97,11 @@ Route::prefix('student-affairs')->group(function () {
 Route::prefix('financial-management')->group(function () {
 	// Expances
     Route::resource('expences', ExpensesController::class);
+});
+
+Route::prefix('reports')->group(function () {
+    Route::get('daily-follow-up', [ReportsController::class, 'dailyFollowUp'])->name('daily-follow-up');
+	Route::get('attendance-absence', [ReportsController::class, 'AttendanceAbsence'])->name('attendance-absence');
 });
 
 Route::prefix('users')->group(function () {

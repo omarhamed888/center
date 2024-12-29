@@ -320,5 +320,16 @@
     "Do not choose date if you want to use current date.": "لا تختار التاريخ إذا كنت تريد استخدام التاريخ الحالي.",
     "Grade should be numeric.": "يجب ان تكون الدرجة قيمة رقمية",
     "Final Grade Is ": "الدرجة النهائية",
-    " You Can't Exceed This Grade": "لا يمكنك ان تتعدى هذه القيمه"
+    " You Can't Exceed This Grade": "لا يمكنك ان تتعدى هذه القيمه",
+
+    "From Date": "من تاريخ",
+    "To Date": "الى تاريخ",
+    "Session Date": "تاريخ الحصة",
+    "No Notes": "لا توجد ملاحظات",
+    "No Follow-Up Records Found": "لا يوجد متابعات",
+    "Daily Follow-Up Report": "تقرير المتابعات اليومية",
+    "Select Academic Year": "اختر الصف الدراسى",
+    "Status": "الحاله",
+    "No Attendance Records Found": "لا يوجد تسجيلات حضور",
+    "Student Attendance": "حضور الطالب"
 }

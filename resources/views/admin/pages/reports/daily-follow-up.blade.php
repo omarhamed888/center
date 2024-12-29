@@ -1,0 +1,21 @@
+@extends('admin.layouts.master')
+@section('page_title', __("Daily Follow-Up Report"))
+@section('breadcrumb')
+    @include('admin.partials.breadcrumb', ['breads' => [__('Reports'), __('Daily Follow-Up Report')]])
+@endsection
+
+@include('admin.partials.datatable-plugins')
+
+@section('content')
+        <div class="row">
+            <div class="col-lg-12 col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        @livewire('admin.reports.daily-follow-up-report')
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
