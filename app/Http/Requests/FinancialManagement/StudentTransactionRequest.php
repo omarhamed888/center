@@ -22,8 +22,8 @@ class StudentTransactionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'group_id' 		   	  => 'required|exists:groups,id',
-            'billing_month'    	  => 'required|string',
+            'group_id'            => 'required|exists:groups,id',
+            'student_id' 		  => 'required|exists:students,id',
             'academic_year_id' 	  => 'required|numeric|exists:academic_years,id',
             'amount' 		   	  => 'required',
             'paid' 		       	  => 'required|array',

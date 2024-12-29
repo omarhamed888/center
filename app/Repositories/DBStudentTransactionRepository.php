@@ -62,6 +62,24 @@ class DBStudentTransactionRepository implements StudentTransactionInterface
             ->get();
     }
 
+    public function getStudentPayments($groupId, $studentId, $academicYearId, $remain = false)
+    {
+        return StudentTransactionDetail::
+            join('student_transactions', function ($join) use ($groupId, $academicYearId) {
+                $join->on('student_transaction_details.student_transaction_id', '=', 'student_transactions.id')
+                    ->where('student_transactions.group_id', $groupId)
+                    ->where('student_transactions.academic_year_id', $academicYearId);;
+            })
+            ->where('student_transaction_details.student_id', $studentId)
+            ->when($remain, function ($qry) {
+                $qry->where('student_transaction_details.remain', '>', 0);
+            })
+            ->when(!$remain, function ($qry) {
+                $qry->where('student_transaction_details.remain', 0);
+            })
+            ->get();
+    }
+
     public function create(array $request)
     {
         $now = Carbon::now();
@@ -109,5 +127,40 @@ class DBStudentTransactionRepository implements StudentTransactionInterface
         $transaction = $this->findById($id);
         $transaction->transactions()->delete();
         return $transaction->delete();
+    }
+
+    public function storeStudentTransaction(array $request)
+    {
+        dd($request);
+        $now = Carbon::now();
+        
+        foreach ($request['paid'] as $billing_month => $value) {
+            $transaction = StudentTransaction::updateOrCreate([
+                'group_id' => $request['group_id'],
+                'billing_month' => $billing_month,
+                'academic_year_id' => $request['academic_year_id']
+            ],
+            [
+                'group_id' => $request['group_id'],
+                'billing_month' => $billing_month,
+                'academic_year_id' => $request['academic_year_id']
+            ]);
+            
+            StudentTransactionDetail::updateOrCreate([
+                'student_transaction_id' => $transaction->id,
+                'student_id' => $request['student_id']
+            ],
+            [
+                'student_transaction_id' => $transaction->id,
+                'student_id' => $request['student_id'],
+                'payment_date' => $now,
+                'amount' => $request['amount'],
+                'paid' => $request['paid'][$studentId],
+                'remain' => $request['remain'][$studentId],
+                'payment_status_id' => $request['payment_status_id'][$studentId],
+                'discounted' => $request['payment_status_id'][$studentId]==2?($request['amount']-$request['paid'][$studentId]):0.00,
+            ]);
+        }
+        return $transaction->id;
     }
 }

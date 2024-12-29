@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\FinancialManagement;
 
 use App\Http\Controllers\Controller;
 use App\Models\StudentTransaction;
+use App\Http\Requests\FinancialManagement\StudentGroupTransactionRequest;
 use App\Http\Requests\FinancialManagement\StudentTransactionRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -56,7 +57,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StudentTransactionRequest $request): RedirectResponse
+    public function store(StudentGroupTransactionRequest $request): RedirectResponse
     {
         try {
             $recordId = $this->transactionsRepository->create($request->validated());
@@ -81,7 +82,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
     /**
      * Update the specified resource in storage.
      */
-    public function update(StudentTransactionRequest $request, $id): RedirectResponse
+    public function update(StudentGroupTransactionRequest $request, $id): RedirectResponse
     {
         try {
             $this->transactionsRepository->update($id, $request->validated());
@@ -111,5 +112,21 @@ class StudentTransactionController extends Controller implements HasMiddleware
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
+    }
+
+    public function storeStudentTransaction(StudentTransactionRequest $request): RedirectResponse
+    {
+        try {
+            $recordId = $this->transactionsRepository->storeStudentTransaction($request->validated());
+            toastr()->success(__('Record successfully created.'));
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong.'));
+        }
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.student-transactions.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.index');
+        }
+        return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit', $recordId);
     }
 }

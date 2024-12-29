@@ -95,8 +95,11 @@ Route::prefix('student-affairs')->group(function () {
 Route::prefix('financial-management')->group(function () {
 	// Expances
     Route::resource('expences', ExpensesController::class);
+
     // Student Transactions
     Route::resource('student-transactions', StudentTransactionController::class);
+    Route::post('student-transactions/store-student-transaction', [StudentTransactionController::class, 'storeStudentTransaction'])->name('store-student-transaction');
+
     // Teacher Transactions
     Route::resource('teacher-transactions', TeacherTransactionController::class);
 });
