@@ -85,7 +85,7 @@ class ReportsController extends Controller implements HasMiddleware
         return view('admin.pages.reports.attendance-absence');
     }
 
-    public function CenterExpenses(Request $request)
+    public function CenterExpenses()
     {
         return view('admin.pages.reports.center-expenses');
     }

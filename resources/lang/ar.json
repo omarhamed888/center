@@ -335,5 +335,9 @@
     "Expense Type": "نوع المصروف",
     "Center Expenses Report": "مصروفات المركز",
     "Select Expense Type": "اختر نوع المصروف",
-    "No Expenses Found": "لا يوجد مصروفات"
+    "No Expenses Found": "لا يوجد مصروفات",
+    "All Expenses": "جميع المصروفات",
+    "All Groups": "جميع المجموعات",
+    "All Academic Year": "جميع الفصول الدراسية",
+    "The \"To Date\" must be a day after the \"From Date\".": "قيمة حقل \"الى تاريخ\" يجب ان تلى قيمق حقل \"من تاريخ\"."
 }

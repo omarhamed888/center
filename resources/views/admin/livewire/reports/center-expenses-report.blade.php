@@ -20,32 +20,32 @@
             <input type="date" wire:model="to_date" wire:change="filterExpenses" class="form-control">
         </div>
     </div>
-
-    <div class="mt-3">
-        <h5>{{ __('Expenses') }}</h5>
-        <table class="table table-bordered">
-            <thead>
-                <tr>
-                    <th>{{ __('Date') }}</th>
-                    <th>{{ __('Expense Type') }}</th>
-                    <th>{{ __('Value') }}</th>
-                    <th>{{ __('Note') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($expenses as $expense)
+    
+    @if($from_date || $to_date)
+        <div class="mt-3">
+            <h5>{{ __('Expenses') }}</h5>
+            <table class="table table-bordered">
+                <thead>
                     <tr>
-                        <td>{{ $expense->finance_date }}</td>
-                        <td>{{ $expense->expenses_type->name }}</td>
-                        <td>{{ $expense->value }}</td>
-                        <td>{{ $expense->note ?? __('No Notes') }}</td>
+                        <th>{{ __('Date') }}</th>
+                        <th>{{ __('Expense Type') }}</th>
+                        <th>{{ __('Value') }}</th>
                     </tr>
-                @empty
-                    <tr>
-                        <td colspan="4" class="text-center">{{ __('No Expenses Found') }}</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    @forelse($expenses as $expense)
+                        <tr>
+                            <td>{{ $expense->finance_date }}</td>
+                            <td>{{ $expense->expenses_type->name }}</td>
+                            <td>{{ $expense->value }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="text-center">{{ __('No Expenses Found') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    @endif
 </div>

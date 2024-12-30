@@ -19,7 +19,7 @@
             <div class="mb-3 col-6">
                 <label>{{ __('Student Groups') }}</label>
                 <select class="form-control" wire:change="selectGroup($event.target.value)">
-                    <option value="" selected>{{ __('Select Group') }}</option>
+                    <option value="" selected>{{ __('All Groups') }}</option>
                     @foreach(explode(', ', $groups) as $group)
                         <option value="{{ $group }}">{{ $group }}</option>
                     @endforeach

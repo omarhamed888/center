@@ -1,90 +1,116 @@
-<div>
+<div x-data x-init="$nextTick(() => initSelect2Drop());">
     <div class="row mt-3">
-        <div class="mb-3 col-6">
-            <label>{{ __('Search For Student') }}</label>
-            <input type="text" class="form-control" placeholder="{{ __('Search...') }}" wire:model.live="search"
-            />
+        <div class="mb-3 col-4">
+            <label>{{ __('Academic Years') }}</label>
+            <select class="form-control" wire:model="selectedAcademicYearId" wire:change="selectAcademicYear($event.target.value)">
+                <option value="" selected>{{ __('Select Academic Year') }}</option>
+                @foreach($academicYears as $academicYear)
+                    <option value="{{ $academicYear->id }}">{{ $academicYear->name }}</option>
+                @endforeach
+            </select>
         </div>
 
-        @if($studentSelected)
-            <div class="mb-3 col-3">
-                <label>{{ __('From Date') }}</label>
-                <input type="date" class="form-control" wire:model.live="from_date" />
-            </div>
+        <div class="mb-3 col-4">
+            <label>{{ __('Groups') }}</label>
+            <select class="form-control select2" wire:model="selectedGroupId" wire:change="selectGroup($event.target.value)">
+                <option value="" selected>{{ __('Select Group') }}</option>
+                @foreach($filteredGroups as $group)
+                    <option value="{{ $group->id }}">{{ $group->name }}</option>
+                @endforeach
+            </select>
+        </div>
 
-            <div class="mb-3 col-3">
-                <label>{{ __('To Date') }}</label>
-                <input type="date" class="form-control" wire:model.live="to_date" />
+        <div class="col-lg-4 mg-t-20 mg-lg-t-0">
+            <div class="form-group w-100" wire:ignore>
+                <label class="form-label mb-2">{{__('Students')}}</label>
+                <select class="form-control select2 js-example-basic-single" wire:model="student_id">
+                    <option value="" selected>{{ __('Select Student') }}</option>
+                </select>
             </div>
-        @endif
+        </div>
     </div>
 
-    @if($studentSelected && $selectedStudent)
-        <h4>{{ __('Student Details') }}</h4>
-        <table class="table table-bordered mg-b-0 text-md-nowrap">
-            <tr>
-                <th width="15%">{{ __('Name') }}</th><td>{{ $selectedStudent->name }}</td>
-                <th width="15%">{{ __('Code') }}</th><td>{{ $selectedStudent->code }}</td>
-            </tr>
-            <tr>
-                <th width="15%">{{ __('Study Class') }}</th>
-                <td>{{ $studyClasses ?: __('No Study Class Assigned') }}</td>
-                <th width="15%">{{ __('Groups') }}</th>
-                <td>{{ $groups ?: __('No Groups Assigned') }}</td>
-            </tr>
-        </table>
+    <div class="row">
+        <div class="mb-3 col-4">
+            <label>{{ __('From Date') }}</label>
+            <input type="date" class="form-control" wire:model.live="from_date" />
+        </div>
 
-        <h4 class="mt-4">{{ __('Daily Follow-Up') }}</h4>
-        <table class="table table-bordered">
-            <thead>
+        <div class="mb-3 col-4">
+            <label>{{ __('To Date') }}</label>
+            <input type="date" class="form-control" wire:model.live="to_date" />
+        </div>
+    </div>
+
+    @if ($groups)
+        <div class="col-12 table-responsive">
+            <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <tr>
-                    <th>{{ __('Session Date') }}</th>
-                    <th>{{ __('Homework Status') }}</th>
-                    <th>{{ __('Student Behaviors') }}</th>
-                    <th>{{ __('Note') }}</th>
+                    <th width="15%">{{__('Teacher')}}</th><td>{{$groups->teacher->name}}</td>
+                    <th width="15%">{{__('Subject')}}</th><td>{{$groups->subject->name}}</td>
+                    <th width="15%">{{__('Study Class')}}</th><td>{{$groups->study_class->name}}</td>
                 </tr>
-            </thead>
-            <tbody>
-                @forelse($dailyFollowUps as $followUp)
-                    <tr>
-                        <td>{{ $followUp->groupSession->session_date->format('Y-m-d') }}</td>
-                        <td style="background-color: {{ $followUp->homeworkStatus->color }}">
-                            {{ $followUp->homeworkStatus->translations->first()->name }}
-                        </td>
-                        <td style="background-color: {{ $followUp->studentBehavior->color }}">
-                            {{ $followUp->studentBehavior->translations->first()->name }}
-                        </td>
-                        <td>{{ $followUp->note ?: __('No Notes') }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="4" class="text-center">{{ __('No Follow-Up Records Found') }}</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    @else
-        @if($search)
-            <table class="table table-bordered">
+                <tr>
+                    <th width="15%">{{__('Classroom')}}</th><td>{{$groups->classroom->name}}</td>
+                    <th width="15%">{{__('Student Number')}}</th><td>{{$groups->student_number-$groups->remain}}</td>
+                    <th width="15%">{{__('Student Remain Number')}}</th><td>{{$groups->remain}}</td>
+                </tr>
+                <tr>
+                    <th width="15%">{{__('Academic Year')}}</th><td>{{$groups->academic_year->name}}</td>
+                </tr>
+            </table>
+        </div>
+    @endif
+
+    @if ($dailyFollowUpRecords)
+        <div class="col-12 table-responsive">
+            <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
                     <tr>
-                        <th>{{ __('Name') }}</th>
-                        <th>{{ __('Code') }}</th>
+                        <th>{{ __('Homework Status') }}</th>
+                        <th>{{ __('Student Behavior') }}</th>
+                        <th>{{ __('Session Date') }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($students as $student)
-                        <tr wire:click="selectStudent({{ $student->id }})" style="cursor: pointer;">
-                            <td>{{ $student->name }}</td>
-                            <td>{{ $student->code }}</td>
-                        </tr>
-                    @empty
+                    @foreach ($dailyFollowUpRecords as $record)
                         <tr>
-                            <td colspan="2" class="text-center">{{ __('No Data Found') }}</td>
+                            <td>{{ $record->homeworkStatus->name }}</td>
+                            <td>{{ $record->studentBehavior->name }}</td>
+                            <td>{{ $record->groupSession->date }}</td>
                         </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
-        @endif
+        </div>
     @endif
 </div>
+
+@push('js')
+    <script type="text/javascript">
+        function initSelect2Drop() {
+            $('.js-example-basic-single').select2({
+                language: "{{ app()->getLocale() }}",
+                dir: "{{ session()->get('rtl', 1)?'rtl':'ltr' }}"
+            });
+        }
+        $('.js-example-basic-single').on('change', function (e) {
+            @this.set('student_id', e.target.value);
+            Livewire.dispatch('selectStudent');
+        });
+        Livewire.on('updateSelect2Options', (options) => {
+            const $select = $('.js-example-basic-single');
+            console.log(options);
+            $select.empty();
+            $select.append('<option value="" selected>{{__("Select")}}</option>');
+            options.forEach((option) => {
+                option.forEach((one) => {
+                    const newOption = new Option(one.name+' ('+one.code+')', one.id, false, false);
+                    $select.append(newOption).trigger('change');
+                });
+            });
+            $select.select2('destroy');
+            $select.select2();
+        });
+    </script>
+@endpush
