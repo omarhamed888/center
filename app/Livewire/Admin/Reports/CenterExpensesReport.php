@@ -23,7 +23,7 @@ class CenterExpensesReport extends Component
     public function filterExpenses()
     {
 
-        if ($this->from_date && $this->to_date && $this->to_date <= $this->from_date) {
+        if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
             toastr()->error(__('The "To Date" must be a day after the "From Date".'));
         }
 

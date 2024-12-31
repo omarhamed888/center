@@ -6,97 +6,79 @@ use Livewire\Component;
 use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\Group;
+use App\Models\GroupSession;
 use App\Models\AcademicYear;
 
 class AttendanceAbsenceReport extends Component
 {
-    public $search = '';
-    public $studentSelected = false;
-    public $selectedStudent = null;
-    public $studyClasses, $groups, $academicYears = [];
+    public $groups, $academicYears = [];
     public $from_date, $to_date;
-    public $attendances = [];
-    public $selectedGroup = null;
-    public $selectedAcademicYear = null;
+    public $selectedAcademicYearId;
+    public $selectedGroupId;
+    public $selectedSessionId;
+    public $filteredGroups = [];
+    public $filteredStudents = [];
+    public $student_id;
+    public $attendanceRecords = [];
+    public $groupSessions = [];
 
-
-    public function getStudents($search = '')
+    public function mount()
     {
-        return Student::where('active', 1)
-            ->where(function ($subQuery) use ($search) {
-                $subQuery->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('code', 'like', '%' . $search . '%');
-            });
+        $this->academicYears = AcademicYear::where('active', 1)->withTranslation()->get();
     }
 
-    public function selectStudent($id)
+    public function selectAcademicYear($id)
     {
-        $student = Student::with(['student_group.group.study_class'])->find($id);
-
-        if ($student) {
-            $this->selectedStudent = $student;
-
-            $this->studyClasses = $student->student_group
-                ->pluck('group.study_class.name')
-                ->unique()
-                ->join(', ');
-
-            $this->groups = $student->student_group
-                ->pluck('group.name')
-                ->unique()
-                ->join(', ');
-
-            $this->academicYears = $student->student_group
-                ->pluck('group.academic_year.name')
-                ->unique()
-                ->join(', ');
-
-            $this->fetchAttendance();
-        } else {
-            $this->studyClasses = null;
-            $this->groups = null;
-            $this->attendances = [];
-        }
-
-        $this->search = $student->name ?? '';
-        $this->studentSelected = true;
+        $this->selectedAcademicYearId = $id;
+        $this->filteredGroups = Group::withTranslation()->where('academic_year_id', $id)->get();
     }
 
-    public function selectGroup($groupName)
+    public function selectGroup($id)
     {
-        $group = Group::withTranslation()
-            ->whereTranslation('name', $groupName)
-            ->first();
+        $this->selectedGroupId = $id;
 
-        if ($group) {
-            $this->selectedGroup = $group->id;
-        } else {
-            $this->selectedGroup = null;
-        }
+        $this->groupSessions = GroupSession::where('group_id', $id)->get();
+
+        $this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
+            ->where('academic_year_id', $this->selectedAcademicYearId)
+            ->find($id);
+
+        $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
+            $query->where('group_id', $id);
+        })->get();
+
+        $this->dispatch('updateSelect2Options', $this->filteredStudents);
 
         $this->fetchAttendance();
     }
 
-    public function selectAcademicYear($academicYear)
+    public function selectSession($id)
     {
-        $academicYear = AcademicYear::withTranslation()
-            ->whereTranslation('name', $academicYear)
-            ->first();
-
-        if ($academicYear) {
-            $this->selectedAcademicYear = $academicYear->id;
-        } else {
-            $this->selectedAcademicYear = null;
-        }
-
+        $this->selectedSessionId = $id;
         $this->fetchAttendance();
     }
 
     public function fetchAttendance()
     {
-        if ($this->selectedStudent) {
-            $query = StudentAttendance::with('session')
-                ->where('student_id', $this->selectedStudent->id);
+        if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
+            toastr()->error(__('The "To Date" must be a day after the "From Date".'));
+        }
+
+        if ($this->selectedGroupId) {
+            $query = StudentAttendance::with(['session', 'student'])
+                ->whereHas('session', function ($subQuery) {
+                    $subQuery->where('group_id', $this->selectedGroupId);
+                });
+
+            if ($this->student_id) {
+                $query->where('student_id', $this->student_id);
+            }
+
+            if ($this->selectedSessionId) {
+                $query->whereHas('session', function ($subQuery) {
+                    $subQuery->where('id', $this->selectedSessionId);
+                });
+            }
 
             if ($this->from_date) {
                 $query->whereHas('session', function ($subQuery) {
@@ -110,19 +92,9 @@ class AttendanceAbsenceReport extends Component
                 });
             }
 
-            if ($this->selectedGroup) {
-                $query->whereHas('session.group', function ($subQuery) {
-                    $subQuery->where('id', $this->selectedGroup);
-                });
-            }
-
-            if ($this->selectedAcademicYear) {
-                $query->whereHas('session.academic_year', function ($subQuery) {
-                    $subQuery->where('id', $this->selectedAcademicYear);
-                });
-            }
-
-            $this->attendances = $query->get();
+            $this->attendanceRecords = $query->get();
+        } else {
+            $this->attendanceRecords = [];
         }
     }
 
@@ -136,20 +108,8 @@ class AttendanceAbsenceReport extends Component
         $this->fetchAttendance();
     }
 
-
-    public function updatedSearch()
-    {
-        $this->selectedStudent = null;
-        $this->studentSelected = false;
-        $this->attendances = [];
-        $this->from_date = null;
-        $this->to_date = null;
-    }
-
     public function render()
     {
-        $students = $this->getStudents($this->search)->get();
-
-        return view('admin.livewire.reports.attendance-absence-report', compact('students'));
+        return view('admin.livewire.reports.attendance-absence-report');
     }
 }

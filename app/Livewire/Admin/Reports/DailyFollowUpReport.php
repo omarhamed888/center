@@ -10,18 +10,13 @@ use App\Models\DailyFollowUp;
 
 class DailyFollowUpReport extends Component
 {
-    public $search = '';
-    public $studentSelected = false;
-    public $selectedStudent = null;
-    public $studyClasses, $groups, $dailyFollowUps, $academicYears = [];
+    public $groups, $academicYears = [];
     public $from_date, $to_date;
     public $selectedAcademicYearId;
     public $selectedGroupId;
     public $filteredGroups = [];
-    public $students = [];
     public $filteredStudents = [];
     public $student_id;
-    public $group;
     public $dailyFollowUpRecords = [];
 
     public function mount()
@@ -41,30 +36,64 @@ class DailyFollowUpReport extends Component
         $this->selectedGroupId = $id;
 
         $this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
-        ->where('academic_year_id', $this->selectedAcademicYearId)
-        ->find($id);
+            ->where('academic_year_id', $this->selectedAcademicYearId)
+            ->find($id);
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id);
         })->get();
 
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
+
+        $this->fetchDailyFollowUp();
     }
 
-    public function selectStudent($id)
+    public function fetchDailyFollowUp()
     {
-        $this->student_id = $id;
-        $this->selectedStudent = Student::find($id);
+        if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
+            toastr()->error(__('The "To Date" must be a day after the "From Date".'));
+        }
 
-        if ($this->selectedStudent) {
-            $this->dailyFollowUpRecords = DailyFollowUp::with([
+        if ($this->selectedGroupId) {
+            $query = DailyFollowUp::with([
                 'homeworkStatus.translations',
                 'studentBehavior.translations',
                 'groupSession',
             ])
-                ->where('student_id', $this->selectedStudent->id)
-                ->get();
+                ->whereHas('groupSession', function ($query) {
+                    $query->where('group_id', $this->selectedGroupId);
+                });
+
+            if ($this->student_id) {
+                $query->where('student_id', $this->student_id);
+            }
+
+            if ($this->from_date) {
+                $query->whereHas('groupSession', function ($subQuery) {
+                    $subQuery->whereDate('session_date', '>=', $this->from_date);
+                });
+            }
+
+            if ($this->to_date) {
+                $query->whereHas('groupSession', function ($subQuery) {
+                    $subQuery->whereDate('session_date', '<=', $this->to_date);
+                });
+            }
+
+            $this->dailyFollowUpRecords = $query->get();
+        } else {
+            $this->dailyFollowUpRecords = [];
         }
+    }
+
+    public function updatedFromDate()
+    {
+        $this->fetchDailyFollowUp();
+    }
+
+    public function updatedToDate()
+    {
+        $this->fetchDailyFollowUp();
     }
 
     public function render()

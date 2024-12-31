@@ -1,3 +1,12 @@
+@push('css')
+    <style type="text/css">
+		.badge-dynamic {
+            padding: 3px 8px;
+            border-radius: 3px;
+        }
+	</style>
+@endpush
+
 <div x-data x-init="$nextTick(() => initSelect2Drop());">
     <div class="row mt-3">
         <div class="mb-3 col-4">
@@ -24,7 +33,7 @@
             <div class="form-group w-100" wire:ignore>
                 <label class="form-label mb-2">{{__('Students')}}</label>
                 <select class="form-control select2 js-example-basic-single" wire:model="student_id">
-                    <option value="" selected>{{ __('Select Student') }}</option>
+                    <option value="" selected>{{ __('Select') }}</option>
                 </select>
             </div>
         </div>
@@ -63,23 +72,37 @@
     @endif
 
     @if ($dailyFollowUpRecords)
-        <div class="col-12 table-responsive">
+        <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
                     <tr>
+                        <th>{{ __('Session Date') }}</th>
+                        <th>{{ __('Name') }}</th>
                         <th>{{ __('Homework Status') }}</th>
                         <th>{{ __('Student Behavior') }}</th>
-                        <th>{{ __('Session Date') }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($dailyFollowUpRecords as $record)
+                    @forelse ($dailyFollowUpRecords as $record)
                         <tr>
-                            <td>{{ $record->homeworkStatus->name }}</td>
-                            <td>{{ $record->studentBehavior->name }}</td>
-                            <td>{{ $record->groupSession->date }}</td>
+                            <td>{{ $record->groupSession->session_date->format('Y-m-d') }}</td>
+                            <td>{{ $record->student->name }}</td>
+                            <td>
+                                <span class="badge-dynamic" style="background-color: {{ $record->homeworkStatus->color }}">
+                                    {{ $record->homeworkStatus->name }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge-dynamic" style="background-color: {{ $record->studentBehavior->color }}">
+                                    {{ $record->studentBehavior->name }}
+                                </span>
+                            </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="4" class="text-center">{{ __('No Daily Follow-Up Found') }}</td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
@@ -95,8 +118,9 @@
             });
         }
         $('.js-example-basic-single').on('change', function (e) {
-            @this.set('student_id', e.target.value);
-            Livewire.dispatch('selectStudent');
+            const studentId = e.target.value;
+            @this.set('student_id', studentId);
+            @this.call('fetchDailyFollowUp');
         });
         Livewire.on('updateSelect2Options', (options) => {
             const $select = $('.js-example-basic-single');
