@@ -18,12 +18,11 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route(auth()->getDefaultDriver().'.student-transactions.create')}}" class="btn btn-success mg-b-20">{{__('Add Transactions By Group')}} <i class="typcn typcn-plus"></i></a>
-							<a href="{{route(auth()->getDefaultDriver().'.create-student-transaction')}}" class="btn btn-success mg-b-20">{{__('Add Transactions By Student')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.student-transactions.create')}}" class="btn btn-success mg-b-20">{{__('Add Transactions By Student')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
-                                        <th class="border-bottom-0">{{__('Billing Month')}}</th>
+                                        <th class="border-bottom-0">{{__('Student Name')}}</th>
 										<th class="border-bottom-0">{{__('Group Name')}}</th>
                                         <th class="border-bottom-0">{{__('Academic Year')}}</th>
                                         <th class="border-bottom-0">{{__('Total Amount')}}</th>
@@ -71,9 +70,9 @@
 			        }
 			    },
                 columns: [
-                    { data: 'billing_month', name: 'billing_month' },
-                    { data: 'group.name', name: 'group.name' },
-                    { data: 'academic_year.name', name: 'academic_year.name' },
+                    { data: 'student.name', name: 'student.name' },
+                    { data: 'group_name', name: 'group_name' },
+                    { data: 'academic_year_name', name: 'academic_year_name' },
                     { data: 'total_amount', name: 'total_amount' },
                     { data: 'total_discounted', name: 'total_discounted' },
                     { data: 'total_paid', name: 'total_paid' },

@@ -29,6 +29,8 @@ use App\Repositories\DBGroupSessionRepository;
 use App\RepositoryInterface\GroupSessionInterface;
 use App\Repositories\DBStudentTransactionRepository;
 use App\RepositoryInterface\StudentTransactionInterface;
+use App\Repositories\DBGroupTransactionRepository;
+use App\RepositoryInterface\GroupTransactionInterface;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -110,6 +112,8 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(GroupSessionInterface::class, DBGroupSessionRepository::class);
 
         $this->app->bind(StudentTransactionInterface::class, DBStudentTransactionRepository::class);
+
+        $this->app->bind(GroupTransactionInterface::class, DBGroupTransactionRepository::class);
     }
 
     /**

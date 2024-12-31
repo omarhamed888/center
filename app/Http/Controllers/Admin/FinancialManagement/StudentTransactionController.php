@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Admin\FinancialManagement;
 
 use App\Http\Controllers\Controller;
-use App\Models\StudentTransaction;
-use App\Http\Requests\FinancialManagement\StudentGroupTransactionRequest;
 use App\Http\Requests\FinancialManagement\StudentTransactionRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -23,8 +21,8 @@ class StudentTransactionController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Student Transactions', only: ['index']),
-            new Middleware('permission:Create Student Transactions', only: ['create', 'show', 'store', 'storeStudentTransaction']),
-            new Middleware('permission:Edit Student Transactions', only: ['update']),
+            new Middleware('permission:Create Student Transactions', only: ['create', 'store']),
+            new Middleware('permission:Edit Student Transactions', only: ['edit', 'update']),
             new Middleware('permission:Delete Student Transactions', only: ['destroy']),
         ];
     }
@@ -42,7 +40,9 @@ class StudentTransactionController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $data = $this->transactionsRepository->getAll();
             return DataTables::of($data)
-                ->addColumn('actions', 'admin.pages.financial-management.student-transactions.partials.actions')
+                ->addColumn('actions', function ($row) {
+                    return view('admin.pages.financial-management.student-transactions.partials.actions', ['student_id' => $row->student_id, 'group_id' => $row->group_id]);
+                })
                 ->rawColumns(['actions'])
                 ->make(true);
         }
@@ -58,7 +58,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StudentGroupTransactionRequest $request): RedirectResponse
+    public function store(StudentTransactionRequest $request): RedirectResponse
     {
         try {
             $recordId = $this->transactionsRepository->create($request->validated());
@@ -74,16 +74,16 @@ class StudentTransactionController extends Controller implements HasMiddleware
         return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit', $recordId);
     }
 
-    public function edit($id)
+    public function edit($group_id, $student_id)
     {
-        $transaction = $this->transactionsRepository->findById($id);
-        return view('admin.pages.financial-management.student-transactions.edit', compact('transaction'));
+        // $transaction = $this->transactionsRepository->findById($id);
+        return view('admin.pages.financial-management.student-transactions.edit', compact('group_id', 'student_id'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(StudentGroupTransactionRequest $request, $id): RedirectResponse
+    public function update(StudentTransactionRequest $request, $id): RedirectResponse
     {
         try {
             $this->transactionsRepository->update($id, $request->validated());
@@ -104,7 +104,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id): RedirectResponse
+    public function destroy($group_id, $student_id): RedirectResponse
     {
         try {
             $this->transactionsRepository->delete($id);
@@ -115,25 +115,9 @@ class StudentTransactionController extends Controller implements HasMiddleware
         return redirect()->back();
     }
 
-    public function show(): View
-    {
-        return view('admin.pages.financial-management.student-transactions.create-student-transaction');
-    }
-
     public function storeStudentTransaction(StudentTransactionRequest $request): RedirectResponse
     {
-        try {
-            $recordId = $this->transactionsRepository->storeStudentTransaction($request->validated());
-            toastr()->success(__('Record successfully created.'));
-        } catch (\Exception $e) {
-            toastr()->error(__('Something went wrong.'));
-        }
-        if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.student-transactions.create');
-        } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.index');
-        }
-        return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit', $recordId);
+        
     }
 
     public function editStudentTransaction($id)

@@ -46,4 +46,28 @@ class StudentTransactionDetail extends Model
     {
         return $this->belongsTo(StudentTransaction::class, 'student_transaction_id', 'id');
     }
+
+    public function group()
+    {
+        return $this->hasOneThrough(
+            Group::class,
+            StudentTransaction::class, 
+            'id', 
+            'id', 
+            'student_transaction_id', 
+            'group_id' 
+        );
+    }
+
+    public function academic_year()
+    {
+        return $this->hasOneThrough(
+            AcademicYear::class,
+            StudentTransaction::class,
+            'id',
+            'id',
+            'student_transaction_id',
+            'academic_year_id'
+        );
+    }
 }

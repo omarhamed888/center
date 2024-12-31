@@ -6,11 +6,10 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\App;
-use App\RepositoryInterface\StudentTransactionInterface;
-use App\RepositoryInterface\StudentGroupInterface;
+use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
 
-class StudentGroupTransaction extends Component
+class GroupTransaction extends Component
 {
     protected $transactionsRepository, $paymentStatusRepository;
     public 
@@ -25,6 +24,7 @@ class StudentGroupTransaction extends Component
         $selectedGroup, 
         $paid = [],
         $remain = [],
+        $discounted = [],
         $status = [],
         $payment_date = [],
         $billingMonths = [],
@@ -32,7 +32,7 @@ class StudentGroupTransaction extends Component
 
     public function __construct()
     {
-        $this->transactionsRepository = app(StudentTransactionInterface::class);
+        $this->transactionsRepository = app(GroupTransactionInterface::class);
         $this->paymentStatusRepository = App::make('PaymentStatusCrudRepository');
     }
 
@@ -76,6 +76,7 @@ class StudentGroupTransaction extends Component
             'billingMonth',
             'paid',
             'remain',
+            'discounted',
             'status',
             'payment_date'
         ]);
@@ -87,11 +88,15 @@ class StudentGroupTransaction extends Component
             $this->paid[$studentId] = 0.00;
         } if ($this->status[$studentId] != 2 || $this->status[$studentId] != 1) {
             $this->remain[$studentId] = 0.00;
+            $this->discounted[$studentId] = 0.00;
+        } if ($this->status[$studentId] == 2) {
+            $this->discounted[$studentId] = floatval($this->selectedGroup['payment_student']) - $this->paid[$studentId];
+            $this->remain[$studentId] = 0.00;
         } if ($this->status[$studentId] == 4) {
-            $this->paid[$studentId] = $this->selectedGroup['payment_student'];
+            $this->paid[$studentId] = floatval($this->selectedGroup['payment_student']);
         } if ($this->status[$studentId] == 1) {
             $this->paid[$studentId] = 0.00;
-            $this->remain[$studentId] = $this->selectedGroup['payment_student'];
+            $this->remain[$studentId] = floatval($this->selectedGroup['payment_student']);
         }
     }
 
@@ -128,6 +133,7 @@ class StudentGroupTransaction extends Component
                 'billingMonth',
                 'paid',
                 'remain',
+                'discounted',
                 'status',
                 'payment_date'
             ]);
@@ -138,8 +144,9 @@ class StudentGroupTransaction extends Component
     {
         foreach ($this->students as $student) {
             $transaction = $student->transactions->first();
-            $this->paid[$student->id] = $transaction?$transaction->paid:$this->selectedGroup['payment_student'];
+            $this->paid[$student->id] = $transaction?$transaction->paid:floatval($this->selectedGroup['payment_student']);
             $this->remain[$student->id] = $transaction?$transaction->remain:0.00;
+            $this->discounted[$student->id] = $transaction?$transaction->discounted:0.00;
             $this->status[$student->id] = $transaction?$transaction->payment_status_id:4;
             $this->payment_date[$student->id] = $transaction?$transaction->payment_date->format('Y-m-d'):'-';
         }
@@ -147,35 +154,54 @@ class StudentGroupTransaction extends Component
 
     public function changePaidPayment($studentId)
     {
-        if ($this->paid[$studentId] >= 0 && $this->paid[$studentId] < $this->selectedGroup['payment_student']) {
+        if ($this->paid[$studentId] >= 0 && $this->paid[$studentId] < floatval($this->selectedGroup['payment_student'])) {
             if ($this->status[$studentId] != 2) {
-                $this->remain[$studentId] = $this->selectedGroup['payment_student'] - $this->paid[$studentId];
+                $this->remain[$studentId] = floatval($this->selectedGroup['payment_student']) - $this->paid[$studentId];
                 $this->status[$studentId] = 1;
+            } else {
+                $this->discounted[$studentId] = floatval($this->selectedGroup['payment_student']) - $this->paid[$studentId];
             }
         }
         else {
-            if ($this->paid[$studentId] < 0 || $this->paid[$studentId] > $this->selectedGroup['payment_student']) 
-                $this->alertMessage( __('Paid amount should be between ').$this->selectedGroup['payment_student'].' , 0.00', 'error');
-            $this->paid[$studentId] = $this->selectedGroup['payment_student'];
+            if ($this->paid[$studentId] < 0 || $this->paid[$studentId] > floatval($this->selectedGroup['payment_student'])) 
+                $this->alertMessage( __('Paid amount should be between ').floatval($this->selectedGroup['payment_student']).' , 0.00', 'error');
+            $this->paid[$studentId] = floatval($this->selectedGroup['payment_student']);
             $this->remain[$studentId] = 0.00;
+            $this->discounted[$studentId] = 0.00;
             $this->status[$studentId] = 4;
         }
     }
 
     public function changeRemainPayment($studentId)
     {
-        if ($this->remain[$studentId] >= 0 && $this->remain[$studentId] <= $this->selectedGroup['payment_student']) {
-            $this->paid[$studentId] = $this->selectedGroup['payment_student'] - $this->remain[$studentId];
+        if ($this->remain[$studentId] >= 0 && $this->remain[$studentId] <= floatval($this->selectedGroup['payment_student'])) {
+            $this->paid[$studentId] = floatval($this->selectedGroup['payment_student']) - $this->remain[$studentId];
             $this->status[$studentId] = 1;
+            $this->discounted[$studentId] = 0.00;
             if ($this->remain[$studentId] == 0) 
                 $this->status[$studentId] = 4;
         }
         else {
-            if ($this->remain[$studentId] < 0 || $this->remain[$studentId] > $this->selectedGroup['payment_student']) 
-                $this->alertMessage( __('Paid amount should be between ').$this->selectedGroup['payment_student'].' , 0.00', 'error');
-            $this->paid[$studentId] = $this->selectedGroup['payment_student'];
+            if ($this->remain[$studentId] < 0 || $this->remain[$studentId] > floatval($this->selectedGroup['payment_student'])) 
+                $this->alertMessage( __('Paid amount should be between ').floatval($this->selectedGroup['payment_student']).' , 0.00', 'error');
+            $this->paid[$studentId] = floatval($this->selectedGroup['payment_student']);
             $this->remain[$studentId] = 0.00;
             $this->status[$studentId] = 4;
+        }
+    }
+
+    public function changeDiscountedPayment($studentId)
+    {
+        if ($this->discounted[$studentId] < 0 || $this->discounted[$studentId] > floatval($this->selectedGroup['payment_student'])) {
+                $this->alertMessage( __('Discounted amount should be between ').floatval($this->selectedGroup['payment_student']).' , 0.00', 'error');
+                $this->discounted[$studentId] = 0.00;
+                $this->paid[$studentId] = floatval($this->selectedGroup['payment_student']);
+                $this->status[$studentId] = 4;
+            }
+        else {
+            $this->status[$studentId] = 2;
+            $this->paid[$studentId] = floatval($this->selectedGroup['payment_student']) - $this->discounted[$studentId];
+            $this->remain[$studentId] = 0.00;
         }
     }
 
@@ -191,6 +217,6 @@ class StudentGroupTransaction extends Component
     {
         if ($this->group_id)
             $this->results = $this->transactionsRepository->getGroupStudents($this->group_id, $this->billingMonth, $this->search)->pluck('id')->toArray();
-        return view('admin.livewire.transaction-system.student-group-transaction');
+        return view('admin.livewire.transaction-system.group-transaction');
     }
 }

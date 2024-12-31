@@ -50,8 +50,9 @@
 						<th>{{__('Billing Month')}}</th>
 						<th>{{__('Payment Date')}}</th>
 						<th>{{__('Amount')}}</th>
-						<th width="15%">{{__('Paid')}}</th>
-						<th width="15%">{{__('Remain')}}</th>
+						<th width="10%">{{__('Paid')}}</th>
+						<th width="10%">{{__('Remain')}}</th>
+						<th width="10%">{{__('Discounted')}}</th>
 						<th>{{__('Status')}}</th>
 					</tr>
 				</thead>
@@ -84,6 +85,18 @@
 									max="{{$selectedGroup['payment_student']}}"
 									name="remain[{{$student->id}}]" 
 									wire:keyup.debounce.300ms="changeRemainPayment({{$student->id}})"
+									required >
+							</td>
+							<td>
+								<input 
+									wire:model="discounted.{{ $student->id }}" 
+									class="form-control" 
+									type="number" 
+									step="0.5" 
+									min="0"
+									max="{{$selectedGroup['payment_student']}}" 
+									name="discounted[{{$student->id}}]" 
+									wire:keyup.debounce.300ms="changeDiscountedPayment({{$student->id}})"
 									required >
 							</td>
 							<td>
