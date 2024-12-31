@@ -18,7 +18,8 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route(auth()->getDefaultDriver().'.student-transactions.create')}}" class="btn btn-success mg-b-20">{{__('Add Transactions')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.student-transactions.create')}}" class="btn btn-success mg-b-20">{{__('Add Transactions By Group')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.create-student-transaction')}}" class="btn btn-success mg-b-20">{{__('Add Transactions By Student')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>

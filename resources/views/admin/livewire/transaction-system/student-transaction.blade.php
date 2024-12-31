@@ -36,7 +36,7 @@
     				<input 
     					class="form-control" 
     					type="number" 
-    					min="1" 
+    					min="0" 
     					max="{{$maxTotal}}" 
     					step="0.5" 
     					wire:model="total" 
@@ -46,12 +46,13 @@
 			</div>
     	</div>
     	
-    	@if ($total > 0)
+    	@if ($total > 0 || ($total > 0 || array_search(3, $status)))
     		<div class="col-lg-12 table-responsive mt-3">
 				<table class="table table-bordered mg-b-0 text-md-nowrap">
 					<thead>
 						<tr>
 							<th>{{__('Billing Month')}}</th>
+							<th>{{__('Payment Date')}}</th>
 							<th>{{__('Amount')}}</th>
 							<th width="15%">{{__('Paid')}}</th>
 							<th width="15%">{{__('Remain')}}</th>
@@ -62,6 +63,7 @@
 						@foreach ($results as $result)
 							<tr>
 								<td>{{$result['month']}}</td>
+								<td>{{$payment_date[$result['month']]}}</td>
 								<td>{{$payment_student[$result['month']]}}</td>
 								<td>
 									<input 
@@ -115,6 +117,13 @@
 </div>
 
 @push('js')
+	<script type="text/javascript">
+        Livewire.on('alert',(data)=>{
+            var data = data[0];
+            toastr[data.type](data.message);
+        });
+    </script>
+
     <script type="text/javascript">
     	function initSelect2Drop() {
 			$('.js-example-basic-single').select2({

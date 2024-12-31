@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use App\RepositoryInterface\StudentTransactionInterface;
+use Illuminate\View\View;
 use DataTables;
 
 class StudentTransactionController extends Controller implements HasMiddleware
@@ -22,7 +23,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Student Transactions', only: ['index']),
-            new Middleware('permission:Create Student Transactions', only: ['store']),
+            new Middleware('permission:Create Student Transactions', only: ['create', 'show', 'store', 'storeStudentTransaction']),
             new Middleware('permission:Edit Student Transactions', only: ['update']),
             new Middleware('permission:Delete Student Transactions', only: ['destroy']),
         ];
@@ -48,7 +49,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
         return view('admin.pages.financial-management.student-transactions.index');
     }
 
-    public function create()
+    public function create(): View
     {
         return view('admin.pages.financial-management.student-transactions.create');
     }
@@ -114,6 +115,11 @@ class StudentTransactionController extends Controller implements HasMiddleware
         return redirect()->back();
     }
 
+    public function show(): View
+    {
+        return view('admin.pages.financial-management.student-transactions.create-student-transaction');
+    }
+
     public function storeStudentTransaction(StudentTransactionRequest $request): RedirectResponse
     {
         try {
@@ -129,4 +135,12 @@ class StudentTransactionController extends Controller implements HasMiddleware
         }
         return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit', $recordId);
     }
+
+    public function editStudentTransaction($id)
+    {
+        dd($id);
+        $transaction = $this->transactionsRepository->findById($id);
+        return view('admin.pages.financial-management.student-transactions.edit', compact('transaction'));
+    }
+
 }

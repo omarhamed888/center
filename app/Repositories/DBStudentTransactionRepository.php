@@ -131,7 +131,6 @@ class DBStudentTransactionRepository implements StudentTransactionInterface
 
     public function storeStudentTransaction(array $request)
     {
-        dd($request);
         $now = Carbon::now();
         
         foreach ($request['paid'] as $billing_month => $value) {
@@ -145,22 +144,39 @@ class DBStudentTransactionRepository implements StudentTransactionInterface
                 'billing_month' => $billing_month,
                 'academic_year_id' => $request['academic_year_id']
             ]);
-            
-            StudentTransactionDetail::updateOrCreate([
-                'student_transaction_id' => $transaction->id,
-                'student_id' => $request['student_id']
-            ],
-            [
-                'student_transaction_id' => $transaction->id,
-                'student_id' => $request['student_id'],
-                'payment_date' => $now,
-                'amount' => $request['amount'],
-                'paid' => $request['paid'][$studentId],
-                'remain' => $request['remain'][$studentId],
-                'payment_status_id' => $request['payment_status_id'][$studentId],
-                'discounted' => $request['payment_status_id'][$studentId]==2?($request['amount']-$request['paid'][$studentId]):0.00,
-            ]);
+
+            $existing = StudentTransactionDetail::where([
+                    'student_transaction_id' => $transaction->id,
+                    'student_id' => $request['student_id']
+                ])->first();
+
+            if (!$existing) {
+                StudentTransactionDetail::updateOrCreate([
+                    'student_transaction_id' => $transaction->id,
+                    'student_id' => $request['student_id']
+                ],
+                [
+                    'student_transaction_id' => $transaction->id,
+                    'student_id' => $request['student_id'],
+                    'payment_date' => $now,
+                    'amount' => $request['amount'],
+                    'paid' => $request['paid'][$billing_month],
+                    'remain' => $request['remain'][$billing_month],
+                    'payment_status_id' => $request['payment_status_id'][$billing_month],
+                    'discounted' => $request['payment_status_id'][$billing_month]==2?($request['amount']-$request['paid'][$billing_month]):0.00,
+                ]);
+            } else {
+                if ($request['payment_status_id'][$billing_month] == 3 && $existing->remain > 0)
+                    $request['payment_status_id'][$billing_month] = 2;
+
+                $existing->payment_date = $now;
+                $existing->paid += $request['paid'][$billing_month];
+                $existing->remain = $request['remain'][$billing_month];
+                $existing->payment_status_id = $request['payment_status_id'][$billing_month];
+                $existing->discounted = $request['payment_status_id'][$billing_month]==2?($request['amount']-$existing->paid):0.00;
+                $existing->save();
+            }
         }
-        return $transaction->id;
+        return $request['student_id'];
     }
 }

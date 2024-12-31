@@ -336,11 +336,15 @@
     "Total Paid": "إجمالي المدفوع",
     "Total Remain": "إجمالي المتبقي",
     "Student Transactions Table": "جدول معاملات الطلاب",
-    "Add Transactions": "إضافة المعاملات",
+    "Add Transactions By Group": "إضافة المعاملات بالمجموعة",
+    "Add Transactions By Student": "إضافة المعاملات بالطالب",
     "Pay By Group": "الدفع بواسطة المجموعة",
     "Pay By Student": "الدفع بواسطة الطالب",
     "No results found": "لا توجد نتائج",
-    
+    "Paid Amount": "المبلغ المدفوع",
+    "Max total paid should not be larger than ": "يجب ألا يكون إجمالي المبلغ المدفوع أكبر من ",
+    "Paid amount should be between ": "يجب أن يكون المبلغ المدفوع بين ",
+    "Max total paid should not be between ": "يجب ألا يكون الحد الأقصى لإجمالي المبلغ المدفوع بين ",
 
     "Teacher Transactions": "معاملات المدرسين"
 }

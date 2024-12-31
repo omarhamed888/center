@@ -25,16 +25,10 @@ class StudentTransaction extends Component
         $billingMonths = [],
         $paid = [],
         $remain = [],
+        $payment_date = [],
         $payment_student = [],
         $results,
         $status = [];
-
-
-        /*$editMode = false,
-        $transaction = null,
-        
-        $payment_date = [],
-        $billingMonth;*/
 
     public function __construct()
     {
@@ -73,6 +67,7 @@ class StudentTransaction extends Component
             'maxTotal',
             'paid',
             'remain',
+            'payment_date',
             'payment_student',
             'results',
             'status'
@@ -186,6 +181,7 @@ class StudentTransaction extends Component
             }
 
             $this->payment_student[$month] = $value['total'];
+            $this->payment_date[$month] = '-';
             if ($remaining >= $value['total']) {
                 $result[] = [
                     'month' => $month,
