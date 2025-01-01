@@ -21,21 +21,38 @@ class StudentTransactionRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'group_id'            => 'required|exists:groups,id',
-            'student_id' 		  => 'required|exists:students,id',
-            'academic_year_id' 	  => 'required|numeric|exists:academic_years,id',
-            'amount' 		   	  => 'required',
-            'paid' 		       	  => 'required|array',
-            'paid.*' 		   	  => 'required|numeric|min:0',
-            'remain' 		   	  => 'required|array',
-            'remain.*' 		   	  => 'required|numeric|min:0',
-            'payment_status_id'   => 'required|array',
-            'payment_status_id.*' => 'required|numeric|exists:payment_statuses,id',
-            'transaction_id'      => 'required|array',
-            'transaction_id.*'    => 'required|numeric|exists:student_transaction_details,id',
-            'discounted'          => 'required|array',
-            'discounted.*'        => 'required|numeric',
-        ];
+        if ($this->getMethod() == 'POST') {
+            return [
+                'group_id'            => 'required|exists:groups,id',
+                'student_id' 		  => 'required|exists:students,id',
+                'academic_year_id' 	  => 'required|numeric|exists:academic_years,id',
+                'amount' 		   	  => 'required',
+                'paid' 		       	  => 'required|array',
+                'paid.*' 		   	  => 'required|numeric|min:0',
+                'remain' 		   	  => 'required|array',
+                'remain.*' 		   	  => 'required|numeric|min:0',
+                'payment_status_id'   => 'required|array',
+                'payment_status_id.*' => 'required|numeric|exists:payment_statuses,id',
+                'discounted'          => 'required|array',
+                'discounted.*'        => 'required|numeric',
+            ];
+        } else {
+            return [
+                'group_id'            => 'required|exists:groups,id',
+                'student_id'          => 'required|exists:students,id',
+                'academic_year_id'    => 'required|numeric|exists:academic_years,id',
+                'amount'              => 'required',
+                'paid'                => 'required|array',
+                'paid.*'              => 'required|numeric|min:0',
+                'remain'              => 'required|array',
+                'remain.*'            => 'required|numeric|min:0',
+                'payment_status_id'   => 'required|array',
+                'payment_status_id.*' => 'required|numeric|exists:payment_statuses,id',
+                'transaction_id'      => 'required|array',
+                'transaction_id.*'    => 'required|numeric|exists:student_transaction_details,id',
+                'discounted'          => 'required|array',
+                'discounted.*'        => 'required|numeric',
+            ];
+        }
     }
 }
