@@ -107,6 +107,11 @@
     "Edit Teacher Transactions": "تحرير معاملة المدرسين",
     "Delete Teacher Transactions": "حذف معاملة المدرسين",
 
+    "View Daily Follow-Up": "عرض المتابعات اليومية",
+    "Create Daily Follow-Up": "إنشاء متابعة يومية",
+    "Edit Daily Follow-Up": "تحرير متابعة يومية",
+    "Delete Daily Follow-Up": "حذف متابعة يومية",
+
     "Teachers": "المدرسين",
     "Code": "الكود",
     "Teachers Table": "جدول المدرسين",
@@ -231,8 +236,8 @@
     "Subject": "المادة",
     "Final Grade": "الدرجة النهائية",
     "Grading Type": "نوع التقييم",
-    "Percentage": "نسبة مئوية",
-    "Absolute": "درجة ثابته",
+    "percentage": "نسبة مئوية",
+    "absolute": "درجة ثابته",
     "Add Suject's Grades": "إضافة درجات مادة",
     "Enter Final Grade": "أدخل الدرجة النهائية",
     "Add Grade": "أضف درجة",
@@ -307,7 +312,7 @@
     "Students in Group": "الطلبه فى المجموعه",
     "Enter grade": "ادخل الدرجه",
     "Edit Exam Grade": "تعديل درجه الامتحان",
-  
+
     "Group Sessions": "حصص المجموعات",
     "Group Sessions Table": "جدول حصص المجموعات",
     "Session Date Time": "تاريخ ووقت الحصة",
@@ -352,5 +357,13 @@
     "Discounted amount should be between ": "يجب ان يكون القيمة المخفضة بين ",
     "Edit Transactions By Student": "تعديل المعاملات بالطالب",
 
-    "Teacher Transactions": "معاملات المدرسين"
+    "Teacher Transactions": "معاملات المدرسين",
+
+    "Daily Follow-Up": "المتابعات اليومية",
+    "Student Behavior": "سلوك الطالب",
+    "Do not choose date if you want to use current date.": "لا تختار التاريخ إذا كنت تريد استخدام التاريخ الحالي.",
+    "Grade should be numeric.": "يجب ان تكون الدرجة قيمة رقمية",
+    "Final Grade Is ": "الدرجة النهائية",
+    " You Can't Exceed This Grade": "لا يمكنك ان تتعدى هذه القيمه"
+
 }

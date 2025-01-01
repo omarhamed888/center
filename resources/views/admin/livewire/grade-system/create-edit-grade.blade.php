@@ -27,10 +27,10 @@
                 <label class="form-label">{{__('Grading Type')}}</label>
                 <div class="row mt-3">
                     <div class="col-lg-6">
-                        <label class="rdiobox"><input required wire:model="grading_type" {{$grading_type=='percentage'?'checked':''}} name="grading_type" value="percentage" type="radio"> <span>{{__('Percentage')}}</span></label>
+                        <label class="rdiobox"><input required wire:model="grading_type" {{$grading_type=='percentage'?'checked':''}} name="grading_type" value="percentage" type="radio"> <span>{{__('percentage')}}</span></label>
                     </div>
                     <div class="col-lg-6">
-                        <label class="rdiobox"><input required wire:model="grading_type" {{$grading_type=='absolute'?'checked':''}} name="grading_type" value="absolute" type="radio"> <span>{{__('Absolute')}}</span></label>
+                        <label class="rdiobox"><input required wire:model="grading_type" {{$grading_type=='absolute'?'checked':''}} name="grading_type" value="absolute" type="radio"> <span>{{__('absolute')}}</span></label>
                     </div>
                 </div>
             </div>

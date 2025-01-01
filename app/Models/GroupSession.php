@@ -54,4 +54,14 @@ class GroupSession extends Model
         return $this->student_attendance->where('active', 1)->count();
     }
 
+    public function daily_follow_up()
+    {
+        return $this->hasMany(DailyFollowUp::class);
+    }
+
+    public function students()
+    {
+        return $this->hasManyThrough(Student::class, StudentAttendance::class, 'group_session_id', 'id', 'id', 'id');
+    }
+
 }

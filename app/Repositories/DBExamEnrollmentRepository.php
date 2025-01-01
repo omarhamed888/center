@@ -1,13 +1,33 @@
 <?php
 
 namespace App\Repositories;
-use App\RepositoryInterface\CrudRepositoryInterface;
+use App\RepositoryInterface\ExamEnrollmentInterface;
 use App\Models\ExamEnrollment;
+use App\Models\Group;
 use App\Traits\ImageTrait;
 
-class DBExamEnrollmentRepository implements CrudRepositoryInterface
+class DBExamEnrollmentRepository implements ExamEnrollmentInterface
 {
     use ImageTrait;
+
+    public function getGroupsWithStudents()
+    {
+        return Group::withTranslation()
+            ->whereHas('student_group')
+            ->whereHas('subject', function ($query) {
+                $query->whereHas('grades');
+            })
+            ->with([
+                'group_schedule',
+                'teacher',
+                'classroom' => function ($query) {
+                    $query->withTranslation();
+                },
+                'study_class' => function ($query) {
+                    $query->withTranslation();
+                }
+            ])->get();
+    }
 
     public function getAll()
     {
@@ -32,7 +52,7 @@ class DBExamEnrollmentRepository implements CrudRepositoryInterface
         return ExamEnrollment::create($data);
     }
 
-    public function findById($id, $locale = null)
+    public function findById(int $id)
     {
         return ExamEnrollment::findOrFail($id);
     }
@@ -61,14 +81,4 @@ class DBExamEnrollmentRepository implements CrudRepositoryInterface
         return $data->delete();
     }
 
-    public function active(int $id, string $value)
-    {
-
-    }
-
-    public function getActiveRecords()
-    {
-        
-    }
-    
 }

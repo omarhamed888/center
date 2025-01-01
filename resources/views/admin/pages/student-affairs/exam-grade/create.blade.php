@@ -11,7 +11,11 @@
                     <div class="card-body">
                         <form method="POST" action="{{ route(auth()->getDefaultDriver().'.exam-grade.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
                             @csrf
-                            @livewire('admin.exam-details')
+                            @if($exam)
+                                @livewire('admin.exam-details', ['examId' => $exam->id])
+                            @else
+                                @livewire('admin.exam-details')
+                            @endif
                         </form>
                     </div>
                 </div>

@@ -31,6 +31,8 @@ use App\Repositories\DBStudentTransactionRepository;
 use App\RepositoryInterface\StudentTransactionInterface;
 use App\Repositories\DBGroupTransactionRepository;
 use App\RepositoryInterface\GroupTransactionInterface;
+use App\Repositories\DBDailyFollowUpRepository;
+use App\RepositoryInterface\ExamEnrollmentInterface;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -95,20 +97,22 @@ class RepositoryServiceProvider extends ServiceProvider
             return new DBFinancesRepository();
         });
 
-        $this->app->bind('examEnrollmentCrudRepository', function($app) {
-            return new DBExamEnrollmentRepository();
-        });
-
         $this->app->bind('examGradesCrudRepository', function($app) {
             return new DBExamGradesRepository();
         });
+
+        $this->app->bind('DailyFollowUpCrudRepository', function($app) {
+            return new DBDailyFollowUpRepository();
+        });
+
+        $this->app->bind(ExamEnrollmentInterface::class, DBExamEnrollmentRepository::class);
 
         $this->app->bind(StudentGroupInterface::class, DBStudentGroupsRepository::class);
 
         $this->app->bind(GradeRepositoryInterface::class, DBGradeRepository::class);
 
         $this->app->bind(GroupScheduleInterface::class, DBGroupScheduleRepository::class);
-        
+
         $this->app->bind(GroupSessionInterface::class, DBGroupSessionRepository::class);
 
         $this->app->bind(StudentTransactionInterface::class, DBStudentTransactionRepository::class);
