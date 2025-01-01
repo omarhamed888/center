@@ -21,7 +21,7 @@
                         <form method="POST" action="{{ route(auth()->getDefaultDriver().'.student-transactions.update', [$group_id, $student_id]) }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
                             @csrf
                             @method('PUT')
-                            <livewire:admin.transaction-system.student-transaction :group_id="$group_id" :student_id="$student_id" />
+                            <livewire:admin.transaction-system.edit-student-transaction :group_id="$group_id" :student_id="$student_id" />
                         </form>
                     </div>
                 </div>

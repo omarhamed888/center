@@ -41,7 +41,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
             $data = $this->transactionsRepository->getAll();
             return DataTables::of($data)
                 ->addColumn('actions', function ($row) {
-                    return view('admin.pages.financial-management.student-transactions.partials.actions', ['student_id' => $row->student_id, 'group_id' => $row->group_id]);
+                    return view('admin.pages.financial-management.student-transactions.partials.actions', ['student_id' => $row->student_id, 'group_id' => $row->group_id, 'academic_year_id' => $row->academic_year_id]);
                 })
                 ->rawColumns(['actions'])
                 ->make(true);
@@ -61,7 +61,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
     public function store(StudentTransactionRequest $request): RedirectResponse
     {
         try {
-            $recordId = $this->transactionsRepository->create($request->validated());
+            $dataReturn = $this->transactionsRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
@@ -71,32 +71,30 @@ class StudentTransactionController extends Controller implements HasMiddleware
         } elseif ($request->save == 'close') {
             return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.index');
         }
-        return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit', $recordId);
+        return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit', $dataReturn);
     }
 
     public function edit($group_id, $student_id)
     {
-        // $transaction = $this->transactionsRepository->findById($id);
         return view('admin.pages.financial-management.student-transactions.edit', compact('group_id', 'student_id'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(StudentTransactionRequest $request, $id): RedirectResponse
+    public function update(StudentTransactionRequest $request, $group_id, $student_id): RedirectResponse
     {
         try {
-            $this->transactionsRepository->update($id, $request->validated());
+            $this->transactionsRepository->update($request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit.create');
+            return redirect()->route(auth()->getDefaultDriver().'.student-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.edit.index');
+            return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.index');
         }
         return redirect()->back();
     }
@@ -104,27 +102,16 @@ class StudentTransactionController extends Controller implements HasMiddleware
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($group_id, $student_id): RedirectResponse
+    public function destroy($group_id, $student_id, $academic_year_id): RedirectResponse
     {
         try {
-            $this->transactionsRepository->delete($id);
+            $this->transactionsRepository->delete($group_id, $student_id, $academic_year_id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
+            dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
-    }
-
-    public function storeStudentTransaction(StudentTransactionRequest $request): RedirectResponse
-    {
-        
-    }
-
-    public function editStudentTransaction($id)
-    {
-        dd($id);
-        $transaction = $this->transactionsRepository->findById($id);
-        return view('admin.pages.financial-management.student-transactions.edit', compact('transaction'));
     }
 
 }

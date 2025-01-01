@@ -71,15 +71,6 @@
                 order: [[0, 'desc']],
             });
         });
-
-        pdfMake.fonts = {
-    Amiri: {
-        normal: 'Amiri-Regular.ttf',
-        bold: 'Amiri-Bold.ttf',
-        italics: 'Amiri-Italic.ttf',
-        bolditalics: 'Amiri-BoldItalic.ttf'
-    }
-};
     </script>
 @endpush
 

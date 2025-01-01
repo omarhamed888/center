@@ -105,11 +105,9 @@ Route::prefix('financial-management')->group(function () {
     	Route::post('student-transactions/store', 'store')->name('student-transactions.store');
     	Route::get('student-transactions/edit/{group_id}/{student_id}', 'edit')->name('student-transactions.edit');
     	Route::put('student-transactions/update/{group_id}/{student_id}', 'update')->name('student-transactions.update');
-		Route::delete('student-transactions/{group_id}/{student_id}', 'delete')->name('student-transactions.destroy');
+		Route::delete('student-transactions/{group_id}/{student_id}/{academic_year_id}', 'destroy')->name('student-transactions.destroy');
     });
-    //Route::resource('student-transactions', StudentTransactionController::class);
 	
-
     // Teacher Transactions
     Route::resource('teacher-transactions', TeacherTransactionController::class);
 });

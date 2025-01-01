@@ -10,12 +10,10 @@ use App\RepositoryInterface\StudentTransactionInterface;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
 
-class StudentTransaction extends Component
+class CreateStudentTransaction extends Component
 {
     protected $studentTransactionRepository, $groupTransactionRepository, $paymentStatusRepository;
     public 
-        $editMode = false,
-        $studentPays = null,
         $student_id = null,
         $group_id, 
         $groups, 
@@ -40,43 +38,21 @@ class StudentTransaction extends Component
         $this->paymentStatusRepository = App::make('PaymentStatusCrudRepository');
     }
 
-    public function mount($group_id = null, $student_id = null)
+    public function mount()
     {
         $this->statuses = $this->paymentStatusRepository->getActiveRecords();
-        $this->groups = $this->groupTransactionRepository->getGroupsWithStudents($group_id);
-        if ($group_id && $student_id) {
-            $this->editMode = true;
-            $this->group_id = $group_id;
-            $this->student_id = $student_id;
-        }
+        $this->groups = $this->groupTransactionRepository->getGroupsWithStudents();
     }
 
     public function getGroupData()
     {
         $this->resetStudentComponentData();
         $this->dispatch('getGroupData', $this->group_id);
-        if ($this->group_id && !$this->editMode) {
-            $this->students = $this->studentTransactionRepository->getGroupStudents($this->group_id, $this->student_id);
-            $this->dispatch('updateSelect2Options', [
-                    'students' => $this->students,
-                    'student_id' => $this->student_id,
-                ]);
-        } elseif ($this->editMode) {
-            $this->getEditGroupData();
-        }
-    }
-
-    #[On('getEditGroupData')]
-    public function getEditGroupData()
-    {
-        if ($this->group_id) {
-            $this->dispatch('getGroupData', $this->group_id);
-            $this->students = $this->studentTransactionRepository->getGroupStudents($this->group_id, $this->student_id);
-            $this->dispatch('updateSelect2Options', [
-                    'students' => $this->students,
-                    'student_id' => $this->student_id,
-                ]);
-        }
+        $this->students = $this->studentTransactionRepository->getGroupStudents($this->group_id, $this->student_id);
+        $this->dispatch('updateSelect2Options', [
+                'students' => $this->students,
+                'student_id' => $this->student_id,
+            ]);
     }
 
     #[On('groupData')]
@@ -88,7 +64,6 @@ class StudentTransaction extends Component
     public function resetStudentComponentData()
     {
         $this->reset([
-            'studentPays',
             'student_id',
             'selectedGroup', 
             'total',
@@ -110,7 +85,7 @@ class StudentTransaction extends Component
     public function getStudentPyments()
     {
         $this->total = '';
-        if ($this->student_id && !$this->editMode) {
+        if ($this->student_id) {
             $academic_year = $this->selectedGroup['academic_year'];
             $start = Carbon::parse($academic_year['start_date'])->startOfMonth();
             $end = Carbon::parse($academic_year['end_date'])->endOfMonth();
@@ -132,20 +107,6 @@ class StudentTransaction extends Component
                 }
                 $start->addMonth(); 
             }
-        } elseif ($this->editMode) {
-            $this->getAllStudentPyments();
-        }
-    }
-
-    public function getAllStudentPyments()
-    {
-        $this->studentPays = $this->studentTransactionRepository->getAllStudentPyments($this->group_id, $this->student_id, $this->selectedGroup['academic_year_id']);
-
-        foreach ($this->studentPays as $payment) {
-            $this->paid[$payment->billing_month] = $payment->paid;
-            $this->remain[$payment->billing_month] = $payment->remain;
-            $this->status[$payment->billing_month] = $payment->payment_status_id;
-            $this->discounted[$payment->billing_month] = $payment->discounted;
         }
     }
 
@@ -281,6 +242,6 @@ class StudentTransaction extends Component
 
     public function render(): View
     {
-        return view('admin.livewire.transaction-system.student-transaction');
+        return view('admin.livewire.transaction-system.create-student-transaction');
     }
 }

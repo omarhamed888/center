@@ -32,6 +32,10 @@ class StudentTransactionRequest extends FormRequest
             'remain.*' 		   	  => 'required|numeric|min:0',
             'payment_status_id'   => 'required|array',
             'payment_status_id.*' => 'required|numeric|exists:payment_statuses,id',
+            'transaction_id'      => 'required|array',
+            'transaction_id.*'    => 'required|numeric|exists:student_transaction_details,id',
+            'discounted'          => 'required|array',
+            'discounted.*'        => 'required|numeric',
         ];
     }
 }

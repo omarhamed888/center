@@ -54,8 +54,8 @@ class DBStudentTransactionRepository implements StudentTransactionInterface
 
     public function getAllStudentPyments($groupId, $studentId, $academicYearId)
     {
-        return StudentTransactionDetail::
-            join('student_transactions', function ($join) use ($groupId, $academicYearId) {
+        return StudentTransactionDetail::select('student_transactions.*', 'student_transaction_details.*')
+            ->join('student_transactions', function ($join) use ($groupId, $academicYearId) {
                 $join->on('student_transaction_details.student_transaction_id', '=', 'student_transactions.id')
                     ->where('student_transactions.group_id', $groupId)
                     ->where('student_transactions.academic_year_id', $academicYearId);;
@@ -81,16 +81,28 @@ class DBStudentTransactionRepository implements StudentTransactionInterface
         return StudentTransaction::with(['transactions', 'academic_year', 'group'])->findOrFail($id);
     }
 
-    public function update(int $id, array $request)
+    public function update(array $request)
     {
-        $this->create($request);
+        foreach ($request['transaction_id'] as $key => $id) {
+            $transaction = StudentTransactionDetail::find($id);
+            $transaction->paid = $request['paid'][$key];
+            $transaction->remain = $request['remain'][$key];
+            $transaction->discounted = $request['discounted'][$key];
+            $transaction->payment_status_id = $request['payment_status_id'][$key];
+            $transaction->save();
+        }
+        return true;
     }
 
-    public function delete(int $id)
+    public function delete(int $group_id, int $student_id, int $academic_year_id)
     {
-        $transaction = $this->findById($id);
-        $transaction->transactions()->delete();
-        return $transaction->delete();
+        $records = StudentTransaction::where([
+            'group_id' => $group_id,
+            'academic_year_id' => $academic_year_id
+        ])->get();
+        $records->each( function ($item, $key) use ($student_id) {
+            $item->transactions()->where('student_id', $student_id)->delete();
+        });
     }
 
     public function create(array $request)
@@ -141,6 +153,6 @@ class DBStudentTransactionRepository implements StudentTransactionInterface
                 $existing->save();
             }
         }
-        return $request['student_id'];
+        return [$request['group_id'], $request['student_id']];
     }
 }

@@ -20,7 +20,7 @@
                     <div class="card-body">
                         <form method="POST" action="{{ route(auth()->getDefaultDriver().'.student-transactions.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
                             @csrf
-                            <livewire:admin.transaction-system.student-transaction />
+                            <livewire:admin.transaction-system.create-student-transaction />
                         </form>
                     </div>
                 </div>

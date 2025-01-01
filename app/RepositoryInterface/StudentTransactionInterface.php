@@ -10,9 +10,9 @@ interface StudentTransactionInterface
     
     public function findById(int $id);
 
-    public function update(int $id, array $request);
+    public function update(array $request);
 
-    public function delete(int $id);
+    public function delete(int $group_id, int $student_id, int $academic_year_id);
 
     public function getStudentPayments(int $groupId, int $studentId, int $academicYearId, $remain = false);
 
