@@ -84,8 +84,14 @@ class Student extends Authenticatable
         return $this->hasMany(StudentGroup::class);
     }
 
+    public function transactions()
+    {
+        return $this->hasMany(StudentTransactionDetail::class);
+    }
+
     public function daily_follow_up($group_session_id)
     {
         return $this->hasMany(DailyFollowUp::class)->where('group_session_id', $group_session_id)->first();
     }
+
 }

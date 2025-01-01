@@ -12,7 +12,9 @@ class DBGroupsRepository implements CrudRepositoryInterface
             ->with([
                 'teacher', 
                 'group_schedule',
-                'academic_year',
+                'academic_year' => function ($query) {
+                    $query->withTranslation();
+                },
                 'subject' => function ($query) {
                     $query->withTranslation();
                 },
@@ -41,7 +43,9 @@ class DBGroupsRepository implements CrudRepositoryInterface
             ->with([
                 'teacher', 
                 'group_schedule',
-                'academic_year',
+                'academic_year' => function ($query) {
+                    $query->withTranslation();
+                },
                 'subject' => function ($query) {
                     $query->withTranslation();
                 },
@@ -50,8 +54,15 @@ class DBGroupsRepository implements CrudRepositoryInterface
                 },
                 'study_class' => function ($query) {
                     $query->withTranslation();
+                },
+                'student_transactions' => function ($q) {
+                    $q->join('groups', 'student_transactions.group_id', '=', 'groups.id')
+                        ->whereColumn('student_transactions.academic_year_id', 'groups.academic_year_id');
                 }
             ])
+            ->withCount(['student_group' => function ($q) {
+                $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
+            }])
             ->findOrFail($id);
     }
 
@@ -89,7 +100,9 @@ class DBGroupsRepository implements CrudRepositoryInterface
             ->with([
                 'teacher', 
                 'group_schedule',
-                'academic_year',
+                'academic_year' => function ($query) {
+                    $query->withTranslation();
+                },
                 'subject' => function ($query) {
                     $query->withTranslation();
                 },

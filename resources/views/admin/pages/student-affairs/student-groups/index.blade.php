@@ -54,7 +54,16 @@
                 },
                 "lengthMenu": [[10, 25, 50], [10, 25, 50]],
                 "pageLength": 10,
-                ajax: '{{ route(auth()->getDefaultDriver().'.student-groups.index') }}',
+                ajax: {
+                    dataType: "JSON",
+                    type: "GET",
+                    url: '{{ route(auth()->getDefaultDriver().'.student-groups.index') }}',
+                    data: [],
+                    async: true,
+                    error: function (xhr, error, code) {
+                        console.log(xhr, code);
+                    }
+                },
                 columns: [
                     { data: 'id', name: 'id', visible: false },
                     { data: 'name', name: 'name' },

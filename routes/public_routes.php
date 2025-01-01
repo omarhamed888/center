@@ -21,6 +21,9 @@ use App\Http\Controllers\Admin\StudentAffairs\ExamEnrollmentController;
 use App\Http\Controllers\Admin\StudentAffairs\ExamGradesController;
 use App\Http\Controllers\Admin\StudentAffairs\GroupSessionController;
 use App\Http\Controllers\Admin\FinancialManagement\ExpensesController;
+use App\Http\Controllers\Admin\FinancialManagement\GroupTransactionController;
+use App\Http\Controllers\Admin\FinancialManagement\StudentTransactionController;
+use App\Http\Controllers\Admin\FinancialManagement\TeacherTransactionController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -96,6 +99,20 @@ Route::prefix('student-affairs')->group(function () {
 Route::prefix('financial-management')->group(function () {
 	// Expances
     Route::resource('expences', ExpensesController::class);
+
+    // Student Transactions
+    Route::resource('group-transactions', GroupTransactionController::class);
+    Route::controller(StudentTransactionController::class)->group(function () {
+    	Route::get('student-transactions', 'index')->name('student-transactions.index');
+    	Route::get('student-transactions/create', 'create')->name('student-transactions.create');
+    	Route::post('student-transactions/store', 'store')->name('student-transactions.store');
+    	Route::get('student-transactions/edit/{group_id}/{student_id}', 'edit')->name('student-transactions.edit');
+    	Route::put('student-transactions/update/{group_id}/{student_id}', 'update')->name('student-transactions.update');
+		Route::delete('student-transactions/{group_id}/{student_id}/{academic_year_id}', 'destroy')->name('student-transactions.destroy');
+    });
+	
+    // Teacher Transactions
+    Route::resource('teacher-transactions', TeacherTransactionController::class);
 });
 
 Route::prefix('users')->group(function () {

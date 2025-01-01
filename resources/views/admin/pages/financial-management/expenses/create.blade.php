@@ -9,7 +9,7 @@
             <div class="col-lg-12 col-md-12">
                 <div class="card">
                     <div class="card-body">
-                        <form method="POST" action="{{ route('admin.expences.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
+                        <form method="POST" action="{{ route(auth()->getDefaultDriver().'.expences.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
                             @csrf
                             <div class="modal-body m-2">
                                 <div class="col-md-6">
@@ -55,6 +55,7 @@
                                     </div>
                                 </div>
                                 @include('adminroleauthmodule::includes.save-buttons')
+                            </div>
                         </form>
                     </div>
                 </div>
@@ -76,5 +77,3 @@
 		});
 	</script>
 @endpush
-
-

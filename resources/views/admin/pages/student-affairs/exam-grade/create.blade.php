@@ -9,7 +9,7 @@
             <div class="col-lg-12 col-md-12">
                 <div class="card">
                     <div class="card-body">
-                        <form method="POST" action="{{ route('admin.exam-grade.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
+                        <form method="POST" action="{{ route(auth()->getDefaultDriver().'.exam-grade.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
                             @csrf
                             @if($exam)
                                 @livewire('admin.exam-details', ['examId' => $exam->id])
