@@ -48,7 +48,7 @@ class GeneralSettingsSeeder extends Seeder
             'key'    => 'site_name',
             'type'   => 'text',
             'ar' => [
-                'value'    => 'ﻧﻈﺎﻡ ﺍﻟﺘﻔﻮﻕ ﻹﺩﺍﺭﺓ ﻣﺮﺍﻛﺰ ﺍﻟﺪﺭﻭﺱ ﺍﻟﺨﺼﻮﺻﻴﺔ'
+                'value'    => 'مجموعات التفوق'
             ],
             'en' => [
                 'value'    => 'AlTafawoq System for Managing Private Tutoring Centers'
