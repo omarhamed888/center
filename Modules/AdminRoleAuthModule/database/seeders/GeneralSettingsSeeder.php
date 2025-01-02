@@ -25,7 +25,7 @@ class GeneralSettingsSeeder extends Seeder
         $disk = Storage::disk('public');
         $disk2 = Storage::disk('local');
 
-        $images = array('site_logo' => 'logo.png', 'site_icon' => 'icon.png');
+        $images = array('site_logo' => 'logo.png', 'site_icon' => 'icon.png', 'site_background_image' => 'background.jpeg');
 
         foreach ($images as $key => $image) {
             $disk->exists('/logo/'.$image)?$disk->delete('/logo/'.$image):'';

@@ -33,6 +33,8 @@ use App\Repositories\DBGroupTransactionRepository;
 use App\RepositoryInterface\GroupTransactionInterface;
 use App\Repositories\DBDailyFollowUpRepository;
 use App\RepositoryInterface\ExamEnrollmentInterface;
+use App\Repositories\DBTeacherTransactionRepository;
+use App\RepositoryInterface\TeacherTransactionInterface;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -118,6 +120,8 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(StudentTransactionInterface::class, DBStudentTransactionRepository::class);
 
         $this->app->bind(GroupTransactionInterface::class, DBGroupTransactionRepository::class);
+
+        $this->app->bind(TeacherTransactionInterface::class, DBTeacherTransactionRepository::class);
     }
 
     /**

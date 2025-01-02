@@ -21,6 +21,7 @@ return new class extends Migration
             $table->double('discounted', 8, 2)->default(0.00);
             $table->double('bonus', 8, 2)->default(0.00);
             $table->double('paid', 8, 2)->default(0.00);
+            $table->double('total', 8, 2)->default(0.00);
             $table->unsignedBigInteger('payment_status_id')->nullable()->default(1);
             $table->timestamps();
             $table->foreign('teacher_transaction_id')->references('id')->on('teacher_transactions')->onDelete('set null');

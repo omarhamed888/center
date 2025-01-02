@@ -47,6 +47,12 @@
                                 <input type="file" accept="image/*" name="site_icon" data-show-remove="false" class="dropify" data-default-file="{{$settings['site_icon']->getProcessedValue()}}" >
                             </div>
                         </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label>{{__('Background Image')}}</label>
+                                <input type="file" accept="image/*" name="site_background_image" data-show-remove="false" class="dropify" data-default-file="{{$settings['site_background_image']->getProcessedValue()}}" >
+                            </div>
+                        </div>
                     </div>
                 </div>    
             </div>
