@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin\FinancialManagement;
 
 use App\Http\Controllers\Controller;
-use App\Models\Finance;
-use App\Http\Requests\FinancialManagement\ExpensesRequest;
+use App\Http\Requests\FinancialManagement\TeacherTransactionRequest;
+use App\RepositoryInterface\TeacherTransactionInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
@@ -14,22 +14,21 @@ use DataTables;
 
 class TeacherTransactionController extends Controller implements HasMiddleware
 {
-    protected $financesRepository, $expensesTypeRepository;
+    protected $teacherTransactionRepository;
 
     public static function middleware(): array
     {
         return [
             new Middleware('permission:View Teacher Transactions', only: ['index']),
-            new Middleware('permission:Create Teacher Transactions', only: ['store']),
-            new Middleware('permission:Edit Teacher Transactions', only: ['update']),
+            new Middleware('permission:Create Teacher Transactions', only: ['create', 'store']),
+            new Middleware('permission:Edit Teacher Transactions', only: ['edit', 'update']),
             new Middleware('permission:Delete Teacher Transactions', only: ['destroy']),
         ];
     }
 
-    public function __construct()
+    public function __construct(TeacherTransactionInterface $teacherTransactionRepository)
     {
-        $this->financesRepository = App::make('financesCrudRepository');
-        $this->expensesTypeRepository = App::make('ExpensesTypeCrudRepository');
+        $this->teacherTransactionRepository = $teacherTransactionRepository;
     }
 
     /**
@@ -38,13 +37,13 @@ class TeacherTransactionController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if( $request->ajax() ) {
-            $finances = $this->financesRepository->getAll();
-            return DataTables::of($finances)
-                ->addColumn('actions', 'admin.pages.financial-management.expenses.partials.actions')
+            $records = $this->teacherTransactionRepository->getAll();
+            return DataTables::of($records)
+                ->addColumn('actions', 'admin.pages.financial-management.teacher-transactions.partials.actions')
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.financial-management.expenses.index');
+        return view('admin.pages.financial-management.teacher-transactions.index');
     }
 
     public function create()

@@ -20,8 +20,13 @@ class TeacherTransactionDetail extends Model
         'discounted',
         'bonus',
         'paid',
+        'total',
         'payment_status_id',
         'payment_date'
+    ];
+
+    protected $casts = [
+        'payment_date'  => 'datetime'
     ];
 
     protected static function boot() {
