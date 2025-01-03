@@ -166,7 +166,8 @@
                         <li><a class="slide-item {{request()->segment(3) == 'student-transactions'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.student-transactions.index') }}">{{__('Transactions by Student')}}</a></li>
 					@endcan
 					@can('View Teacher Transactions')
-                        <li><a class="slide-item {{request()->segment(3) == 'teacher-transactions'?'active':''}}" href="#">{{__('Teacher Transactions')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'teacher-group-transactions'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.teacher-group-transactions.index') }}">{{__('Teacher Group Transactions')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'teacher-transactions'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.teacher-transactions.index') }}">{{__('Teacher Transactions')}}</a></li>
 					@endcan
 				</ul>
 			</li>

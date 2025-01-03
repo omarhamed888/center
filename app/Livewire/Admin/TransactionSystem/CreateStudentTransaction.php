@@ -40,7 +40,7 @@ class CreateStudentTransaction extends Component
 
     public function mount()
     {
-        $this->statuses = $this->paymentStatusRepository->getActiveRecords();
+        $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [5]);
         $this->groups = $this->groupTransactionRepository->getGroupsWithStudents();
     }
 

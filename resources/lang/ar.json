@@ -364,6 +364,15 @@
     "Do not choose date if you want to use current date.": "لا تختار التاريخ إذا كنت تريد استخدام التاريخ الحالي.",
     "Grade should be numeric.": "يجب ان تكون الدرجة قيمة رقمية",
     "Final Grade Is ": "الدرجة النهائية",
-    " You Can't Exceed This Grade": "لا يمكنك ان تتعدى هذه القيمه"
+    " You Can't Exceed This Grade": "لا يمكنك ان تتعدى هذه القيمه",
 
+    "Teacher Group Transactions": "دفع المدرسين بالمجموعة",
+    "Add Teachers Transaction": "إضافة معاملات المدرسين",
+    "Edit Teachers Transaction": "تعديل معاملات المدرسين",
+    "Teacher Transactions Table": "جدول معاملات المدرسين",
+    "Add Transactions": "إضافة معاملات",
+    "Total Bonus": "إجمالي الحافز",
+    "Total": "الإجمالي",
+    "Bonus": "الخافز",
+    "Value should be greater than": "القيمة يجب أن تكون أكبر من"
 }
