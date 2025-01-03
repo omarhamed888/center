@@ -356,6 +356,7 @@
     "Max total paid should not be between ": "يجب ألا يكون الحد الأقصى لإجمالي المبلغ المدفوع بين ",
     "Discounted amount should be between ": "يجب ان يكون القيمة المخفضة بين ",
     "Edit Transactions By Student": "تعديل المعاملات بالطالب",
+    "Student Name": "إسم الطالب",
 
     "Teacher Transactions": "معاملات المدرسين",
 
