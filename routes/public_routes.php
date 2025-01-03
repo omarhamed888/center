@@ -23,7 +23,7 @@ use App\Http\Controllers\Admin\StudentAffairs\GroupSessionController;
 use App\Http\Controllers\Admin\FinancialManagement\ExpensesController;
 use App\Http\Controllers\Admin\FinancialManagement\GroupTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\StudentTransactionController;
-use App\Http\Controllers\Admin\FinancialManagement\TeacherTransactionController;
+use App\Http\Controllers\Admin\FinancialManagement\TeacherGroupTransactionController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -112,7 +112,7 @@ Route::prefix('financial-management')->group(function () {
     });
 	
     // Teacher Transactions
-    Route::resource('teacher-transactions', TeacherTransactionController::class);
+    Route::resource('teacher-group-transactions', TeacherGroupTransactionController::class);
 });
 
 Route::prefix('users')->group(function () {

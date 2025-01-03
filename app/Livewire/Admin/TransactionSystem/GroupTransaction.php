@@ -38,7 +38,7 @@ class GroupTransaction extends Component
 
     public function mount($transactionId = null)
     {
-        $this->statuses = $this->paymentStatusRepository->getActiveRecords();
+        $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [5]);
         if ($transactionId) {
             $this->editMode = true;
             $this->transaction = $transaction = $this->transactionsRepository->findById($transactionId);

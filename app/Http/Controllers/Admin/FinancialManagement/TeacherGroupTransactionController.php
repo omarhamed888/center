@@ -3,16 +3,17 @@
 namespace App\Http\Controllers\Admin\FinancialManagement;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\FinancialManagement\TeacherTransactionRequest;
-use App\RepositoryInterface\TeacherTransactionInterface;
+use App\Http\Requests\FinancialManagement\TeacherGroupTransactionRequest;
+use App\RepositoryInterface\TeacherGroupTransactionInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Contracts\View\View;
 use DataTables;
 
-class TeacherTransactionController extends Controller implements HasMiddleware
+class TeacherGroupTransactionController extends Controller implements HasMiddleware
 {
     protected $teacherTransactionRepository;
 
@@ -26,7 +27,7 @@ class TeacherTransactionController extends Controller implements HasMiddleware
         ];
     }
 
-    public function __construct(TeacherTransactionInterface $teacherTransactionRepository)
+    public function __construct(TeacherGroupTransactionInterface $teacherTransactionRepository)
     {
         $this->teacherTransactionRepository = $teacherTransactionRepository;
     }
@@ -39,57 +40,50 @@ class TeacherTransactionController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $records = $this->teacherTransactionRepository->getAll();
             return DataTables::of($records)
-                ->addColumn('actions', 'admin.pages.financial-management.teacher-transactions.partials.actions')
+                ->addColumn('actions', 'admin.pages.financial-management.teacher-group-transactions.partials.actions')
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.financial-management.teacher-transactions.index');
+        return view('admin.pages.financial-management.teacher-group-transactions.index');
     }
 
-    public function create()
+    public function create(): View
     {
-        $expensesTypes = $this->expensesTypeRepository->getActiveRecords();
-
-        return view('admin.pages.financial-management.expenses.create',compact( 'expensesTypes'));
+        return view('admin.pages.financial-management.teacher-group-transactions.create');
     }
 
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(ExpensesRequest $request): RedirectResponse
+    public function store(TeacherGroupTransactionRequest $request): RedirectResponse
     {
         try {
-            $finance = $this->financesRepository->create($request->validated());
+            $recordId = $this->teacherTransactionRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.expences.create');
+            return redirect()->route(auth()->getDefaultDriver().'.teacher-group-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.expences.index');
+            return redirect()->route(auth()->getDefaultDriver() . '.teacher-group-transactions.index');
         }
-        return redirect()->route(auth()->getDefaultDriver().'.expences.edit', $finance->id);
+        return redirect()->route(auth()->getDefaultDriver().'.teacher-group-transactions.edit', $recordId);
     }
 
-    public function edit($groupId)
+    public function edit($id)
     {
-        $finance = Finance::findOrFail($groupId);
-
-        $expensesTypes = $this->expensesTypeRepository->getActiveRecords();
-
-        return view('admin.pages.financial-management.expenses.edit', compact('finance', 'expensesTypes'));
+        return view('admin.pages.financial-management.teacher-group-transactions.edit', compact('id'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(ExpensesRequest $request, $finances): RedirectResponse
+    public function update(TeacherGroupTransactionRequest $request, $id): RedirectResponse
     {
         try {
-            $this->financesRepository->update($finances, $request->validated());
+            $this->teacherTransactionRepository->update($id, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
             dd($e);
@@ -97,9 +91,9 @@ class TeacherTransactionController extends Controller implements HasMiddleware
         }
 
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.expences.create');
+            return redirect()->route(auth()->getDefaultDriver().'.teacher-group-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.expences.index');
+            return redirect()->route(auth()->getDefaultDriver() . '.teacher-group-transactions.index');
         }
         return redirect()->back();
     }
@@ -110,10 +104,9 @@ class TeacherTransactionController extends Controller implements HasMiddleware
     public function destroy($id): RedirectResponse
     {
         try {
-            $this->financesRepository->delete($id);
+            $this->teacherTransactionRepository->delete($id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
-            dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

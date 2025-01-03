@@ -2,7 +2,7 @@
 
 namespace App\RepositoryInterface;
 
-interface TeacherTransactionInterface {
+interface TeacherGroupTransactionInterface {
 
     public function getAll();
 
@@ -13,4 +13,6 @@ interface TeacherTransactionInterface {
     public function update(int $id, array $request);
 
     public function delete(int $id);
+
+    public function getPaidTeachers(int $academic_year_id, string $search = null);
 }

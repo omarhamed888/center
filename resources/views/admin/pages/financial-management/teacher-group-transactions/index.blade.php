@@ -18,7 +18,7 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route(auth()->getDefaultDriver().'.student-transactions.create')}}" class="btn btn-success mg-b-20">{{__('Add Transactions')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.teacher-group-transactions.create')}}" class="btn btn-success mg-b-20">{{__('Add Transactions')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
@@ -62,7 +62,7 @@
                 ajax: {
 			        dataType: "JSON",
 			        type: "GET",
-			        url: '{{ route(auth()->getDefaultDriver().'.teacher-transactions.index') }}',
+			        url: '{{ route(auth()->getDefaultDriver().'.teacher-group-transactions.index') }}',
 			        data: [],
 			        async: true,
 			        error: function (xhr, error, code) {
@@ -75,7 +75,7 @@
                     { data: 'total_amount', name: 'total_amount' },
                     { data: 'total_discounted', name: 'total_discounted' },
                     { data: 'total_bonus', name: 'total_bonus' },
-                    { data: 'total_bonus', name: 'total_paid' },
+                    { data: 'total_paid', name: 'total_paid' },
                     { data: 'total_total', name: 'total_total' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false },
                 ],

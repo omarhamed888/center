@@ -73,5 +73,19 @@ class PaymentStatusSeeder extends Seeder
                 'name' => 'مدفوع'
             ]
         ]);
+
+        PaymentStatus::updateOrCreate([
+            'id' => 5
+        ],
+        [
+            'active' => 1,
+            'color' => '#0005ff',
+            'en' => [
+                'name' => 'Bonus',
+            ],
+            'ar' => [
+                'name' => 'حافز'
+            ]
+        ]);
     }
 }

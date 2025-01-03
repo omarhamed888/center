@@ -90,10 +90,10 @@ class AddedPermissionsSeeder extends Seeder
             'Delete Expenses Types',
 
             // Payment Status
-            'View Payment Status',
+            /*'View Payment Status',
             'Create Payment Status',
             'Edit Payment Status',
-            'Delete Payment Status',
+            'Delete Payment Status',*/
 
             // Subject Grades
             'View Subject Grades',

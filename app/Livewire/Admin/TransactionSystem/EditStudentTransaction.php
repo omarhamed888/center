@@ -39,7 +39,7 @@ class EditStudentTransaction extends Component
 
     public function mount($group_id = null, $student_id = null)
     {
-        $this->statuses = $this->paymentStatusRepository->getActiveRecords();
+        $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [5]);
         $this->groups = $this->groupTransactionRepository->getGroupsWithStudents($group_id);
         $this->group_id = $group_id;
         $this->student_id = $student_id;
