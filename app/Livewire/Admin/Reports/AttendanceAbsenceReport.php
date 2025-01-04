@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Livewire\Admin\Reports;
+
+use Livewire\Component;
+use App\Models\Student;
+use App\Models\StudentAttendance;
+use App\Models\Group;
+use App\Models\GroupSession;
+use App\Models\AcademicYear;
+
+class AttendanceAbsenceReport extends Component
+{
+    public $groups, $academicYears = [];
+    public $from_date, $to_date;
+    public $selectedAcademicYearId;
+    public $selectedGroupId;
+    public $selectedSessionId;
+    public $filteredGroups = [];
+    public $filteredStudents = [];
+    public $student_id;
+    public $attendanceRecords = [];
+    public $groupSessions = [];
+
+    public function mount()
+    {
+        $this->academicYears = AcademicYear::where('active', 1)->withTranslation()->get();
+    }
+
+    public function selectAcademicYear($id)
+    {
+        $this->selectedAcademicYearId = $id;
+        $this->filteredGroups = Group::withTranslation()->where('academic_year_id', $id)->get();
+    }
+
+    public function selectGroup($id)
+    {
+        $this->selectedGroupId = $id;
+
+        $this->groupSessions = GroupSession::where('group_id', $id)->get();
+
+        $this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
+            ->where('academic_year_id', $this->selectedAcademicYearId)
+            ->find($id);
+
+        $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
+            $query->where('group_id', $id);
+        })->get();
+
+        $this->dispatch('updateSelect2Options', $this->filteredStudents);
+
+        $this->fetchAttendance();
+    }
+
+    public function selectSession($id)
+    {
+        $this->selectedSessionId = $id;
+        $this->fetchAttendance();
+    }
+
+    public function fetchAttendance()
+    {
+        if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
+            toastr()->error(__('The "To Date" must be a day after the "From Date".'));
+        }
+
+        if ($this->selectedGroupId) {
+            $query = StudentAttendance::with(['session', 'student'])
+                ->whereHas('session', function ($subQuery) {
+                    $subQuery->where('group_id', $this->selectedGroupId);
+                });
+
+            if ($this->student_id) {
+                $query->where('student_id', $this->student_id);
+            }
+
+            if ($this->selectedSessionId) {
+                $query->whereHas('session', function ($subQuery) {
+                    $subQuery->where('id', $this->selectedSessionId);
+                });
+            }
+
+            if ($this->from_date) {
+                $query->whereHas('session', function ($subQuery) {
+                    $subQuery->whereDate('session_date', '>=', $this->from_date);
+                });
+            }
+
+            if ($this->to_date) {
+                $query->whereHas('session', function ($subQuery) {
+                    $subQuery->whereDate('session_date', '<=', $this->to_date);
+                });
+            }
+
+            $this->attendanceRecords = $query->get();
+        } else {
+            $this->attendanceRecords = [];
+        }
+    }
+
+    public function updatedFromDate()
+    {
+        $this->fetchAttendance();
+    }
+
+    public function updatedToDate()
+    {
+        $this->fetchAttendance();
+    }
+
+    public function render()
+    {
+        return view('admin.livewire.reports.attendance-absence-report');
+    }
+}

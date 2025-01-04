@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Livewire\Admin\Reports;
+
+use Livewire\Component;
+use App\Models\Student;
+use App\Models\Group;
+use App\Models\AcademicYear;
+use App\Models\DailyFollowUp;
+
+class DailyFollowUpReport extends Component
+{
+    public $groups, $academicYears = [];
+    public $from_date, $to_date;
+    public $selectedAcademicYearId;
+    public $selectedGroupId;
+    public $filteredGroups = [];
+    public $filteredStudents = [];
+    public $student_id;
+    public $dailyFollowUpRecords = [];
+
+    public function mount()
+    {
+        $this->academicYears = AcademicYear::where('active', 1)->withTranslation()->get();
+    }
+
+    public function selectAcademicYear($id)
+    {
+        $this->selectedAcademicYearId = $id;
+
+        $this->filteredGroups = Group::withTranslation()->where('academic_year_id', $id)->get();
+    }
+
+    public function selectGroup($id)
+    {
+        $this->selectedGroupId = $id;
+
+        $this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
+            ->where('academic_year_id', $this->selectedAcademicYearId)
+            ->find($id);
+
+        $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
+            $query->where('group_id', $id);
+        })->get();
+
+        $this->dispatch('updateSelect2Options', $this->filteredStudents);
+
+        $this->fetchDailyFollowUp();
+    }
+
+    public function fetchDailyFollowUp()
+    {
+        if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
+            toastr()->error(__('The "To Date" must be a day after the "From Date".'));
+        }
+
+        if ($this->selectedGroupId) {
+            $query = DailyFollowUp::with([
+                'homeworkStatus.translations',
+                'studentBehavior.translations',
+                'groupSession',
+            ])
+                ->whereHas('groupSession', function ($query) {
+                    $query->where('group_id', $this->selectedGroupId);
+                });
+
+            if ($this->student_id) {
+                $query->where('student_id', $this->student_id);
+            }
+
+            if ($this->from_date) {
+                $query->whereHas('groupSession', function ($subQuery) {
+                    $subQuery->whereDate('session_date', '>=', $this->from_date);
+                });
+            }
+
+            if ($this->to_date) {
+                $query->whereHas('groupSession', function ($subQuery) {
+                    $subQuery->whereDate('session_date', '<=', $this->to_date);
+                });
+            }
+
+            $this->dailyFollowUpRecords = $query->get();
+        } else {
+            $this->dailyFollowUpRecords = [];
+        }
+    }
+
+    public function updatedFromDate()
+    {
+        $this->fetchDailyFollowUp();
+    }
+
+    public function updatedToDate()
+    {
+        $this->fetchDailyFollowUp();
+    }
+
+    public function render()
+    {
+        return view('admin.livewire.reports.daily-follow-up-report');
+    }
+}

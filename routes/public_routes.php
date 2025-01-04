@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\StudentAffairs\ExamEnrollmentController;
 use App\Http\Controllers\Admin\StudentAffairs\ExamGradesController;
 use App\Http\Controllers\Admin\StudentAffairs\GroupSessionController;
 use App\Http\Controllers\Admin\FinancialManagement\ExpensesController;
+use App\Http\Controllers\Admin\ReportsController;
 use App\Http\Controllers\Admin\FinancialManagement\GroupTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\StudentTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\TeacherGroupTransactionController;
@@ -113,6 +114,12 @@ Route::prefix('financial-management')->group(function () {
 	
     // Teacher Transactions
     Route::resource('teacher-group-transactions', TeacherGroupTransactionController::class);
+});
+
+Route::prefix('reports')->group(function () {
+    Route::get('daily-follow-up', [ReportsController::class, 'dailyFollowUp'])->name('daily-follow-up');
+	Route::get('attendance-absence', [ReportsController::class, 'AttendanceAbsence'])->name('attendance-absence');
+    Route::get('center-expenses', [ReportsController::class, 'CenterExpenses'])->name('center-expenses');
 });
 
 Route::prefix('users')->group(function () {
