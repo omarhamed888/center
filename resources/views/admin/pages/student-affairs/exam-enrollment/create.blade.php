@@ -9,7 +9,7 @@
 @endpush
 
 @section('content')
-        <form method="POST" action="{{ route('admin.exam-enrollment.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
+        <form method="POST" action="{{ route(auth()->getDefaultDriver().'.exam-enrollment.store') }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
                 @csrf
                 <div class="col-lg-12 col-md-12 row">
                     <div class="card col-8">

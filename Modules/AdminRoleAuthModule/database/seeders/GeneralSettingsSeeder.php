@@ -25,7 +25,7 @@ class GeneralSettingsSeeder extends Seeder
         $disk = Storage::disk('public');
         $disk2 = Storage::disk('local');
 
-        $images = array('site_logo' => 'logo.png', 'site_icon' => 'icon.png');
+        $images = array('site_logo' => 'logo.png', 'site_icon' => 'icon.png', 'site_background_image' => 'background.jpeg');
 
         foreach ($images as $key => $image) {
             $disk->exists('/logo/'.$image)?$disk->delete('/logo/'.$image):'';
@@ -48,7 +48,7 @@ class GeneralSettingsSeeder extends Seeder
             'key'    => 'site_name',
             'type'   => 'text',
             'ar' => [
-                'value'    => 'ﻧﻈﺎﻡ ﺍﻟﺘﻔﻮﻕ ﻹﺩﺍﺭﺓ ﻣﺮﺍﻛﺰ ﺍﻟﺪﺭﻭﺱ ﺍﻟﺨﺼﻮﺻﻴﺔ'
+                'value'    => 'مجموعات التفوق'
             ],
             'en' => [
                 'value'    => 'AlTafawoq System for Managing Private Tutoring Centers'

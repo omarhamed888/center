@@ -21,7 +21,7 @@ class ExpensesController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:View Expenses', only: ['index']),
             new Middleware('permission:Create Expenses', only: ['store']),
-            new Middleware('permission:Edit Expenses', only: ['update', 'changeActive']),
+            new Middleware('permission:Edit Expenses', only: ['update']),
             new Middleware('permission:Delete Expenses', only: ['destroy']),
         ];
     }

@@ -13,10 +13,9 @@
             <div class="col-lg-12 col-md-12">
                 <div class="card">
                     <div class="card-body">
-                        <form method="POST" action="{{ route('admin.expences.update', $finance->id) }}" enctype="multipart/form-data" autocomplete="off" data-parsley-validate>
+                        <form method="POST" action="{{ route(auth()->getDefaultDriver().'.expences.update', $finance->id) }}" enctype="multipart/form-data" autocomplete="off" data-parsley-validate>
                             @csrf
                             @method('PUT')
-
                             <div class="modal-body m-2">
                                 <div class="col-md-6">
                                     <label for="name">{{__('Date')}}</label>
@@ -61,7 +60,6 @@
                                     </div>
                                 </div>
                             </div>
-
                             @include('adminroleauthmodule::includes.save-buttons')
                         </form>
                     </div>

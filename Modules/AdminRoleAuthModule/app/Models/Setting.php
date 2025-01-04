@@ -49,7 +49,7 @@ class Setting extends Model implements TranslatableContract
                     case 'image':
                         if ($value->getRawOriginal('value') != null)
                             $this->deleteFile('logo/'.$value->getRawOriginal('value'));
-                        $request[$key] = $this->verifyAndUpload($request, $key, 'logo');
+                        $request[$key] = $request[$key]->store('logo', 'public');
                         Setting::updateOrCreate([
                             'key' => $key
                         ],[

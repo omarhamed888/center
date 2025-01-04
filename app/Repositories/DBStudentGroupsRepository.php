@@ -15,7 +15,9 @@ class DBStudentGroupsRepository implements StudentGroupInterface
             ->whereHas('student_group', function ($query) {
                 $query->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
             })
-            ->withCount('student_group')
+            ->withCount(['student_group' => function ($q) {
+                $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
+            }])
             ->get();
     }
 
@@ -67,11 +69,12 @@ class DBStudentGroupsRepository implements StudentGroupInterface
             ])->delete();
     }
 
-    public function getGroupStudents($groupId)
+    public function getGroupStudents($groupId, $academic_year_id = null)
     {
         return Student::with('student_group')
-            ->whereHas('student_group', function ($query) use ($groupId) {
-                $query->where('group_id', $groupId);
+            ->whereHas('student_group', function ($query) use ($groupId, $academic_year_id) {
+                $query->where('group_id', $groupId)
+                    ->where('student_groups.academic_year_id', $academic_year_id);
             })
             ->get();
     }
@@ -81,7 +84,9 @@ class DBStudentGroupsRepository implements StudentGroupInterface
         $query = Group::withTranslation()
             ->with('student_group')
             ->whereHas('group_schedule')
-            ->whereDoesntHave('student_group');
+            ->whereDoesntHave('student_group', function ($q) {
+                $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
+            });
         if ($groupId) {
             $query = Group::withTranslation()->where('id', $groupId);
         }

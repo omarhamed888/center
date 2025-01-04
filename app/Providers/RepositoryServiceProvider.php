@@ -27,8 +27,14 @@ use App\Repositories\DBExamEnrollmentRepository;
 use App\Repositories\DBFinancesRepository;
 use App\Repositories\DBGroupSessionRepository;
 use App\RepositoryInterface\GroupSessionInterface;
+use App\Repositories\DBStudentTransactionRepository;
+use App\RepositoryInterface\StudentTransactionInterface;
+use App\Repositories\DBGroupTransactionRepository;
+use App\RepositoryInterface\GroupTransactionInterface;
 use App\Repositories\DBDailyFollowUpRepository;
 use App\RepositoryInterface\ExamEnrollmentInterface;
+use App\Repositories\DBTeacherGroupTransactionRepository;
+use App\RepositoryInterface\TeacherGroupTransactionInterface;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -111,6 +117,11 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->bind(GroupSessionInterface::class, DBGroupSessionRepository::class);
 
+        $this->app->bind(StudentTransactionInterface::class, DBStudentTransactionRepository::class);
+
+        $this->app->bind(GroupTransactionInterface::class, DBGroupTransactionRepository::class);
+
+        $this->app->bind(TeacherGroupTransactionInterface::class, DBTeacherGroupTransactionRepository::class);
     }
 
     /**

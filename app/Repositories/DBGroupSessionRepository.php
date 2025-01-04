@@ -11,17 +11,13 @@ use Carbon\Carbon;
 
 class DBGroupSessionRepository implements GroupSessionInterface
 {
-    private $groupRepository;
-
-    public function __construct()
-    {
-        $this->groupRepository = App::make('GroupsCrudRepository');
-    }
 
     public function getGroupsWithStudents()
     {
         return Group::withTranslation()
-            ->whereHas('student_group')
+            ->whereHas('student_group', function ($query) {
+                $query->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
+            })
             ->with([
                 'group_schedule', 
                 'teacher', 
@@ -39,8 +35,10 @@ class DBGroupSessionRepository implements GroupSessionInterface
 
     public function getAll()
     {
-        return GroupSession::
-            with([
+        return GroupSession::whereHas('group', function ($query) {
+                $query->whereColumn('group_sessions.academic_year_id', 'groups.academic_year_id');
+            })
+            ->with([
                 'group' => function ($query) {
                     $query->withTranslation();
                 },
@@ -60,7 +58,8 @@ class DBGroupSessionRepository implements GroupSessionInterface
 
     public function create(array $request)
     {
-        $group = $this->groupRepository->findById($request['group_id']);
+        $group = Group::where('id', $request['group_id'])
+            ->with('student_group')->first();
         $now = Carbon::now();
         $currentTime = $now->format('H:i:s');
         $currentDate = $now->format('Y-m-d');
@@ -74,7 +73,10 @@ class DBGroupSessionRepository implements GroupSessionInterface
             'academic_year_id' => $group->academic_year_id,
             'session_date' => $dateTime,
         ]);
-        $studentIds = $group->student_group->pluck('student_id')->toArray();
+        $studentIds = $group->student_group()
+            ->where('student_groups.academic_year_id', $group->academic_year_id)
+            ->pluck('student_id')
+            ->toArray();
         $data = array_map(function ($studentId) use ($session) {
                 return [
                     'group_session_id' => $session->id,

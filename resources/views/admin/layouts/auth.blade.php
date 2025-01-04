@@ -11,7 +11,7 @@
 		@include('admin.partials.head-links')
 	</head>
 	
-	<body class="main-body bg-primary-transparent">
+	<body class="main-body bg-primary-transparent" style="background-color: #fff;">
 		<!-- Loader -->
 		<div id="global-loader">
 			<img src="{{asset('assets/admin')}}/img/loader.svg" class="loader-img" alt="Loader">

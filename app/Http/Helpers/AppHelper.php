@@ -2,6 +2,7 @@
 
 use Modules\AdminRoleAuthModule\RepositoryInterface\LanguagesRepositoryInterface;
 use App\Models\AcademicYear;
+use App\Models\PaymentSetting;
 use Carbon\Carbon;
 
 if (! function_exists('getDefaultLanguageCode')) {
@@ -26,8 +27,20 @@ if (! function_exists('getCurrentAcademicYear')) {
             ->first();
 
         if (!$currentAcademicYear) 
-            return null;
+            return false;
 
         return $currentAcademicYear->id;
+    }
+}
+
+if (! function_exists('getPaymentType')) {
+    function getPaymentType()
+    {
+        $paymentType = PaymentSetting::first();
+
+        if (!$paymentType) 
+            return false;
+
+        return $paymentType->name;
     }
 }
