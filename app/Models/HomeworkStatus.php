@@ -20,8 +20,8 @@ class HomeworkStatus extends Model implements TranslatableContract
 
     public $fillable = ['active', 'color'];
 
-    protected static function boot() {
+    /*protected static function boot() {
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('homework_statuses.id', 'DESC'));
-    }
+    }*/
 }

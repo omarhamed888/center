@@ -85,15 +85,15 @@
         });
 
         function initializeColorPicker(key, color) {
-            console.log(key, color);
             setTimeout(() => {
                 $('#color_'+key+'_input').spectrum({
                     showButtons: false,
                     preferredFormat: "hex",
                 });
+                spectrum("set", '#00000');
                 if (color)
                     spectrum("set", color);
-            }, 3);
+            }, 100);
         }
     </script>
 @endpush

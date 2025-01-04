@@ -40,7 +40,8 @@ class DailyFollowUpReport extends Component
             ->find($id);
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
-            $query->where('group_id', $id);
+            $query->where('group_id', $id)
+                ->where('academic_year_id', $this->selectedAcademicYearId);
         })->get();
 
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
