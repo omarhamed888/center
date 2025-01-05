@@ -19,8 +19,8 @@ class DBGroupSessionRepository implements GroupSessionInterface
                 $query->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
             })
             ->with([
-                'group_schedule', 
-                'teacher', 
+                'group_schedule',
+                'teacher',
                 'subject' => function ($query) {
                     $query->withTranslation();
                 },

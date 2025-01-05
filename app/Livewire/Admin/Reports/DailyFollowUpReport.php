@@ -28,7 +28,17 @@ class DailyFollowUpReport extends Component
     {
         $this->selectedAcademicYearId = $id;
 
+        $this->selectedGroupId = null;
+        $this->student_id = null;
+        $this->filteredGroups = [];
+        $this->filteredStudents = [];
+        $this->dailyFollowUpRecords = [];
+        $this->groups = null;
+        $this->from_date = null;
+        $this->to_date = null;
+
         $this->filteredGroups = Group::withTranslation()->where('academic_year_id', $id)->get();
+        $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
 
     public function selectGroup($id)
@@ -53,6 +63,7 @@ class DailyFollowUpReport extends Component
     {
         if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
             toastr()->error(__('The "To Date" must be a day after the "From Date".'));
+            return $this->dailyFollowUpRecords = [];
         }
 
         if ($this->selectedGroupId) {

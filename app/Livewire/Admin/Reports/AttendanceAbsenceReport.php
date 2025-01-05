@@ -30,8 +30,21 @@ class AttendanceAbsenceReport extends Component
     public function selectAcademicYear($id)
     {
         $this->selectedAcademicYearId = $id;
+
+        $this->selectedGroupId = null;
+        $this->student_id = null;
+        $this->filteredGroups = [];
+        $this->filteredStudents = [];
+        $this->attendanceRecords = [];
+        $this->groups = null;
+        $this->from_date = null;
+        $this->to_date = null;
+        $this->groupSessions = [];
+
         $this->filteredGroups = Group::withTranslation()->where('academic_year_id', $id)->get();
+        $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
+
 
     public function selectGroup($id)
     {
@@ -62,6 +75,7 @@ class AttendanceAbsenceReport extends Component
     {
         if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
             toastr()->error(__('The "To Date" must be a day after the "From Date".'));
+            return $this->attendanceRecords = [];
         }
 
         if ($this->selectedGroupId) {
