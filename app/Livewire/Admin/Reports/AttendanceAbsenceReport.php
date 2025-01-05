@@ -30,8 +30,21 @@ class AttendanceAbsenceReport extends Component
     public function selectAcademicYear($id)
     {
         $this->selectedAcademicYearId = $id;
+
+        $this->selectedGroupId = null;
+        $this->student_id = null;
+        $this->filteredGroups = [];
+        $this->filteredStudents = [];
+        $this->attendanceRecords = [];
+        $this->groups = null;
+        $this->from_date = null;
+        $this->to_date = null;
+        $this->groupSessions = [];
+
         $this->filteredGroups = Group::withTranslation()->where('academic_year_id', $id)->get();
+        $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
+
 
     public function selectGroup($id)
     {
