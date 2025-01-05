@@ -120,6 +120,7 @@ Route::prefix('reports')->group(function () {
     Route::get('daily-follow-up', [ReportsController::class, 'dailyFollowUp'])->name('daily-follow-up');
 	Route::get('attendance-absence', [ReportsController::class, 'AttendanceAbsence'])->name('attendance-absence');
     Route::get('center-expenses', [ReportsController::class, 'CenterExpenses'])->name('center-expenses');
+    Route::get('students-payments', [ReportsController::class, 'studentsPayments'])->name('students-payments');
 });
 
 Route::prefix('users')->group(function () {

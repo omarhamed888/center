@@ -1,5 +1,5 @@
 <div>
-    <div class="row mt-3">
+    <div class="row mt-3 no-print">
         <div class="mb-3 col-4">
             <label for="from_date">{{ __('From Date') }}</label>
             <input type="date" wire:model="from_date" wire:change="filterExpenses" class="form-control">
@@ -20,12 +20,14 @@
             </select>
         </div>
     </div>
-    <div wire:loading wire:target="filterExpenses" class="text-center mg-b-20 mb-4 mt-2 w-100">
+    <div wire:loading wire:target="filterExpenses" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
     </div>
+        
     @if($from_date || $to_date)
+        {{-- <button class="no-print btn btn-success" wire:click="generatePdf">{{__('Print')}}</button> --}}
         <div class="mt-3">
             <h5>{{ __('Expenses') }}</h5>
             <table class="table table-bordered">

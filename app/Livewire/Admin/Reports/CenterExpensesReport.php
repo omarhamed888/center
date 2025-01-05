@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Reports;
 use App\Models\Finance;
 use App\Models\ExpensesType;
 use Livewire\Component;
+use App\Services\PdfService;
 
 class CenterExpensesReport extends Component
 {
@@ -42,6 +43,12 @@ class CenterExpensesReport extends Component
         }
 
         $this->expenses = $query->get();
+    }
+
+    public function generatePdf()
+    {
+        $pdfService = new PdfService();
+        return $pdfService->generatePdf($this->expenses, __('Expences Report'), 'center-expenses', 'expenses');
     }
 
     public function render()
