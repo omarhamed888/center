@@ -2,46 +2,71 @@
 
 namespace App\Livewire\Admin\Reports;
 
-use App\Models\ExpensesType;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\App;
+use App\Models\StudentTransactionDetail;
+use Livewire\Attributes\On;
 use Livewire\Component;
+use Carbon\Carbon;
 
-class CenterExpensesReport extends Component
+class StudentsPaymentsReport extends Component
 {
-    public $from_date = null;
-    public $to_date = null;
+    protected $paymentStatusRepository;
+    public 
+        $statuses = [],
+        $payment_status_id = 'all',
+        $start_date = null,
+        $end_date = null,
+        $records;
+
+    public function __construct()
+    {
+        $this->paymentStatusRepository = App::make('PaymentStatusCrudRepository');
+    }
 
     public function mount()
     {
-        $this->expenseTypes = ExpensesType::where('active', 1)->withTranslation()->get();
-        $this->expenses = Finance::with('expenses_type')->orderBy('finance_date', 'asc')->get();
+        $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [5]);
     }
 
-    public function filterExpenses()
+    #[On('setDate')]
+    public function setDate($date, $attribute)
     {
-
-        if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
-            toastr()->error(__('The "To Date" must be a day after the "From Date".'));
-        }
-
-        $query = Finance::with('expenses_type')->orderBy('finance_date', 'asc');
-
-        if ($this->selectedExpenseType) {
-            $query->where('expenses_type_id', $this->selectedExpenseType);
-        }
-
-        if ($this->from_date) {
-            $query->where('finance_date', '>=', $this->from_date);
-        }
-
-        if ($this->to_date) {
-            $query->where('finance_date', '<=', $this->to_date);
-        }
-
-        $this->expenses = $query->get();
+        $this->$attribute = $date;
+        $this->getRecords();
     }
 
-    public function render()
+    public function getRecords()
     {
-        return view('admin.livewire.reports.center-expenses-report');
+        if (!empty($this->start_date) && !empty($this->end_date)) {
+            $start_date = Carbon::parse($this->start_date);
+            $end_date = Carbon::parse($this->end_date);
+            if ($end_date->lt($start_date)) {
+                $this->alertMessage( __('The "To Date" must be a day after the "From Date".'), 'error');
+                $this->records = [];
+                $this->start_date = $this->end_date = null;
+            } else {
+                $query = StudentTransactionDetail::with(['student', 'payment_status'])
+                    ->whereBetween('payment_date', [$this->start_date. ' 00:00:00', $this->end_date. ' 23:59:59']);
+
+                if ($this->payment_status_id && $this->payment_status_id != 'all') 
+                    $query->where('payment_status_id', $this->payment_status_id);
+
+                $this->records = $query->get();
+            }
+        }
+    }
+
+    public function alertMessage($message, $type)
+    {
+        $this->dispatch(
+            'alert',
+            ['type' => $type,  'message' => $message]
+        );
+    }
+
+    public function render(): View
+    {
+        return view('admin.livewire.reports.students-payments-report');
     }
 }

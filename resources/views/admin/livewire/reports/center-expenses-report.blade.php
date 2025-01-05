@@ -27,7 +27,7 @@
     </div>
         
     @if($from_date || $to_date)
-        {{-- <button class="no-print btn btn-success" wire:click="generatePdf">{{__('Print')}}</button> --}}
+        <button class="no-print btn btn-success" wire:click="generatePdf">{{__('Print')}}</button>
         <div class="mt-3">
             <h5>{{ __('Expenses') }}</h5>
             <table class="table table-bordered">

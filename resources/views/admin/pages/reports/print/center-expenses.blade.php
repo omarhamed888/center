@@ -31,16 +31,17 @@
             </tr>
         </thead>
         <tbody>
-            @forelse($expenses as $expense)
+            @foreach($data as $expense)
                 <tr>
                     <td>{{ $expense->finance_date }}</td>
                     <td>{{ $expense->expenses_type->name }}</td>
                     <td>{{ $expense->note }}</td>
                     <td>{{ $expense->value }}</td>
                 </tr>
+            @endforeach
             <tr>
                 <td colspan="3">{{__('Total')}}</td>
-                <td>{{$expenses->sum('value')}}</td>
+                <td>{{$data->sum('value')}}</td>
             </tr>
         </tbody>
     </table>

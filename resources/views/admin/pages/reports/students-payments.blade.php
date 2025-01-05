@@ -28,3 +28,15 @@
     </div>
 @endsection
 
+@push('js')
+    <script src="{{asset('assets/admin')}}/plugins/jquery-ui/ui/widgets/datepicker.js"></script>
+
+    <script type="text/javascript">
+        $('.fc-datepicker').datepicker({
+            showOtherMonths: true,
+            selectOtherMonths: true,
+            dateFormat: "yy-mm-dd",
+            autoclose: true
+        });
+    </script>
+@endpush
