@@ -63,6 +63,7 @@ class DailyFollowUpReport extends Component
     {
         if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
             toastr()->error(__('The "To Date" must be a day after the "From Date".'));
+            return $this->dailyFollowUpRecords = [];
         }
 
         if ($this->selectedGroupId) {
