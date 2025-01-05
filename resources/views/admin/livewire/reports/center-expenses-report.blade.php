@@ -1,6 +1,16 @@
 <div>
     <div class="row mt-3">
-        <div class="mb-3 col-6">
+        <div class="mb-3 col-4">
+            <label for="from_date">{{ __('From Date') }}</label>
+            <input type="date" wire:model="from_date" wire:change="filterExpenses" class="form-control">
+        </div>
+
+        <div class="mb-3 col-4">
+            <label for="to_date">{{ __('To Date') }}</label>
+            <input type="date" wire:model="to_date" wire:change="filterExpenses" class="form-control">
+        </div>
+
+        <div class="mb-3 col-4">
             <label for="expenseTypeSelect">{{ __('Select Expense Type') }}</label>
             <select wire:model="selectedExpenseType" wire:change="filterExpenses" class="form-control">
                 <option value="">{{ __('All Expenses') }}</option>
@@ -9,18 +19,12 @@
                 @endforeach
             </select>
         </div>
-
-        <div class="mb-3 col-3">
-            <label for="from_date">{{ __('From Date') }}</label>
-            <input type="date" wire:model="from_date" wire:change="filterExpenses" class="form-control">
-        </div>
-
-        <div class="mb-3 col-3">
-            <label for="to_date">{{ __('To Date') }}</label>
-            <input type="date" wire:model="to_date" wire:change="filterExpenses" class="form-control">
+    </div>
+    <div wire:loading wire:target="filterExpenses" class="text-center mg-b-20 mb-4 mt-2 w-100">
+        <div class="spinner-border" role="status">
+            <span class="sr-only">{{__('Loading...')}}</span>
         </div>
     </div>
-    
     @if($from_date || $to_date)
         <div class="mt-3">
             <h5>{{ __('Expenses') }}</h5>
@@ -44,6 +48,10 @@
                             <td colspan="4" class="text-center">{{ __('No Expenses Found') }}</td>
                         </tr>
                     @endforelse
+                    <tr>
+                        <td colspan="2">{{__('Total')}}</td>
+                        <td>{{$expenses->sum('value')}}</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
