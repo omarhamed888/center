@@ -33,6 +33,7 @@
                     <tr>
                         <th>{{ __('Date') }}</th>
                         <th>{{ __('Expense Type') }}</th>
+                        <th>{{ __('Note') }}</th>
                         <th>{{ __('Value') }}</th>
                     </tr>
                 </thead>
@@ -41,6 +42,7 @@
                         <tr>
                             <td>{{ $expense->finance_date }}</td>
                             <td>{{ $expense->expenses_type->name }}</td>
+                            <td>{{ $expense->note }}</td>
                             <td>{{ $expense->value }}</td>
                         </tr>
                     @empty
@@ -49,7 +51,7 @@
                         </tr>
                     @endforelse
                     <tr>
-                        <td colspan="2">{{__('Total')}}</td>
+                        <td colspan="3">{{__('Total')}}</td>
                         <td>{{$expenses->sum('value')}}</td>
                     </tr>
                 </tbody>
