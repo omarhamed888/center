@@ -25,7 +25,7 @@
             <select class="form-control select2" wire:model="selectedSessionId" wire:change="selectSession($event.target.value)">
                 <option value="" selected>{{ __('Select') }}</option>
                 @foreach($groupSessions as $session)
-                    <option value="{{ $session->id }}">{{ \Carbon\Carbon::parse($session->session_date)->format('Y-m-d') }}</option>
+                    <option value="{{ $session->id }}">{{ $session->session_date->format('Y-m-d H:i') }}</option>
                 @endforeach
             </select>
         </div>
@@ -77,7 +77,7 @@
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
                     <tr>
-                        <th>{{ __('Session Date') }}</th>
+                        <th>{{ __('Session Date Time') }}</th>
                         <th>{{ __('Name') }}</th>
                         <th>{{ __('Status') }}</th>
                     </tr>
@@ -86,7 +86,7 @@
                     @forelse ($attendanceRecords as $record)
                         <tr>
                             <td>
-                                {{ \Carbon\Carbon::parse($record->session->session_date)->format('Y-m-d') }}
+                                {{ $record->session->session_date->format('Y-m-d H:i') }}
                             </td>
                             <td>{{ $record->student->name }}</td>
                             <td>

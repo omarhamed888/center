@@ -6,7 +6,7 @@ interface GroupTransactionInterface
 {
     public function getAll();
 
-    public function create(array $request);
+    public function create(array $request, $editMode = false);
     
     public function findById(int $id);
 
@@ -17,4 +17,6 @@ interface GroupTransactionInterface
     public function getGroupsWithStudents(int $groupId = null);
 
     public function getGroupStudents(int $groupId, string $billing_month = null, string $search = '');
+
+    public function getTransactionStudents(int $groupId, string $billing_month, int $academic_year_id, string $search = '');
 }

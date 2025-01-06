@@ -118,7 +118,7 @@
 		</div>
 	</div>
 	<div class="mt-5">
-		<input type="hidden" name="academic_year_id" value="{{$selectedGroup['academic_year_id']}}">
+		<input type="hidden" name="academic_year_id" value="{{$transaction?$transaction->academic_year_id:$selectedGroup['academic_year_id']}}">
 		<input type="hidden" name="amount" value="{{$selectedGroup['payment_student']}}">
 	    @include('adminroleauthmodule::includes.save-buttons')
     </div>

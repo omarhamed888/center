@@ -22,7 +22,7 @@ class DailyFollowUp extends Model
 
     public function groupSession()
     {
-        return $this->belongsTo(GroupSession::class, 'group_session_id');
+        return $this->belongsTo(GroupSession::class, 'group_session_id', 'id');
     }
 
     public function student()

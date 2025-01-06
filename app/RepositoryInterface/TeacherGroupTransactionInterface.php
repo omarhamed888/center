@@ -6,7 +6,7 @@ interface TeacherGroupTransactionInterface {
 
     public function getAll();
 
-    public function create(array $request);
+    public function create(array $request, $editMode = false);
 
     public function findById(int $id);
 
@@ -14,5 +14,7 @@ interface TeacherGroupTransactionInterface {
 
     public function delete(int $id);
 
-    public function getPaidTeachers(int $academic_year_id, string $search = null);
+    public function getPaidTeachers(int $academic_year_id = null, string $search = null);
+
+    public function getTransactionDetailsGroups($transactionId);
 }

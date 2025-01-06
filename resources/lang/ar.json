@@ -106,6 +106,11 @@
     "Create Teacher Transactions": "إنشاء معاملة المدرسين",
     "Edit Teacher Transactions": "تحرير معاملة المدرسين",
     "Delete Teacher Transactions": "حذف معاملة المدرسين",
+    "View Expenses Report": "عرض تقرير المصروفات",
+    "View Student Payment Report": "عرض تقرير مدفوعات الطلاب",
+    "View Teacher Payment Report": "عرض تقرير مدفوعات المعلمين",
+    "View Student Attendance Report": "عرض تقرير حضور الطلاب",
+    "View Student Daily Follow Up Report": "عرض تقرير المتابعة اليومية للطلاب",
 
     "View Daily Follow-Up": "عرض المتابعات اليومية",
     "Create Daily Follow-Up": "إنشاء متابعة يومية",
@@ -394,9 +399,21 @@
     "Add Transactions": "إضافة معاملات",
     "Total Bonus": "إجمالي الحافز",
     "Total": "الإجمالي",
-    "Bonus": "الخافز",
+    "Bonus": "الحافز",
     "Value should be greater than": "القيمة يجب أن تكون أكبر من",
     "Attendance Absence Report": "تقرير الحضور و الغياب",
     "Group Session": "تاريخ الحصة",
-    "No Daily Follow-Up Found": "لا يوجد متابعه يومية"
+    "No Daily Follow-Up Found": "لا يوجد متابعه يومية", 
+
+    "No records to show.": "لا توجد سجلات لعرضها.",
+    "Reports": "التقارير",
+    "Students Payments Report": "تقرير مدفوعات الطالب",
+    "Teachers Payments Report": "تقرير مدفوعات المعلمين",
+
+    "Reports": "التقارير",
+    "Expenses Report": "تقرير المصروفات",
+    "Student Payment Report": "تقرير مدفوعات الطلاب",
+    "Teacher Payment Report": "تقرير مدفوعات المعلمين",
+    "Student Attendance Report": "تقرير حضور الطلاب",
+    "Student Daily Follow Up Report": "تقرير المتابعة اليومية للطلاب"
 }

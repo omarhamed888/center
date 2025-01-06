@@ -76,7 +76,7 @@
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
                     <tr>
-                        <th>{{ __('Session Date') }}</th>
+                        <th>{{ __('Session Date Time') }}</th>
                         <th>{{ __('Name') }}</th>
                         <th>{{ __('Homework Status') }}</th>
                         <th>{{ __('Student Behavior') }}</th>
@@ -85,7 +85,7 @@
                 <tbody>
                     @forelse ($dailyFollowUpRecords as $record)
                         <tr>
-                            <td>{{ $record->groupSession->session_date->format('Y-m-d') }}</td>
+                            <td>{{ $record->groupSession->session_date->format('Y-m-d H:i') }}</td>
                             <td>{{ $record->student->name }}</td>
                             <td>
                                 <span class="badge-dynamic" style="background-color: {{ $record->homeworkStatus->color }}">

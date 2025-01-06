@@ -4,8 +4,6 @@
     @include('admin.partials.breadcrumb', ['breads' => [__('Reports'), __('Students Payments Report')]])
 @endsection
 
-@include('admin.partials.datatable-plugins')
-
 @section('content')
             <div class="row row-sm">
                 <div class="col-xl-12">

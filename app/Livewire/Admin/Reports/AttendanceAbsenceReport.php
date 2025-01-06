@@ -41,7 +41,11 @@ class AttendanceAbsenceReport extends Component
         $this->to_date = null;
         $this->groupSessions = [];
 
-        $this->filteredGroups = Group::withTranslation()->where('academic_year_id', $id)->get();
+        $this->filteredGroups = Group::withTranslation()
+            ->with(['group_sessions'])
+            ->whereHas('group_sessions', function ($q) use ($id) {
+                $q->where('academic_year_id', $id);
+            })->get();
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
 
@@ -50,14 +54,18 @@ class AttendanceAbsenceReport extends Component
     {
         $this->selectedGroupId = $id;
 
-        $this->groupSessions = GroupSession::where('group_id', $id)->get();
+        $this->groupSessions = GroupSession::where([
+                'group_id' => $id,
+                'academic_year_id' => $this->selectedAcademicYearId
+            ])->get();
 
-        $this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
+        /*$this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
             ->where('academic_year_id', $this->selectedAcademicYearId)
-            ->find($id);
+            ->find($id);*/
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id);
+            $query->where('academic_year_id', $this->selectedAcademicYearId);
         })->get();
 
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
@@ -82,6 +90,7 @@ class AttendanceAbsenceReport extends Component
             $query = StudentAttendance::with(['session', 'student'])
                 ->whereHas('session', function ($subQuery) {
                     $subQuery->where('group_id', $this->selectedGroupId);
+                    $subQuery->where('academic_year_id', $this->selectedAcademicYearId);
                 });
 
             if ($this->student_id) {

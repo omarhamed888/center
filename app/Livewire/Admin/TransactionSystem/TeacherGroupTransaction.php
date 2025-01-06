@@ -90,10 +90,12 @@ class TeacherGroupTransaction extends Component
     public function getTeacherBilling()
     {
         $this->resetComponentData();
-        if ($this->billingMonth) {
+        if ($this->billingMonth && !$this->editMode) {
             $this->groups = $this->transactionsRepository->getPaidTeachers($this->academic_year_id);
-            $this->setInitialValue();
+        } elseif ($this->editMode) {
+            $this->groups = $this->transactionsRepository->getTransactionDetailsGroups($this->transaction->id);
         }
+        $this->setInitialValue();
     }
 
     public function setInitialValue()
@@ -149,7 +151,7 @@ class TeacherGroupTransaction extends Component
             $this->alertMessage( __('Value should be greater than').' 0.00', 'error');
         }
         $this->discounted[$groupId] = 0.00;
-        $this->paid[$groupId] = floatval($this->amount[$groupId]);
+        $this->paid[$groupId] = floatval($this->amount[$groupId] + $this->bonus[$groupId]);
         $this->status[$groupId] = 5;
     }
 
@@ -185,8 +187,11 @@ class TeacherGroupTransaction extends Component
 
     public function render(): View
     {
-        if ($this->billingMonth)
+        if ($this->billingMonth && !$this->editMode)
             $this->results = $this->transactionsRepository->getPaidTeachers($this->academic_year_id, $this->search)->pluck('teacher_id')->toArray();
+        if ($this->editMode)
+            $this->results = $this->transactionsRepository->getPaidTeachers(null, $this->search)->pluck('teacher_id')->toArray();
+
         return view('admin.livewire.transaction-system.teacher-group-transaction');
     }
 }

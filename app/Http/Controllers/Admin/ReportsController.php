@@ -18,13 +18,12 @@ class ReportsController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-
+            new Middleware('permission:View Expenses Report', only: ['CenterExpenses']),
+            new Middleware('permission:View Student Payment Report', only: ['studentsPayments']),
+            new Middleware('permission:View Teacher Payment Report', only: ['teachersPayments']),
+            new Middleware('permission:View Student Attendance Report', only: ['AttendanceAbsence']),
+            new Middleware('permission:View Student Daily Follow Up Report', only: ['dailyFollowUp']),
         ];
-    }
-
-    public function __construct()
-    {
-
     }
 
     /**
@@ -93,5 +92,10 @@ class ReportsController extends Controller implements HasMiddleware
     public function studentsPayments()
     {
         return view('admin.pages.reports.students-payments');
+    }
+
+    public function teachersPayments()
+    {
+        return view('admin.pages.reports.teachers-payments');
     }
 }

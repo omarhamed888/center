@@ -37,7 +37,11 @@ class DailyFollowUpReport extends Component
         $this->from_date = null;
         $this->to_date = null;
 
-        $this->filteredGroups = Group::withTranslation()->where('academic_year_id', $id)->get();
+        $this->filteredGroups = Group::withTranslation()
+            ->with(['group_sessions'])
+            ->whereHas('group_sessions', function ($q) use ($id) {
+                $q->where('academic_year_id', $id);
+            })->get();
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
 
@@ -45,9 +49,9 @@ class DailyFollowUpReport extends Component
     {
         $this->selectedGroupId = $id;
 
-        $this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
+        /*$this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
             ->where('academic_year_id', $this->selectedAcademicYearId)
-            ->find($id);
+            ->find($id);*/
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id)
@@ -72,8 +76,10 @@ class DailyFollowUpReport extends Component
                 'studentBehavior.translations',
                 'groupSession',
             ])
+                ->where('academic_year_id', $this->selectedAcademicYearId)
                 ->whereHas('groupSession', function ($query) {
                     $query->where('group_id', $this->selectedGroupId);
+                    $query->where('academic_year_id', $this->selectedAcademicYearId);
                 });
 
             if ($this->student_id) {
@@ -83,12 +89,16 @@ class DailyFollowUpReport extends Component
             if ($this->from_date) {
                 $query->whereHas('groupSession', function ($subQuery) {
                     $subQuery->whereDate('session_date', '>=', $this->from_date);
+                    $subQuery->where('group_id', $this->selectedGroupId);
+                    $subQuery->where('academic_year_id', $this->selectedAcademicYearId);
                 });
             }
 
             if ($this->to_date) {
                 $query->whereHas('groupSession', function ($subQuery) {
                     $subQuery->whereDate('session_date', '<=', $this->to_date);
+                    $subQuery->where('group_id', $this->selectedGroupId);
+                    $subQuery->where('academic_year_id', $this->selectedAcademicYearId);
                 });
             }
 

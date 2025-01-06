@@ -31,56 +31,65 @@
         		@endforeach
         	</select>
         </div>
-
-        <div class="col-md-12 mt-5">
-	        <div wire:loading wire:target="filterExpenses" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
-		        <div class="spinner-border" role="status">
-		            <span class="sr-only">{{__('Loading...')}}</span>
-		        </div>
-		    </div>
-	        
-		    @if($records && $records->isNotEmpty())
-		        <button class="no-print btn btn-success" wire:click="generatePdf">{{__('Print')}}</button>
-		        <div class="mt-3">
-		            <table class="table table-bordered">
-		                <thead>
-		                    <tr>
-		                        <th>{{ __('Payment Date') }}</th>
-		                        <th>{{ __('Student Name') }}</th>
-		                        <th>{{ __('Status') }}</th>
-		                        <th>{{ __('Amount') }}</th>
-		                        <th>{{ __('Discounted') }}</th>
-		                        <th>{{ __('Paid') }}</th>
-		                        <th>{{ __('Remain') }}</th>
-		                    </tr>
-		                </thead>
-		                <tbody>
-		                    @foreach($records as $record)
-		                        <tr>
-		                            <td>{{ $record->payment_date->format('Y-m-d') }}</td>
-		                            <td>{{ $record->student->name }}</td>
-		                            <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>
-		                            <td>{{ $record->amount }}</td>
-		                            <td>{{ $record->discounted }}</td>
-		                            <td>{{ $record->paid }}</td>
-		                            <td>{{ $record->remain }}</td>
-		                        </tr>
-		                    @endforeach
-		                    <tr>
-		                        <td colspan="3">{{__('Total')}}</td>
-		                        <td>{{$records->sum('amount')}}</td>
-		                        <td>{{$records->sum('discounted')}}</td>
-		                        <td>{{$records->sum('paid')}}</td>
-		                        <td>{{$records->sum('remain')}}</td>
-		                    </tr>
-		                </tbody>
-		            </table>
-		        </div>
-		    @else
-		    	<div class="alert alert-info text-center"><h5><i class="fa fa-info-circle"></i> {{__('No records to show.')}}</h5></div>
-		    @endif
-		</div>
+        <div class="col-md-9 mt-4">
+        	<input
+	            type="text"
+	            class="form-control"
+	            placeholder="{{__('Search by name or code ...')}}"
+	            wire:model="name"
+	            wire:keyup="getRecords"
+	        />
+        </div>
     </div>
+
+    <div class="col-md-12 mt-5">
+        <div wire:loading wire:target="filterExpenses" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+	        <div class="spinner-border" role="status">
+	            <span class="sr-only">{{__('Loading...')}}</span>
+	        </div>
+	    </div>
+        
+	    @if($records && $records->isNotEmpty())
+	        {{-- <button class="no-print btn btn-success" wire:click="generatePdf">{{__('Print')}}</button> --}}
+	        <div class="mt-3">
+	            <table class="table table-bordered">
+	                <thead>
+	                    <tr>
+	                        <th>{{ __('Payment Date') }}</th>
+	                        <th>{{ __('Student Name') }}</th>
+	                        <th>{{ __('Status') }}</th>
+	                        <th>{{ __('Amount') }}</th>
+	                        <th>{{ __('Discounted') }}</th>
+	                        <th>{{ __('Paid') }}</th>
+	                        <th>{{ __('Remain') }}</th>
+	                    </tr>
+	                </thead>
+	                <tbody>
+	                    @foreach($records as $record)
+	                        <tr>
+	                            <td>{{ $record->payment_date->format('Y-m-d') }}</td>
+	                            <td>{{ $record->student->name }}</td>
+	                            <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>
+	                            <td>{{ number_format($record->amount, 2) }}</td>
+	                            <td>{{ number_format($record->discounted, 2) }}</td>
+	                            <td>{{ number_format($record->paid, 2) }}</td>
+	                            <td>{{ number_format($record->remain, 2) }}</td>
+	                        </tr>
+	                    @endforeach
+	                    <tr>
+	                        <td colspan="3">{{__('Total')}}</td>
+	                        <td>{{number_format($records->sum('amount'), 2)}}</td>
+	                        <td>{{number_format($records->sum('discounted'), 2)}}</td>
+	                        <td>{{number_format($records->sum('paid'), 2)}}</td>
+	                        <td>{{number_format($records->sum('remain'), 2)}}</td>
+	                    </tr>
+	                </tbody>
+	            </table>
+	        </div>
+	    @else
+	    	<div class="alert alert-info text-center"><h5><i class="fa fa-info-circle"></i> {{__('No records to show.')}}</h5></div>
+	    @endif
+	</div>
 </div>
 
 @push('js')

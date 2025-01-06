@@ -53,7 +53,7 @@
 						<th>{{__('Billing Month')}}</th>
 						<th>{{__('Payment Date')}}</th>
 						<th>{{__('Amount')}}</th>
-						<th width="10%">{{__('Paid')}}</th>
+						{{-- <th width="10%">{{__('Paid')}}</th> --}}
 						<th width="10%">{{__('Bonus')}}</th>
 						<th width="10%">{{__('Discounted')}}</th>
 						<th width="10%">{{__('Total')}}</th>
@@ -71,8 +71,9 @@
 								{{$group->payment_teacher}}
 								<input type="hidden" name="amount[{{$group->id}}]" value="{{$group->payment_teacher}}">
 								<input type="hidden" name="teacher_id[{{$group->id}}]" value="{{$group->teacher_id}}">
+								<input type="hidden" name="paid[{{$group->id}}]" value="{{$paid[$group->id]}}">
 							</td>
-							<td>
+							{{-- <td>
 								<input 
 									wire:model="paid.{{ $group->id }}" 
 									class="form-control" 
@@ -83,7 +84,7 @@
 									name="paid[{{$group->id}}]" 
 									wire:keyup.debounce.300ms="changePaidPayment({{$group->id}})"
 									required >
-							</td>
+							</td> --}}
 							<td>
 								<input 
 									wire:model="bonus.{{ $group->id }}" 
@@ -107,7 +108,7 @@
 									wire:keyup.debounce.300ms="changeDiscountedPayment({{$group->id}})"
 									required >
 							</td>
-							<td>{{$paid[$group->id]+$bonus[$group->id]}}</td>
+							<td>{{$paid[$group->id]}}</td>
 							<td>
 								<select 
 									wire:model="status.{{ $group->id }}" 

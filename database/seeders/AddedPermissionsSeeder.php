@@ -155,6 +155,13 @@ class AddedPermissionsSeeder extends Seeder
             'Create Daily Follow-Up',
             'Edit Daily Follow-Up',
             'Delete Daily Follow-Up',
+
+            // Reports
+            "View Expenses Report",
+            "View Student Payment Report",
+            "View Teacher Payment Report",
+            "View Student Attendance Report",
+            "View Student Daily Follow Up Report"
         ];
 
         if (Features::accessible('regions-branches-feature')) {

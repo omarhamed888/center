@@ -87,14 +87,13 @@ class GroupTransactionController extends Controller implements HasMiddleware
             $this->transactionsRepository->update($id, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.group-transactions.edit.create');
+            return redirect()->route(auth()->getDefaultDriver().'.group-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.group-transactions.edit.index');
+            return redirect()->route(auth()->getDefaultDriver() . '.group-transactions.index');
         }
         return redirect()->back();
     }

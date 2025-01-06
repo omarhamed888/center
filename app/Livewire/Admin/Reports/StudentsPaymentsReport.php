@@ -17,6 +17,7 @@ class StudentsPaymentsReport extends Component
         $payment_status_id = 'all',
         $start_date = null,
         $end_date = null,
+        $name = null,
         $records;
 
     public function __construct()
@@ -51,6 +52,12 @@ class StudentsPaymentsReport extends Component
 
                 if ($this->payment_status_id && $this->payment_status_id != 'all') 
                     $query->where('payment_status_id', $this->payment_status_id);
+
+                if ($this->name)
+                    $query->whereHas('student', function ($q) {
+                        $q->where('name', 'like', '%' . $this->name . '%')
+                            ->orWhere('code', 'like', '%' . $this->name . '%');
+                    });
 
                 $this->records = $query->get();
             }

@@ -121,10 +121,13 @@ class GroupTransaction extends Component
 
     public function getStudentBilling()
     {
-        if ($this->billingMonth) {
+        if ($this->billingMonth && !$this->editMode) {
             $this->students = $this->transactionsRepository->getGroupStudents($this->group_id, $this->billingMonth);
             $this->setInitialValue();
-        } else {
+        } elseif ($this->editMode) {
+            $this->students = $this->transactionsRepository->getTransactionStudents($this->group_id, $this->billingMonth, $this->transaction->academic_year_id);
+            $this->setInitialValue();
+        }else {
             $this->reset([
                 'students', 
                 'results', 
@@ -215,8 +218,10 @@ class GroupTransaction extends Component
 
     public function render(): View
     {
-        if ($this->group_id)
+        if ($this->group_id && !$this->editMode)
             $this->results = $this->transactionsRepository->getGroupStudents($this->group_id, $this->billingMonth, $this->search)->pluck('id')->toArray();
+        elseif ($this->editMode)
+            $this->results = $this->transactionsRepository->getTransactionStudents($this->group_id, $this->billingMonth, $this->transaction->academic_year_id, $this->search)->pluck('id')->toArray();
         return view('admin.livewire.transaction-system.group-transaction');
     }
 }

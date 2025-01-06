@@ -91,4 +91,9 @@ class Group extends Model implements TranslatableContract
         return $this->hasMany(StudentTransaction::class);
     }
 
+    public function group_sessions()
+    {
+        return $this->hasMany(GroupSession::class);
+    }
+
 }

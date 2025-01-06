@@ -153,7 +153,9 @@
 				</ul>
 			</li>
 			@endif
-            @if(auth()->user()->can('View Expenses'))
+            @if(auth()->user()->can('View Expenses') ||
+                auth()->user()->can('View Student Transactions') ||
+                auth()->user()->can('View Teacher Transactions') )
             <li class="slide {{request()->segment(2) == 'financial-management'?'is-expanded':''}}">
 				<a class="side-menu__item" data-toggle="slide" href="javascript:void(0)">
                     <svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="" d="M12 12.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7M10.5 16a1.5 1.5 0 1 1 3 0a1.5 1.5 0 0 1-3 0"/><path fill="" d="M17.526 5.116L14.347.659L2.658 9.997L2.01 9.99V10H1.5v12h21V10h-.962l-1.914-5.599zM19.425 10H9.397l7.469-2.546l1.522-.487zM15.55 5.79L7.84 8.418l6.106-4.878zM3.5 18.169v-4.34A3 3 0 0 0 5.33 12h13.34a3 3 0 0 0 1.83 1.83v4.34A3 3 0 0 0 18.67 20H5.332A3.01 3.01 0 0 0 3.5 18.169"/></svg><span class="side-menu__label">{{__('Financial Management')}}</span><i class="angle fe fe-chevron-down"></i></a>
@@ -170,6 +172,33 @@
 					@endcan
 				</ul>
 			</li>
+			@if(auth()->user()->can('View Expenses Report') ||
+                auth()->user()->can('View Student Payment Report') ||
+                auth()->user()->can('View Teacher Payment Report') ||
+                auth()->user()->can('View Student Attendance Report') ||
+                auth()->user()->can('View Student Daily Follow Up Report') )
+            <li class="slide {{request()->segment(2) == 'reports'?'is-expanded':''}}">
+                <a class="side-menu__item" data-toggle="slide" href="javascript:void(0)">
+                    <svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill=""><rect width="5" height="18" x="16" y="3" rx="2"/><rect width="5" height="12" x="9.5" y="9" rx="2"/><rect width="5" height="5" x="3" y="16" rx="2"/></g></svg><span class="side-menu__label">{{__('Reports')}}</span><i class="angle fe fe-chevron-down"></i></a>
+                <ul class="slide-menu">
+                	@can('View Expenses Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'center-expenses'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.center-expenses') }}">{{__('Expenses Report')}}</a></li>
+                    @endcan
+                    @can('View Student Payment Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'students-payments'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.students-payments') }}">{{__('Student Payment Report')}}</a></li>
+                    @endcan
+                    @can('View Teacher Payment Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'teachers-payments'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.teachers-payments') }}">{{__('Teacher Payment Report')}}</a></li>
+                    @endcan
+                    @can('View Student Attendance Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'attendance-absence'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.attendance-absence') }}">{{__('Student Attendance Report')}}</a></li>
+                    @endcan
+                    @can('View Student Daily Follow Up Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'daily-follow-up'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.daily-follow-up') }}">{{__('Student Daily Follow Up Report')}}</a></li>
+                    @endcan
+                </ul>
+            </li>
+            @endif
 			@endif
 		</ul>
 	</div>

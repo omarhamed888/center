@@ -61,9 +61,30 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
             ->get();
     }
 
-    public function create(array $request)
+    public function getTransactionStudents(int $groupId, string $billing_month, int $academic_year_id, string $search = '')
     {
-        $now = Carbon::now();
+        $group = Group::where('id', $groupId)
+            ->with('student_group')->first();
+        return $group->students()
+            ->where('student_groups.academic_year_id', $academic_year_id)
+            ->with(['transactions' => function ($q) use ($billing_month, $group, $academic_year_id) {
+                $q->whereHas('transaction', function ($query) use ($billing_month, $group, $academic_year_id) {
+                    $query->where('billing_month', $billing_month)
+                        ->where('academic_year_id', $academic_year_id)
+                        ->where('group_id', $group->id);
+                });
+            }])
+            ->where(function ($subQuery) use ($search) {
+                $subQuery->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('code', 'like', '%' . $search . '%');
+            })
+            ->get();
+    }
+
+    public function create(array $request, $editMode = false)
+    {
+        if (!$editMode)
+            $now = Carbon::now();
         $transaction = StudentTransaction::updateOrCreate([
                 'group_id' => $request['group_id'],
                 'billing_month' => $request['billing_month'],
@@ -75,20 +96,23 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
                 'academic_year_id' => $request['academic_year_id']
             ]);
         foreach ($request['paid'] as $studentId => $value) {
-            StudentTransactionDetail::updateOrCreate([
+            $record = StudentTransactionDetail::updateOrCreate([
                 'student_transaction_id' => $transaction->id,
                 'student_id' => $studentId
             ],
             [
                 'student_transaction_id' => $transaction->id,
                 'student_id' => $studentId,
-                'payment_date' => $now,
                 'amount' => $request['amount'],
                 'paid' => $request['paid'][$studentId],
                 'remain' => $request['remain'][$studentId],
                 'payment_status_id' => $request['payment_status_id'][$studentId],
                 'discounted' => $request['payment_status_id'][$studentId]==2?($request['amount']-$request['paid'][$studentId]):0.00,
             ]);
+            if (!$editMode) {
+                $record->payment_date = $now;
+                $record->save();
+            }
         }
         return $transaction->id;
     }
@@ -100,7 +124,7 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
 
     public function update(int $id, array $request)
     {
-        $this->create($request);
+        $this->create($request, true);
     }
 
     public function delete(int $id)
