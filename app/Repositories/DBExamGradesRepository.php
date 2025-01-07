@@ -29,6 +29,7 @@ class DBExamGradesRepository implements ExamGradesInterface
                 'test_id' => $testId,
                 'student_id' => $studentId,
                 'grade' => $grades[$index],
+                'academic_year_id' => $request['academic_year_id']
             ];
         }
 
@@ -51,7 +52,8 @@ class DBExamGradesRepository implements ExamGradesInterface
             $this->updateGrade([
                 'student_id' => $studentId,
                 'grade' => $grade,
-                'test_id' => $testId
+                'test_id' => $testId,
+                'academic_year_id' => $request['academic_year_id']
             ]);
         }
 

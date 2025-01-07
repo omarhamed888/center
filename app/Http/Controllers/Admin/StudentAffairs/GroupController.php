@@ -112,7 +112,7 @@ class GroupController extends Controller implements HasMiddleware
 
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 

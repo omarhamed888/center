@@ -64,7 +64,7 @@ class ExpensesController extends Controller implements HasMiddleware
             $finance = $this->financesRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
-            dd($e);
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
@@ -93,7 +93,7 @@ class ExpensesController extends Controller implements HasMiddleware
             $this->financesRepository->update($finances, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
@@ -114,7 +114,7 @@ class ExpensesController extends Controller implements HasMiddleware
             $this->financesRepository->delete($id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

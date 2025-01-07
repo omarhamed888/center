@@ -86,7 +86,7 @@ class TeacherGroupTransactionController extends Controller implements HasMiddlew
             $this->teacherTransactionRepository->update($id, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 

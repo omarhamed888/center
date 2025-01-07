@@ -108,7 +108,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
             $this->transactionsRepository->delete($group_id, $student_id, $academic_year_id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

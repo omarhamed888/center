@@ -73,7 +73,7 @@ class ExamGradesController extends Controller
             $this->examGradeRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
             return redirect()->back();
         }
@@ -128,7 +128,7 @@ class ExamGradesController extends Controller
             $return = $this->examGradeRepository->delete('test_id', $id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

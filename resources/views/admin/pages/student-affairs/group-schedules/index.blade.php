@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
-@section('page_title', __("Group Schedules Settings"))
+@section('page_title', __("Group Schedules"))
 @section('breadcrumb')
-	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Group Schedules Settings')]])
+	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Group Schedules')]])
 @endsection
 
 @include('admin.partials.datatable-plugins')

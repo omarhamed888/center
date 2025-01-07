@@ -72,7 +72,7 @@ class PaymentStatusController extends Controller implements HasMiddleware
             $this->paymentStatusRepository->update($status_id, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
@@ -87,7 +87,7 @@ class PaymentStatusController extends Controller implements HasMiddleware
             $this->paymentStatusRepository->delete($id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

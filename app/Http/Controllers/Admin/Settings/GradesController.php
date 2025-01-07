@@ -105,7 +105,7 @@ class GradesController extends Controller implements HasMiddleware
             else
                 return redirect()->back();  
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));  
         }
         if ($request->save == 'new') {

@@ -71,7 +71,7 @@ class StudentBehaviorController extends Controller implements HasMiddleware
             $this->studentBehaviorsRepository->update($student_behavior, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            dd($e);
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
@@ -86,7 +86,7 @@ class StudentBehaviorController extends Controller implements HasMiddleware
             $this->studentBehaviorsRepository->delete($id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

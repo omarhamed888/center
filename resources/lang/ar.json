@@ -439,5 +439,6 @@
     "To": "الى",
     "Exams": "الامتحانات",
     "No Grades Found": "لا يوجد درجات",
-    "Exam Name": "اسم الامتحان"
+    "Exam Name": "اسم الامتحان",
+    "No suitable grade found": "لم يتم العثور على تقدير مناسب"
 }

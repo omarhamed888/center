@@ -43,7 +43,11 @@ class StudentsGradesReport extends Component
         $this->filteredExams = [];
         $this->selectedExamId = [];
 
-        $this->filteredGroups = Group::withTranslation()->where('academic_year_id', $id)->get();
+        $this->filteredGroups = Group::withTranslation()
+            ->with(['exam_enrollment'])
+            ->whereHas('exam_enrollment', function ($q) use ($id) {
+                $q->where('academic_year_id', $id);
+            })->get();
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
 
@@ -56,9 +60,10 @@ class StudentsGradesReport extends Component
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($groupId) {
             $query->where('group_id', $groupId);
+            $query->where('academic_year_id', $this->selectedAcademicYearId);
         })->get();
 
-        $this->filteredExams = ExamEnrollment::where('group_id', $groupId)->get();
+        $this->filteredExams = ExamEnrollment::where('group_id', $groupId)->where('academic_year_id', $this->selectedAcademicYearId)->get();
 
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
         $this->fetchGrades();
@@ -81,7 +86,9 @@ class StudentsGradesReport extends Component
             $query = ExamGrades::with(['exam_enrollment.group', 'exam_enrollment.subject.grades.translations'])
                 ->whereHas('exam_enrollment', function ($query) {
                     $query->where('group_id', $this->selectedGroupId);
-                });
+                    $query->where('academic_year_id', $this->selectedAcademicYearId);
+                })
+                ->where('academic_year_id', $this->selectedAcademicYearId);
 
             if ($this->student_id) {
                 $query->where('student_id', $this->student_id);
@@ -107,7 +114,8 @@ class StudentsGradesReport extends Component
 
             $this->gradesRecords = $query->get()->map(function ($examGrade) {
                 $subject = $examGrade->exam_enrollment->subject;
-                $matchingGrade = $subject->grades->firstWhere(function ($grade) use ($examGrade) {
+                $grading = $subject->calcGrade($examGrade->grade);
+                /*$matchingGrade = $subject->grades->firstWhere(function ($grade) use ($examGrade) {
                     return $examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value;
                 });
 
@@ -115,6 +123,13 @@ class StudentsGradesReport extends Component
                     'exam_grade' => $examGrade,
                     'grade_color' => $matchingGrade->color ?? null,
                     'grade_name' => $matchingGrade->translations->first()?->name ?? null,
+                    'student' => $examGrade->student,
+                    'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                ];*/
+                return (object)[
+                    'exam_grade' => $examGrade,
+                    'grade_color' => $grading?$grading['color']: null,
+                    'grade_name' => $grading?$grading['name']: null,
                     'student' => $examGrade->student,
                     'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
                 ];
@@ -134,7 +149,7 @@ class StudentsGradesReport extends Component
         $this->fetchGrades();
     }
 
-    public function downloadPdf()
+    /*public function downloadPdf()
     {
         if (!$this->gradesRecords || empty($this->gradesRecords)) {
             toastr()->error(__('No grades available to export.'));
@@ -158,7 +173,7 @@ class StudentsGradesReport extends Component
         return response()->streamDownload(function () use ($pdf) {
             echo $pdf->output();
         }, 'students-grades-report.pdf');
-    }
+    }*/
 
     public function render()
     {

@@ -25,6 +25,7 @@ class ExamGradesRequest extends FormRequest
             return [
                 'test_id' => 'required|exists:exam_enrollments,id',
                 'student_ids' => 'required|array',
+                'academic_year_id' => 'required|exists:academic_years,id',
                 'student_ids.*' => 'exists:students,id',
                 'grades' => 'required|array',
                 'grades.*' => 'required|numeric|min:0',

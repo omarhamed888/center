@@ -40,4 +40,24 @@ class Subject extends Model implements TranslatableContract
         return $this->hasMany(Grade::class);
     }
 
+    public function calcGrade($grade)
+    {
+        $gradingSystem = $this->grades()->where('min_value', '<=', $grade);
+
+        if ($this->grading_type == 'percentage') {
+            $percentage = ($grade / $this->final_grade) * 100;
+            $gradingSystem = $gradingSystem->where('max_value', '>=', $percentage);
+        } else {
+            $gradingSystem = $gradingSystem->where('max_value', '>=', $grade);
+        }
+
+        $grading = $gradingSystem->first();
+
+        if (!$grading) {
+            return collect(['color' => null, 'name' => __('No suitable grade found')])->toArray();
+        } else {
+            return $grading->toArray();
+        }
+    }
+
 }

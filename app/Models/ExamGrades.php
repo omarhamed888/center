@@ -17,6 +17,7 @@ class ExamGrades extends Model
         'test_id',
         'student_id',
         'grade',
+        "academic_year_id"
     ];
 
     protected static function boot() {
@@ -33,4 +34,10 @@ class ExamGrades extends Model
     {
         return $this->belongsTo(Student::class, 'student_id', 'id');
     }
+
+    public function academic_year()
+    {
+        return $this->belongsTo(AcademicYear::class, 'academic_year_id', 'id');
+    }
+    
 }

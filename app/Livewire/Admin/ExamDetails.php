@@ -42,19 +42,14 @@ class ExamDetails extends Component
 
     public function getExamDetails($examId)
     {
-        $this->examDetails = ExamEnrollment::with('academic_year', 'teacher', 'subject', 'group')
-                            ->find($examId);
+        $this->examDetails = ExamEnrollment::with('academic_year', 'teacher', 'subject', 'group')->find($examId);
 
         if ($this->examDetails && $this->examDetails->group) {
             $this->testName = $this->examDetails->name;
 
-            $this->students = StudentGroup::where('group_id', $this->examDetails->group->id)
-                            ->with('student')
-                            ->get();
+            $this->students = StudentGroup::where('group_id', $this->examDetails->group->id)->where('academic_year_id', $this->examDetails->group->academic_year_id)->with('student')->get();
 
-            $this->student_ids = StudentGroup::where('group_id', $this->examDetails->group->id)
-                            ->pluck('student_id')
-                            ->toArray();
+            $this->student_ids = StudentGroup::where('group_id', $this->examDetails->group->id)->pluck('student_id')->toArray();
 
             $this->test_id = $this->examDetails->id;
 
@@ -89,6 +84,16 @@ class ExamDetails extends Component
     public function render()
     {
         $exams = ExamEnrollment::doesntHave('student_grade')->get();
+        /*ExamEnrollment::whereDoesntHave('student_grade')
+            ->orWhereHas('group', function ($query) {
+                $query->whereExists(function ($subQuery) {
+                    $subQuery->select(\DB::raw(1))
+                             ->from('exam_grades')
+                             ->join('groups', 'exam_grades.academic_year_id', '=', 'groups.academic_year_id')
+                             ->whereColumn('exam_grades.test_id', 'exam_enrollments.id');
+                });
+            })
+            ->get();*/
 
         return view('admin.livewire.exam-details', [
             'exams' => $exams,

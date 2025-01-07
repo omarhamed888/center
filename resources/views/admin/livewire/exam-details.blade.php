@@ -20,6 +20,7 @@
 
     @if($examDetails)
         <input type="hidden" name="test_id" value="{{ $examDetails->id }}">
+        <input type="hidden" name="academic_year_id" value="{{$examDetails->group->academic_year_id}}" >
         <label>{{ __('Exam Details') }}</label>
         <table class="table table-bordered mg-b-0 text-md-nowrap">
             <tr>

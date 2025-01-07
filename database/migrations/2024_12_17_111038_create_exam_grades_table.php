@@ -15,11 +15,13 @@ return new class extends Migration
             $table->id();
             $table->bigInteger('test_id')->unsigned()->nullable();
             $table->bigInteger('student_id')->unsigned()->nullable();
+            $table->bigInteger('academic_year_id')->unsigned()->nullable();
             $table->decimal('grade', 8, 2)->nullable();
             $table->timestamps();
 
             $table->foreign('test_id')->references('id')->on('exam_enrollments')->onDelete('set null');
             $table->foreign('student_id')->references('id')->on('students')->onDelete('set null');
+            $table->foreign('academic_year_id')->references('id')->on('academic_years')->onDelete('set null');
         });
     }
 
