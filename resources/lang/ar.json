@@ -113,6 +113,11 @@
     "View Student Daily Follow Up Report": "عرض تقرير المتابعة اليومية للطلاب",
     "View Students Without Groups Report": "عرض تقرير طلاب بدون مجموعة",
     "View Students With Groups Report": "عرض تقرير طلاب بمجموعة",
+    "View Students Grades Report": "عرض تقرير درجات الطلاب",
+    "View Students Report": "عرض تقرير الطلاب",
+    "View Teachers Report": "عرض تقرير المعلمين",
+    "View Schedules Report": "عرض تقرير الجداول الدراسية",
+    "View Statistics Report": "عرض تقرير الإحصائيات",
 
     "View Daily Follow-Up": "عرض المتابعات اليومية",
     "Create Daily Follow-Up": "إنشاء متابعة يومية",
@@ -419,5 +424,10 @@
     "Student Attendance Report": "تقرير حضور الطلاب",
     "Student Daily Follow Up Report": "تقرير المتابعة اليومية للطلاب",
     "Students Without Groups Report": "تقرير طلاب بدون مجموعة",
-    "Students With Groups Report": "تقرير طلاب بمجموعة"
+    "Students With Groups Report": "تقرير طلاب بمجموعة",
+    "Students Grades Report": "تقرير درجات الطلاب",
+    "Students Report": "تقرير الطلاب",
+    "Teachers Report": "تقرير المعلمين",
+    "Schedules Report": "تقرير الجداول الدراسية",
+    "Statistics Report": "تقرير الإحصائيات"
 }

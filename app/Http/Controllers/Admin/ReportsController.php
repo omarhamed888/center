@@ -9,6 +9,11 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\View\View;
 use App\Models\Student;
+use App\Models\Classroom;
+use App\Models\Teacher;
+use App\Models\StudyClass;
+use App\Models\Group;
+use App\Models\GroupSchedule;
 use DataTables;
 
 class ReportsController extends Controller implements HasMiddleware
@@ -21,8 +26,13 @@ class ReportsController extends Controller implements HasMiddleware
             new Middleware('permission:View Teacher Payment Report', only: ['teachersPayments']),
             new Middleware('permission:View Student Attendance Report', only: ['AttendanceAbsence']),
             new Middleware('permission:View Student Daily Follow Up Report', only: ['dailyFollowUp']),
-            new Middleware('permission:View Students Without Groups Report', only: ['dailyFollowUp']),
-            new Middleware('permission:View Students With Groups Report', only: ['dailyFollowUp']),
+            new Middleware('permission:View Students Without Groups Report', only: ['studentsWithoutGroups']),
+            new Middleware('permission:View Students With Groups Report', only: ['studentsWithGroups']),
+            new Middleware('permission:View Students Grades Report', only: ['studentsGrades']),
+            new Middleware('permission:View Students Report', only: ['studentsReport']),
+            new Middleware('permission:View Teachers Report', only: ['teachersReport']),
+            new Middleware('permission:View Schedules Report', only: ['schedules']),
+            new Middleware('permission:View Statistics Report', only: ['statistics']),
         ];
     }
 
@@ -71,6 +81,99 @@ class ReportsController extends Controller implements HasMiddleware
         }
 
         return view('admin.pages.reports.students-with-groups');
+    }
+
+    public function studentsReport(Request $request)
+    {
+        if ($request->ajax()) {
+            $students = Student::where('active', 1)->get();
+            return DataTables::of($students)
+                ->make(true);
+        }
+        return view('admin.pages.reports.students');
+    }
+
+    public function teachersReport(Request $request)
+    {
+        if ($request->ajax()) {
+            $teachers = Teacher::where('active', 1)->get();
+            return DataTables::of($teachers)
+                ->make(true);
+        }
+        return view('admin.pages.reports.teachers');
+    }
+
+    public function statistics()
+    {
+        $generalCounts = [
+            ['category' => __('Students'), 'count' => Student::where('active', 1)->count()],
+            ['category' => __('Teachers'), 'count' => Teacher::where('active', 1)->count()],
+            ['category' => __('Classrooms'), 'count' => Classroom::count()],
+        ];
+
+        $studentsWithoutGroups = Student::doesntHave('student_group')->where('active', 1)->count();
+
+        $studyClassCounts = StudyClass::with(['groups.student_group'])
+            ->withTranslation()
+            ->get()
+            ->map(function ($studyClass) {
+                $studentCount = $studyClass->groups->sum(function ($group) {
+                    return $group->student_group->count();
+                });
+
+                return [
+                    'category' => $studyClass->name,
+                    'count' => $studentCount,
+                ];
+            });
+
+        $totalGroupStudents = Group::with('student_group')->get()->sum(function ($group) {
+            return $group->student_group->count();
+        });
+
+        $groupCounts = Group::with(['translations', 'student_group'])
+            ->get()
+            ->map(function ($group) {
+                return [
+                    'category' => $group->name,
+                    'count' => $group->student_group->count(),
+                ];
+            });
+
+        $data = array_merge(
+            $generalCounts,
+            [
+                ['category' => __('Students With Groups'), 'count' => $totalGroupStudents],
+                ['category' => __('Students Without Groups'), 'count' => $studentsWithoutGroups],
+            ],
+            $studyClassCounts->toArray(),
+            $groupCounts->toArray()
+        );
+
+        if (request()->ajax()) {
+            return response()->json(['data' => $data]);
+        }
+
+        return view('admin.pages.reports.statistics', compact('data'));
+    }
+
+    public function schedules(Request $request)
+    {
+        if ($request->ajax()) {
+            $schedules = GroupSchedule::with(['group.teacher', 'group.classroom'])->get();
+            return DataTables::of($schedules)
+                ->addColumn('day', function ($schedule) {
+                    return __(WEEK_DAYES[$schedule->day_of_week]);
+                })
+                ->addColumn('teacher', function ($schedule) {
+                    return $schedule->group->teacher->name;
+                })
+                ->addColumn('classroom', function ($schedule) {
+                    return $schedule->group->classroom->name;
+                })
+                ->make(true);
+        }
+        return view('admin.pages.reports.schedules');
     }
 
     public function studentsGrades(): View

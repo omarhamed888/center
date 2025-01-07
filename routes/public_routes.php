@@ -124,6 +124,11 @@ Route::prefix('reports')->group(function () {
     Route::get('teachers-payments', [ReportsController::class, 'teachersPayments'])->name('teachers-payments');
     Route::get('students-without-groups', [ReportsController::class, 'studentsWithoutGroups'])->name('students-without-groups');
     Route::get('students-with-groups', [ReportsController::class, 'studentsWithGroups'])->name('students-with-groups');
+    Route::get('students-grades', [ReportsController::class, 'studentsGrades'])->name('students-grades');
+    Route::get('students', [ReportsController::class, 'studentsReport'])->name('students');
+    Route::get('teachers', [ReportsController::class, 'teachersReport'])->name('teachers');
+    Route::get('statistics', [ReportsController::class, 'statistics'])->name('statistics');
+    Route::get('schedules', [ReportsController::class, 'schedules'])->name('schedules');
 });
 
 Route::prefix('users')->group(function () {

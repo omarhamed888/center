@@ -178,7 +178,12 @@
                 auth()->user()->can('View Student Attendance Report') ||
                 auth()->user()->can('View Student Daily Follow Up Report') ||
                 auth()->user()->can('View Students Without Groups Report') ||
-                auth()->user()->can('View Students With Groups Report') )
+                auth()->user()->can('View Students With Groups Report') ||
+                auth()->user()->can('View Students Grades Report') ||
+                auth()->user()->can('View Students Report') ||
+                auth()->user()->can('View Teachers Report') ||
+                auth()->user()->can('View Schedules Report') ||
+                auth()->user()->can('View Statistics Report') )
             <li class="slide {{request()->segment(2) == 'reports'?'is-expanded':''}}">
                 <a class="side-menu__item" data-toggle="slide" href="javascript:void(0)">
                     <svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill=""><rect width="5" height="18" x="16" y="3" rx="2"/><rect width="5" height="12" x="9.5" y="9" rx="2"/><rect width="5" height="5" x="3" y="16" rx="2"/></g></svg><span class="side-menu__label">{{__('Reports')}}</span><i class="angle fe fe-chevron-down"></i></a>
@@ -203,6 +208,21 @@
                     @endcan
                     @can('View Students With Groups Report')
                         <li><a class="slide-item {{request()->segment(3) == 'students-with-groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.students-with-groups') }}">{{__('Students With Groups Report')}}</a></li>
+                    @endcan
+                    @can('View Students Grades Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'students-grades'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.students-grades') }}">{{__('Students Grades')}}</a></li>
+                    @endcan
+                    @can('View Students Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'students'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.students') }}">{{__('Students')}}</a></li>
+                    @endcan
+                    @can('View Teachers Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'teachers'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.teachers') }}">{{__('Teachers')}}</a></li>
+                    @endcan
+                    @can('View Schedules Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'schedules'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.schedules') }}">{{__('Schedule')}}</a></li>
+                    @endcan
+                    @can('View Statistics Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'statistics'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.statistics') }}">{{__('Statistics')}}</a></li>
                     @endcan
                 </ul>
             </li>

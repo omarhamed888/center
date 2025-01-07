@@ -164,6 +164,11 @@ class AddedPermissionsSeeder extends Seeder
             "View Student Daily Follow Up Report",
             "View Students Without Groups Report",
             "View Students With Groups Report",
+            "View Students Grades Report",
+            "View Students Report",
+            "View Teachers Report",
+            "View Schedules Report",
+            "View Statistics Report",
         ];
 
         if (Features::accessible('regions-branches-feature')) {
