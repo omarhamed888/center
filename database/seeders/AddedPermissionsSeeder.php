@@ -161,7 +161,9 @@ class AddedPermissionsSeeder extends Seeder
             "View Student Payment Report",
             "View Teacher Payment Report",
             "View Student Attendance Report",
-            "View Student Daily Follow Up Report"
+            "View Student Daily Follow Up Report",
+            "View Students Without Groups Report",
+            "View Students With Groups Report",
         ];
 
         if (Features::accessible('regions-branches-feature')) {

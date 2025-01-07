@@ -32,6 +32,6 @@ class StudentSeeder extends Seeder
 
         $student->assignRole('Student');
         
-        Student::factory()->count(100)->create();
+        Student::factory()->count(50)->create();
     }
 }

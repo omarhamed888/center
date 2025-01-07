@@ -111,6 +111,8 @@
     "View Teacher Payment Report": "عرض تقرير مدفوعات المعلمين",
     "View Student Attendance Report": "عرض تقرير حضور الطلاب",
     "View Student Daily Follow Up Report": "عرض تقرير المتابعة اليومية للطلاب",
+    "View Students Without Groups Report": "عرض تقرير طلاب بدون مجموعة",
+    "View Students With Groups Report": "عرض تقرير طلاب بمجموعة",
 
     "View Daily Follow-Up": "عرض المتابعات اليومية",
     "Create Daily Follow-Up": "إنشاء متابعة يومية",
@@ -415,5 +417,7 @@
     "Student Payment Report": "تقرير مدفوعات الطلاب",
     "Teacher Payment Report": "تقرير مدفوعات المعلمين",
     "Student Attendance Report": "تقرير حضور الطلاب",
-    "Student Daily Follow Up Report": "تقرير المتابعة اليومية للطلاب"
+    "Student Daily Follow Up Report": "تقرير المتابعة اليومية للطلاب",
+    "Students Without Groups Report": "تقرير طلاب بدون مجموعة",
+    "Students With Groups Report": "تقرير طلاب بمجموعة"
 }

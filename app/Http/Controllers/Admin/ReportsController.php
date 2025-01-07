@@ -5,12 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\App;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\View\View;
 use App\Models\Student;
-use App\Models\Finance;
 use DataTables;
 
 class ReportsController extends Controller implements HasMiddleware
@@ -23,6 +21,8 @@ class ReportsController extends Controller implements HasMiddleware
             new Middleware('permission:View Teacher Payment Report', only: ['teachersPayments']),
             new Middleware('permission:View Student Attendance Report', only: ['AttendanceAbsence']),
             new Middleware('permission:View Student Daily Follow Up Report', only: ['dailyFollowUp']),
+            new Middleware('permission:View Students Without Groups Report', only: ['dailyFollowUp']),
+            new Middleware('permission:View Students With Groups Report', only: ['dailyFollowUp']),
         ];
     }
 
@@ -31,13 +31,15 @@ class ReportsController extends Controller implements HasMiddleware
      */
     public function studentsWithoutGroups(Request $request)
     {
+        $academic_year_id = getCurrentAcademicYear();
         if ($request->ajax()) {
             $studentsWithoutGroup = Student::where('active', 1)
-                ->whereNotIn('id', function ($q){
+                ->whereNotIn('id', function ($q) use ($academic_year_id) {
                     return $q->select('student_groups.student_id')
                         ->from('groups')
                         ->join('student_groups', 'groups.id', '=', 'student_groups.group_id')
                         ->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id')
+                        ->where('student_groups.academic_year_id', $academic_year_id)
                         ->pluck('student_groups.student_id')
                         ->toArray();
                 })->get();
@@ -50,10 +52,12 @@ class ReportsController extends Controller implements HasMiddleware
 
     public function studentsWithGroups(Request $request)
     {
+        $academic_year_id = getCurrentAcademicYear();
         if ($request->ajax()) {
-            $studentsWithGroup = Student::whereHas('student_group', function ($q) {
+            $studentsWithGroup = Student::whereHas('student_group', function ($q) use ($academic_year_id) {
                     $q->join('groups', 'groups.id', '=', 'student_groups.group_id');
                     $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
+                    $q->where('student_groups.academic_year_id', $academic_year_id);
                 })->get();
 
             return DataTables::of($studentsWithGroup)
@@ -69,32 +73,32 @@ class ReportsController extends Controller implements HasMiddleware
         return view('admin.pages.reports.students-with-groups');
     }
 
-    public function studentsGrades()
+    public function studentsGrades(): View
     {
         return view('admin.pages.reports.students-grades');
     }
 
-    public function dailyFollowUp()
+    public function dailyFollowUp(): View
     {
         return view('admin.pages.reports.daily-follow-up');
     }
 
-    public function AttendanceAbsence()
+    public function AttendanceAbsence(): View
     {
         return view('admin.pages.reports.attendance-absence');
     }
 
-    public function CenterExpenses()
+    public function CenterExpenses(): View
     {
         return view('admin.pages.reports.center-expenses');
     }
 
-    public function studentsPayments()
+    public function studentsPayments(): View
     {
         return view('admin.pages.reports.students-payments');
     }
 
-    public function teachersPayments()
+    public function teachersPayments(): View
     {
         return view('admin.pages.reports.teachers-payments');
     }
