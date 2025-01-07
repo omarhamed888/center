@@ -210,19 +210,19 @@
                         <li><a class="slide-item {{request()->segment(3) == 'students-with-groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.students-with-groups') }}">{{__('Students With Groups Report')}}</a></li>
                     @endcan
                     @can('View Students Grades Report')
-                        <li><a class="slide-item {{request()->segment(3) == 'students-grades'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.students-grades') }}">{{__('Students Grades')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'students-grades'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.students-grades') }}">{{__('Students Grades Report')}}</a></li>
                     @endcan
                     @can('View Students Report')
-                        <li><a class="slide-item {{request()->segment(3) == 'students'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.students') }}">{{__('Students')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'students'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.students') }}">{{__('Students Report')}}</a></li>
                     @endcan
                     @can('View Teachers Report')
-                        <li><a class="slide-item {{request()->segment(3) == 'teachers'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.teachers') }}">{{__('Teachers')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'teachers'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.teachers') }}">{{__('Teachers Report')}}</a></li>
                     @endcan
                     @can('View Schedules Report')
-                        <li><a class="slide-item {{request()->segment(3) == 'schedules'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.schedules') }}">{{__('Schedule')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'schedules'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.schedules') }}">{{__('Schedules Report')}}</a></li>
                     @endcan
                     @can('View Statistics Report')
-                        <li><a class="slide-item {{request()->segment(3) == 'statistics'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.statistics') }}">{{__('Statistics')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'statistics'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.statistics') }}">{{__('Statistics Report')}}</a></li>
                     @endcan
                 </ul>
             </li>

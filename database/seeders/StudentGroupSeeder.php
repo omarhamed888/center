@@ -24,7 +24,7 @@ class StudentGroupSeeder extends Seeder
                 'student_id' => $studentId,
                 'group_id' => 3,
             ];
-        }, [100, 79, 93]);
+        }, [30, 19, 9]);
 
         $data2 = array_map(function ($studentId) {
             return [
@@ -32,7 +32,7 @@ class StudentGroupSeeder extends Seeder
                 'student_id' => $studentId,
                 'group_id' => 1,
             ];
-        }, [60, 26, 27, 11, 10]);
+        }, [50, 26, 27, 11, 10]);
 
         StudentGroup::insert($data);
         StudentGroup::insert($data2);

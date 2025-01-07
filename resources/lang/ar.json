@@ -429,5 +429,15 @@
     "Students Report": "تقرير الطلاب",
     "Teachers Report": "تقرير المعلمين",
     "Schedules Report": "تقرير الجداول الدراسية",
-    "Statistics Report": "تقرير الإحصائيات"
+    "Statistics Report": "تقرير الإحصائيات",
+    "Students With Groups": "طلبة بمجموعة",
+    "Students Without Groups": "طلبة بدون مجموعات",
+    "Count": "الاجمالى",
+    "Category": "الفئة",
+    "Day": "اليوم",
+    "From": "من",
+    "To": "الى",
+    "Exams": "الامتحانات",
+    "No Grades Found": "لا يوجد درجات",
+    "Exam Name": "اسم الامتحان"
 }

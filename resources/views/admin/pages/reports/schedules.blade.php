@@ -8,28 +8,30 @@
 @include('admin.partials.datatable-plugins')
 
 @section('content')
-    <div class="card">
-        <div class="card-header">
-            <h4 class="card-title">{{ __('Schedules Report') }}</h4>
-        </div>
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table text-md-nowrap" id="example1">
-                    <thead>
-                        <tr>
-                            <th class="border-bottom-0">{{__('Name')}}</th>
-                            <th class="border-bottom-0">{{__('Classroom')}}</th>
-                            <th class="border-bottom-0">{{__('Teacher')}}</th>
-                            <th class="border-bottom-0">{{__('Day')}}</th>
-                            <th class="border-bottom-0">{{__('From')}}</th>
-                            <th class="border-bottom-0">{{__('To')}}</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title">{{ __('Schedules Report') }}</h4>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table text-md-nowrap" id="example1">
+                        <thead>
+                            <tr>
+                                <th class="border-bottom-0">{{__('Name')}}</th>
+                                <th class="border-bottom-0">{{__('Classroom')}}</th>
+                                <th class="border-bottom-0">{{__('Teacher')}}</th>
+                                <th class="border-bottom-0">{{__('Day')}}</th>
+                                <th class="border-bottom-0">{{__('From')}}</th>
+                                <th class="border-bottom-0">{{__('To')}}</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
+</div>
 @endsection
 
 @push('js')

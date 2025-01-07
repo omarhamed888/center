@@ -105,15 +105,29 @@ class ReportsController extends Controller implements HasMiddleware
 
     public function statistics()
     {
+        $academic_year_id = getCurrentAcademicYear();
         $generalCounts = [
             ['category' => __('Students'), 'count' => Student::where('active', 1)->count()],
             ['category' => __('Teachers'), 'count' => Teacher::where('active', 1)->count()],
             ['category' => __('Classrooms'), 'count' => Classroom::count()],
         ];
 
-        $studentsWithoutGroups = Student::doesntHave('student_group')->where('active', 1)->count();
+        $studentsWithoutGroups = Student::where('active', 1)
+                ->whereNotIn('id', function ($q) use ($academic_year_id) {
+                    return $q->select('student_groups.student_id')
+                        ->from('groups')
+                        ->join('student_groups', 'groups.id', '=', 'student_groups.group_id')
+                        ->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id')
+                        ->where('student_groups.academic_year_id', $academic_year_id)
+                        ->pluck('student_groups.student_id')
+                        ->toArray();
+                })->count();
+        //Student::doesntHave('student_group')->where('active', 1)->count();
 
         $studyClassCounts = StudyClass::with(['groups.student_group'])
+            ->whereHas('groups', function ($q) use ($academic_year_id) {
+                $q->where('groups.academic_year_id', $academic_year_id);
+            })
             ->withTranslation()
             ->get()
             ->map(function ($studyClass) {
@@ -127,7 +141,12 @@ class ReportsController extends Controller implements HasMiddleware
                 ];
             });
 
-        $totalGroupStudents = Group::with('student_group')->get()->sum(function ($group) {
+        $totalGroupStudents = Group::with('student_group')
+            ->where('academic_year_id', $academic_year_id)
+            ->whereHas('student_group', function ($q) use ($academic_year_id) {
+                $q->where('student_groups.academic_year_id', $academic_year_id);
+            })
+            ->get()->sum(function ($group) {
             return $group->student_group->count();
         });
 

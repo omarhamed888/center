@@ -85,11 +85,11 @@
     @endif
 
     @if ($gradesRecords)
-        <div class="d-flex justify-content-end mb-3">
+        {{-- <div class="d-flex justify-content-end mb-3">
             <button class="btn btn-primary" wire:click="downloadPdf">
                 {{ __('PDF') }}
             </button>
-        </div>
+        </div> --}}
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
