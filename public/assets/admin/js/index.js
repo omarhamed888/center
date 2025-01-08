@@ -65,7 +65,7 @@ $(function() {
 	
 	
 	/* Apexcharts (#bar) */
-	var optionsBar = {
+	/*var optionsBar = {
 	  chart: {
 		height: 249,
 		type: 'bar',
@@ -149,13 +149,13 @@ $(function() {
 		  }
 	  }
 	}
-	new ApexCharts(document.querySelector('#bar'), optionsBar).render();
+	new ApexCharts(document.querySelector('#bar'), optionsBar).render();*/
 	
 	/* Apexcharts (#bar) closed */
 	
 	
 	/*--- Apex (#chart) ---*/
-	var options = {
+	/*var options = {
 		chart: {
 		height: 205,
 		type: 'radialBar',
@@ -224,7 +224,7 @@ $(function() {
 	};
 
 	var chart = new ApexCharts(document.querySelector("#chart"), options);
-	chart.render();
+	chart.render();*/
 	/*--- Apex (#chart)closed ---*/
 	
 	

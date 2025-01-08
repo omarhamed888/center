@@ -9,13 +9,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use BinaryCats\Sku\HasSku;
 use BinaryCats\Sku\Concerns\SkuOptions;
+use Modules\AdminRoleAuthModule\Notifications\AdminResetPasswordNotification;
+use Illuminate\Contracts\Auth\CanResetPassword;
+use Illuminate\Notifications\Notifiable;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
 use Storage;
 
-class Teacher extends Authenticatable
+class Teacher extends Authenticatable implements CanResetPassword
 {
     /** @use HasFactory<\Database\Factories\TeacherFactory> */
-    use HasRoles, HasSku, HasFactory, softDeletes;
+    use HasRoles, HasSku, HasFactory, softDeletes, Notifiable;
 
     protected $guard_name = 'teacher';
 
@@ -54,6 +57,11 @@ class Teacher extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new AdminResetPasswordNotification($token));
+    }
 
     public function getImageAttribute($value)
     {

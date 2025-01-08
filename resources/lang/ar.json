@@ -440,5 +440,27 @@
     "Exams": "الامتحانات",
     "No Grades Found": "لا يوجد درجات",
     "Exam Name": "اسم الامتحان",
-    "No suitable grade found": "لم يتم العثور على تقدير مناسب"
+    "No suitable grade found": "لم يتم العثور على تقدير مناسب",
+
+    "Exempt": "المعفي",
+    "Jan": "يناير",
+    "Feb": "فبراير",
+    "Mar": "مارس",
+    "Apr": "إبريل",
+    "May": "مايو",
+    "Jun": "يونية",
+    "Jul": "يوليو",
+    "Aug": "أغسطس",
+    "Sep": "سبتمبر",
+    "Oct": "أكتوبر",
+    "Nov": "نوفمبر",
+    "Dec": "ديسمبر",
+    "Students Payments": "مدفوعات الطلبة",
+    "Teachers Payments": "مدفوعات المدرسين",
+    "EGP": "جنية مصري",
+    "Total Profits": "أجمالي الأرباح",
+    "Funds": "الإيرادات",
+    "Last 6 months": "آخر 6 شهور",
+    "Active Students": "الطلاب النشطين",
+    "Total Payments": "إجمالي المدفوعات"
 }

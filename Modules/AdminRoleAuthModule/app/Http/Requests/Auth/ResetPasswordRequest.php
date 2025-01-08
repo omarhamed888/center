@@ -25,7 +25,26 @@ class ResetPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email']
+            'email' => ['required', 'string', 'email',
+                function ($attribute, $value, $fail) {
+                    $exists = false;
+                    $guards = ['admin', 'student', 'teacher'];
+
+                    foreach ($guards as $guard) {
+                        $provider = config("auth.guards.$guard.provider");
+                        $model = config("auth.providers.$provider.model");
+
+                        if ($model::where('email', $value)->exists()) {
+                            $exists = true;
+                            break;
+                        }
+                    }
+
+                    if (!$exists) {
+                        $fail(__('The email does not exist in our records.'));
+                    }
+                },
+            ]
         ];
     }
 

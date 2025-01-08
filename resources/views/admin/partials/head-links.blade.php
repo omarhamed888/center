@@ -9,11 +9,7 @@
 <!--  Sidebar css -->
 <link href="{{asset('assets/admin')}}/plugins/sidebar/sidebar.css" rel="stylesheet">
 <!-- Sidemenu css -->
-@if (session()->get('rtl', 1))
-<link rel="stylesheet" href="{{asset('assets/admin')}}/css-rtl/sidemenu.css">
-@else
-<link rel="stylesheet" href="{{asset('assets/admin')}}/css/sidemenu.css">
-@endif
+<link rel="stylesheet" href="{{asset('assets/admin')}}/css{{session()->get('rtl', 1)?'-rtl':''}}/sidemenu.css">
 
 @livewireStyles
 @stack('css')

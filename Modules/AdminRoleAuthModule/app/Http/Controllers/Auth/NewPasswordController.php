@@ -26,8 +26,11 @@ class NewPasswordController extends Controller
         return view('adminroleauthmodule::auth.reset-password', ['request' => $request]);
     }
 
-    public function broker()
+    public function broker($guard = null)
     {
+        if ($guard) {
+            return Password::broker($guard);
+        }
         return Password::broker('admins');
     }
 
@@ -44,33 +47,51 @@ class NewPasswordController extends Controller
 
         $admin = Admin::where('email', $request->email)->first();
 
+        $teacher = Teacher::where('email', $request->email)->first();
+
+        $student = Student::where('email', $request->email)->first();
+
         if ($admin) {
             if (Hash::check($request->password, $admin->password)) {
                 return back()->withErrors(__('The new password must be different from the current password.'));
             }
+        } elseif ($teacher) {
+            if (Hash::check($request->password, $teacher->password)) {
+                return back()->withErrors(__('The new password must be different from the current password.'));
+            }
+        } elseif ($student) {
+            if (Hash::check($request->password, $student->password)) {
+                return back()->withErrors(__('The new password must be different from the current password.'));
+            }
         }
 
-        $status = $this->broker()->reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user) use ($request) {
-                $user->forceFill([
-                    'password' => Hash::make($request->password),
-                    'remember_token' => Str::random(60),
-                ])->save();
-                event(new PasswordReset($user));
-            }
-        );
+        $credentials = $request->only('email', 'password', 'password_confirmation', 'token');
+        $guards = ['admins', 'students', 'teachers'];
+        $status = null;
 
-        // If the password was successfully reset, we will redirect the user back to
-        // the application's home authenticated view. If there is an error we can
-        // redirect them back to where they came from with their error message.
+        foreach ($guards as $guard) {
+            $status = $this->broker($guard)->reset(
+                $credentials,
+                function ($user) use ($request) {
+                    $user->forceFill([
+                        'password' => Hash::make($request->password),
+                        'remember_token' => Str::random(60),
+                    ])->save();
+                    event(new PasswordReset($user));
+                }
+            );
+
+            if ($status == Password::PASSWORD_RESET) {
+                break;
+            }
+        }
 
         if ($status == Password::PASSWORD_RESET) {
             toastr()->success(__('Password reset successfully.'));
             return redirect()->route('admin.login')->with('status', __($status));
         } else {
             return back()->withInput($request->only('email'))
-                ->withErrors(['throttle' => __($status)]);
+                         ->withErrors(['throttle' => __($status)]);
         }
     }
 

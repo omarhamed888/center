@@ -35,8 +35,11 @@ class PasswordResetLinkController extends Controller
         return redirect()->route('admin.password.request');
     }
 
-    public function broker()
+    public function broker($guard = null)
     {
+        if ($guard) {
+            return Password::broker($guard);
+        }
         return Password::broker('admins');
     }
 
@@ -54,15 +57,34 @@ class PasswordResetLinkController extends Controller
         try {
             $request->encreaseAttemptes();
 
-            $status = $this->broker()->sendResetLink(
-                $request->only('email')
-            );
+            $email = $request->only('email')['email'];
+            $guards = ['admins', 'students', 'teachers'];
+            $status = null;
+            $emailExists = false;
+
+            foreach ($guards as $guard) {
+                $status = $this->broker($guard)->sendResetLink(
+                    ['email' => $email]
+                );
+
+                if ($status == Password::RESET_LINK_SENT) {
+                    $emailExists = true;  
+                    break; 
+                }
+            }
 
             if ($status == Password::RESET_THROTTLED) {
                 $request->ensureNotManyAttemptes();
             }
 
-            session()->put('sent-email', $request->email);
+            if ($emailExists) {
+                session()->put('sent-email', $request->email);
+                back()->withInput($request->only('email'));
+            } else {
+                toastr()->error(__('Failed to send email, please check if this email exists.'));
+                return back()->withInput($request->only('email'))
+                     ->withErrors(['email' => __('The email does not exist in our records.')]);
+            }
 
             return $status == Password::RESET_LINK_SENT
                         ? redirect()->route('admin.email.sent')

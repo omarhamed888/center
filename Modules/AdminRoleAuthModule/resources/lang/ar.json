@@ -38,6 +38,7 @@
     "Mobile Phone": "رقم الجوال",
     "error": "خطأ",
     "success": "نجاح",
+    "The email does not exist in our records.": "البريد الإلكتروني غير موجود في سجلاتنا.",
     "Phone number is required.": "رقم التليفون مطلوب.",
     "Firebase settings does not exist, please contact the admin.": "إعدادات Firebase غير موجودة، يرجى الاتصال بالمسؤول.",
     "This phone does not match any exists record.": "هذا الهاتف لا يتطابق مع أي سجل موجود.",

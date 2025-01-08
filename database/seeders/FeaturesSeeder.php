@@ -19,9 +19,9 @@ class FeaturesSeeder extends Seeder
 
         $features = [
             'languages-feature' => null,
-            'smtp-feature' => null,
+            'smtp-feature' => now(),
             'file-manager-feature' => null,
-            'firebase-feature' => now(),
+            'firebase-feature' => null,
         ];
 
         foreach ($features as $feature => $active_at) {
