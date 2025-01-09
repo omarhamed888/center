@@ -52605,3 +52605,7 @@ input:checked+.slider:before {
   background-position: center;
   background-repeat: no-repeat;
 }
+.logo-auth {
+  height: 45px;
+  padding-right: 12px;
+}

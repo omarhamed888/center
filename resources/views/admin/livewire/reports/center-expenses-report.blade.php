@@ -54,10 +54,22 @@
                     @endforelse
                     <tr>
                         <td colspan="3">{{__('Total')}}</td>
-                        <td>{{$expenses->sum('value')}}</td>
+                        <td>{{number_format($expenses->sum('value'), 2)}}</td>
                     </tr>
                 </tbody>
             </table>
         </div>
     @endif
 </div>
+
+@push('js')
+    <script type="text/javascript">
+        Livewire.on('pdfGenerated', (pdfContent) => {
+            console.log(pdfContent[0])
+
+            const pdfBlob = new Blob(pdfContent, { type: 'application/pdf' });
+            const url = URL.createObjectURL(pdfBlob);
+            window.open(url, '_blank');
+        });
+    </script>
+@endpush

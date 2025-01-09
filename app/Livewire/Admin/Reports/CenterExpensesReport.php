@@ -48,7 +48,8 @@ class CenterExpensesReport extends Component
     public function generatePdf()
     {
         $pdfService = new PdfService();
-        return $pdfService->generatePdf($this->expenses, __('Expences Report'), 'center-expenses', 'expenses');
+        return $url = $pdfService->generatePdf($this->expenses, __('Expences Report'), 'center-expenses', 'expenses');
+        $this->dispatch('pdfGenerated', $url);
     }
 
     public function render()
