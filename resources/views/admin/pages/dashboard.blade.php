@@ -3,6 +3,15 @@
 
 @push('css')
 	<link href="{{asset('assets/admin')}}/plugins/owl-carousel/owl.carousel.css" rel="stylesheet" />
+	<link href="{{ asset('assets/admin/plugins/fullcalendar/fullcalendar.min.css') }}" rel="stylesheet">
+	<style>
+        .main-calendar td.fc-today .fc-day-number:hover, .main-calendar td.fc-today .fc-day-number {
+            background-color : #E5DBDB !important;
+        }
+        .main-calendar td.fc-today .fc-day-number{
+            color : #4D5875 !important;
+        }
+    </style>
 @endpush
 
 @section('breadcrumb')
@@ -101,6 +110,14 @@
 				</div>
 			</div>
 		</div>
+
+		<div class="row row-sm">			
+			<div class="col-lg-12 col-xl-12">
+				<div class="main-content-body main-content-body-calendar card p-4">
+                    <div class="main-calendar" id="calendar"></div>
+                </div>
+            </div>
+        </div>
 
 		<div class="row row-sm">
 			<div class="col-md-12 col-lg-12 col-xl-8">
@@ -213,11 +230,46 @@
 			</div>
 		</div>
 		@else
-			<div class="text-center">
-				<img src="{{$settings['site_logo']->getProcessedValue()??''}}">
-			</div>
+		<div class="row row-sm">			
+			<div class="col-lg-12 col-xl-12">
+				<div class="main-content-body main-content-body-calendar card p-4">
+                    <div class="main-calendar" id="calendar"></div>
+                </div>
+            </div>
+        </div>
 		@endcan
 	</div>
+</div>
+
+<div class="modal" id="groupDetailsModal" data-backdrop="true" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content modal-content-demo">
+            <div class="modal-header">
+                <h4 class="modal-title" id="groupDetailsModalLabel">{{__("Group Details")}}</h4>
+            </div>
+            <div class="modal-body">
+                <div class="col-12 table-responsive">
+                    <table class="table table-bordered mg-b-0 text-md-nowrap">
+                        <tr>
+                            <th width="15%">{{__('Teacher')}}</th><td><span id="groupTeacher"></td>
+                            <th width="15%">{{__('Subject')}}</th><td><span id="groupSubject"></span></td>
+                        </tr>
+                        <tr>
+                            <th width="15%">{{__('Study Class')}}</th><td><span id="groupStudyClass"></span></td>
+                            <th width="15%">{{__('Classroom')}}</th><td><span id="groupClassroom"></span></td>
+                        </tr>
+                        <tr>
+                            <th width="15%">{{__('Day')}}</th><td><span id="groupDate"></span></td>
+                            <th width="15%">{{__('Time')}}</th><td><span id="groupTime"></span></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn ripple btn-danger" type="button" data-dismiss="modal">{{__('Close')}}</button>
+            </div>
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -235,10 +287,13 @@
 	<script src="{{asset('assets/admin')}}/js/chart.flot.sampledata.js"></script>
 	<!--Internal Apexchart js-->
 	<script src="{{asset('assets/admin')}}/js/apexcharts.js"></script>
-	
 	<script src="{{asset('assets/admin')}}/js/modal-popup.js"></script>
-	<!--Internal  index js -->
-	<script src="{{asset('assets/admin')}}/js/index.js"></script>	
+	<!--caledar -->
+	<script src="{{ asset('assets/admin/plugins/fullcalendar/fullcalendar.min.js') }}"></script>
+	<script src="{{ asset('assets/admin/js/app-calendar-events.js') }}"></script>
+    <script src="{{ asset('assets/admin/js/app-calendar.js') }}"></script>	
+    <!--Internal  index js -->
+	<script src="{{asset('assets/admin')}}/js/index.js"></script>
 
 	<script type="text/javascript">
 		/* Apexcharts (#bar) */
@@ -495,4 +550,37 @@
 		var chart = new ApexCharts(document.querySelector("#chart"), options);
 		chart.render();
 	</script>
+
+	<script>
+        $(document).ready(function () {
+            $('#calendar').fullCalendar({
+                header: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'month,agendaWeek,agendaDay'
+                },
+                editable: false,
+                droppable: false,
+                events: @json($calendarEvents),
+                dayRender: function (date, cell) {
+                if (date.isSame(new Date(), 'day')) {
+                    cell.css('background-color', '#E5DBDB');
+                }
+            },
+                eventClick: function(event) {
+                    var eventDate = new Date(event.start);
+                    var formattedDate = eventDate.getFullYear() + '\\' + (eventDate.getMonth() + 1) + '\\' + eventDate.getDate();
+                    var formattedTime = eventDate.getHours().toString().padStart(2, '0') + ':' + eventDate.getMinutes().toString().padStart(2, '0');
+                    $('#groupName').text(event.title);
+                    $('#groupSubject').text(event.subject);
+                    $('#groupTeacher').text(event.teacher);
+                    $('#groupStudyClass').text(event.studyClass);
+                    $('#groupClassroom').text(event.classroom);
+                    $('#groupTime').text(`${formattedTime}`);
+                    $('#groupDate').text(`${formattedDate}`);
+                    $('#groupDetailsModal').modal('show');
+                }
+            });
+        });
+    </script>
 @endpush

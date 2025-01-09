@@ -33,7 +33,11 @@ class DBRolesRepository implements RolesRepositoryInterface
     public function create(array $request)
     {
         $role = Role::create(['name' => $request['name'], 'guard_name' => $request['guard_name']]);
-        $role->syncPermissions($request['permissions']);
+        if (isset($request['permissions'])) {
+            $role->syncPermissions($request['permissions']);
+        } else {
+            $role->syncPermissions([]);
+        }
         return $role;
     }
 
@@ -55,8 +59,12 @@ class DBRolesRepository implements RolesRepositoryInterface
         $role['name'] = $request['name'];
         $role['guard_name'] = $request['guard_name'];
         $role->save();
-        $permissions = Permission::whereIn('id', $request['permissions'])->get();
-        $role->syncPermissions($permissions);
+        if (isset($request['permissions'])) {
+            $permissions = Permission::whereIn('id', $request['permissions'])->get();
+            $role->syncPermissions($permissions);
+        } else {
+            $role->syncPermissions([]);
+        }
         return toastr()->success(__('Record successfully updated.')); 
     }
 

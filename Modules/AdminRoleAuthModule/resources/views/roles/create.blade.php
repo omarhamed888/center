@@ -42,7 +42,7 @@
                                         @foreach ($permissions as $permission)
                                             <div class="d-flex align-items-center mb-3 col-xl-3 col-md-4 col-sm-6 col-12">
                                                 <label class="ckbox">
-                                                    <input name="permissions[]" value="{{$permission->name}}" class="cc" type="checkbox" required data-parsley-errors-container="#message-holder" {{in_array($permission->name, old('permissions')??[])?'checked':''}}>
+                                                    <input name="permissions[]" value="{{$permission->name}}" class="cc" type="checkbox" data-parsley-errors-container="#message-holder" {{in_array($permission->name, old('permissions')??[])?'checked':''}}>
                                                     <span class="tx-13">{{__($permission->name)}}</span>
                                                 </label>
                                             </div>

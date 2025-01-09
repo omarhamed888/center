@@ -20,8 +20,8 @@ class RoleRequest extends FormRequest
                     'string',
                     Rule::in(config()->get('permission.guards')),
                 ],
-                'permissions'   => 'required|array|min:1',
-                'permissions.*' => 'required|string|distinct',
+                'permissions'   => 'nullable|array',
+                'permissions.*' => 'nullable|string|distinct',
             ];
         } else {
             return [
@@ -31,8 +31,8 @@ class RoleRequest extends FormRequest
                     'string',
                     Rule::in(config()->get('permission.guards')),
                 ],
-                'permissions'   => 'required|array|min:1',
-                'permissions.*' => 'required|distinct',
+                'permissions'   => 'nullable|array',
+                'permissions.*' => 'nullable|distinct',
             ];
         }
     }
