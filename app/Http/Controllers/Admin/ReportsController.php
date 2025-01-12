@@ -224,4 +224,9 @@ class ReportsController extends Controller implements HasMiddleware
     {
         return view('admin.pages.reports.teachers-payments');
     }
+
+    public function full(): View
+    {
+        return view('admin.pages.reports.full');
+    }
 }
