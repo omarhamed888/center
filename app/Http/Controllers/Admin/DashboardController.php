@@ -148,13 +148,14 @@ class DashboardController extends Controller
             ->first();
         $groupSchedules = GroupSchedule::whereHas('group', function ($query) use ($currentAcademicYear) {
             $query->where('academic_year_id', $currentAcademicYear->id);
-            if ($this->guard == 'student') {
+            $query->whereHas('student_group');
+            /*if ($this->guard == 'student') {
                 $query->whereHas('student_group', function ($q) {
                     $q->where('student_id', $this->userId); 
                 });
             } elseif ($this->guard == 'teacher') {
                 $query->where('teacher_id', $this->userId);
-            }
+            }*/
         })->with(['group.subject', 'group.teacher'])->get();
         return $calendarEvents = $groupSchedules->flatMap(function ($schedule) use ($currentAcademicYear) {
             $startOfYear = Carbon::parse($currentAcademicYear->start_date);

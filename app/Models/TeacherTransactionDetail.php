@@ -5,10 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\VisibleToScopeTrait;
 
 class TeacherTransactionDetail extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, VisibleToScopeTrait;
 
     protected $table = 'teacher_transaction_details';
 

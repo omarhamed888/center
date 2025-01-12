@@ -172,6 +172,7 @@
 					@endcan
 				</ul>
 			</li>
+			@endif
 			@if(auth()->user()->can('View Expenses Report') ||
                 auth()->user()->can('View Student Payment Report') ||
                 auth()->user()->can('View Teacher Payment Report') ||
@@ -227,7 +228,6 @@
                 </ul>
             </li>
             @endif
-			@endif
 		</ul>
 	</div>
 </aside>

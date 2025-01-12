@@ -8,4 +8,5 @@ return [
     Spatie\Permission\PermissionServiceProvider::class,
     Yajra\DataTables\DataTablesServiceProvider::class,
     Elibyy\TCPDF\ServiceProvider::class,
+    OwenIt\Auditing\AuditingServiceProvider::class,
 ];

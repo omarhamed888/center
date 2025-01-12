@@ -5,10 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\VisibleToScopeTrait;
+use OwenIt\Auditing\Contracts\Auditable;
+use OwenIt\Auditing\Auditable as track;
 
-class StudentTransactionDetail extends Model
+class StudentTransactionDetail extends Model implements Auditable
 {
-    use SoftDeletes;
+    use track, SoftDeletes, VisibleToScopeTrait;
     
     protected $table = 'student_transaction_details';
 
