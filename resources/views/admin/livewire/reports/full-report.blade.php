@@ -46,7 +46,7 @@
                     <tr>
                         <th>{{ __('Session Date Time') }}</th>
                         <th>{{ __('Name') }}</th>
-                        <th>{{ __('Status') }}</th>
+                        <th>{{ __('Attendance') }}</th>
                         <th>{{ __('Homework Status') }}</th>
                         <th>{{ __('Student Behavior') }}</th>
                     </tr>
@@ -54,23 +54,23 @@
                 <tbody>
                     @forelse ($fullRecords as $record)
                         <tr>
-                            <td>{{ $record->groupSession->session_date->format('Y-m-d H:i') }}</td>
-                            <td>{{ $record->student->name }}</td>
+                            <td>{{ $record->session_date->format('Y-m-d H:i') }}</td>
+                            <td>{{ $record->students->first()->name }}</td>
                             <td>
-                                @if ($record->studentAttendance->active == 1)
+                                @if ($record->student_attendance->first()->active == 1)
                                     <span class="text-success">&#10004;</span>
                                 @else
                                     <span class="text-danger">&#10006;</span>
                                 @endif
                             </td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->homeworkStatus->color }}">
-                                    {{ $record->homeworkStatus->name }}
+                                <span class="badge-dynamic" style="background-color: {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->homeworkStatus->color:'' }}">
+                                    {{  $record->daily_follow_up->first()?$record->daily_follow_up->first()->homeworkStatus->name:'' }}
                                 </span>
                             </td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->studentBehavior->color }}">
-                                    {{ $record->studentBehavior->name }}
+                                <span class="badge-dynamic" style="background-color: {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->studentBehavior->color:'' }}">
+                                    {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->studentBehavior->name:'' }}
                                 </span>
                             </td>
                         </tr>
@@ -135,7 +135,6 @@
         });
         Livewire.on('updateSelect2Options', (options) => {
             const $select = $('.js-example-basic-single');
-            console.log(options);
             $select.empty();
             $select.append('<option value="" selected>{{__("Select")}}</option>');
             options.forEach((option) => {

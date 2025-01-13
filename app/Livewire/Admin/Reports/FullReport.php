@@ -6,7 +6,7 @@ use Livewire\Component;
 use App\Models\Student;
 use App\Models\ExamGrades;
 use App\Models\Group;
-use App\Models\DailyFollowUp;
+use App\Models\GroupSession;
 use App\Models\AcademicYear;
 
 class FullReport extends Component
@@ -45,7 +45,7 @@ class FullReport extends Component
             ->with(['group_sessions'])
             ->whereHas('group_sessions', function ($q) use ($id) {
                 $q->where('academic_year_id', $id);
-            })->get();
+            })->where('academic_year_id', $id)->get();
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
 
@@ -61,30 +61,36 @@ class FullReport extends Component
 
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
 
-        $this->fetchFullRecords();
-        $this->fetchGrades();
+        //$this->fetchFullRecords();
+        //$this->fetchGrades();
     }
 
     public function fetchFullRecords()
     {
-        if ($this->selectedGroupId) {
-            $query = DailyFollowUp::with([
-                    'homeworkStatus.translations',
-                    'studentBehavior.translations',
+        if ($this->selectedGroupId && $this->student_id) {
+            $query = GroupSession::with([
+                    /*'homeworkStatus',
+                    'studentBehavior',
                     'groupSession',
-                    'studentAttendance',
+                    'studentAttendance',*/
+                    'students' => function ($q) {
+                        $q->where('student_id', $this->student_id);
+                    },
+                    'student_attendance' => function ($q) {
+                        $q->where('student_id', $this->student_id);
+                    },
+                    'daily_follow_up' => function ($q) {
+                        $q->where('student_id', $this->student_id);
+                    }
                 ])
                 ->where('academic_year_id', $this->selectedAcademicYearId)
-                ->whereHas('groupSession', function ($query) {
-                    $query->where('group_id', $this->selectedGroupId);
-                    $query->where('academic_year_id', $this->selectedAcademicYearId);
-                });
+                ->where('group_id', $this->selectedGroupId);
 
-            if ($this->student_id) {
-                $query->whereHas('studentAttendance', function ($query) {
+            //if ($this->student_id) {
+                /*$query->whereHas('students', function ($query) {
                     $query->where('student_id', $this->student_id);
-                });
-            }
+                });*/
+            //}
 
             $this->fullRecords = $query->get();
         } else {
