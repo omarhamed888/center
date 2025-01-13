@@ -111,7 +111,7 @@ Route::prefix('financial-management')->group(function () {
     	Route::put('student-transactions/update/{group_id}/{student_id}', 'update')->name('student-transactions.update');
 		Route::delete('student-transactions/{group_id}/{student_id}/{academic_year_id}', 'destroy')->name('student-transactions.destroy');
     });
-	
+
     // Teacher Transactions
     Route::resource('teacher-group-transactions', TeacherGroupTransactionController::class);
 });
@@ -140,6 +140,7 @@ Route::prefix('users')->group(function () {
 
     //Student
     Route::resource('students', StudentController::class);
+    Route::post('students/upload-excel',[StudentController::class, 'importExcel'])->name('upload-excel');
 	Route::post('students/changeActive', [StudentController::class, 'changeActive'])->name('student-active');
     Route::post('students/updateAccount', [StudentController::class, 'updateAccount'])->name('student-update-account');
     Route::post('students/updatePassword', [StudentController::class, 'updatePassword'])->name('student-update-password');

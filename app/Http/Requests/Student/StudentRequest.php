@@ -46,30 +46,30 @@ class StudentRequest extends FormRequest
                     'numeric',
                     'regex:/^01?\d{9}$/',
                     'digits:11',
-                    'unique:students',
-                    function ($attribute, $value, $fail) {
-                        if (
-                            Admin::where('phone', $value)->exists() ||
-                            Teacher::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
-                            Student::where('whatsapp', $value)->exists()
-                        )
-                            $fail(__("The $attribute already exists."));
-                    }
+                    // 'unique:students',
+                    // function ($attribute, $value, $fail) {
+                    //     if (
+                    //         Admin::where('phone', $value)->exists() ||
+                    //         Teacher::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
+                    //         Student::where('whatsapp', $value)->exists()
+                    //     )
+                    //         $fail(__("The $attribute already exists."));
+                    // }
                 ],
                 'whatsapp'    => [
                     'required',
                     'numeric',
                     'regex:/^01?\d{9}$/',
                     'digits:11',
-                    'unique:students',
-                    function ($attribute, $value, $fail) {
-                        if (
-                            Admin::where('phone', $value)->exists() ||
-                            Teacher::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
-                            Student::where('phone', $value)->exists()
-                        )
-                            $fail(__("The $attribute already exists."));
-                    }
+                    // 'unique:students',
+                    // function ($attribute, $value, $fail) {
+                    //     if (
+                    //         Admin::where('phone', $value)->exists() ||
+                    //         Teacher::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
+                    //         Student::where('phone', $value)->exists()
+                    //     )
+                    //         $fail(__("The $attribute already exists."));
+                    // }
                 ],
                 'national_id' => 'nullable|numeric|digits:14|unique:students',
                 'type_id'     => 'required|numeric|exists:types,id',
@@ -96,39 +96,39 @@ class StudentRequest extends FormRequest
                     }
                 ],
                 'phone'       => [
-                    'required', 
-                    'numeric', 
-                    'regex:/^01?\d{9}$/', 
-                    'digits:11', 
-                    Rule::unique('students')->ignore($this->student),
-                    function ($attribute, $value, $fail) {
-                        if (
-                            Admin::where('phone', $value)->exists() ||
-                            Teacher::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
-                            Student::where('whatsapp', $value)->where('id', '!=', $this->student)->exists()
-                        )
-                            $fail(__("The $attribute already exists."));
-                    }
+                    'required',
+                    'numeric',
+                    'regex:/^01?\d{9}$/',
+                    'digits:11',
+                    // Rule::unique('students')->ignore($this->student),
+                    // function ($attribute, $value, $fail) {
+                    //     if (
+                    //         Admin::where('phone', $value)->exists() ||
+                    //         Teacher::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
+                    //         Student::where('whatsapp', $value)->where('id', '!=', $this->student)->exists()
+                    //     )
+                    //         $fail(__("The $attribute already exists."));
+                    // }
                 ],
                 'whatsapp'    => [
-                    'required', 
-                    'numeric', 
-                    'regex:/^01?\d{9}$/', 
-                    'digits:11', 
-                    Rule::unique('students')->ignore($this->student),
-                    function ($attribute, $value, $fail) {
-                        if (
-                            Admin::where('phone', $value)->exists() ||
-                            Teacher::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
-                            Student::where('phone', $value)->where('id', '!=', $this->student)->exists()
-                        )
-                            $fail(__("The $attribute already exists."));
-                    }
+                    'required',
+                    'numeric',
+                    'regex:/^01?\d{9}$/',
+                    'digits:11',
+                    // Rule::unique('students')->ignore($this->student),
+                    // function ($attribute, $value, $fail) {
+                    //     if (
+                    //         Admin::where('phone', $value)->exists() ||
+                    //         Teacher::where('phone', $value)->orWhere('whatsapp', $value)->exists() ||
+                    //         Student::where('phone', $value)->where('id', '!=', $this->student)->exists()
+                    //     )
+                    //         $fail(__("The $attribute already exists."));
+                    // }
                 ],
                 'national_id' => [
-                    'nullable', 
-                    'numeric', 
-                    'digits:14', 
+                    'nullable',
+                    'numeric',
+                    'digits:14',
                     Rule::unique('students')->ignore($this->student)
                 ],
                 'email'       => ['nullable', 'email', Rule::unique('students')->ignore($this->student)],
