@@ -81,10 +81,8 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
             ->get();
     }
 
-    public function create(array $request, $editMode = false)
+    public function create(array $request/*, $editMode = false*/)
     {
-        if (!$editMode)
-            $now = Carbon::now();
         $transaction = StudentTransaction::updateOrCreate([
                 'group_id' => $request['group_id'],
                 'billing_month' => $request['billing_month'],
@@ -109,10 +107,6 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
                 'payment_status_id' => $request['payment_status_id'][$studentId],
                 'discounted' => $request['payment_status_id'][$studentId]==2?($request['amount']-$request['paid'][$studentId]):0.00,
             ]);
-            if (!$editMode) {
-                $record->payment_date = $now;
-                $record->save();
-            }
         }
         return $transaction->id;
     }
@@ -124,13 +118,14 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
 
     public function update(int $id, array $request)
     {
-        $this->create($request, true);
+        $this->create($request);
     }
 
     public function delete(int $id)
     {
         $transaction = $this->findById($id);
-        $transaction->transactions()->delete();
+        StudentTransactionDetail::where('student_transaction_id', $id)->delete();
+        //$transaction->transactions()->delete();
         return $transaction->delete();
     }
 

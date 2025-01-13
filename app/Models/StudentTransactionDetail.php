@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\VisibleToScopeTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as track;
+use Modules\AdminRoleAuthModule\Models\Admin;
+use Carbon\Carbon;
 
 class StudentTransactionDetail extends Model implements Auditable
 {
@@ -30,9 +32,74 @@ class StudentTransactionDetail extends Model implements Auditable
         'payment_date'  => 'datetime'
     ];
 
+    protected $auditExclude = [
+        'amount',
+        'updated_at'
+    ];
+
     protected static function boot() {
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('student_transaction_details.id', 'DESC'));
+
+        static::creating(function ($model) {
+            if (is_null($model->payment_date)) {
+                $model->payment_date = Carbon::now();
+            }
+        });
+
+        static::deleting(function ($model) {
+            if ($model->isForceDeleting()) {
+                activity()
+                    ->performedOn($model)
+                    ->causedBy(auth()->user())
+                    ->log('force deleted');
+            } else {
+                activity()
+                    ->performedOn($model)
+                    ->causedBy(auth()->user())
+                    ->log('soft deleted');
+            }
+        });
+    }
+
+    public function resolveUser()
+    {
+        $user = auth()->user();
+        return $user instanceof Admin ? $user : null;
+    }
+
+    protected $auditEvents = [
+        'created',
+        'updated',
+        'deleted',
+    ];
+
+    public function isActuallyDirty(): bool
+    {
+        $excludedFields = $this->auditExclude ?? [];
+
+        $dirtyFields = array_keys($this->getDirty());
+
+        foreach ($dirtyFields as $field) {
+            if (!in_array($field, $excludedFields)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function isEventAuditable(?string $event): bool
+    {
+        if (is_null($event)) {
+            return false;
+        }
+
+        if ($event === 'updated') {
+            return $this->isActuallyDirty();
+        }
+
+        return in_array($event, ['created', 'updated', 'deleted']);
     }
 
     public function student()
