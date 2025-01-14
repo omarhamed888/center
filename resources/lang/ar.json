@@ -118,6 +118,7 @@
     "View Teachers Report": "عرض تقرير المعلمين",
     "View Schedules Report": "عرض تقرير الجداول الدراسية",
     "View Statistics Report": "عرض تقرير الإحصائيات",
+    "View Full Report": "عرض التقرير الشامل للطلاب",
 
     "View Daily Follow-Up": "عرض المتابعات اليومية",
     "Create Daily Follow-Up": "إنشاء متابعة يومية",
@@ -465,7 +466,6 @@
     "Total Payments": "إجمالي المدفوعات",
     "Time": "الوقت",
     "All": "الكل",
-    "Full Report": "تقرير شامل",
-    "View Full Report": "عرض التقرير الشامل",
+    "Full Student Report": "تقرير شامل للطالب",
     "Attendance": "الحضور"
 }

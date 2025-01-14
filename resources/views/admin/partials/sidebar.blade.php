@@ -226,7 +226,7 @@
                         <li><a class="slide-item {{request()->segment(3) == 'statistics'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.statistics') }}">{{__('Statistics Report')}}</a></li>
                     @endcan
                     @can('View Full Report')
-                        <li><a class="slide-item {{request()->segment(3) == 'detailes-student-report'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.detailes-student-report') }}">{{__('Full Report')}}</a></li>
+                        <li><a class="slide-item {{request()->segment(3) == 'detailes-student-report'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.detailes-student-report') }}">{{__('Full Student Report')}}</a></li>
                     @endcan
                 </ul>
             </li>
