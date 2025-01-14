@@ -102,4 +102,9 @@ class Student extends Authenticatable implements CanResetPassword
         return $this->hasMany(DailyFollowUp::class)->where('group_session_id', $group_session_id)->first();
     }
 
+    public function student_attendance($group_session_id)
+    {
+        return $this->hasMany(StudentAttendance::class)->where('group_session_id', $group_session_id)->first();
+    }
+
 }

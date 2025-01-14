@@ -45,4 +45,8 @@ class DailyFollowUp extends Model
         return $this->belongsTo(AcademicYear::class, 'academic_year_id', 'id');
     }
 
+    public function studentAttendance()
+    {
+        return $this->belongsTo(StudentAttendance::class, 'student_id', 'student_id');
+    }
 }
