@@ -124,8 +124,9 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
     public function delete(int $id)
     {
         $transaction = $this->findById($id);
-        StudentTransactionDetail::where('student_transaction_id', $id)->delete();
-        //$transaction->transactions()->delete();
+        $transaction->transactions->each(function ($record) {
+            $record->delete();  
+        });
         return $transaction->delete();
     }
 

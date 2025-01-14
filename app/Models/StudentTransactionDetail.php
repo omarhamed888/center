@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\VisibleToScopeTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as track;
+use OwenIt\Auditing\Models\Audit;
 use Modules\AdminRoleAuthModule\Models\Admin;
 use Carbon\Carbon;
 
@@ -25,11 +26,11 @@ class StudentTransactionDetail extends Model implements Auditable
         'paid',
         'remain',
         'payment_status_id',
-        'payment_date'
+        'payment_date',
     ];
 
     protected $casts = [
-        'payment_date'  => 'datetime'
+        'payment_date' => 'datetime'
     ];
 
     protected $auditExclude = [
@@ -44,20 +45,6 @@ class StudentTransactionDetail extends Model implements Auditable
         static::creating(function ($model) {
             if (is_null($model->payment_date)) {
                 $model->payment_date = Carbon::now();
-            }
-        });
-
-        static::deleting(function ($model) {
-            if ($model->isForceDeleting()) {
-                activity()
-                    ->performedOn($model)
-                    ->causedBy(auth()->user())
-                    ->log('force deleted');
-            } else {
-                activity()
-                    ->performedOn($model)
-                    ->causedBy(auth()->user())
-                    ->log('soft deleted');
             }
         });
     }
@@ -99,7 +86,7 @@ class StudentTransactionDetail extends Model implements Auditable
             return $this->isActuallyDirty();
         }
 
-        return in_array($event, ['created', 'updated', 'deleted']);
+        return in_array($event, $this->auditEvents);
     }
 
     public function student()

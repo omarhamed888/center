@@ -15,10 +15,8 @@ class DBTeacherGroupTransactionRepository implements TeacherGroupTransactionInte
         return TeacherTransaction::with('academic_year')->get();
     }
 
-    public function create(array $request, $editMode = false)
+    public function create(array $request)
     {
-        if (!$editMode)
-            $now = Carbon::now();
         $transaction = TeacherTransaction::updateOrCreate([
             'billing_month' => $request['billing_month'],
             'academic_year_id' => $request['academic_year_id']
@@ -44,10 +42,6 @@ class DBTeacherGroupTransactionRepository implements TeacherGroupTransactionInte
                 'total' => $amount-$request['discounted'][$group_id]+$request['bonus'][$group_id],
                 'payment_status_id' => $request['payment_status_id'][$group_id]
             ]);
-            if (!$editMode) {
-                $record->payment_date = $now;
-                $record->save();
-            }
         }
         return $transaction->id;
     }
@@ -59,13 +53,15 @@ class DBTeacherGroupTransactionRepository implements TeacherGroupTransactionInte
 
     public function update(int $id, array $request)
     {
-        $this->create($request, true);
+        $this->create($request);
     }
 
     public function delete(int $id)
     {
         $transaction = $this->findById($id);
-        $transaction->transactions()->delete();
+        $transaction->transactions->each(function ($record) {
+            $record->delete();  
+        });
         return $transaction->delete();
     }
 

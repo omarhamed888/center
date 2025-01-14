@@ -118,6 +118,7 @@
     "View Teachers Report": "عرض تقرير المعلمين",
     "View Schedules Report": "عرض تقرير الجداول الدراسية",
     "View Statistics Report": "عرض تقرير الإحصائيات",
+    "View Track Financials Report": "عرض تقرير تتبع المعاملات المالية",
 
     "View Daily Follow-Up": "عرض المتابعات اليومية",
     "Create Daily Follow-Up": "إنشاء متابعة يومية",
@@ -464,5 +465,6 @@
     "Active Students": "الطلاب النشطين",
     "Total Payments": "إجمالي المدفوعات",
     "Time": "الوقت",
-    "All": "الكل"
+    "All": "الكل",
+    "Track Financials Report": "تقرير تتبع المعاملات المالية"
 }

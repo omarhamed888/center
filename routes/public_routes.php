@@ -129,6 +129,7 @@ Route::prefix('reports')->group(function () {
     Route::get('teachers', [ReportsController::class, 'teachersReport'])->name('teachers');
     Route::get('statistics', [ReportsController::class, 'statistics'])->name('statistics');
     Route::get('schedules', [ReportsController::class, 'schedules'])->name('schedules');
+    Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('feature:track-financials-feature');
 });
 
 Route::prefix('users')->group(function () {
