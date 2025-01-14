@@ -49,6 +49,7 @@
                         <th>{{ __('Attendance') }}</th>
                         <th>{{ __('Homework Status') }}</th>
                         <th>{{ __('Student Behavior') }}</th>
+                        <th>{{ __('Notes') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -72,6 +73,9 @@
                                 <span class="badge-dynamic" style="background-color: {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->studentBehavior->color:'' }}">
                                     {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->studentBehavior->name:'' }}
                                 </span>
+                            </td>
+                            <td>
+                                {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->note:'' }}
                             </td>
                         </tr>
                         @empty

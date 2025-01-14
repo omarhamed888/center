@@ -37,6 +37,7 @@ class FullReport extends Component
         $this->filteredGroups = [];
         $this->filteredStudents = [];
         $this->fullRecords = [];
+        $this->gradesRecords = [];
         $this->groups = null;
         $this->from_date = null;
         $this->to_date = null;
@@ -100,7 +101,7 @@ class FullReport extends Component
 
     public function fetchGrades()
     {
-        if ($this->selectedGroupId) {
+        if ($this->selectedGroupId && $this->student_id) {
             $query = ExamGrades::with(['exam_enrollment.group', 'exam_enrollment.subject.grades.translations'])
                 ->whereHas('exam_enrollment', function ($query) {
                     $query->where('group_id', $this->selectedGroupId);
@@ -128,7 +129,6 @@ class FullReport extends Component
             $this->gradesRecords = [];
         }
     }
-
 
     public function render()
     {
