@@ -5,6 +5,7 @@ use App\RepositoryInterface\StudentRepositoryInterface;
 use App\Models\Student;
 use Illuminate\Support\Facades\Hash;
 use App\Traits\ImageTrait;
+use TaylorNetwork\UsernameGenerator\Generator;
 
 class DBStudentsRepository implements StudentRepositoryInterface
 {

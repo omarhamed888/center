@@ -12,11 +12,13 @@ use Modules\AdminRoleAuthModule\Notifications\AdminResetPasswordNotification;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Storage;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
+use BinaryCats\Sku\HasSku;
+use BinaryCats\Sku\Concerns\SkuOptions;
 use App\Traits\VisibleToScopeTrait;
 
 class Admin extends Authenticatable implements CanResetPassword
 {
-    use HasRoles, HasFactory, Notifiable, softDeletes, VisibleToScopeTrait;
+    use HasSku, HasRoles, HasFactory, Notifiable, softDeletes, VisibleToScopeTrait;
 
     protected $guard_name = 'admin';
 
@@ -25,6 +27,7 @@ class Admin extends Authenticatable implements CanResetPassword
      */
     protected $fillable = [
         'name',
+        'code',
         'user_name',
         'email',
         'phone',
@@ -37,6 +40,17 @@ class Admin extends Authenticatable implements CanResetPassword
     protected static function boot() {
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('admins.id', 'desc'));
+    }
+
+    public function skuOptions() : SkuOptions
+    {
+        return SkuOptions::make()
+            //->from(['label', 'another_field'])
+            ->target('code')
+            //->using('_')
+            ->forceUnique(true)
+            ->generateOnCreate(true)
+            ->refreshOnUpdate(false);
     }
 
     /**

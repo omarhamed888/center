@@ -30,7 +30,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => ['required', 'string'],
+            'code' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -44,48 +44,48 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $credentialsByPhone = $this->only('phone', 'password');
-        $credentialsByPhone['active'] = 1;
+        $credentialsByCode = $this->only('code', 'password');
+        $credentialsByCode['active'] = 1;
 
         $credentialsByUserName = [
-            'user_name' => $credentialsByPhone['phone'], 
-            'password' => $credentialsByPhone['password'], 
+            'user_name' => $credentialsByCode['code'], 
+            'password' => $credentialsByCode['password'], 
             'active' => 1
         ];
 
-        $admin = Admin::where('phone', $this->only('phone'))
-                ->orWhere('user_name', $this->only('phone'))
+        $admin = Admin::where('code', $this->only('code'))
+                ->orWhere('user_name', $this->only('code'))
                 ->first();
 
-        $teacher = Teacher::where('phone', $this->only('phone'))
-                ->orWhere('user_name', $this->only('phone'))
+        $teacher = Teacher::where('code', $this->only('code'))
+                ->orWhere('user_name', $this->only('code'))
                 ->first();
 
-        $student = Student::where('phone', $this->only('phone'))
-                ->orWhere('user_name', $this->only('phone'))
+        $student = Student::where('code', $this->only('code'))
+                ->orWhere('user_name', $this->only('code'))
                 ->first();
 
         if ($admin) 
-            return $this->checkLogin('admin', $admin, $credentialsByPhone, $credentialsByUserName);
+            return $this->checkLogin('admin', $admin, $credentialsByCode, $credentialsByUserName);
 
         if ($teacher) 
-            return $this->checkLogin('teacher', $teacher, $credentialsByPhone, $credentialsByUserName);
+            return $this->checkLogin('teacher', $teacher, $credentialsByCode, $credentialsByUserName);
             
 
         if ($student) 
-            return $this->checkLogin('student', $student, $credentialsByPhone, $credentialsByUserName);
+            return $this->checkLogin('student', $student, $credentialsByCode, $credentialsByUserName);
 
 
         throw ValidationException::withMessages([
-            'phone' => trans('auth.failed'),
+            'code' => trans('auth.failed'),
         ]);
         
         return false;
     }
 
-    public function checkLogin($guard, $user, $credentialsByPhone, $credentialsByUserName)
+    public function checkLogin($guard, $user, $credentialsByCode, $credentialsByUserName)
     {
-        $logged_in = Auth::guard($guard)->attempt($credentialsByPhone, $this->boolean('remember')) || Auth::guard($guard)->attempt($credentialsByUserName, $this->boolean('remember'));
+        $logged_in = Auth::guard($guard)->attempt($credentialsByCode, $this->boolean('remember')) || Auth::guard($guard)->attempt($credentialsByUserName, $this->boolean('remember'));
 
         if (! $logged_in) {
             RateLimiter::hit($this->throttleKey());
@@ -131,6 +131,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->input('phone')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->input('code')).'|'.$this->ip());
     }
 }

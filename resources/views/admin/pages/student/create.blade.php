@@ -28,12 +28,12 @@
                                         <input class="form-control" name="name" placeholder="{{__('Enter Name')}}" required type="text" value="{{old('name')}}">
                                     </div>
                                 </div>
-                                <div class="col-6">
+                                {{-- <div class="col-6">
                                     <div class="form-group">
-                                        <label class="form-label">{{__('User Name')}} <span class="tx-danger">*</span></label>
-                                        <input class="form-control" name="user_name" placeholder="{{__('Enter User Name')}}" required type="text" value="{{old('user_name')}}">
+                                        <label class="form-label">{{__('User Name')}}</label>
+                                        <input class="form-control" name="user_name" placeholder="{{__('Enter User Name')}}" type="text" value="{{old('user_name')}}">
                                     </div>
-                                </div>
+                                </div> --}}
                                 <div class="col-6">
                                     <div class="form-group">
                                         <label class="form-label">{{__('User Type')}} <span class="tx-danger">*</span></label>

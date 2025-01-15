@@ -29,8 +29,8 @@ class StudentRequest extends FormRequest
         if ($this->getMethod() == 'POST') {
             $rules = [
                 'name'        => 'required|string',
-                'user_name'   => [
-                    'required',
+                /*'user_name'   => [
+                    'nullable',
                     'string',
                     'unique:students',
                     function ($attribute, $value, $fail) {
@@ -40,7 +40,7 @@ class StudentRequest extends FormRequest
                         )
                             $fail(__("The $attribute already exists."));
                     }
-                ],
+                ],*/
                 'phone'       => [
                     'required',
                     'numeric',
@@ -83,7 +83,7 @@ class StudentRequest extends FormRequest
         } else {
             $rules = [
                 'name'        => 'required|string',
-                'user_name'   => [
+                /*'user_name'   => [
                     'required',
                     'string',
                     Rule::unique('students')->ignore($this->student),
@@ -94,7 +94,7 @@ class StudentRequest extends FormRequest
                         )
                             $fail(__("The $attribute already exists."));
                     }
-                ],
+                ],*/
                 'phone'       => [
                     'required',
                     'numeric',
