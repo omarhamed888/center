@@ -119,6 +119,7 @@
     "View Schedules Report": "عرض تقرير الجداول الدراسية",
     "View Statistics Report": "عرض تقرير الإحصائيات",
     "View Track Financials Report": "عرض تقرير تتبع المعاملات المالية",
+    "View Full Report": "عرض التقرير الشامل للطلاب",
 
     "View Daily Follow-Up": "عرض المتابعات اليومية",
     "Create Daily Follow-Up": "إنشاء متابعة يومية",
@@ -411,7 +412,7 @@
     "Value should be greater than": "القيمة يجب أن تكون أكبر من",
     "Attendance Absence Report": "تقرير الحضور و الغياب",
     "Group Session": "تاريخ الحصة",
-    "No Daily Follow-Up Found": "لا يوجد متابعه يومية", 
+    "No Daily Follow-Up Found": "لا يوجد متابعه يومية",
 
     "No records to show.": "لا توجد سجلات لعرضها.",
     "Reports": "التقارير",
@@ -488,5 +489,7 @@
     "bonus": "الحافز",
     "Order By": "الترتيب حسب",
     "ASC": "تصاعدي",
-    "DESC": "تنازلي"
+    "DESC": "تنازلي",
+    "Full Student Report": "تقرير شامل للطالب",
+    "Attendance": "الحضور"
 }

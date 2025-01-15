@@ -15,22 +15,23 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             AdminRoleAuthModuleDatabaseSeeder::class,
-            AcademicYearSeeder::class,
+            ClearTablesSeeder::class,
+            // AcademicYearSeeder::class,
             TypeSeeder::class,
-            TeacherSeeder::class,
-            StudentSeeder::class,
+            // TeacherSeeder::class,
+            // StudentSeeder::class,
             DepartmentSeeder::class,
             StudyClassSeeder::class,
             SubjectSeeder::class,
-            ClassroomSeeder::class,
+            // ClassroomSeeder::class,
             StudentBehaviorSeeder::class,
             HomeworkStatusSeeder::class,
             ExpensesTypeSeeder::class,
             PaymentStatusSeeder::class,
             PaymentSettingsSeeder::class,
-            GroupSeeder::class,
-            GroupScheduleSeeder::class,
-            StudentGroupSeeder::class,
+            // GroupSeeder::class,
+            // GroupScheduleSeeder::class,
+            // StudentGroupSeeder::class,
         ]);
     }
 }

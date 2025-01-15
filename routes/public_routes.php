@@ -111,7 +111,7 @@ Route::prefix('financial-management')->group(function () {
     	Route::put('student-transactions/update/{group_id}/{student_id}', 'update')->name('student-transactions.update');
 		Route::delete('student-transactions/{group_id}/{student_id}/{academic_year_id}', 'destroy')->name('student-transactions.destroy');
     });
-	
+
     // Teacher Transactions
     Route::resource('teacher-group-transactions', TeacherGroupTransactionController::class);
 });
@@ -130,6 +130,7 @@ Route::prefix('reports')->group(function () {
     Route::get('statistics', [ReportsController::class, 'statistics'])->name('statistics');
     Route::get('schedules', [ReportsController::class, 'schedules'])->name('schedules');
     Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('feature:track-financials-feature');
+    Route::get('detailes-student-report', [ReportsController::class, 'detailesStudentReport'])->name('detailes-student-report');
 });
 
 Route::prefix('users')->group(function () {
