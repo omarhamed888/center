@@ -6,7 +6,7 @@ interface GroupTransactionInterface
 {
     public function getAll();
 
-    public function create(array $request, $editMode = false);
+    public function create(array $request);
     
     public function findById(int $id);
 

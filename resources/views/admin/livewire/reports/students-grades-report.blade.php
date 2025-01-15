@@ -64,7 +64,7 @@
         </div>
     </div>
 
-    @if ($groups)
+    @if ($groups && auth()->getDefaultDriver() == 'admin')
         <div class="col-12 table-responsive">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <tr>

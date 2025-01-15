@@ -5,6 +5,7 @@ namespace App\Models\Scopes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
+use Illuminate\Support\Facades\Schema;
 
 class VisibleToScope implements Scope
 {
@@ -16,16 +17,18 @@ class VisibleToScope implements Scope
         $guard = auth()->getDefaultDriver();
         $user = auth($guard)->user();
 
-        $modelClass = get_class($builder->getModel());
+        $model = $builder->getModel();
+        $modelClass = get_class($model);
         $modelName = class_basename($modelClass);
+        $tableName = $model->getTable();
 
         if (!$user) {
             return $builder;
         }
 
-        if ($guard === 'teacher') {
+        if ($guard === 'teacher' && Schema::hasColumn($tableName, 'teacher_id')) {
             return $builder->where('teacher_id', $user->id);
-        } elseif ($guard === 'student') {
+        } elseif ($guard === 'student' && Schema::hasColumn($tableName, 'student_id')) {
             return $builder->where('student_id', $user->id);
         }
         

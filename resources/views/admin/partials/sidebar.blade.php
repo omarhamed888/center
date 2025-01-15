@@ -172,6 +172,7 @@
 					@endcan
 				</ul>
 			</li>
+			@endif
 			@if(auth()->user()->can('View Expenses Report') ||
                 auth()->user()->can('View Student Payment Report') ||
                 auth()->user()->can('View Teacher Payment Report') ||
@@ -225,13 +226,15 @@
                     @can('View Statistics Report')
                         <li><a class="slide-item {{request()->segment(3) == 'statistics'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.statistics') }}">{{__('Statistics Report')}}</a></li>
                     @endcan
+                    @can('View Track Financials Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'track-financials'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.track-financials') }}">{{__('Track Financials Report')}}</a></li>
+                    @endcan
                     @can('View Full Report')
                         <li><a class="slide-item {{request()->segment(3) == 'detailes-student-report'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.detailes-student-report') }}">{{__('Full Student Report')}}</a></li>
                     @endcan
                 </ul>
             </li>
             @endif
-			@endif
 		</ul>
 	</div>
 </aside>
