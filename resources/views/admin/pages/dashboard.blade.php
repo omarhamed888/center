@@ -6,10 +6,13 @@
 	<link href="{{ asset('assets/admin/plugins/fullcalendar/fullcalendar.min.css') }}" rel="stylesheet">
 	<style>
         .main-calendar td.fc-today .fc-day-number:hover, .main-calendar td.fc-today .fc-day-number {
-            background-color : #E5DBDB !important;
+            background-color : #dde2ef !important;
         }
         .main-calendar td.fc-today .fc-day-number{
             color : #4D5875 !important;
+        }
+        .main-calendar td.fc-today {
+        	background-color: #dde2ef  !important;
         }
     </style>
 @endpush
@@ -564,7 +567,7 @@
                 events: @json($calendarEvents),
                 dayRender: function (date, cell) {
                 if (date.isSame(new Date(), 'day')) {
-                    cell.css('background-color', '#E5DBDB');
+                    //cell.css('background-color', '#E5DBDB');
                 }
             },
                 eventClick: function(event) {
