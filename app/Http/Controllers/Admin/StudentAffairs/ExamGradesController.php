@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use App\Events\NewMessageNotification;
 use DataTables;
 
 class ExamGradesController extends Controller
@@ -70,10 +71,15 @@ class ExamGradesController extends Controller
     public function store(ExamGradesRequest $request)
     {
         try {
-            $this->examGradeRepository->create($request->validated());
+            $examGrades = $this->examGradeRepository->create($request->validated());
+
+            foreach ($examGrades as $examGrade) {
+                $studentId = $examGrade->student->id;
+                broadcast(new NewMessageNotification('New exam grade has been added!', $studentId))->toOthers();
+            }
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
-            // dd($e->getMessage());
+            dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
             return redirect()->back();
         }
@@ -104,6 +110,7 @@ class ExamGradesController extends Controller
     {
         try {
             $this->examGradeRepository->update($examGradeId, $request->validated());
+
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));

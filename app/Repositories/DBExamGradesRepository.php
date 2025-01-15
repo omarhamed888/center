@@ -35,7 +35,7 @@ class DBExamGradesRepository implements ExamGradesInterface
 
         ExamGrades::insert($examGrades);
 
-        return true;
+        return ExamGrades::where('test_id', $testId)->get();
     }
 
     public function findById($id)

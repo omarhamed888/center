@@ -145,3 +145,8 @@ Route::prefix('users')->group(function () {
     Route::post('students/updateAccount', [StudentController::class, 'updateAccount'])->name('student-update-account');
     Route::post('students/updatePassword', [StudentController::class, 'updatePassword'])->name('student-update-password');
 });
+
+Route::get('/test-event', function () {
+    event(new TestEvent('Hello, Pusher!'));
+    return 'Event has been sent!';
+});
