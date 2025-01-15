@@ -18,7 +18,8 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route(auth()->getDefaultDriver().'.students.create')}}" class="btn btn-success mg-b-20">{{__('Add Student')}} <i class="typcn typcn-plus"></i></a>
+                            <a href="{{route(auth()->getDefaultDriver().'.students.create')}}" class="btn btn-success mg-b-20">{{__('Add Student')}} <i class="typcn typcn-plus"></i></a>
+                            <a href="javascript:void(0);" data-toggle="modal" data-target="#excel" class="btn btn-success mg-b-20">{{__('Upload Excel')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
@@ -43,6 +44,29 @@
 	</div>
 	<!-- Container closed -->
 </div>
+
+<div class="modal" id="excel" data-backdrop="true" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content modal-content-demo">
+            <div class="modal-header">
+                <h4 class="modal-title" id="excelLabel">{{ __("Upload Excel") }}</h4>
+            </div>
+            <form action="{{route(auth()->getDefaultDriver().'.upload-excel')}}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="file">{{ __("Upload File") }}</label>
+                        <input type="file" class="form-control-file" name="excel_file" id="file" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">{{ __("Upload") }}</button>
+                    <button type="button" class="btn ripple btn-danger" data-dismiss="modal">{{ __('Close') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('js')
@@ -52,7 +76,7 @@
                 processing: true,
                 serverSide: true,
 				responsive: true,
-				info: true, 
+				info: true,
         		paging: true,
         		language: {
 			        url: languageUrl,

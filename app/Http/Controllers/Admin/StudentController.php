@@ -14,7 +14,9 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\App;
 use Illuminate\View\View;
+use App\Imports\StudentImport;
 use DataTables;
+use Excel;
 
 class StudentController extends Controller implements HasMiddleware
 {
@@ -96,7 +98,7 @@ class StudentController extends Controller implements HasMiddleware
      * Display the specified resource.
      */
     public function show($id)
-    {   
+    {
         if ($id != auth()->guard('student')->user()->id) {
             toastr()->error(__('It is not your profile to edit.'));
             return redirect(route(auth()->getDefaultDriver().'.students.show', auth()->guard('student')->user()->id));
@@ -125,10 +127,10 @@ class StudentController extends Controller implements HasMiddleware
             if ($record)
                 toastr()->success(__('Record successfully updated.'));
             else
-                return redirect()->back();  
+                return redirect()->back();
         } catch (\Exception $e) {
             //dd($e->getMessage());
-            toastr()->error(__('Something went wrong.'));  
+            toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.students.create');
@@ -148,10 +150,10 @@ class StudentController extends Controller implements HasMiddleware
             $return = $this->studentRepository->delete($id);
             if (!$return)
                 toastr()->error(__('You cannot delete your own account.'));
-            else 
+            else
                 toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
-            toastr()->error(__('Something went wrong.'));  
+            toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
     }
@@ -180,8 +182,20 @@ class StudentController extends Controller implements HasMiddleware
     {
         try {
             $record = $this->studentRepository->updatePassword($request->validated());
-            if ($record) 
+            if ($record)
                 toastr()->success(__('Record successfully updated.'));
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong.'));
+        }
+        return redirect()->back();
+    }
+
+    public function importExcel(Request $request)
+    {
+        try {
+            $record = Excel::import(new StudentImport, $request->file('excel_file'));
+            if ($record)
+                toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
         }

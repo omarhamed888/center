@@ -15,11 +15,11 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('code')->unique();
-            $table->string('user_name')->unique();
+            $table->string('user_name')->nullable()->unique();
             $table->bigInteger('type_id')->unsigned()->nullable();
             $table->string('email')->nullable()->unique();
-            $table->string('phone')->nullable()->unique();
-            $table->string('whatsapp')->nullable()->unique();
+            $table->string('phone')->nullable();
+            $table->string('whatsapp')->nullable();
             $table->string('national_id')->nullable()->unique();
             $table->string('address')->nullable();
             $table->text('notes')->nullable();

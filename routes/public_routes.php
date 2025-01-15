@@ -142,6 +142,7 @@ Route::prefix('users')->group(function () {
 
     //Student
     Route::resource('students', StudentController::class);
+    Route::post('students/upload-excel',[StudentController::class, 'importExcel'])->name('upload-excel');
 	Route::post('students/changeActive', [StudentController::class, 'changeActive'])->name('student-active');
     Route::post('students/updateAccount', [StudentController::class, 'updateAccount'])->name('student-update-account');
     Route::post('students/updatePassword', [StudentController::class, 'updatePassword'])->name('student-update-password');
