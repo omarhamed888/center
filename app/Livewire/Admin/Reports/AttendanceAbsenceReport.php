@@ -24,7 +24,10 @@ class AttendanceAbsenceReport extends Component
 
     public function mount()
     {
-        $this->academicYears = AcademicYear::where('active', 1)->withTranslation()->get();
+        $this->academicYears = AcademicYear::where('active', 1)
+            ->withTranslation()
+            ->whereHas('groups')
+            ->get();
     }
 
     public function selectAcademicYear($id)
@@ -45,7 +48,8 @@ class AttendanceAbsenceReport extends Component
             ->with(['group_sessions'])
             ->whereHas('group_sessions', function ($q) use ($id) {
                 $q->where('academic_year_id', $id);
-            })->get();
+            })
+            ->whereHas('student_group')->get();
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
 
@@ -58,10 +62,6 @@ class AttendanceAbsenceReport extends Component
                 'group_id' => $id,
                 'academic_year_id' => $this->selectedAcademicYearId
             ])->get();
-
-        /*$this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
-            ->where('academic_year_id', $this->selectedAcademicYearId)
-            ->find($id);*/
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id);
