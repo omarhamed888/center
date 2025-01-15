@@ -95,6 +95,7 @@
                         <th>{{ __('Exam Name') }}</th>
                         <th>{{ __('Date') }}</th>
                         <th>{{ __('Name') }}</th>
+                        <th>{{ __('Final Grade') }}</th>
                         <th>{{ __('Grade') }}</th>
                         <th>{{ __('Value') }}</th>
                     </tr>
@@ -105,6 +106,7 @@
                             <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
                             <td>{{ $record->exam_date }}</td>
                             <td>{{ $record->student->name }}</td>
+                            <td>{{ $record->final_grade }}</td>
                             <td>{{ $record->exam_grade->grade }}</td>
                             <td>
                                 <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
@@ -117,6 +119,17 @@
                             <td colspan="5" style="text-align: center;">{{ __('No Grades Found') }}</td>
                         </tr>
                     @endforelse
+                    @if (count($gradesRecords) > 0)
+                        <tr>
+                            <td colspan="3" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
+                            <td style="font-weight: bold;">
+                                {{ collect($gradesRecords)->sum('final_grade') }}
+                            </td>
+                            <td style="font-weight: bold;">
+                                {{ collect($gradesRecords)->sum('grade_value') }}
+                            </td>
+                        </tr>
+                    @endif
                 </tbody>
             </table>
         </div>
