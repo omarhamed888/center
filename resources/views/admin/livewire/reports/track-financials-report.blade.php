@@ -23,58 +23,91 @@
             </div>
         </div>
         
-        <div class="col-md-9 mt-4">
-        	<select class="form-control" >
+        <div class="col-md-2">
+            <label for="auditable_type">{{__('Type')}} </label>
+        	<select class="form-control" wire:model="auditable_type" wire:change="getRecords">
+        		<option value="all">{{__('All')}}</option>
+        		<option value="App\Models\StudentTransactionDetail">{{__('Student Transactions')}}</option>
+        		<option value="App\Models\TeacherTransactionDetail">{{__('Teacher Transactions')}}</option>
+        		<option value="App\Models\Finance">{{__('Finances')}}</option>
+        	</select>
+        </div>
+        <div class="col-md-2">
+            <label for="event">{{__('Event')}} </label>
+        	<select class="form-control" wire:model="event" wire:change="getRecords">
+        		<option value="all">{{__('All')}}</option>
+        		<option value="created">{{__('created')}}</option>
+        		<option value="updated">{{__('updated')}}</option>
+        		<option value="deleted">{{__('deleted')}}</option>
+        	</select>
+        </div>
+        <div class="col-md-2">
+            <label for="event">{{__('Order By')}} </label>
+        	<select class="form-control" wire:model="order_by" wire:change="getRecords">
+        		<option value="ASC">{{__('ASC')}}</option>
+        		<option value="DESC">{{__('DESC')}}</option>
         	</select>
         </div>
     </div>
 
     <div class="col-md-12 mt-5">
-        <div wire:loading wire:target="filterExpenses" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+        <div wire:loading wire:target="getRecords" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
 	        <div class="spinner-border" role="status">
 	            <span class="sr-only">{{__('Loading...')}}</span>
 	        </div>
 	    </div>
         
-	    @if($records && $records->isNotEmpty())
+	    @if($audits && !empty($audits))
 	        {{-- <button class="no-print btn btn-success" wire:click="generatePdf">{{__('Print')}}</button> --}}
 	        <div class="mt-3">
 	            <table class="table table-bordered">
 	                <thead>
 	                    <tr>
-	                        <th>{{ __('Payment Date') }}</th>
-	                        <th>{{ __('Teacher Name') }}</th>
-	                        <th>{{ __('Status') }}</th>
-	                        <th>{{ __('Amount') }}</th>
-	                        <th>{{ __('Discounted') }}</th>
-	                        <th>{{ __('Bonus') }}</th>
-	                        <th>{{ __('Paid') }}</th>
-	                        <th>{{ __('Total') }}</th>
+	                        <th rowspan="2">{{ __('Date & Time') }}</th>
+	                        <th rowspan="2">{{ __('Type') }}</th>
+	                        <th rowspan="2">{{ __('User Name') }}</th>
+	                        <th rowspan="2">{{ __('Event') }}</th>
+	                        <th rowspan="2">{{ __('Name') }}</th>
+	                        <th class="text-center" colspan="3">{{ __("Changes") }}</th>
+	                    </tr>
+	                    <tr>
+	                    	<th>{{ __('Field') }}</th>
+	                    	<th>{{ __('Old Value') }}</th>
+	                        <th>{{ __('New Value') }}</th>
 	                    </tr>
 	                </thead>
 	                <tbody>
-	                    @foreach($records as $record)
-	                        <tr>
-	                            <td>{{ $record->payment_date->format('Y-m-d') }}</td>
-	                            <td>{{ $record->teacher->name }}</td>
-	                            <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>
-	                            <td>{{ number_format($record->amount, 2) }}</td>
-	                            <td>{{ number_format($record->discounted, 2) }}</td>
-	                            <td>{{ number_format($record->bonus, 2) }}</td>
-	                            <td>{{ number_format($record->paid, 2) }}</td>
-	                            <td>{{ number_format($record->total, 2) }}</td>
-	                        </tr>
-	                    @endforeach
-	                    <tr>
-	                        <td colspan="3">{{__('Total')}}</td>
-	                        <td>{{number_format($records->sum('amount'), 2)}}</td>
-	                        <td>{{number_format($records->sum('discounted'), 2)}}</td>
-	                        <td>{{number_format($records->sum('bonus'), 2)}}</td>
-	                        <td>{{number_format($records->sum('paid'), 2)}}</td>
-	                        <td>{{number_format($records->sum('total'), 2)}}</td>
-	                    </tr>
+	                	@foreach($audits as $key => $audit)
+				            @php
+				                $changes = $audit->old_values ?? []; 
+				                $newChanges = $audit->new_values ?? []; 
+				                $rowspan = $audit->event!='deleted'?max(1, count($newChanges)):max(1, count($changes));
+				            @endphp
+				            <tr>
+				                <td rowspan="{{ $rowspan }}">{{ $audit->created_at }}</td>
+				                <td rowspan="{{ $rowspan }}">{{ __($types[$audit->auditable_type]) }}</td>
+				                <td rowspan="{{ $rowspan }}">{{ $audit->admin_name }}</td>
+	                            <td rowspan="{{ $rowspan }}">{{ __($audit->event) }}</td>
+				                <td rowspan="{{ $rowspan }}">{{$audit->custom_name}}</td>
+			                    @foreach($audit->event!='deleted'?$newChanges:$changes as $field => $newValue)
+			                        @if (!$loop->first)
+			                            <tr>
+			                        @endif
+			                        <td>{{ __($field) }}</td>
+			                        <td>{{ !in_array($field, $audit->replacable_fields)?($changes[$field] ?? '-'):$audit->old_status }}</td>
+			                        @if ($audit->event!='deleted')
+			                        	<td>{{ !in_array($field, $audit->replacable_fields)?(is_array($newValue) ? json_encode($newValue) : $newValue):$audit->new_status }}</td>
+			                        @else
+			                        	<td></td>
+			                        @endif
+			                        </tr>
+			                    @endforeach
+				            </tr>
+				        @endforeach
 	                </tbody>
 	            </table>
+	            <div class="mt-3">
+		        </div>
 	        </div>
 	    @else
 	    	<div class="alert alert-info text-center"><h5><i class="fa fa-info-circle"></i> {{__('No records to show.')}}</h5></div>

@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'implementation' => OwenIt\Auditing\Models\Audit::class,
+    'implementation' => App\Models\CustomAudit::class, //OwenIt\Auditing\Models\Audit::class,
 
     /*
     |--------------------------------------------------------------------------

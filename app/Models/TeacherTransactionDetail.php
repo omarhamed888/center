@@ -37,7 +37,13 @@ class TeacherTransactionDetail extends Model implements Auditable
 
     protected $auditExclude = [
         'amount',
-        'updated_at'
+        'updated_at',
+        'teacher_transaction_id',
+        'teacher_id',
+        'total',
+        'payment_date',
+        'group_id',
+        'id'
     ];
 
     protected static function boot() {

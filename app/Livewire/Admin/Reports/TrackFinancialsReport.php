@@ -4,31 +4,30 @@ namespace App\Livewire\Admin\Reports;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\App;
-use App\Models\TeacherTransactionDetail;
+use Livewire\WithPagination;
+use App\Models\CustomAudit;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Carbon\Carbon;
 
 class TrackFinancialsReport extends Component
 {
-    protected $paymentStatusRepository;
+    use WithPagination;
+    protected $paginationTheme = 'bootstrap';
+    protected $records = [];
+
     public 
-        $statuses = [],
-        $payment_status_id = 'all',
         $start_date = null,
         $end_date = null,
-        $name = null,
-        $records;
-
-    public function __construct()
-    {
-        $this->paymentStatusRepository = App::make('PaymentStatusCrudRepository');
-    }
-
-    public function mount()
-    {
-        $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [1, 3]);
-    }
+        $auditable_type = 'all',
+        $event = 'all',
+        $order_by = 'ASC',
+        $perPage = 10,
+        $types = [
+            'App\Models\StudentTransactionDetail' => 'Student Transactions',
+            'App\Models\TeacherTransactionDetail' => 'Teacher Transactions',
+            'App\Models\Finance' => 'Finances'
+        ];
 
     #[On('setDate')]
     public function setDate($date, $attribute)
@@ -47,19 +46,15 @@ class TrackFinancialsReport extends Component
                 $this->records = [];
                 $this->start_date = $this->end_date = null;
             } else {
-                $query = TeacherTransactionDetail::with(['teacher', 'payment_status'])
-                    ->whereBetween('payment_date', [$this->start_date. ' 00:00:00', $this->end_date. ' 23:59:59']);
+                $query = CustomAudit::whereBetween('created_at', [$this->start_date. ' 00:00:00', $this->end_date. ' 23:59:59']);
 
-                if ($this->payment_status_id && $this->payment_status_id != 'all') 
-                    $query->where('payment_status_id', $this->payment_status_id);
+                if ($this->auditable_type && $this->auditable_type != 'all') 
+                    $query->where('auditable_type', $this->auditable_type);
 
-                if ($this->name)
-                    $query->whereHas('teacher', function ($q) {
-                        $q->where('name', 'like', '%' . $this->name . '%')
-                            ->orWhere('code', 'like', '%' . $this->name . '%');
-                    });
+                if ($this->event && $this->event != 'all') 
+                    $query->where('event', $this->event);
 
-                $this->records = $query->get();
+                $this->records = $query->orderBy('id', $this->order_by)->paginate();
             }
         }
     }
@@ -74,6 +69,11 @@ class TrackFinancialsReport extends Component
 
     public function render(): View
     {
-        return view('admin.livewire.reports.track-financials-report');
+        $audits = [];
+        if (!empty($this->records))
+            $audits = $this->records->items();
+        return view('admin.livewire.reports.track-financials-report', [
+            'audits' => $audits, 'paginator' => $this->records
+        ]);
     }
 }
