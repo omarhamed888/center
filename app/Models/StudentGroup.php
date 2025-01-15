@@ -5,11 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
+use App\Traits\VisibleToScopeTrait;
 
 class StudentGroup extends Model
 {
     /** @use HasFactory<\Database\Factories\GroupFactory> */
-    use HasFactory;
+    use HasFactory, VisibleToScopeTrait;
 
     protected $table = 'student_groups';
 

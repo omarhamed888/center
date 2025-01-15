@@ -101,7 +101,9 @@ class DBStudentTransactionRepository implements StudentTransactionInterface
             'academic_year_id' => $academic_year_id
         ])->get();
         $records->each( function ($item, $key) use ($student_id) {
-            $item->transactions()->where('student_id', $student_id)->delete();
+            $item->transactions->each(function ($record) {
+                $record->delete();  
+            });
         });
     }
 

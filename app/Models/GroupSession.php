@@ -64,4 +64,9 @@ class GroupSession extends Model
         return $this->hasManyThrough(Student::class, StudentAttendance::class, 'group_session_id', 'id', 'id', 'student_id');
     }
 
+    public function getStudentData($studentId)
+    {
+        $this->students()->where('id', $studentId)->first();
+    }
+
 }

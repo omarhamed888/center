@@ -28,7 +28,7 @@ class GroupDetails extends Component
     public function getGroupData($group_id)
     {
         $this->resetComponentData();
-        if ($group_id) {
+        if ($group_id && auth()->getDefaultDriver() == 'admin') {
             $this->group = $this->groupRepository->findById($group_id);
             $this->dispatch('groupData', $this->group);
         }

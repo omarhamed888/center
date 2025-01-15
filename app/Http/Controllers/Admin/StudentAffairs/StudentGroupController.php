@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Http\Request;
 use DataTables;
 
-class StudentGroupController extends Controller
+class StudentGroupController extends Controller implements HasMiddleware
 {
     protected $studentGroupsRepository, $groupsRepository;
 

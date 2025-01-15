@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\VisibleToScopeTrait;
 
 class DailyFollowUp extends Model
 {
-    use HasFactory;
+    use HasFactory, VisibleToScopeTrait;
 
     protected $table = 'daily_follow_ups';
 
@@ -45,4 +46,8 @@ class DailyFollowUp extends Model
         return $this->belongsTo(AcademicYear::class, 'academic_year_id', 'id');
     }
 
+    public function studentAttendance()
+    {
+        return $this->belongsTo(StudentAttendance::class, 'student_id', 'student_id');
+    }
 }

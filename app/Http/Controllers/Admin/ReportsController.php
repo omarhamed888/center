@@ -33,6 +33,8 @@ class ReportsController extends Controller implements HasMiddleware
             new Middleware('permission:View Teachers Report', only: ['teachersReport']),
             new Middleware('permission:View Schedules Report', only: ['schedules']),
             new Middleware('permission:View Statistics Report', only: ['statistics']),
+            new Middleware('permission:View Track Financials Report', only: ['trackFinancials']),
+            new Middleware('permission:View Full Report', only: ['detailesStudentReport']),
         ];
     }
 
@@ -223,5 +225,15 @@ class ReportsController extends Controller implements HasMiddleware
     public function teachersPayments(): View
     {
         return view('admin.pages.reports.teachers-payments');
+    }
+
+    public function trackFinancials(): View
+    {
+        return view('admin.pages.reports.track-financials');
+    }
+  
+    public function detailesStudentReport(): View
+    {
+        return view('admin.pages.reports.detailes-student');
     }
 }

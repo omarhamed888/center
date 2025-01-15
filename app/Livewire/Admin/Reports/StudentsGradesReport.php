@@ -25,7 +25,10 @@ class StudentsGradesReport extends Component
 
     public function mount()
     {
-        $this->academicYears = AcademicYear::where('active', 1)->withTranslation()->get();
+        $this->academicYears = AcademicYear::where('active', 1)
+            ->withTranslation()
+            ->whereHas('groups')
+            ->get();
     }
 
     public function selectAcademicYear($id)
@@ -47,7 +50,9 @@ class StudentsGradesReport extends Component
             ->with(['exam_enrollment'])
             ->whereHas('exam_enrollment', function ($q) use ($id) {
                 $q->where('academic_year_id', $id);
-            })->get();
+            })
+            ->whereHas('student_group')
+            ->get();
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
 

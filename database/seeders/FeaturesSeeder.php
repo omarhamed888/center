@@ -22,6 +22,7 @@ class FeaturesSeeder extends Seeder
             'smtp-feature' => now(),
             'file-manager-feature' => null,
             'firebase-feature' => null,
+            'track-financials-feature' => now(),
         ];
 
         foreach ($features as $feature => $active_at) {

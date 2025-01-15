@@ -14,7 +14,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use DataTables;
 
-class ExamGradesController extends Controller
+class ExamGradesController extends Controller implements HasMiddleware
 {
     protected $examGradeRepository, $examEnrollmentRepository, $subjectsRepository , $groupsRepository, $teachersRepository, $academicYearRepository;
 
