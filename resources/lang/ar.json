@@ -473,5 +473,7 @@
     "You have": "لديك",
     "unread Notifications": "من الإشعارات غير مقروءة",
     "You have 0 unread Notifications" : "لديك 0 من الإشعارات غير مقروءة",
-    "Your exam grade has been updated" : "تم تعديل درجة إمتحان"
+    "Your exam grade has been updated" : "تم تعديل درجة إمتحان",
+    "A new exam has been scheduled" : "تم اضافة إمتحان جديد",
+    "Exam date has been modified" : "تم تعديل تاريخ إمتحان"
 }
