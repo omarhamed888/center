@@ -236,4 +236,9 @@ class ReportsController extends Controller implements HasMiddleware
     {
         return view('admin.pages.reports.detailes-student');
     }
+
+    public function stidentReportInAllGroups(): View
+    {
+        return view('admin.pages.reports.student-in-all-groups');
+    }
 }

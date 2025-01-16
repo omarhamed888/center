@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
-@section('page_title', __("Full Report"))
+@section('page_title', __("Full Student Report"))
 @section('breadcrumb')
-    @include('admin.partials.breadcrumb', ['breads' => [__('Reports'), __('Full Report')]])
+    @include('admin.partials.breadcrumb', ['breads' => [__('Reports'), __('Full Student Report')]])
 @endsection
 
 @include('admin.partials.datatable-plugins')

@@ -171,6 +171,7 @@ class AddedPermissionsSeeder extends Seeder
             "View Statistics Report",
             "View Track Financials Report",
             "View Full Report",
+            "View Student In All Groups Report",
         ];
 
         if (Features::accessible('track-financials-feature')) {
