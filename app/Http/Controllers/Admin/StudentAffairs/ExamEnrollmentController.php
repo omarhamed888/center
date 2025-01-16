@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamEnrollment;
 use App\Http\Requests\StudentAffairs\ExamEnrollmentRequest;
 use App\RepositoryInterface\ExamEnrollmentInterface;
+use App\Events\NewMessageNotification;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
@@ -75,8 +76,16 @@ class ExamEnrollmentController extends Controller
             $data['teacher_id'] = $group->teacher_id;
             $data['subject_id'] = $group->subject_id;
             $examEnrollment = $this->examEnrollmentRepository->create($data);
+
+            $students = $group->students;
+
+            foreach ($students as $student) {
+                event(new NewMessageNotification('A new exam has been scheduled', $student->id));
+            }
+
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 

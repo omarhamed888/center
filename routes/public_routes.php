@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\ReportsController;
 use App\Http\Controllers\Admin\FinancialManagement\GroupTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\StudentTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\TeacherGroupTransactionController;
+use App\Http\Controllers\Admin\NotificationController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -146,7 +147,5 @@ Route::prefix('users')->group(function () {
     Route::post('students/updatePassword', [StudentController::class, 'updatePassword'])->name('student-update-password');
 });
 
-Route::get('/test-event', function () {
-    event(new TestEvent('Hello, Pusher!'));
-    return 'Event has been sent!';
-});
+Route::post('/notifications/mark-as-seen/{id}', [NotificationController::class, 'markAsSeen'])
+    ->name('student.markAsSeen');

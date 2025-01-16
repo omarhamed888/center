@@ -111,7 +111,7 @@
 			</div>
 		</div>
 
-		<div class="row row-sm">			
+		<div class="row row-sm">
 			<div class="col-lg-12 col-xl-12">
 				<div class="main-content-body main-content-body-calendar card p-4">
                     <div class="main-calendar" id="calendar"></div>
@@ -230,7 +230,7 @@
 			</div>
 		</div>
 		@else
-		<div class="row row-sm">			
+		<div class="row row-sm">
 			<div class="col-lg-12 col-xl-12">
 				<div class="main-content-body main-content-body-calendar card p-4">
                     <div class="main-calendar" id="calendar"></div>
@@ -291,7 +291,7 @@
 	<!--caledar -->
 	<script src="{{ asset('assets/admin/plugins/fullcalendar/fullcalendar.min.js') }}"></script>
 	<script src="{{ asset('assets/admin/js/app-calendar-events.js') }}"></script>
-    <script src="{{ asset('assets/admin/js/app-calendar.js') }}"></script>	
+    <script src="{{ asset('assets/admin/js/app-calendar.js') }}"></script>
     <!--Internal  index js -->
 	<script src="{{asset('assets/admin')}}/js/index.js"></script>
 
@@ -344,8 +344,8 @@
 				  colors: ['transparent'],
 				},
 			  },
-			  
-			  
+
+
 		  }],
 		   series: [{
 			  name: '{{__("Paid")}}',
@@ -362,7 +362,7 @@
 			  reversed: true,
 		  },
 		  yaxis: {
-	        	reversed: false 
+	        	reversed: false
 	    	},
 		  fill: {
 			  opacity: 1
@@ -435,8 +435,8 @@
 				  colors: ['transparent'],
 				},
 			  },
-			  
-			  
+
+
 		  }],
 		   series: [{
 			  name: '{{__("Paid")}}',
@@ -493,10 +493,10 @@
 			size: 120,
 			 imageWidth: 50,
 	              imageHeight: 50,
-				  
-			 track: {	
-			 strokeWidth: "80%",	
-			 background: '#ecf0fa',	
+
+			 track: {
+			 strokeWidth: "80%",
+			 background: '#ecf0fa',
 			},
 			 dropShadow: {
 	                enabled: false,
@@ -512,8 +512,8 @@
 				color: undefined,
 				offsetY: 30,
 			  },
-			  hollow: {	
-				 size: "60%"	
+			  hollow: {
+				 size: "60%"
 				},
 			  value: {
 				offsetY: -10,
@@ -543,7 +543,7 @@
 		stroke: {
 		  dashArray: 4
 		},
-	   series: [{{$ratio}}],	
+	   series: [{{$ratio}}],
 			labels: [""]
 		};
 

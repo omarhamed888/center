@@ -22,7 +22,6 @@ class NewMessageNotification implements ShouldBroadcast
         $this->message = $message;
         $this->studentId = $studentId;
 
-        // Store the notification in the database
         Notification::create([
             'student_id' => $studentId,
             'message' => $message,
@@ -31,7 +30,6 @@ class NewMessageNotification implements ShouldBroadcast
 
     public function broadcastOn()
     {
-        // Use a private channel for the specific student
         return new PrivateChannel('student.' . $this->studentId);
     }
 

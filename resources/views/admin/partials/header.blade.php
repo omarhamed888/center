@@ -32,40 +32,7 @@
                     </form>
                 </div>
 
-                <li class="dropdown dropdown-notification nav-item dropdown-notifications">
-                    <a class="nav-link nav-link-label" href="#" data-toggle="dropdown">
-                        <i class="fa fa-bell"></i>
-                        @php
-                            $notification = auth()->user()->unseenNotifications()->count();
-                        @endphp
-                        @if($notification > 0)
-                            <span class="badge badge-pill badge-default badge-danger badge-default badge-up badge-glow notif-count" data-count="{{ $notification }}">
-                                {{ $notification }}
-                            </span>
-                        @endif
-                    </a>
-                    <ul class="dropdown-menu dropdown-menu-media dropdown-menu-right">
-                        <li class="dropdown-menu-header">
-                            <h6 class="dropdown-header m-0 text-center">
-                                <span class="grey darken-2 text-center">{{__("Notifications")}}</span>
-                            </h6>
-                        </li>
-                        <li class="scrollable-container ps-container ps-active-y media-list w-100">
-                            @foreach(auth()->user()->unseenNotifications()->get() as $notification)
-                                <a href="#">
-                                    <div class="media">
-                                        <div class="media-body">
-                                            <h6 class="media-heading text-right">{{ $notification->message }}</h6>
-                                            <p class="notification-text font-small-3 text-muted text-right">
-                                                {{ $notification->created_at->diffForHumans() }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </a>
-                            @endforeach
-                        </li>
-                    </ul>
-                </li>
+                
 
                 <div class="nav-item full-screen fullscreen-button">
                     <a class="new nav-link full-screen-link" href="#"><svg xmlns="http://www.w3.org/2000/svg" class="header-icon-svgs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-maximize"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg></a>
@@ -94,3 +61,55 @@
     </div>
 </div>
 <!-- /main-header -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.notification-item').forEach(function (item) {
+        item.addEventListener('click', function (e) {
+            e.preventDefault();
+
+            const notificationId = item.getAttribute('data-notification-id');
+
+            fetch(`/student/notifications/mark-as-seen/${notificationId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    item.remove();
+
+                    const notificationCount = document.querySelector('.pulse');
+                    if (notificationCount) {
+                        const count = parseInt(notificationCount.textContent);
+                        if (count > 1) {
+                            notificationCount.textContent = count - 1;
+                        } else {
+                            notificationCount.remove();
+                        }
+                    }
+
+                    const unreadCount = document.querySelector('.dropdown-title-text');
+                    if (unreadCount) {
+                        const currentCount = parseInt(unreadCount.textContent.match(/\d+/)[0]);
+                        if (currentCount > 1) {
+                            unreadCount.textContent = unreadCount.textContent.replace(
+                                currentCount,
+                                currentCount - 1
+                            );
+                        } else {
+                            unreadCount.textContent = "{{ __('You have 0 unread Notifications') }}";
+                        }
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error marking notification as seen:', error);
+            });
+        });
+    });
+});
+</script>

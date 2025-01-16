@@ -467,5 +467,11 @@
     "Time": "الوقت",
     "All": "الكل",
     "Full Student Report": "تقرير شامل للطالب",
-    "Attendance": "الحضور"
+    "Attendance": "الحضور",
+    "New exam grade has been added": "تم إضافة درجة إمتحان",
+    "Notifications": "الإشعارات",
+    "You have": "لديك",
+    "unread Notifications": "من الإشعارات غير مقروءة",
+    "You have 0 unread Notifications" : "لديك 0 من الإشعارات غير مقروءة",
+    "Your exam grade has been updated" : "تم تعديل درجة إمتحان"
 }
