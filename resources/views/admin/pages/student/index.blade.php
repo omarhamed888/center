@@ -4,6 +4,10 @@
 	@include('admin.partials.breadcrumb', ['breads' => [__('Admins & users'), __('Students')]])
 @endsection
 
+@push('css')
+    <link href="{{asset('assets/admin')}}/plugins/fileuploads/css/fileupload.css" rel="stylesheet" type="text/css"/>
+@endpush
+
 @include('admin.partials.datatable-plugins')
 
 @section('content')
@@ -55,13 +59,15 @@
                 @csrf
                 <div class="modal-body">
                     <div class="form-group">
-                        <label for="file">{{ __("Upload File") }}</label>
-                        <input type="file" class="form-control-file" name="excel_file" id="file" required>
+                        <input type="file" class="dropify" name="excel_file" id="file" required>
                     </div>
+                    <small class="text-danger"><strong>{{__('Hint: ')}}</strong>{{__('If you leave the code field blank, a new record will be added. If you want to update a student\'s data, enter his code.')}}</small>
                 </div>
                 <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary">{{ __("Upload") }}</button>
-                    <button type="button" class="btn ripple btn-danger" data-dismiss="modal">{{ __('Close') }}</button>
+                    <button type="submit" class="btn btn-primary">{{ __("Upload File") }}</button>
+                    <a href="{{ asset('assets/admin/excel-sheet/upload-students.xlsx') }}" class="btn btn-info" download>
+                        {{ __("Download Sample") }}
+                    </a>
                 </div>
             </form>
         </div>
@@ -70,6 +76,9 @@
 @endsection
 
 @push('js')
+    <script src="{{asset('assets/admin')}}/plugins/fileuploads/js/{{app()->getLocale()}}/fileupload.js"></script>
+    <script src="{{asset('assets/admin')}}/plugins/fileuploads/js/{{app()->getLocale()}}/file-upload.js"></script>
+
 	<script type="text/javascript">
 		$(function() {
             $('#example1').DataTable({

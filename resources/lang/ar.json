@@ -512,8 +512,10 @@
     "Row": "الصف",
     "Error": "الخطأ",
     "Upload Excel": "رفع ملف إكسيل",
-    "Upload": "رفع",
+    "Upload File": "رفع الملف",
     "Download Exam": "تحميل الامتحان",
     "Records successfully imported.": "تم رفع الملف بنجاح",
-    "Download Sample": "تحميل الملف"
+    "Download Sample": "تنزيل الملف",
+    "Hint: ": "ملاحظة: ",
+    "If you leave the code field blank, a new record will be added. If you want to update a student's data, enter his code.": "إذا تركت حقل الكود فارغ فسيتم إضافة سجل جديد وإذا أردت تحديث بيانات طالب قم بكتابة كوده."
 }

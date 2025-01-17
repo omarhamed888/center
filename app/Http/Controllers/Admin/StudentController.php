@@ -15,6 +15,7 @@ use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\App;
 use Illuminate\View\View;
 use App\Imports\StudentImport;
+use Maatwebsite\Excel\Validators\ValidationException;
 use DataTables;
 use Excel;
 
@@ -194,10 +195,20 @@ class StudentController extends Controller implements HasMiddleware
     {
         try {
             $record = Excel::import(new StudentImport, $request->file('excel_file'));
-            if ($record)
-                toastr()->success(__('Record successfully created.'));
-        } catch (\Exception $e) {
-            toastr()->error(__('Something went wrong.'));
+            if ($record) {
+                toastr()->success(__('Records successfully imported.'));
+            }
+        } catch (ValidationException $e) {
+            $failures = $e->failures();
+            $errors = [];
+
+            foreach ($failures as $failure) {
+                $errors[] = [
+                    'row' => $failure->row(),
+                    'error' => $failure->errors()[0],
+                ];
+            }
+            session()->flash('import_errors', $errors);
         }
         return redirect()->back();
     }

@@ -28,7 +28,11 @@
             </div>
         </div>
     </div>
-
+    <div wire:loading wire:target="fetchFullRecords" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+        <div class="spinner-border" role="status">
+            <span class="sr-only">{{__('Loading...')}}</span>
+        </div>
+    </div>
     @if($from_date && $to_date && $student_id)
         @foreach($fullRecords as $groupId => $groupData)
             <div class="col-12 table-responsive mt-2">
@@ -201,10 +205,12 @@
         }
         $('.js-example-basic-single').on('change', function (e) {
             const studentId = e.target.value;
-            @this.set('student_id', studentId);
-            @this.call('fetchFullRecords');
-            @this.call('fetchGrades');
-            @this.call('fetchPaymentRecords');
+            if (studentId) {
+                @this.set('student_id', studentId);
+                @this.call('fetchFullRecords');
+                @this.call('fetchGrades');
+                @this.call('fetchPaymentRecords');
+            }
         });
         Livewire.on('updateSelect2Options', (options) => {
             const $select = $('.js-example-basic-single');
