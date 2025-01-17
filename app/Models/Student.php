@@ -13,12 +13,22 @@ use Modules\AdminRoleAuthModule\Notifications\AdminResetPasswordNotification;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Notifications\Notifiable;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
+use Spatie\Sluggable\HasSlug;
+use Spatie\Sluggable\SlugOptions;
+use Modules\AdminRoleAuthModule\Models\Admin;
+use App\Models\Teacher;
+use Illuminate\Support\Str;
 use Storage;
 
 class Student extends Authenticatable implements CanResetPassword
 {
     /** @use HasFactory<\Database\Factories\StudentFactory> */
-    use HasRoles, HasSku, HasFactory, softDeletes, Notifiable;
+    use HasRoles, 
+        HasSku, 
+        HasFactory, 
+        softDeletes, 
+        Notifiable,
+        HasSlug;
 
     protected $guard_name = 'student';
 
@@ -41,6 +51,46 @@ class Student extends Authenticatable implements CanResetPassword
     protected static function boot() {
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('students.id', 'desc'));
+
+        static::saving(function ($student) {
+            $slug = $student->user_name;
+
+            if (empty($slug)) {
+                $slug = Str::slug($student->name);
+            }
+
+            $slug = self::generateUniqueUsername($slug);
+            $student->user_name = $slug;
+        });
+    }
+
+    public function getSlugOptions() : SlugOptions
+    {
+        return SlugOptions::create()
+            ->generateSlugsFrom('name')
+            ->saveSlugsTo('user_name')
+            ->usingSeparator('_')
+            ->doNotGenerateSlugsOnUpdate()
+            ->allowDuplicateSlugs(false);
+            //->usingLanguage('ar')
+            //->preventOverwrite()
+    }
+
+    private static function generateUniqueUsername(string $slug): string
+    {
+        $originalSlug = $slug;
+        $counter = 1;
+
+        while (
+            self::where('user_name', $slug)->exists() || 
+            Admin::where('user_name', $slug)->exists() || 
+            Teacher::where('user_name', $slug)->exists() 
+        ) {
+            $slug = $originalSlug . '_' . $counter;
+            $counter++;
+        }
+
+        return $slug;
     }
 
     public function skuOptions() : SkuOptions

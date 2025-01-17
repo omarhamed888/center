@@ -47,7 +47,7 @@
                 processing: true,
                 serverSide: true,
 				responsive: true,
-				info: true, 
+				info: true,
         		paging: true,
         		language: {
 			        url: languageUrl,
@@ -56,7 +56,7 @@
         		"pageLength": 10,
                 ajax: '{{ route(auth()->getDefaultDriver().'.roles.index') }}',
                 columns: [
-                	{ data: 'id', name: 'id', visible: false },
+                	{ data: 'id', name: 'id', visible: true },
                     { data: 'name', name: 'name' },
                     { data: 'guard_name', name: 'guard_name' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }

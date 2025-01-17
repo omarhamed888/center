@@ -38,7 +38,7 @@
 
 		@include('admin.pages.settings.types.modals.create')
 		@include('admin.pages.settings.types.modals.edit')
-		
+
 	</div>
 	<!-- Container closed -->
 </div>
@@ -51,7 +51,7 @@
                 processing: true,
                 serverSide: true,
 				responsive: true,
-				info: true, 
+				info: true,
         		paging: true,
         		language: {
 			        url: languageUrl,
@@ -59,7 +59,7 @@
                 "lengthMenu": [ [10, 25, 50], [10, 25, 50] ],
         		"pageLength": 10,
                 ajax: {
-			        dataType: "JSON",  
+			        dataType: "JSON",
 			        type: "GET",
 			        url: '{{ route(auth()->getDefaultDriver().'.types.index') }}',
 			        data: [],
@@ -69,7 +69,7 @@
 			        }
 			    },
                 columns: [
-                	{ data: 'id', name: 'id', visible: false },
+                	{ data: 'id', name: 'id', visible: true },
                     { data: 'name', name: 'name' },
                     { data: 'active', name: 'active', orderable: false, searchable: false },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }

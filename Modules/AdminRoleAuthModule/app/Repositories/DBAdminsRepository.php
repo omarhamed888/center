@@ -14,7 +14,7 @@ class DBAdminsRepository implements AdminRepositoryInterface
     public function getAll()
     {
         return Admin::with('roles')
-            ->select(['id', 'name', 'user_name', 'phone', 'active'])
+            ->select(['id', 'code', 'name', 'user_name', 'phone', 'active'])
             ->get();
     }
 

@@ -5,10 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\AdminRoleAuthModule\Models\Admin;
+use OwenIt\Auditing\Contracts\Auditable;
+use OwenIt\Auditing\Auditable as track;
+use OwenIt\Auditing\Models\Audit;
+use App\Traits\VisibleToScopeTrait;
+use Carbon\Carbon;
 
-class TeacherTransactionDetail extends Model
+class TeacherTransactionDetail extends Model implements Auditable
 {
-    use SoftDeletes;
+    use track, SoftDeletes, VisibleToScopeTrait;
 
     protected $table = 'teacher_transaction_details';
 
@@ -29,9 +35,66 @@ class TeacherTransactionDetail extends Model
         'payment_date'  => 'datetime'
     ];
 
+    protected $auditExclude = [
+        'amount',
+        'updated_at',
+        'teacher_transaction_id',
+        'teacher_id',
+        'total',
+        'payment_date',
+        'group_id',
+        'id'
+    ];
+
     protected static function boot() {
         parent::boot();
         static::addGlobalScope(new RecordOrderScope('teacher_transaction_details.id', 'DESC'));
+
+        static::creating(function ($model) {
+            if (is_null($model->payment_date)) {
+                $model->payment_date = Carbon::now();
+            }
+        });
+    }
+
+    public function resolveUser()
+    {
+        $user = auth()->user();
+        return $user instanceof Admin ? $user : null;
+    }
+
+    protected $auditEvents = [
+        'created',
+        'updated',
+        'deleted',
+    ];
+
+    public function isActuallyDirty(): bool
+    {
+        $excludedFields = $this->auditExclude ?? [];
+
+        $dirtyFields = array_keys($this->getDirty());
+
+        foreach ($dirtyFields as $field) {
+            if (!in_array($field, $excludedFields)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function isEventAuditable(?string $event): bool
+    {
+        if (is_null($event)) {
+            return false;
+        }
+
+        if ($event === 'updated') {
+            return $this->isActuallyDirty();
+        }
+
+        return in_array($event, $this->auditEvents);
     }
 
     public function teacher()

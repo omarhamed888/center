@@ -40,8 +40,8 @@ class RolesSeeder extends Seeder
 
         $super_admin_permissions =  DB::table('permissions')->where('guard_name', 'admin')->get();
         $employee_admin_permissions =  [1, 6, 7, 8, 9];
-        $teacher_permissions =  [];
-        $student_permissions =  [];
+        $teacher_permissions =  [314, 245, 248, 251, 317, 320, 329];
+        $student_permissions =  [312, 318, 321, 330];
 
         foreach ($super_admin_permissions as $key => $permission) {
             DB::table('role_has_permissions')->updateOrInsert(

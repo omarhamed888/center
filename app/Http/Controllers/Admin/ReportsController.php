@@ -14,6 +14,7 @@ use App\Models\Teacher;
 use App\Models\StudyClass;
 use App\Models\Group;
 use App\Models\GroupSchedule;
+use Mpdf\Mpdf;
 use DataTables;
 
 class ReportsController extends Controller implements HasMiddleware
@@ -33,6 +34,7 @@ class ReportsController extends Controller implements HasMiddleware
             new Middleware('permission:View Teachers Report', only: ['teachersReport']),
             new Middleware('permission:View Schedules Report', only: ['schedules']),
             new Middleware('permission:View Statistics Report', only: ['statistics']),
+            new Middleware('permission:View Track Financials Report', only: ['trackFinancials']),
             new Middleware('permission:View Full Report', only: ['detailesStudentReport']),
         ];
     }
@@ -226,8 +228,32 @@ class ReportsController extends Controller implements HasMiddleware
         return view('admin.pages.reports.teachers-payments');
     }
 
+    public function trackFinancials(): View
+    {
+        return view('admin.pages.reports.track-financials');
+    }
+  
     public function detailesStudentReport(): View
     {
         return view('admin.pages.reports.detailes-student');
+    }
+
+    public function stidentReportInAllGroups(): View
+    {
+        return view('admin.pages.reports.student-in-all-groups');
+    }
+  
+    public function print()
+    {
+        $html = view('')->render();
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans'
+        ]);
+        $mpdf->WriteHTML($html);
+        return response($mpdf->Output('document.pdf', 'I'), 200)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'inline; filename="document.pdf"');
     }
 }

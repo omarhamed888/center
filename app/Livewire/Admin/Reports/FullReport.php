@@ -102,7 +102,7 @@ class FullReport extends Component
     public function fetchGrades()
     {
         if ($this->selectedGroupId && $this->student_id) {
-            $query = ExamGrades::with(['exam_enrollment.group', 'exam_enrollment.subject.grades.translations'])
+            $query = ExamGrades::with(['exam_enrollment', 'exam_enrollment.group', 'exam_enrollment.subject.grades.translations'])
                 ->whereHas('exam_enrollment', function ($query) {
                     $query->where('group_id', $this->selectedGroupId);
                     $query->where('academic_year_id', $this->selectedAcademicYearId);
@@ -119,6 +119,8 @@ class FullReport extends Component
 
                 return (object)[
                     'exam_grade' => $examGrade,
+                    'grade_value' => $examGrade->grade,
+                    'final_grade' => $examGrade->exam_enrollment->subject->final_grade,
                     'grade_color' => $grading?$grading['color']: null,
                     'grade_name' => $grading?$grading['name']: null,
                     'student' => $examGrade->student,

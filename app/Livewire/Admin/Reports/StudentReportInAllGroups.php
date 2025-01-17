@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Livewire\Admin\Reports;
+
+use Livewire\Component;
+use App\Models\Student;
+use App\Models\ExamGrades;
+use App\Models\Group;
+use App\Models\GroupSession;
+use App\Models\AcademicYear;
+use App\Models\StudentTransactionDetail;
+use Carbon\Carbon;
+
+class StudentReportInAllGroups extends Component
+{
+    public $groups, $academicYears = [];
+    public $from_date, $to_date;
+    public $selectedAcademicYearId;
+    public $selectedGroupId;
+    public $selectedSessionId;
+    public $filteredGroups = [];
+    public $students = [];
+    public $student_id;
+    public $fullRecords = [];
+    public $followUpRecords = [];
+    public $gradesRecords = [];
+    public $paymentRecords = []; // New property for payment records
+
+    public function mount()
+    {
+        $this->students = Student::where('active', 1)->get();
+        $this->dispatch('updateSelect2Options', $this->students);
+    }
+
+    public function fetchFullRecords()
+    {
+        if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
+            toastr()->error(__('The "To Date" must be a day after the "From Date".'));
+            $this->student_id = null;
+            $this->from_date = $this->to_date = null;
+            $this->fullRecords = [];
+            $this->gradesRecords = [];
+            $this->paymentRecords = []; // Clear payment records
+            $this->dispatch('updateSelect2Options', $this->students);
+            return;
+        }
+
+        if ($this->student_id && $this->from_date && $this->to_date) {
+            $groups = Group::whereHas('students', function ($query) {
+                $query->where('student_id', $this->student_id);
+            })->get();
+
+            $this->fullRecords = [];
+
+            foreach ($groups as $group) {
+                $query = GroupSession::with([
+                        'students' => function ($q) {
+                            $q->where('student_id', $this->student_id);
+                        },
+                        'student_attendance' => function ($q) {
+                            $q->where('student_id', $this->student_id);
+                        },
+                        'daily_follow_up' => function ($q) {
+                            $q->where('student_id', $this->student_id);
+                        }
+                    ])
+                    ->where('group_id', $group->id);
+
+                if ($this->from_date) {
+                    $query->whereDate('session_date', '>=', $this->from_date);
+                }
+
+                if ($this->to_date) {
+                    $query->whereDate('session_date', '<=', $this->to_date);
+                }
+
+                $sessions = $query->get();
+
+                $absenceCount = $sessions->filter(function ($session) {
+                    return $session->student_attendance->first()->active == 0;
+                })->count();
+
+                $attendanceCount = $sessions->filter(function ($session) {
+                    return $session->student_attendance->first()->active == 1;
+                })->count();
+
+                $this->fullRecords[$group->id] = [
+                    'group' => $group,
+                    'sessions' => $sessions,
+                    'absence_count' => $absenceCount,
+                    'attendance_count' => $attendanceCount,
+                ];
+            }
+        } else {
+            $this->fullRecords = [];
+        }
+    }
+
+    public function fetchGrades()
+    {
+        if ($this->student_id && $this->from_date && $this->to_date) {
+            $groups = Group::whereHas('students', function ($query) {
+                $query->where('student_id', $this->student_id);
+            })->get();
+
+            $this->gradesRecords = [];
+
+            foreach ($groups as $group) {
+                $query = ExamGrades::with(['exam_enrollment', 'exam_enrollment.group', 'exam_enrollment.subject.grades.translations'])
+                    ->whereHas('exam_enrollment', function ($query) use ($group) {
+                        $query->where('group_id', $group->id);
+                    })
+                    ->where('student_id', $this->student_id)
+                    ->whereHas('exam_enrollment', function ($query) {
+                        $query->whereDate('test_date', '>=', $this->from_date)
+                            ->whereDate('test_date', '<=', $this->to_date);
+                    });
+
+                $this->gradesRecords[$group->id] = [
+                    'group' => $group,
+                    'grades' => $query->get()->map(function ($examGrade) {
+                        $subject = $examGrade->exam_enrollment->subject;
+                        $grading = $subject->calcGrade($examGrade->grade);
+
+                        return (object)[
+                            'exam_grade' => $examGrade,
+                            'grade_value' => $examGrade->grade,
+                            'final_grade' => $examGrade->exam_enrollment->subject->final_grade,
+                            'grade_color' => $grading ? $grading['color'] : null,
+                            'grade_name' => $grading ? $grading['name'] : null,
+                            'student' => $examGrade->student,
+                            'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                        ];
+                    }),
+                ];
+            }
+        } else {
+            $this->gradesRecords = [];
+        }
+    }
+
+    public function fetchPaymentRecords()
+    {
+        if ($this->student_id && $this->from_date && $this->to_date) {
+            $query = StudentTransactionDetail::with(['student', 'payment_status'])
+                ->where('student_id', $this->student_id)
+                ->whereBetween('payment_date', [$this->from_date . ' 00:00:00', $this->to_date . ' 23:59:59']);
+
+            $this->paymentRecords = $query->get();
+        } else {
+            $this->paymentRecords = [];
+        }
+    }
+
+    public function updatedFromDate()
+    {
+        $this->fetchFullRecords();
+        $this->fetchGrades();
+        $this->fetchPaymentRecords();
+    }
+
+    public function updatedToDate()
+    {
+        $this->fetchFullRecords();
+        $this->fetchGrades();
+        $this->fetchPaymentRecords();
+    }
+
+    public function render()
+    {
+        return view('admin.livewire.reports.student-report-in-all-groups');
+    }
+}

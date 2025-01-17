@@ -130,7 +130,12 @@ Route::prefix('reports')->group(function () {
     Route::get('teachers', [ReportsController::class, 'teachersReport'])->name('teachers');
     Route::get('statistics', [ReportsController::class, 'statistics'])->name('statistics');
     Route::get('schedules', [ReportsController::class, 'schedules'])->name('schedules');
+    Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('feature:track-financials-feature');
     Route::get('detailes-student-report', [ReportsController::class, 'detailesStudentReport'])->name('detailes-student-report');
+	  Route::get('student-report-in-all-groups', [ReportsController::class, 'stidentReportInAllGroups'])->name('student-in-all-groups');
+    
+    //PDF Print
+    Route::get('print', [ReportsController::class, 'print'])->name('print');
 });
 
 Route::prefix('users')->group(function () {
@@ -142,6 +147,7 @@ Route::prefix('users')->group(function () {
 
     //Student
     Route::resource('students', StudentController::class);
+    Route::post('students/upload-excel',[StudentController::class, 'importExcel'])->name('upload-excel');
 	Route::post('students/changeActive', [StudentController::class, 'changeActive'])->name('student-active');
     Route::post('students/updateAccount', [StudentController::class, 'updateAccount'])->name('student-update-account');
     Route::post('students/updatePassword', [StudentController::class, 'updatePassword'])->name('student-update-password');

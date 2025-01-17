@@ -16,7 +16,7 @@ use DataTables;
 use App\Models\Group;
 use Carbon\Carbon;
 
-class ExamEnrollmentController extends Controller
+class ExamEnrollmentController extends Controller implements HasMiddleware
 {
     protected $examEnrollmentRepository, $groupsRepository, $subjectsRepository, $teachersRepository, $academicYearRepository;
 

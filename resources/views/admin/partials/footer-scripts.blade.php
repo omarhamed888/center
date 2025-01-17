@@ -51,3 +51,32 @@
 	    toastr.options.rtl = true;
 	});
 </script>
+
+<script>
+    Livewire.on('showPdf', (event) => {
+    	console.log('dsdsd');
+        if (!event || !event[0].pdfData) {
+            console.error('PDF data is missing');
+            return;
+        }
+        const base64Data = event[0].pdfData.replace(/^data:application\/pdf;base64,/, '');
+        const byteCharacters = atob(base64Data);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        /*const fileName = event[0].fileName;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+
+        URL.revokeObjectURL(url);
+        document.body.removeChild(a);*/
+        window.open(url, '_blank');
+    });
+</script>

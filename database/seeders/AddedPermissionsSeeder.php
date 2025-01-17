@@ -169,12 +169,14 @@ class AddedPermissionsSeeder extends Seeder
             "View Teachers Report",
             "View Schedules Report",
             "View Statistics Report",
+            "View Track Financials Report",
             "View Full Report",
+            "View Student In All Groups Report",
         ];
 
-        if (Features::accessible('regions-branches-feature')) {
+        if (Features::accessible('track-financials-feature')) {
             $array = [
-
+                "View Track Financials Report",
             ];
             $permissions = array_merge($permissions, $array);
         }

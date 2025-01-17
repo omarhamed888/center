@@ -27,7 +27,7 @@
     </div>
         
     @if($from_date || $to_date)
-        <button class="no-print btn btn-success" wire:click="generatePdf">{{__('Print')}}</button>
+        @livewire('admin.reports.print-pdf', ['title' => __('Expenses Report'), 'view' => 'admin.pages.reports.print.center-expenses', 'data' => $expenses])
         <div class="mt-3">
             <h5>{{ __('Expenses') }}</h5>
             <table class="table table-bordered">
@@ -61,15 +61,3 @@
         </div>
     @endif
 </div>
-
-@push('js')
-    <script type="text/javascript">
-        Livewire.on('pdfGenerated', (pdfContent) => {
-            console.log(pdfContent[0])
-
-            const pdfBlob = new Blob(pdfContent, { type: 'application/pdf' });
-            const url = URL.createObjectURL(pdfBlob);
-            window.open(url, '_blank');
-        });
-    </script>
-@endpush
