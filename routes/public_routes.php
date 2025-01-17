@@ -131,6 +131,9 @@ Route::prefix('reports')->group(function () {
     Route::get('schedules', [ReportsController::class, 'schedules'])->name('schedules');
     Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('feature:track-financials-feature');
     Route::get('detailes-student-report', [ReportsController::class, 'detailesStudentReport'])->name('detailes-student-report');
+    
+    //PDF Print
+    Route::get('print', [ReportsController::class, 'print'])->name('print');
 });
 
 Route::prefix('users')->group(function () {

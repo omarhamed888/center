@@ -492,5 +492,9 @@
     "ASC": "تصاعدي",
     "DESC": "تنازلي",
     "Full Student Report": "تقرير شامل للطالب",
-    "Attendance": "الحضور"
+    "Attendance": "الحضور",
+    "Print DateTime": "تاريخ ووقت الطباعة",
+    "Expenses Report": "تقرير المصروفات",
+    "Print by ": "طبع بواسطة ",
+    "Print PDF": "طباعة PDF"
 }
