@@ -495,5 +495,9 @@
     "Attendance": "الحضور",
     "Attendance Days" : "عدد أيام الحضور",
     "Absence Days" : "عدد أيام الغياب",
-    "Student In All Groups Report" : "تقرير للطالب فى كل المجموعات"
+    "Student In All Groups Report" : "تقرير للطالب فى كل المجموعات",
+    "Print DateTime": "تاريخ ووقت الطباعة",
+    "Expenses Report": "تقرير المصروفات",
+    "Print by ": "طبع بواسطة ",
+    "Print PDF": "طباعة PDF"
 }

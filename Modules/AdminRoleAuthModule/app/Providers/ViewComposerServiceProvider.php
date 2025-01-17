@@ -30,7 +30,7 @@ class ViewComposerServiceProvider extends ServiceProvider
         );
 
         view()->composer(
-            ['admin.layouts.*', 'admin.partials.header', 'adminroleauthmodule::auth.*', 'admin.pages.dashboard'],
+            ['admin.layouts.*', 'admin.partials.header', 'adminroleauthmodule::auth.*', 'admin.pages.dashboard', 'admin.pages.reports.print.*'],
             'Modules\AdminRoleAuthModule\ViewComposers\SettingsComposer'
         );
     }
