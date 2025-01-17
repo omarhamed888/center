@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use DataTables;
+use Storage;
 use App\Models\Group;
 use Carbon\Carbon;
 
@@ -46,7 +47,12 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         if ($request->ajax()) {
             $examEnrollment = $this->examEnrollmentRepository->getAll();
             return DataTables::of($examEnrollment)
-                ->addColumn('actions', 'admin.pages.student-affairs.exam-enrollment.partials.actions')
+                ->addColumn('actions', function ($row) {
+                    return view('admin.pages.student-affairs.exam-enrollment.partials.actions', [
+                        'id' => $row->id,
+                        'image' => $row->getRawOriginal('image'),
+                    ]);
+                })
                 ->rawColumns(['actions'])
                 ->make(true);
         }
@@ -110,7 +116,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
      */
     public function edit($examEnrollmentId)
     {
-        $examEnrollment = ExamEnrollment::findOrFail($examEnrollmentId);
+        $examEnrollment = $this->examEnrollmentRepository->findById($examEnrollmentId);
         $groups = $this->examEnrollmentRepository->getGroupsWithStudents();
 
         return view('admin.pages.student-affairs.exam-enrollment.edit', compact('groups', 'examEnrollment'));
@@ -122,7 +128,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     public function update(ExamEnrollmentRequest $request, $examEnrollmentId)
     {
         try {
-            $examEnrollment = ExamEnrollment::findOrFail($examEnrollmentId);
+            $examEnrollment = $this->examEnrollmentRepository->findById($examEnrollmentId);
             $group = Group::findOrFail($request->group_id);
 
             $oldDate = $examEnrollment->test_date;
@@ -178,6 +184,20 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
+        return redirect()->back();
+    }
+
+    public function downloadExam($id)
+    {
+        $examEnrollment = $this->examEnrollmentRepository->findById($id);
+
+        if ($examEnrollment->getRawOriginal('image')) {
+            $relativePath = $examEnrollment->getRawOriginal('image');
+            $filePath = Storage::disk('public')->path($relativePath);
+            $fileName = basename($filePath);
+            return response()->download($filePath, $fileName);
+        }
+        toastr()->error(__('Something went wrong.'));
         return redirect()->back();
     }
 }

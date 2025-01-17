@@ -92,6 +92,7 @@ Route::prefix('student-affairs')->group(function () {
 
 	// Exam Enrollment
 	Route::resource('exam-enrollment', ExamEnrollmentController::class);
+	Route::get('/exam-enrollment/download/{id}', [ExamEnrollmentController::class, 'downloadExam'])->name('exam-enrollment.download');
 
 	// Exam Grades
 	Route::resource('exam-grade', ExamGradesController::class);

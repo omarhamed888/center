@@ -507,5 +507,13 @@
     "Print DateTime": "تاريخ ووقت الطباعة",
     "Expenses Report": "تقرير المصروفات",
     "Print by ": "طبع بواسطة ",
-    "Print PDF": "طباعة PDF"
+    "Print PDF": "طباعة PDF",
+
+    "Row": "الصف",
+    "Error": "الخطأ",
+    "Upload Excel": "رفع ملف إكسيل",
+    "Upload": "رفع",
+    "Download Exam": "تحميل الامتحان",
+    "Records successfully imported.": "تم رفع الملف بنجاح",
+    "Download Sample": "تحميل الملف"
 }
