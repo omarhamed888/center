@@ -25,6 +25,7 @@
         "nwidart/laravel-modules": "^11.1",
         "owen-it/laravel-auditing": "^13.6",
         "php-flasher/flasher-toastr-laravel": "^2.1",
+        "pusher/pusher-php-server": "^7.2",
         "spatie/laravel-permission": "^6.9",
         "spatie/laravel-sluggable": "^3.7",
         "yajra/laravel-datatables-oracle": "^11.1",

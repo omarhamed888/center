@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamEnrollment;
 use App\Http\Requests\StudentAffairs\ExamEnrollmentRequest;
 use App\RepositoryInterface\ExamEnrollmentInterface;
+use App\Events\NewMessageNotification;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
@@ -13,6 +14,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use DataTables;
 use App\Models\Group;
+use Carbon\Carbon;
 
 class ExamEnrollmentController extends Controller implements HasMiddleware
 {
@@ -75,8 +77,19 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             $data['teacher_id'] = $group->teacher_id;
             $data['subject_id'] = $group->subject_id;
             $examEnrollment = $this->examEnrollmentRepository->create($data);
+
+            $testDate = $data['test_date'];
+
+            if (Carbon::parse($testDate)->isToday() || Carbon::parse($testDate)->isFuture()) {
+                $students = $group->students;
+                foreach ($students as $student) {
+                    event(new NewMessageNotification('A new exam has been scheduled', $student->id));
+                }
+            }
+
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
@@ -112,12 +125,31 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             $examEnrollment = ExamEnrollment::findOrFail($examEnrollmentId);
             $group = Group::findOrFail($request->group_id);
 
+            $oldDate = $examEnrollment->test_date;
+
             $data = $request->validated();
             $data['academic_year_id'] = $group->academic_year_id;
             $data['teacher_id'] = $group->teacher_id;
             $data['subject_id'] = $group->subject_id;
 
-            $this->examEnrollmentRepository->update($examEnrollmentId, $data);
+            $examEnrollment = $this->examEnrollmentRepository->update($examEnrollmentId, $data);
+
+            $newDate = $data['test_date'];
+            $newDate = Carbon::parse($newDate)->isToday() || Carbon::parse($newDate)->isFuture();
+            $oldDate = Carbon::parse($oldDate)->isToday() || Carbon::parse($oldDate)->isFuture();
+
+            if ($newDate) {
+                if (!$oldDate) {
+                    $message = 'A new exam has been scheduled';
+                } else {
+                    $message = 'Exam date has been modified';
+                }
+
+                $students = $group->students;
+                foreach ($students as $student) {
+                    event(new NewMessageNotification($message, $student->id));
+                }
+            }
 
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
