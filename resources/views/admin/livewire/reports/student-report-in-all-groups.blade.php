@@ -70,30 +70,32 @@
                     </thead>
                     <tbody>
                         @forelse ($groupData['sessions'] as $record)
-                            <tr>
-                                <td>{{ $record->session_date->format('Y-m-d H:i') }}</td>
-                                <td>{{ $record->students->first()->name }}</td>
-                                <td>
-                                    @if ($record->student_attendance->first()->active == 1)
-                                        <span class="text-success">&#10004;</span>
-                                    @else
-                                        <span class="text-danger">&#10006;</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <span class="badge-dynamic" style="background-color: {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->homeworkStatus->color:'' }}">
-                                        {{  $record->daily_follow_up->first()?$record->daily_follow_up->first()->homeworkStatus->name:'-' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge-dynamic" style="background-color: {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->studentBehavior->color:'' }}">
-                                        {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->studentBehavior->name:'-' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->note:'' }}
-                                </td>
-                            </tr>
+                            @if ($record->students->first())
+                                <tr>
+                                    <td>{{ $record->session_date->format('Y-m-d H:i') }}</td>
+                                    <td>{{ $record->students->first()?$record->students->first()->name:'' }}</td>
+                                    <td>
+                                        @if ($record->student_attendance->first()?$record->student_attendance->first()->active:null == 1)
+                                            <span class="text-success">&#10004;</span>
+                                        @else
+                                            <span class="text-danger">&#10006;</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span class="badge-dynamic" style="background-color: {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->homeworkStatus->color:'' }}">
+                                            {{  $record->daily_follow_up->first()?$record->daily_follow_up->first()->homeworkStatus->name:'-' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge-dynamic" style="background-color: {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->studentBehavior->color:'' }}">
+                                            {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->studentBehavior->name:'-' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {{ $record->daily_follow_up->first()?$record->daily_follow_up->first()->note:'' }}
+                                    </td>
+                                </tr>
+                            @endif
                         @empty
                             <tr>
                                 <td colspan="6" class="text-center">{{ __('No records to show.') }}</td>

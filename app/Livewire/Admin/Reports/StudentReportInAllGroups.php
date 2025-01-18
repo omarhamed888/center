@@ -77,11 +77,11 @@ class StudentReportInAllGroups extends Component
                 $sessions = $query->get();
 
                 $absenceCount = $sessions->filter(function ($session) {
-                    return $session->student_attendance->first()->active == 0;
+                    return $session->student_attendance->first()?$session->student_attendance->first()->active == 0:null;
                 })->count();
 
                 $attendanceCount = $sessions->filter(function ($session) {
-                    return $session->student_attendance->first()->active == 1;
+                    return $session->student_attendance->first()?$session->student_attendance->first()->active == 1:null;
                 })->count();
 
                 $this->fullRecords[$group->id] = [
