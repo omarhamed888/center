@@ -511,17 +511,17 @@ $(function() {
 	}
 
 
-	new ApexCharts(document.querySelector("#spark1"), spark1).render();
+	/*new ApexCharts(document.querySelector("#spark1"), spark1).render();
 	new ApexCharts(document.querySelector("#spark2"), spark2).render();
 	new ApexCharts(document.querySelector("#spark3"), spark3).render();
 	new ApexCharts(document.querySelector("#spark4"), spark4).render();
-	new ApexCharts(document.querySelector("#spark5"), spark5).render();
+	new ApexCharts(document.querySelector("#spark5"), spark5).render();*/
 	
 	/*--- Apex (#spark5) closed ---*/
 	
 	
 	/*--- Map ---*/
-	$('#vmap2').vectorMap({
+	/*$('#vmap2').vectorMap({
 		map: 'usa_en',
 		showTooltip: true,
 		backgroundColor: '#fff',
@@ -540,7 +540,7 @@ $(function() {
 		borderWidth: 1,
 		borderColor: '#fff',
 		hoverOpacity: .85
-	});
+	});*/
 	/*--- Map closed ---*/
 	
 });

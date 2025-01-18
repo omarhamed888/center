@@ -291,7 +291,7 @@
 	<!--Internal Apexchart js-->
 	<script src="{{asset('assets/admin')}}/js/apexcharts.js"></script>
 	<script src="{{asset('assets/admin')}}/js/modal-popup.js"></script>
-	<!--caledar -->
+	<!--calendar -->
 	<script src="{{ asset('assets/admin/plugins/fullcalendar/fullcalendar.min.js') }}"></script>
 	<script src="{{ asset('assets/admin/js/app-calendar-events.js') }}"></script>
     <script src="{{ asset('assets/admin/js/app-calendar.js') }}"></script>
