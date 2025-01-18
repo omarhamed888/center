@@ -4,7 +4,8 @@ namespace App\Http\Controllers\Admin\StudentAffairs;
 
 use App\Http\Controllers\Controller;
 use App\Models\StudentGroup;
-// use App\Models\Group;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use App\RepositoryInterface\StudentGroupInterface;
 use App\Http\Requests\StudentAffairs\StudentGroupRequest;
 use Illuminate\Support\Facades\App;
@@ -14,6 +15,16 @@ use DataTables;
 class StudentGroupController extends Controller implements HasMiddleware
 {
     protected $studentGroupsRepository, $groupsRepository;
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:View Students Groups', only: ['index']),
+            new Middleware('permission:Create Students Groups', only: ['create', 'store']),
+            new Middleware('permission:Edit Students Groups', only: ['edit', 'update']),
+            new Middleware('permission:Delete Students Groups', only: ['destroy']),
+        ];
+    }
 
     public function __construct(StudentGroupInterface $studentGroupsRepository)
     {
