@@ -31,7 +31,7 @@ class PrintPdf extends Component
             'default_font' => 'dejavusans'
         ]);
         $mpdf->WriteHTML($html);
-        $pdfContent = $mpdf->Output('', 'S'); 
+        $pdfContent = $mpdf->Output('', 'S');
         $pdfBase64 = base64_encode($pdfContent);
         $fileName = $this->title.'.pdf';
         $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);

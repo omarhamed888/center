@@ -15,7 +15,7 @@ use Carbon\Carbon;
 class StudentTransactionDetail extends Model implements Auditable
 {
     use track, SoftDeletes, VisibleToScopeTrait;
-    
+
     protected $table = 'student_transaction_details';
 
     protected $fillable = [
@@ -112,11 +112,11 @@ class StudentTransactionDetail extends Model implements Auditable
     {
         return $this->hasOneThrough(
             Group::class,
-            StudentTransaction::class, 
-            'id', 
-            'id', 
-            'student_transaction_id', 
-            'group_id' 
+            StudentTransaction::class,
+            'id',
+            'id',
+            'student_transaction_id',
+            'group_id'
         );
     }
 

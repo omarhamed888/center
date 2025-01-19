@@ -75,8 +75,17 @@ class ExamGradesController extends Controller implements HasMiddleware
 
             foreach ($examGrades as $examGrade) {
                 $studentId = $examGrade->student->id;
-                broadcast(new NewMessageNotification('New exam grade has been added', $studentId))->toOthers();
+                $examName = $examGrade->exam_enrollment->name;
+                $grade = $examGrade->grade;
+
+                $message = __('exam_grade_added', [
+                    'grade' => $grade,
+                    'exam_name' => $examName,
+                ]);
+
+                broadcast(new NewMessageNotification($message, $studentId))->toOthers();
             }
+
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
             dd($e->getMessage());
@@ -92,7 +101,6 @@ class ExamGradesController extends Controller implements HasMiddleware
 
         return redirect()->route(auth()->getDefaultDriver().'.exam-grade.edit', $request->test_id);
     }
-
     /**
      * Show the form for editing the specified resource.
      */
@@ -109,10 +117,22 @@ class ExamGradesController extends Controller implements HasMiddleware
     public function update(ExamGradesRequest $request, $examGradeId)
     {
         try {
+            $oldExamGrade = $this->examGradeRepository->findById($examGradeId);
             $examGrade = $this->examGradeRepository->update($examGradeId, $request->validated());
-            $studentId = $examGrade->student_id;
 
-            broadcast(new NewMessageNotification('Your exam grade has been updated', $studentId))->toOthers();
+            $studentId = $examGrade->student_id;
+            $examName = $examGrade->exam_enrollment->name;
+
+            $oldGrade = $oldExamGrade->grade;
+            $newGrade = $examGrade->grade;
+
+            $message = __('exam_grade_updated', [
+                'exam_name' => $examName,
+                'old_grade' => $oldGrade,
+                'new_grade' => $newGrade,
+            ]);
+
+            broadcast(new NewMessageNotification($message, $studentId))->toOthers();
 
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
@@ -129,6 +149,7 @@ class ExamGradesController extends Controller implements HasMiddleware
 
         return redirect()->back();
     }
+
     /**
      * Remove the specified resource from storage.
      */

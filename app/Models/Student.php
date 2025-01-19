@@ -23,10 +23,10 @@ use Storage;
 class Student extends Authenticatable implements CanResetPassword
 {
     /** @use HasFactory<\Database\Factories\StudentFactory> */
-    use HasRoles, 
-        HasSku, 
-        HasFactory, 
-        softDeletes, 
+    use HasRoles,
+        HasSku,
+        HasFactory,
+        softDeletes,
         Notifiable,
         HasSlug;
 
@@ -82,9 +82,9 @@ class Student extends Authenticatable implements CanResetPassword
         $counter = 1;
 
         while (
-            self::where('user_name', $slug)->exists() || 
-            Admin::where('user_name', $slug)->exists() || 
-            Teacher::where('user_name', $slug)->exists() 
+            self::where('user_name', $slug)->exists() ||
+            Admin::where('user_name', $slug)->exists() ||
+            Teacher::where('user_name', $slug)->exists()
         ) {
             $slug = $originalSlug . '_' . $counter;
             $counter++;

@@ -25,6 +25,9 @@ class StudentReportInAllGroups extends Component
     public $followUpRecords = [];
     public $gradesRecords = [];
     public $paymentRecords = []; // New property for payment records
+    public $studentName;
+    public $fromDate;
+    public $toDate;
 
     public function mount()
     {
@@ -46,6 +49,12 @@ class StudentReportInAllGroups extends Component
         }
 
         if ($this->student_id && $this->from_date && $this->to_date) {
+            $student = Student::find($this->student_id);
+            $this->studentName = $student->name;
+
+            $this->fromDate = $this->from_date;
+            $this->toDate = $this->to_date;
+
             $groups = Group::whereHas('students', function ($query) {
                 $query->where('student_id', $this->student_id);
             })->get();
@@ -89,10 +98,16 @@ class StudentReportInAllGroups extends Component
                     'sessions' => $sessions,
                     'absence_count' => $absenceCount,
                     'attendance_count' => $attendanceCount,
+                    'studentName' => $this->studentName,
+                    'fromDate' => $this->fromDate,
+                    'toDate' => $this->toDate,
                 ];
             }
         } else {
             $this->fullRecords = [];
+            $this->studentName = null;
+            $this->fromDate = null;
+            $this->toDate = null;
         }
     }
 

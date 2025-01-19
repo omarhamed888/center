@@ -34,6 +34,15 @@
         </div>
     </div>
     @if($from_date && $to_date && $student_id)
+        @livewire('admin.reports.print-pdf', [
+            'title' => __('Student In All Groups Report'),
+            'view' => 'admin.pages.reports.print.student-report-in-all-groups',
+            'data' => [
+                'fullRecords' => $fullRecords,
+                'gradesRecords' => $gradesRecords,
+                'paymentRecords' => $paymentRecords,
+            ]
+        ])
         @foreach($fullRecords as $groupId => $groupData)
             <div class="col-12 table-responsive mt-2">
             <table class="table table-bordered mb-3 text-md-nowrap">
@@ -105,49 +114,50 @@
                 </table>
 
                 @if(isset($gradesRecords[$groupId]))
-                    <table class="table table-bordered mb-10 text-md-nowrap">
-                        <thead>
+                <table class="table table-bordered mb-10 text-md-nowrap">
+                    <thead>
+                        <tr>
+                            <th>{{ __('Exam Name') }}</th>
+                            <th>{{ __('Date') }}</th>
+                            <th>{{ __('Name') }}</th>
+                            <th>{{ __('Final Grade') }}</th>
+                            <th>{{ __('Grade') }}</th>
+                            <th>{{ __('Value') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($gradesRecords[$groupId]['grades'] as $record)
                             <tr>
-                                <th>{{ __('Exam Name') }}</th>
-                                <th>{{ __('Date') }}</th>
-                                <th>{{ __('Name') }}</th>
-                                <th>{{ __('Final Grade') }}</th>
-                                <th>{{ __('Grade') }}</th>
-                                <th>{{ __('Value') }}</th>
+                                <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
+                                <td>{{ $record->exam_date }}</td>
+                                <td>{{ $record->student->name }}</td>
+                                <td>{{ $record->final_grade }}</td>
+                                <td>{{ $record->exam_grade->grade }}</td>
+                                <td>
+                                    <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
+                                        {{ $record->grade_name }}
+                                    </span>
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($gradesRecords[$groupId]['grades'] as $record)
-                                <tr>
-                                    <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
-                                    <td>{{ $record->exam_date }}</td>
-                                    <td>{{ $record->student->name }}</td>
-                                    <td>{{ $record->final_grade }}</td>
-                                    <td>{{ $record->exam_grade->grade }}</td>
-                                    <td>
-                                        <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
-                                            {{ $record->grade_name }}
-                                        </span>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="6" style="text-align: center;">{{ __('No Grades Found') }}</td>
-                                </tr>
-                            @endforelse
-                            @if (count($gradesRecords[$groupId]['grades']) > 0)
-                                <tr>
-                                    <td colspan="3" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
-                                    <td style="font-weight: bold;">
-                                        {{ collect($gradesRecords[$groupId]['grades'])->sum('final_grade') }}
-                                    </td>
-                                    <td style="font-weight: bold;">
-                                        {{ collect($gradesRecords[$groupId]['grades'])->sum('grade_value') }}
-                                    </td>
-                                </tr>
-                            @endif
-                        </tbody>
-                    </table>
+                        @empty
+                            <tr>
+                                <td colspan="6" style="text-align: center;">{{ __('No Grades Found') }}</td>
+                            </tr>
+                        @endforelse
+                        @if (count($gradesRecords[$groupId]['grades']) > 0)
+                            <tr>
+                                <td colspan="3" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
+                                <td style="font-weight: bold;">
+                                    {{ collect($gradesRecords[$groupId]['grades'])->sum('final_grade') }}
+                                </td>
+                                <td style="font-weight: bold;">
+                                    {{ collect($gradesRecords[$groupId]['grades'])->sum('grade_value') }}
+                                </td>
+                                <td></td>
+                            </tr>
+                        @endif
+                    </tbody>
+                </table>
                 @endif
             </div>
         @endforeach

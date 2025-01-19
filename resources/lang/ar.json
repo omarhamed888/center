@@ -493,14 +493,14 @@
     "DESC": "تنازلي",
     "Full Student Report": "تقرير شامل للطالب",
     "Attendance": "الحضور",
-    "New exam grade has been added": "تم إضافة درجة إمتحان",
+    "exam_grade_added": "تم إضافة درجة :grade للإمتحان :exam_name",
     "Notifications": "الإشعارات",
     "You have": "لديك",
     "unread Notifications": "من الإشعارات غير مقروءة",
     "You have 0 unread Notifications" : "لديك 0 من الإشعارات غير مقروءة",
-    "Your exam grade has been updated" : "تم تعديل درجة إمتحان",
-    "A new exam has been scheduled" : "تم اضافة إمتحان جديد",
-    "Exam date has been modified" : "تم تعديل تاريخ إمتحان",
+    "exam_modified" : "تم تعديل تاريخ الإمتحان للمجموعة :group من :old_date إلى :new_date",
+    "exam_scheduled" : "تم اضافة إمتحان جديد للمجموعة :group بتاريخ :date",
+    "exam_grade_updated" : "تم تعديل درجتك للإمتحان :exam_name من :old_grade إلى :new_grade",
     "Attendance Days" : "عدد أيام الحضور",
     "Absence Days" : "عدد أيام الغياب",
     "Student In All Groups Report" : "تقرير للطالب فى كل المجموعات",
@@ -517,5 +517,8 @@
     "Records successfully imported.": "تم رفع الملف بنجاح",
     "Download Sample": "تنزيل الملف",
     "Hint: ": "ملاحظة: ",
-    "If you leave the code field blank, a new record will be added. If you want to update a student's data, enter his code.": "إذا تركت حقل الكود فارغ فسيتم إضافة سجل جديد وإذا أردت تحديث بيانات طالب قم بكتابة كوده."
+    "If you leave the code field blank, a new record will be added. If you want to update a student's data, enter his code.": "إذا تركت حقل الكود فارغ فسيتم إضافة سجل جديد وإذا أردت تحديث بيانات طالب قم بكتابة كوده.",
+    "Payments" : "المدفوعات",
+    "Report For Student": "تقرير للطالب",
+    "During The Period From" : "خلال الفترة من"
 }

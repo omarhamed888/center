@@ -89,7 +89,13 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             if (Carbon::parse($testDate)->isToday() || Carbon::parse($testDate)->isFuture()) {
                 $students = $group->students;
                 foreach ($students as $student) {
-                    event(new NewMessageNotification('A new exam has been scheduled', $student->id));
+                    event(new NewMessageNotification(
+                        __('exam_scheduled', [
+                            'group' => $group->name,
+                            'date' => Carbon::parse($testDate)->format('Y-m-d'),
+                        ]),
+                        $student->id
+                    ));
                 }
             }
 
@@ -141,14 +147,21 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             $examEnrollment = $this->examEnrollmentRepository->update($examEnrollmentId, $data);
 
             $newDate = $data['test_date'];
-            $newDate = Carbon::parse($newDate)->isToday() || Carbon::parse($newDate)->isFuture();
-            $oldDate = Carbon::parse($oldDate)->isToday() || Carbon::parse($oldDate)->isFuture();
+            $newDateIsFuture = Carbon::parse($newDate)->isToday() || Carbon::parse($newDate)->isFuture();
+            $oldDateIsFuture = Carbon::parse($oldDate)->isToday() || Carbon::parse($oldDate)->isFuture();
 
-            if ($newDate) {
-                if (!$oldDate) {
-                    $message = 'A new exam has been scheduled';
+            if ($newDateIsFuture) {
+                if (!$oldDateIsFuture) {
+                    $message = __('exam_scheduled', [
+                        'group' => $group->name,
+                        'date' => Carbon::parse($newDate)->format('Y-m-d'),
+                    ]);
                 } else {
-                    $message = 'Exam date has been modified';
+                    $message = __('exam_modified', [
+                        'group' => $group->name,
+                        'old_date' => Carbon::parse($oldDate)->format('Y-m-d'),
+                        'new_date' => Carbon::parse($newDate)->format('Y-m-d'),
+                    ]);
                 }
 
                 $students = $group->students;

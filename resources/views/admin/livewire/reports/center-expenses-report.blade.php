@@ -25,7 +25,7 @@
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
     </div>
-        
+
     @if($from_date || $to_date)
         @livewire('admin.reports.print-pdf', ['title' => __('Expenses Report'), 'view' => 'admin.pages.reports.print.center-expenses', 'data' => $expenses])
         <div class="mt-3">
