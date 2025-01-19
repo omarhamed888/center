@@ -127,6 +127,36 @@
     @endif
 @endforeach
 
+@if(isset($data['gradesRecords']))
+    @php
+        $totalFinalGrades = 0;
+        $totalStudentGrades = 0;
+
+        foreach ($data['gradesRecords'] as $groupId => $groupData) {
+            $totalFinalGrades += collect($groupData['grades'])->sum('final_grade');
+            $totalStudentGrades += collect($groupData['grades'])->sum('grade_value');
+        }
+    @endphp
+
+    <table class="table table-bordered mb-4 text-md-nowrap" style="margin-bottom: 30px;">
+        <thead>
+            <tr>
+                <th colspan="2">{{ __('Total Grades') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td width="50%">{{ __('Total Final Grades') }}</td>
+                <td width="50%">{{ $totalFinalGrades }}</td>
+            </tr>
+            <tr>
+                <td width="50%">{{ __('Total Student Grades') }}</td>
+                <td width="50%">{{ $totalStudentGrades }}</td>
+            </tr>
+        </tbody>
+    </table>
+@endif
+
 @if(isset($data['paymentRecords']))
     <h4>{{ __('Payments') }}</h4>
     <table class="table table-bordered mg-b-0 text-md-nowrap" style="margin-bottom: 30px;">

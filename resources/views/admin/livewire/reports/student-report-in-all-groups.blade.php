@@ -35,7 +35,7 @@
     </div>
     @if($from_date && $to_date && $student_id)
         @livewire('admin.reports.print-pdf', [
-            'title' => __('Student In All Groups Report'),
+            'title' => __('Student Report In All Groups'),
             'view' => 'admin.pages.reports.print.student-report-in-all-groups',
             'data' => [
                 'fullRecords' => $fullRecords,
@@ -161,6 +161,33 @@
                 @endif
             </div>
         @endforeach
+        @php
+            $totalFinalGrades = 0;
+            $totalStudentGrades = 0;
+
+            foreach ($gradesRecords as $groupId => $groupData) {
+                $totalFinalGrades += collect($groupData['grades'])->sum('final_grade');
+                $totalStudentGrades += collect($groupData['grades'])->sum('grade_value');
+            }
+        @endphp
+
+        <table class="table table-bordered mb-4 text-md-nowrap" style="margin-bottom: 30px;">
+            <thead>
+                <tr>
+                    <th colspan="2" style="text-align: center;">{{ __('Total Grades') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td width="50%">{{ __('Total Final Grades') }}</td>
+                    <td width="50%">{{ $totalFinalGrades }}</td>
+                </tr>
+                <tr>
+                    <td width="50%">{{ __('Total Student Grades') }}</td>
+                    <td width="50%">{{ $totalStudentGrades }}</td>
+                </tr>
+            </tbody>
+        </table>
     @endif
     @if($from_date && $to_date && $student_id)
         <div class="col-12 table-responsive mt-4">

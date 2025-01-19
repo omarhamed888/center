@@ -89,13 +89,13 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             if (Carbon::parse($testDate)->isToday() || Carbon::parse($testDate)->isFuture()) {
                 $students = $group->students;
                 foreach ($students as $student) {
-                    event(new NewMessageNotification(
-                        __('exam_scheduled', [
-                            'group' => $group->name,
-                            'date' => Carbon::parse($testDate)->format('Y-m-d'),
-                        ]),
-                        $student->id
-                    ));
+                    $message = __('exam_scheduled', [
+                        'group' => $group->name,
+                        'subject' => $group->subject->name,
+                        'date' => Carbon::parse($testDate)->format('Y-m-d'),
+                    ]);
+
+                    event(new NewMessageNotification($message, $student->id));
                 }
             }
 
@@ -154,12 +154,13 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 if (!$oldDateIsFuture) {
                     $message = __('exam_scheduled', [
                         'group' => $group->name,
+                        'subject' => $group->subject->name,
                         'date' => Carbon::parse($newDate)->format('Y-m-d'),
                     ]);
                 } else {
                     $message = __('exam_modified', [
                         'group' => $group->name,
-                        'old_date' => Carbon::parse($oldDate)->format('Y-m-d'),
+                        'subject' => $group->subject->name,
                         'new_date' => Carbon::parse($newDate)->format('Y-m-d'),
                     ]);
                 }

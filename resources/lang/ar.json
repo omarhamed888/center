@@ -498,8 +498,8 @@
     "You have": "لديك",
     "unread Notifications": "من الإشعارات غير مقروءة",
     "You have 0 unread Notifications" : "لديك 0 من الإشعارات غير مقروءة",
-    "exam_modified" : "تم تعديل تاريخ الإمتحان للمجموعة :group من :old_date إلى :new_date",
-    "exam_scheduled" : "تم اضافة إمتحان جديد للمجموعة :group بتاريخ :date",
+    "exam_modified" : "تم تحديث تاريخ الإمتحان للمجموعة :group في المادة :subject إلى :new_date",
+    "exam_scheduled" : "تم اضافة إمتحان جديد للمجموعة :group في المادة :subject بتاريخ :date",
     "exam_grade_updated" : "تم تعديل درجتك للإمتحان :exam_name من :old_grade إلى :new_grade",
     "Attendance Days" : "عدد أيام الحضور",
     "Absence Days" : "عدد أيام الغياب",
@@ -520,5 +520,8 @@
     "If you leave the code field blank, a new record will be added. If you want to update a student's data, enter his code.": "إذا تركت حقل الكود فارغ فسيتم إضافة سجل جديد وإذا أردت تحديث بيانات طالب قم بكتابة كوده.",
     "Payments" : "المدفوعات",
     "Report For Student": "تقرير للطالب",
-    "During The Period From" : "خلال الفترة من"
+    "During The Period From" : "خلال الفترة من",
+    "Total Grades" : "مجموع الدرجات",
+    "Total Final Grades" : "المجموع الكلى لدرجات الامتحانات",
+    "Total Student Grades" : "مجموع درجات الطالب"
 }
