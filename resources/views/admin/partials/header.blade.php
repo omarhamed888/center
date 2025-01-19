@@ -53,10 +53,10 @@
                                 </div>
                                 <p class="dropdown-title-text subtext mb-0 text-white op-6 pb-0 tx-12">{{__('You have')}} {{ $notification }} {{__('unread Notifications')}}</p>
                             </div>
-                            <div class="main-notification-list Notification-scroll">
+                            <div class="main-notification-list Notification-scroll" style="max-height: 263px; position: relative; overflow-x: scroll;">
                                 @foreach(auth()->user()->unseenNotifications as $notification)
                                     <a class="d-flex p-3 border-bottom notification-item" href="#" data-notification-id="{{ $notification->id }}">
-                                        <div class="notifyimg bg-pink">
+                                        <div style="max-height: 40px;" class="notifyimg bg-pink">
                                             <i class="la la-file-alt text-white"></i>
                                         </div>
                                         <div class="mr-3">

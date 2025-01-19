@@ -141,17 +141,15 @@
     <table class="table table-bordered mb-4 text-md-nowrap" style="margin-bottom: 30px;">
         <thead>
             <tr>
-                <th colspan="2">{{ __('Total Grades') }}</th>
+                <th colspan="4">{{ __('Total Grades') }}</th>
             </tr>
         </thead>
         <tbody>
             <tr>
-                <td width="50%">{{ __('Total Final Grades') }}</td>
-                <td width="50%">{{ $totalFinalGrades }}</td>
-            </tr>
-            <tr>
-                <td width="50%">{{ __('Total Student Grades') }}</td>
-                <td width="50%">{{ $totalStudentGrades }}</td>
+                <th width="25%">{{ __('Total Final Grades') }}</th>
+                <td width="25%">{{ $totalFinalGrades }}</td>
+                <th width="25%">{{ __('Total Student Grades') }}</th>
+                <td width="25%">{{ $totalStudentGrades }}</td>
             </tr>
         </tbody>
     </table>

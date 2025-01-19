@@ -183,6 +183,11 @@ class StudentReportInAllGroups extends Component
 
     public function render()
     {
+        $this->dispatch('updatePrintData', [
+            'fullRecords' => $this->fullRecords,
+            'gradesRecords' => $this->gradesRecords,
+            'paymentRecords' => $this->paymentRecords,
+        ]);
         return view('admin.livewire.reports.student-report-in-all-groups');
     }
 }

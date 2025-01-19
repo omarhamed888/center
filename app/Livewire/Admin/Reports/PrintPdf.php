@@ -11,10 +11,16 @@ class PrintPdf extends Component
 {
     public $title, $view, $data;
 
-    public function mount($title, $view, $data)
+    public function mount($title, $view)
     {
         $this->title = $title;
         $this->view = $view;
+    }
+
+    #[On('updatePrintData')]
+    public function updatePrintData($data)
+    {
+        $this->resetComponentData();
         $this->data = $data;
     }
 
@@ -39,7 +45,7 @@ class PrintPdf extends Component
 
     public function resetComponentData()
     {
-        $this->reset(['title', 'view', 'data']);
+        $this->reset(['data']);
     }
 
     public function render(): View
