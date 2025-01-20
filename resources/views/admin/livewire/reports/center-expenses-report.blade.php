@@ -49,7 +49,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center">{{ __('No Expenses Found') }}</td>
+                            <td colspan="3" class="text-center">{{ __('No Expenses Found') }}</td>
                         </tr>
                     @endforelse
                     <tr>

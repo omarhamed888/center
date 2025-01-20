@@ -34,15 +34,9 @@
         </div>
     </div>
     @if($from_date && $to_date && $student_id)
-        @livewire('admin.reports.print-pdf', [
-            'title' => __('Student Report In All Groups'),
-            'view' => 'admin.pages.reports.print.student-report-in-all-groups'/*, 
-            'data' => [
-                'fullRecords' => $this->fullRecords,
-                'gradesRecords' => $this->gradesRecords,
-                'paymentRecords' => $this->paymentRecords,
-            ]*/
-        ])
+
+    <button class="no-print btn btn-primary" wire:click="generatePdf"><i class="fas fa-print ml-2"></i>{{__('Print PDF')}}</button>
+
         @foreach($fullRecords as $groupId => $groupData)
             <div class="col-12 table-responsive mt-2">
             <table class="table table-bordered mb-3 text-md-nowrap">
@@ -190,7 +184,7 @@
                 </table>
             </div>
         @endif
-    
+
         @if (isset($paymentRecords) && count($paymentRecords) > 0)
             <div class="col-12 table-responsive mt-4">
                 <h4>{{ __('Payments') }}</h4>

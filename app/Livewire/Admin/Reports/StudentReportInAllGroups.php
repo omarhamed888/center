@@ -7,9 +7,8 @@ use App\Models\Student;
 use App\Models\ExamGrades;
 use App\Models\Group;
 use App\Models\GroupSession;
-use App\Models\AcademicYear;
 use App\Models\StudentTransactionDetail;
-use Carbon\Carbon;
+use Mpdf\Mpdf;
 
 class StudentReportInAllGroups extends Component
 {
@@ -181,13 +180,31 @@ class StudentReportInAllGroups extends Component
         $this->fetchPaymentRecords();
     }
 
+    public function generatePdf()
+    {
+        $html = view('admin.pages.reports.print.student-report-in-all-groups', [
+            'data' => [
+                'fullRecords' => $this->fullRecords,
+                'gradesRecords' => $this->gradesRecords,
+                'paymentRecords' => $this->paymentRecords,
+            ],
+            'title' => __('Student Report In All Groups'),
+            'username' => auth()->user()->name,
+        ])->render();
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans'
+        ]);
+        $mpdf->WriteHTML($html);
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Student Report In All Groups').'.pdf';
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
+    }
+
     public function render()
     {
-        $this->dispatch('updatePrintData', [
-            'fullRecords' => $this->fullRecords,
-            'gradesRecords' => $this->gradesRecords,
-            'paymentRecords' => $this->paymentRecords,
-        ]);
         return view('admin.livewire.reports.student-report-in-all-groups');
     }
 }

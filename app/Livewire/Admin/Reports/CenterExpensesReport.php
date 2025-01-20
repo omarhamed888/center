@@ -46,6 +46,7 @@ class CenterExpensesReport extends Component
 
     public function render()
     {
+        $this->dispatch('updatePrintData', $this->expenses);
         return view('admin.livewire.reports.center-expenses-report');
     }
 }

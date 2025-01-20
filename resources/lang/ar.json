@@ -126,6 +126,8 @@
     "Edit Daily Follow-Up": "تحرير متابعة يومية",
     "Delete Daily Follow-Up": "حذف متابعة يومية",
 
+    "View Student In All Groups Report": "عرض تقرير الطالب فى كل المجموعات",
+
     "Teachers": "المدرسين",
     "Code": "الكود",
     "Teachers Table": "جدول المدرسين",
@@ -523,5 +525,6 @@
     "During The Period From" : "خلال الفترة من",
     "Total Grades" : "مجموع الدرجات",
     "Total Final Grades" : "المجموع الكلى لدرجات الامتحانات",
-    "Total Student Grades" : "مجموع درجات الطالب"
+    "Total Student Grades" : "مجموع درجات الطالب",
+    "Student Report In All Groups" : "تقرير للطالب فى كل المجموعات"
 }

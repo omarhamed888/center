@@ -3,7 +3,6 @@
 <table>
     <thead>
         <tr>
-            <th>#</th>
             <th>{{ __('Date') }}</th>
             <th>{{ __('Expense Type') }}</th>
             <th>{{ __('Note') }}</th>
@@ -11,9 +10,8 @@
         </tr>
     </thead>
     <tbody>
-        @foreach($data as $index => $expense)
+        @foreach($data as $expense)
             <tr>
-                <td>{{ $index + 1 }}</td>
                 <td>{{ $expense->finance_date }}</td>
                 <td>{{ $expense->expenses_type->name }}</td>
                 <td>{{ $expense->note }}</td>
@@ -21,8 +19,8 @@
             </tr>
         @endforeach
         <tr class="total-row">
-            <td colspan="4" style="text-align: center;"><strong>{{__('Total')}}</strong></td>
-            <td><strong>{{number_format($data->sum('value'), 2)}}</strong></td>
+            <td colspan="3" style="text-align: center;"><strong>{{__('Total')}}</strong></td>
+            <td><strong>{{ number_format(collect($data)->sum('value'), 2) }}</strong></td>
         </tr>
     </tbody>
 </table>
