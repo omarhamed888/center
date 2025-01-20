@@ -12,7 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('permissions', function (Blueprint $table) {
-            $table->string('group')->after('guard_name')->nullable();
+            $table->bigInteger('permission_group_id')->after('guard_name')->unsigned()->nullable();
+            $table->foreign('permission_group_id')->references('id')->on('permission_groups')->onDelete('cascade');
         });
     }
 
@@ -22,7 +23,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('permissions', function (Blueprint $table) {
-            $table->dropColumn(['group']);
+            $table->dropForeign(['permission_group_id']);
+            $table->dropColumn(['permission_group_id']);
         });
     }
 };
