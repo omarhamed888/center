@@ -27,7 +27,7 @@
     </div>
 
     @if($from_date || $to_date)
-        @livewire('admin.reports.print-pdf', ['title' => __('Expenses Report'), 'view' => 'admin.pages.reports.print.center-expenses', 'data' => $expenses])
+        @livewire('admin.reports.print-pdf', ['title' => __('Expenses Report'), 'view' => 'admin.pages.reports.print.center-expenses', 'data' => $expenses->toArray()])
         <div class="mt-3">
             <h5>{{ __('Expenses') }}</h5>
             <table class="table table-bordered">

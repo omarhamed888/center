@@ -12,10 +12,10 @@
     <tbody>
         @foreach($data as $expense)
             <tr>
-                <td>{{ $expense->finance_date }}</td>
-                <td>{{ $expense->expenses_type->name }}</td>
-                <td>{{ $expense->note }}</td>
-                <td>{{ $expense->value }}</td>
+                <td>{{ $expense['finance_date'] }}</td>
+                <td>{{ $expense['expenses_type']['name'] }}</td>
+                <td>{{ $expense['note'] }}</td>
+                <td>{{ $expense['value'] }}</td>
             </tr>
         @endforeach
         <tr class="total-row">
