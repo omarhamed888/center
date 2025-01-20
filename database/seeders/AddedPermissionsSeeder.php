@@ -174,34 +174,48 @@ class AddedPermissionsSeeder extends Seeder
             "View Student In All Groups Report",
         ];
 
+        $group_id = [
+            2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5
+        ];
+
         if (Features::accessible('track-financials-feature')) {
             $array = [
                 "View Track Financials Report",
             ];
+            $group_id_array = [
+                5
+            ];
             $permissions = array_merge($permissions, $array);
+            $group_id = array_merge($group_id, $group_id_array);
         }
 
-        foreach($permissions as $permission){
-            $row = Permission::updateOrCreate([
-                'name' => $permission,
-                'guard_name'=> 'admin'
-            ],[
-                'name' => $permission
-            ]);
+        $guards = config()->get('permission.guards');
 
-            $row = Permission::updateOrCreate([
-                'name' => $permission,
-                'guard_name'=> 'teacher'
-            ],[
-                'name' => $permission
-            ]);
+        foreach ($guards as $key => $guard) {
+            foreach($permissions as $permission_key => $permission){
+                $row = Permission::updateOrCreate([
+                    'name' => $permission,
+                    'guard_name'=> $guard
+                ],[
+                    'name' => $permission,
+                    'permission_group_id' => $group_id[$permission_key]
+                ]);
 
-            $row = Permission::updateOrCreate([
-                'name' => $permission,
-                'guard_name'=> 'student'
-            ],[
-                'name' => $permission
-            ]);
+                /*$row = Permission::updateOrCreate([
+                    'name' => $permission,
+                    'guard_name'=> 'teacher'
+                ],[
+                    'name' => $permission
+                ]);
+
+                $row = Permission::updateOrCreate([
+                    'name' => $permission,
+                    'guard_name'=> 'student'
+                ],[
+                    'name' => $permission
+                ]);*/
+            }
         }
+
     }
 }

@@ -13,6 +13,8 @@ return new class extends Migration
     {
         Schema::create('permission_groups', function (Blueprint $table) {
             $table->id();
+            $table->integer('group_order')->nullable();
+            $table->string('group_icon')->nullable();
             $table->timestamps();
         });
     }

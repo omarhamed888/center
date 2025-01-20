@@ -16,5 +16,10 @@ class CustomPermission extends SpatiePermission implements TranslatableContract
 
     public $translatedAttributes = ['permission_name'];
 
-    public $fillable = ['name', 'guard_name', 'permission_group_id'];
+    public $fillable = ['name', 'guard_name', 'permission_group_id', 'permission_order', 'permission_icon', 'permission_url'];
+
+    public function permission_group()
+    {
+        return $this->belongsTo(PermissionGroup::class, 'permission_group_id', 'id');
+    }
 }

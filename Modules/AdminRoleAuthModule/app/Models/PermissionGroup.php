@@ -16,4 +16,11 @@ class PermissionGroup extends Model implements TranslatableContract
 
     public $translatedAttributes = ['group_name'];
 
+    public $fillable = ['group_order', 'group_icon'];
+
+    public function permissions()
+    {
+        return $this->hasMany(CustomPermission::class, 'permission_group_id', 'id');
+    }
+
 }

@@ -33,7 +33,7 @@
                                 <div class=" form-group pr-3 ">
                                     <label class="profile-edit mb-20"></label>
                                     <div class="row pl-3">
-                                        <div class="d-flex align-items-center mb-3 col-12 ">
+                                        {{-- <div class="d-flex align-items-center mb-3 col-12 ">
                                             <label class="ckbox">
                                                 <input name="checkAll" class="all" type="checkbox" {{count($permissions)==count(old('permissions')??[])?'checked':''}}>
                                                 <span class="tx-13">{{__('Select All')}}</span>
@@ -45,6 +45,19 @@
                                                     <input name="permissions[]" value="{{$permission->name}}" class="cc" type="checkbox" data-parsley-errors-container="#message-holder" {{in_array($permission->name, old('permissions')??[])?'checked':''}}>
                                                     <span class="tx-13">{{__($permission->name)}}</span>
                                                 </label>
+                                            </div>
+                                        @endforeach --}}
+                                        @foreach ($groups as $group)
+                                            <div class="d-flex align-items-center mb-3 col-12 ">
+                                                <div class="alert alert-primary">
+                                                    <h4>{{$group->group_name}}</h4>
+                                                </div>
+                                                @foreach ($group->permissions as $permission)
+                                                    <label class="ckbox">
+                                                        <input name="permissions[]" value="{{$permission->name}}" class="cc" type="checkbox" data-parsley-errors-container="#message-holder" {{in_array($permission->name, old('permissions')??[])?'checked':''}}>
+                                                        <span class="tx-13">{{__($permission->name)}}</span>
+                                                    </label>
+                                                @endforeach
                                             </div>
                                         @endforeach
                                     </div>
