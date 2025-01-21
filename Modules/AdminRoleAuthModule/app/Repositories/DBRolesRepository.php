@@ -4,6 +4,8 @@ namespace Modules\AdminRoleAuthModule\Repositories;
 use Modules\AdminRoleAuthModule\RepositoryInterface\RolesRepositoryInterface;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use Modules\AdminRoleAuthModule\Models\CustomPermission;
+use Modules\AdminRoleAuthModule\Models\PermissionGroup;
 use Config;
 
 class DBRolesRepository implements RolesRepositoryInterface
@@ -28,6 +30,15 @@ class DBRolesRepository implements RolesRepositoryInterface
     public function getPermissionsByGuard(string $guard = 'admin')
     {
         return Permission::where('guard_name', $guard)->get();
+    }
+
+    public function getGroupPermissions(string $guard = 'admin')
+    {
+        return PermissionGroup::withTranslation()
+            ->with(['permissions' => function ($q) use ($guard) {
+                $q->where('guard_name', $guard);
+            }])
+            ->get();
     }
 
     public function create(array $request)

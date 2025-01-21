@@ -28,27 +28,27 @@
                 <span class="sr-only">{{__('Loading...')}}</span>
             </div>
         </div>
-        <div class="form-group pr-3" wire:loading.remove>
-            <label class="profile-edit mb-20"></label>
-            <div class="row pl-3">
-                <div class="d-flex align-items-center mb-3 col-12 ">
-                    <label class="ckbox">
-                        <input name="checkAll" class="all" type="checkbox">
-                        <span class="tx-13">{{__('Select All')}}</span>
-                    </label>
-                </div>
-                @foreach ($permissions as $permission)
-                    <div class="d-flex align-items-center mb-3 col-xl-3 col-md-4 col-sm-6 col-12">
-                        <label class="ckbox">
-                            <input name="permissions[]" value="{{$permission['id']}}" class="cc" type="checkbox" data-parsley-errors-container="#message-holder" {{in_array($permission['id'], array_column($role['permissions'], 'id'))?'checked':''}}>
-                            <span class="tx-13">{{__($permission['name'])}}</span>
+        <div class="group-container" wire:loading.remove>
+            @foreach ($groups as $group)
+                <ul class="no-dots">
+                    <li>
+                        <label class="ckbox badge bg-dark" style="height: 30px;">
+                            <input type="checkbox" id="group-{{$group->id}}" data-checkall-group="{{$group->id}}" {{$group->permissions->count() == $role->permissions->where('permission_group_id', $group->id)->count()?'checked':''}}>
+                            <span class="tx-13 group-span">{{$group->group_name}}</span>
                         </label>
-                    </div>
-                @endforeach
-            </div>
-            <div class="form-group">
-                <div id="message-holder"></div>
-            </div>
+                        <ul class="no-dots">
+                        @foreach ($group->permissions as $permission)
+                            <li>
+                                <label class="ckbox mt-3">
+                                    <input name="permissions[]" value="{{$permission->id}}"  type="checkbox" class="subOption" data-group="{{$group->id}}" {{in_array($permission->id, array_column($role->permissions->toArray(), 'id'))?'checked':''}}>
+                                    <span class="tx-13">{{__($permission->name)}}</span>
+                                </label>
+                            </li>
+                        @endforeach
+                        </ul>
+                    </li>
+                </ul>
+            @endforeach
         </div>
         @include('adminroleauthmodule::includes.save-buttons')
     </form>
@@ -58,11 +58,11 @@
     <script type="text/javascript">
         Livewire.on('checkBoxes',()=>{
             setTimeout(() => {
-                if ($('.cc:checked').length === $('.cc').length) {
+                /*if ($('.cc:checked').length === $('.cc').length) {
                     $('.all').prop('checked', true);
                 } else {
                     $('.all').prop('checked', false);
-                }
+                }*/
             }, 20);
         });
 

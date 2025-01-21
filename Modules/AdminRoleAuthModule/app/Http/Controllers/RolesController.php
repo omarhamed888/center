@@ -55,8 +55,9 @@ class RolesController extends Controller implements HasMiddleware
     public function create(): View
     {
         $guards = config()->get('permission.guards');
-        $permissions = $this->roleRepository->getPermissionsByGuard();
-        return view('adminroleauthmodule::roles.create', compact('permissions', 'guards'));
+        // $permissions = $this->roleRepository->getPermissionsByGuard();
+        $groups = $this->roleRepository->getGroupPermissions();
+        return view('adminroleauthmodule::roles.create', compact('groups', 'guards'));
     }
 
     /**

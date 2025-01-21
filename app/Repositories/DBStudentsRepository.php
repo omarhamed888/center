@@ -22,7 +22,9 @@ class DBStudentsRepository implements StudentRepositoryInterface
     {
         if (isset($request['image'])) 
             $request['image'] = $this->verifyAndUpload($request, 'image', 'students');
-        $request['password'] = Hash::make($request['password']);
+        $request['password'] = $request['password']
+            ? Hash::make($request['password'])
+            : Hash::make("123456789");
         $student = Student::create($request);
         $student->syncRoles($request['role']);
         return $student;
