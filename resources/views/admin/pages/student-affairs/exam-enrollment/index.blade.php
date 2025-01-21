@@ -19,7 +19,8 @@
 					<div class="card-body">
 						<div class="table-responsive">
 							<a href="{{route(auth()->getDefaultDriver().'.exam-enrollment.create')}}" class="btn btn-success mg-b-20">{{__('Add Exame')}} <i class="typcn typcn-plus"></i></a>
-							<table class="table text-md-nowrap" id="example1">
+							<a href="javascript:void(0);" data-toggle="modal" data-target="#excel" class="btn btn-success mg-b-20">{{__('Upload Grades Excel')}} <i class="typcn typcn-plus"></i></a>
+                            <table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
@@ -40,6 +41,60 @@
 	</div>
 	<!-- Container closed -->
 </div>
+
+<div class="modal" id="excel" data-backdrop="true" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content modal-content-demo">
+            <div class="modal-header">
+                <h4 class="modal-title" id="excelLabel">{{ __("Upload Grades") }}</h4>
+            </div>
+            <form action="{{ route(auth()->getDefaultDriver() . '.download-excel') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="test_id">{{ __('Select Exam') }}</label>
+                        <select name="test_id" id="test_id" class="form-control" required>
+                            <option value="">{{ __('Select an Exam') }}</option>
+                            @foreach ($exams as $exam)
+                                <option value="{{ $exam->id }}">{{ $exam->name }} ({{ $exam->test_date }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">{{ __("Upload File") }}</button>
+                    <a href="{{ asset('assets/admin/excel-sheet/download-grades-sheet.xlsx') }}" class="btn btn-info" download>
+                        {{ __("Download Sample") }}
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- <div class="modal" id="excel" data-backdrop="true" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content modal-content-demo">
+            <div class="modal-header">
+                <h4 class="modal-title" id="excelLabel">{{ __("Upload Grades") }}</h4>
+            </div>
+            <form action="{{route(auth()->getDefaultDriver().'.upload-excel')}}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="modal-body">
+                    <div class="form-group">
+                        <input type="file" class="dropify" name="excel_file" id="file" required>
+                    </div>
+                    <small class="text-danger"><strong>{{__('Hint: ')}}</strong>{{__('If you leave the code field blank, a new record will be added. If you want to update a student\'s data, enter his code.')}}</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">{{ __("Upload File") }}</button>
+                    <a href="{{ asset('assets/admin/excel-sheet/upload-students.xlsx') }}" class="btn btn-info" download>
+                        {{ __("Download Sample") }}
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div> -->
 @endsection
 
 @push('js')

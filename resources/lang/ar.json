@@ -526,5 +526,7 @@
     "Total Grades" : "مجموع الدرجات",
     "Total Final Grades" : "المجموع الكلى لدرجات الامتحانات",
     "Total Student Grades" : "مجموع درجات الطالب",
-    "Student Report In All Groups" : "تقرير للطالب فى كل المجموعات"
+    "Student Report In All Groups" : "تقرير للطالب فى كل المجموعات",
+    "Upload Grades Excel" : "رفع درجات امتحان",
+    "Upload Grades" : "رفع الدرجات"
 }

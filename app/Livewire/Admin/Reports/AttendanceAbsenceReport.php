@@ -133,6 +133,7 @@ class AttendanceAbsenceReport extends Component
 
     public function render()
     {
+        $this->dispatch('updatePrintData', $this->attendanceRecords);
         return view('admin.livewire.reports.attendance-absence-report');
     }
 }

@@ -56,7 +56,8 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        return view('admin.pages.student-affairs.exam-enrollment.index');
+        $exams = $this->examEnrollmentRepository->getAll();
+        return view('admin.pages.student-affairs.exam-enrollment.index', compact('exams'));
     }
 
     /**
@@ -213,5 +214,10 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         }
         toastr()->error(__('Something went wrong.'));
         return redirect()->back();
+    }
+
+    public function downloadExcel()
+    {
+        
     }
 }

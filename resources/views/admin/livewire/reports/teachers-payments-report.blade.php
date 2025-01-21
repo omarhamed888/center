@@ -50,7 +50,7 @@
 	    </div>
         
 	    @if($records && $records->isNotEmpty())
-	        {{-- <button class="no-print btn btn-success" wire:click="generatePdf">{{__('Print')}}</button> --}}
+			@livewire('admin.reports.print-pdf', ['title' => __('Teacher Payment Report'), 'view' => 'admin.pages.reports.print.teachers-payments', 'data' => $records->toArray()])
 	        <div class="mt-3">
 	            <table class="table table-bordered">
 	                <thead>
