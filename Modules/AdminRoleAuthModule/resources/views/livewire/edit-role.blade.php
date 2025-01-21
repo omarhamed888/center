@@ -31,7 +31,7 @@
         <div class="form-group pr-3" wire:loading.remove>
             <label class="profile-edit mb-20"></label>
             <div class="row pl-3">
-                <div class="d-flex align-items-center mb-3 col-12 ">
+                {{-- <div class="d-flex align-items-center mb-3 col-12 ">
                     <label class="ckbox">
                         <input name="checkAll" class="all" type="checkbox">
                         <span class="tx-13">{{__('Select All')}}</span>
@@ -44,6 +44,26 @@
                             <span class="tx-13">{{__($permission['name'])}}</span>
                         </label>
                     </div>
+                @endforeach --}}
+                @foreach ($groups as $group)
+                    <ul class="no-dots">
+                        <li>
+                            <label class="ckbox badge bg-dark" style="height: 30px;">
+                                <input type="checkbox" id="group-{{$group['id']}}" data-checkall-group="{{$group['id']}}">
+                                <span class="tx-13 group-span">{{$group['group_name']}}</span>
+                            </label>
+                            <ul class="no-dots">
+                            @foreach ($group['permissions'] as $permission)
+                                <li>
+                                    <label class="ckbox mt-3">
+                                        <input name="permissions[]" value="{{$permission['name']}}"  type="checkbox" class="subOption" data-group="{{$group['id']}}" {{in_array($permission['id'], array_column($role['permissions'], 'id'))?'checked':''}}>
+                                        <span class="tx-13">{{__($permission['name'])}}</span>
+                                    </label>
+                                </li>
+                            @endforeach
+                            </ul>
+                        </li>
+                    </ul>
                 @endforeach
             </div>
             <div class="form-group">
@@ -58,11 +78,11 @@
     <script type="text/javascript">
         Livewire.on('checkBoxes',()=>{
             setTimeout(() => {
-                if ($('.cc:checked').length === $('.cc').length) {
+                /*if ($('.cc:checked').length === $('.cc').length) {
                     $('.all').prop('checked', true);
                 } else {
                     $('.all').prop('checked', false);
-                }
+                }*/
             }, 20);
         });
 

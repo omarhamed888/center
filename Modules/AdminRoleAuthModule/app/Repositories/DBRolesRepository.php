@@ -34,7 +34,11 @@ class DBRolesRepository implements RolesRepositoryInterface
 
     public function getGroupPermissions(string $guard = 'admin')
     {
-        return PermissionGroup::withTranslation()->with('permissions')->get();
+        return PermissionGroup::withTranslation()
+            ->with(['permissions' => function ($q) use ($guard) {
+                $q->where('guard_name', $guard);
+            }])
+            ->get();
     }
 
     public function create(array $request)

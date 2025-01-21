@@ -4,6 +4,23 @@
     @include('admin.partials.breadcrumb', ['breads' => [__('Roles'), __('Create Role')]])
 @endsection
 
+@push('css')
+    <style type="text/css">
+        .no-dots {
+            list-style-type: none; 
+        }
+
+        .group-span:before, .group-span:after {
+            top: 7px !important;
+            right: 10px !important;
+        }
+
+        .group-span {
+            color: white;
+        }
+    </style>
+@endpush
+
 @section('content')
         <div class="row">
             <div class="col-lg-12 col-md-12">
@@ -48,17 +65,24 @@
                                             </div>
                                         @endforeach --}}
                                         @foreach ($groups as $group)
-                                            <div class="d-flex align-items-center mb-3 col-12 ">
-                                                <div class="alert alert-primary">
-                                                    <h4>{{$group->group_name}}</h4>
-                                                </div>
-                                                @foreach ($group->permissions as $permission)
-                                                    <label class="ckbox">
-                                                        <input name="permissions[]" value="{{$permission->name}}" class="cc" type="checkbox" data-parsley-errors-container="#message-holder" {{in_array($permission->name, old('permissions')??[])?'checked':''}}>
-                                                        <span class="tx-13">{{__($permission->name)}}</span>
+                                            <ul class="no-dots">
+                                                <li>
+                                                    <label class="ckbox badge bg-dark" style="height: 30px;">
+                                                        <input type="checkbox" id="group-{{$group->id}}" data-checkall-group="{{$group->id}}">
+                                                        <span class="tx-13 group-span">{{$group->group_name}}</span>
                                                     </label>
-                                                @endforeach
-                                            </div>
+                                                    <ul class="no-dots">
+                                                    @foreach ($group->permissions as $permission)
+                                                        <li>
+                                                            <label class="ckbox mt-3">
+                                                                <input name="permissions[]" value="{{$permission->name}}"  type="checkbox" class="subOption" data-group="{{$group->id}}">
+                                                                <span class="tx-13">{{__($permission->name)}}</span>
+                                                            </label>
+                                                        </li>
+                                                    @endforeach
+                                                    </ul>
+                                                </li>
+                                            </ul>
                                         @endforeach
                                     </div>
                                     <div class="form-group">
@@ -77,7 +101,7 @@
 @endsection
 
 @push('js')
-    <script type="text/javascript">
+    {{-- <script type="text/javascript">
         $('.all').on('click', function() {
             if (this.checked) {
                 $('.cc').each(function() {
@@ -98,5 +122,37 @@
                 $('.all').prop('checked', false);
             }
         });
+    </script> --}}
+
+    <script type="text/javascript">
+        for (const checkall of document.querySelectorAll("[data-checkall-group]")) {
+          checkall.addEventListener('change', event => {
+            for (const checkbox of document.querySelectorAll('[data-group="' + event.target.dataset.checkallGroup + '"]')) {
+              checkbox.checked = event.target.checked
+            }
+          })
+        }
+
+        for (const checkbox of document.querySelectorAll("[data-group]")) {
+          checkbox.addEventListener('change', event => {
+            const group = event.target.dataset.group
+            const checkall = document.querySelector('[data-checkall-group="' + group + '"]')
+            const singles = document.querySelectorAll("[data-group='" + group + "']")
+            const singlesChecked = document.querySelectorAll("[data-group='" + group + "']:checked")
+
+            if (singlesChecked.length === singles.length) {
+              checkall.indeterminate = false
+              checkall.checked = true
+            }
+            else if (singlesChecked.length === 0) {
+              checkall.indeterminate = false
+              checkall.checked = false
+            }
+            else {
+              checkall.indeterminate = true
+              checkall.checked = false
+            }
+          })
+        }
     </script>
 @endpush
