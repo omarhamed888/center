@@ -15,6 +15,7 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation
 {
     public function collection(Collection $rows)
     {
+        dd($rows);
         foreach ($rows as $row) {
             $student = Student::updateOrCreate(
                 ['code' => $row['code']],
@@ -68,7 +69,6 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation
             '*.national_id' => 'nullable|numeric|digits:14|unique:students,national_id',
             '*.type_id' => 'required|numeric|exists:types,id',
             '*.email' => 'nullable|email|unique:students,email',
-            '*.password' => 'required',
             '*.role_id' => 'required|min:1',
         ];
     }

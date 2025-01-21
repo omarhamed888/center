@@ -21,7 +21,7 @@ class PermissionGroup extends Model implements TranslatableContract
 
     public function permissions()
     {
-        return $this->hasMany(SpatiePermission::class, 'permission_group_id', 'id');
+        return $this->hasMany(CustomPermission::class, 'permission_group_id', 'id');
     }
 
 }

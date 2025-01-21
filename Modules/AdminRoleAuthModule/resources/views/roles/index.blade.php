@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
 @section('page_title', __("Roles"))
 @section('breadcrumb')
-	@include('admin.partials.breadcrumb', ['breads' => [__('Settings & Roles'), __('Roles')]])
+	@include('admin.partials.breadcrumb', ['breads' => [__('Users & Roles'), __('Roles')]])
 @endsection
 
 @include('admin.partials.datatable-plugins')

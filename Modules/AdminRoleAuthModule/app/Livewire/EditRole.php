@@ -20,10 +20,10 @@ class EditRole extends Component
     {
         $roleRepository = App::make(RolesRepositoryInterface::class);
         $this->guards = config()->get('permission.guards');
-        $this->role = $roleRepository->findById($role_id)->toArray();
+        $this->role = $roleRepository->findById($role_id);
         $this->guard = $this->role['guard_name'];
         // $this->permissions = $roleRepository->getPermissionsByGuard($this->role['guard_name'])->toArray();
-        $this->groups = $roleRepository->getGroupPermissions($this->role['guard_name'])->toArray();
+        $this->groups = $roleRepository->getGroupPermissions($this->role['guard_name']);
     }
 
     #[On('changeGuard')]
@@ -31,7 +31,7 @@ class EditRole extends Component
     {
         $roleRepository = App::make(RolesRepositoryInterface::class);
         // $this->permissions = $roleRepository->getPermissionsByGuard($this->guard)->toArray();
-        $this->groups = $roleRepository->getPermissionsByGuard($this->guard)->toArray();
+        $this->groups = $roleRepository->getGroupPermissions($this->guard);
     }
 
 	public function render(): View

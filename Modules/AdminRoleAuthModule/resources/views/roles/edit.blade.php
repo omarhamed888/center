@@ -18,6 +18,11 @@
         .group-span {
             color: white;
         }
+
+        .group-container {
+            column-count: 3;
+            column-gap: 1.25rem;
+        }
     </style>
 @endpush
 
@@ -36,29 +41,6 @@
 @endsection
 
 @push('js')
-    {{-- <script type="text/javascript">
-        $('.all').on('click', function() {
-            if (this.checked) {
-                $('.cc').each(function() {
-                    this.checked = true;
-                    $('#error-checkbox2').html('');
-                });
-            } else {
-                $('.cc').each(function() {
-                    this.checked = false;
-                });
-            }
-        });
-
-        $('.cc').on('click', function() {
-            if ($('.cc:checked').length === $('.cc').length) {
-                $('.all').prop('checked', true);
-            } else {
-                $('.all').prop('checked', false);
-            }
-        });
-    </script> --}}
-
     <script type="text/javascript">
         for (const checkall of document.querySelectorAll("[data-checkall-group]")) {
           checkall.addEventListener('change', event => {
