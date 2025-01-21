@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             PermissionGroupSeeder::class,
             AdminRoleAuthModuleDatabaseSeeder::class,
-            ClearTablesSeeder::class,
+            /*ClearTablesSeeder::class,
             // AcademicYearSeeder::class,
             TypeSeeder::class,
             // TeacherSeeder::class,
@@ -29,7 +29,7 @@ class DatabaseSeeder extends Seeder
             HomeworkStatusSeeder::class,
             ExpensesTypeSeeder::class,
             PaymentStatusSeeder::class,
-            PaymentSettingsSeeder::class,
+            PaymentSettingsSeeder::class,*/
             // GroupSeeder::class,
             // GroupScheduleSeeder::class,
             // StudentGroupSeeder::class,
