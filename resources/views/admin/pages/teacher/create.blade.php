@@ -78,6 +78,31 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="form-group">
+                                        <label class="form-label">{{__('Salary Type')}}</label>
+                                        <div class="row mt-3">
+                                            <div class="col-lg-6">
+                                                <label class="rdiobox">
+                                                    <input required {{ old('employment_type') == 'full_time' ? 'checked' : '' }} name="employment_type" value="full_time" type="radio">
+                                                    <span>{{__('Full Time')}}</span>
+                                                </label>
+                                            </div>
+                                            <div class="col-lg-6">
+                                                <label class="rdiobox">
+                                                    <input required {{ old('employment_type') == 'part_time' ? 'checked' : '' }} name="employment_type" value="part_time" type="radio">
+                                                    <span>{{__('Part Time')}}</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-group">
+                                        <label class="form-label">{{ __('Salary') }}</label>
+                                        <input type="number" step="0.5" class="form-control" name="salary" placeholder="{{ __('Enter Salary') }}" value="{{ old('salary') }}">
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-group">
                                         <label class="form-label">{{__('Password')}} <span class="tx-danger">*</span></label>
                                         <input type="password" class="form-control" value="{{old('password')}}" name="password" placeholder="{{__('New Password')}}" minlength="8" required autocomplete="new-password">
                                         <small>{{__('8 characters minimum')}}</small>

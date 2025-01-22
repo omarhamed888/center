@@ -66,7 +66,7 @@
 
     @if ($groups && auth()->getDefaultDriver() == 'admin')
         <div class="col-12 table-responsive">
-            <table class="table table-bordered mg-b-0 text-md-nowrap">
+            <table class="table table-bordered mg-b-12 text-md-nowrap">
                 <tr>
                     <th width="15%">{{__('Teacher')}}</th><td>{{$groups->teacher->name}}</td>
                     <th width="15%">{{__('Subject')}}</th><td>{{$groups->subject->name}}</td>
@@ -85,11 +85,7 @@
     @endif
 
     @if ($gradesRecords)
-        {{-- <div class="d-flex justify-content-end mb-3">
-            <button class="btn btn-primary" wire:click="downloadPdf">
-                {{ __('PDF') }}
-            </button>
-        </div> --}}
+        @livewire('admin.reports.print-pdf', ['title' => __('Student Grades Report'), 'view' => 'admin.pages.reports.print.students-grades', 'data' => $gradesRecords->toArray()])
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>

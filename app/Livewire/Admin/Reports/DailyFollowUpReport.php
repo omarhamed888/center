@@ -121,6 +121,7 @@ class DailyFollowUpReport extends Component
 
     public function render()
     {
+        $this->dispatch('updatePrintData', $this->dailyFollowUpRecords);
         return view('admin.livewire.reports.daily-follow-up-report');
     }
 }

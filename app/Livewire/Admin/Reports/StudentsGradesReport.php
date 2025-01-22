@@ -182,6 +182,7 @@ class StudentsGradesReport extends Component
 
     public function render()
     {
+        $this->dispatch('updatePrintData', $this->gradesRecords);
         return view('admin.livewire.reports.students-grades-report');
     }
 }

@@ -8,6 +8,7 @@ use App\Models\ExamGrades;
 use App\Models\Group;
 use App\Models\GroupSession;
 use App\Models\AcademicYear;
+use Mpdf\Mpdf;
 
 class FullReport extends Component
 {
@@ -22,6 +23,7 @@ class FullReport extends Component
     public $fullRecords = [];
     public $followUpRecords = [];
     public $gradesRecords = [];
+    public $studentName;
 
     public function mount()
     {
@@ -69,6 +71,12 @@ class FullReport extends Component
     public function fetchFullRecords()
     {
         if ($this->selectedGroupId && $this->student_id) {
+            $student = Student::find($this->student_id);
+            $this->studentName = $student->name;
+            
+            $group = Group::with(['study_class', 'teacher', 'subject'])
+            ->find($this->selectedGroupId);
+
             $query = GroupSession::with([
                     /*'homeworkStatus',
                     'studentBehavior',
@@ -92,8 +100,12 @@ class FullReport extends Component
                     $query->where('student_id', $this->student_id);
                 });*/
             //}
-
-            $this->fullRecords = $query->get();
+            $sessions = $query->get();
+            $this->fullRecords = [
+                'sessions' => $sessions,
+                'studentName' => $this->studentName,
+                'group' => $group,
+            ];
         } else {
             $this->fullRecords = [];
         }
@@ -130,6 +142,28 @@ class FullReport extends Component
         } else {
             $this->gradesRecords = [];
         }
+    }
+
+    public function generatePdf()
+    {
+        $html = view('admin.pages.reports.print.full-report', [
+            'data' => [
+                'fullRecords' => $this->fullRecords,
+                'gradesRecords' => $this->gradesRecords,
+            ],
+            'title' => __('Full Student Report'),
+            'username' => auth()->user()->name,
+        ])->render();
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans'
+        ]);
+        $mpdf->WriteHTML($html);
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Full Student Report').'.pdf';
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 
     public function render()

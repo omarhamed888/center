@@ -528,5 +528,11 @@
     "Total Student Grades" : "مجموع درجات الطالب",
     "Student Report In All Groups" : "تقرير للطالب فى كل المجموعات",
     "Upload Grades Excel" : "رفع درجات امتحان",
-    "Upload Grades" : "رفع الدرجات"
+    "Upload Grades" : "رفع الدرجات",
+    "For Group" : "للمجموعة",
+    "Salary Type" : "نوع الراتب",
+    "Full Time" : "شهرى",
+    "Part Time" : "بالمجموعة",
+    "Salary" : "الراتب",
+    "Enter Salary" : "أدخل الراتب"
 }
