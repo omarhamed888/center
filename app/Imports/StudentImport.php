@@ -15,7 +15,6 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation
 {
     public function collection(Collection $rows)
     {
-        dd($rows);
         foreach ($rows as $row) {
             $student = Student::updateOrCreate(
                 ['code' => $row['code']],
