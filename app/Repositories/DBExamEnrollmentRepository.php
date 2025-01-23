@@ -14,8 +14,10 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
     {
         return Group::withTranslation()
             ->whereHas('student_group')
-            ->whereHas('subject', function ($query) {
-                $query->whereHas('grades');
+            ->whereHas('groupSubjects', function ($query) {
+                $query->whereHas('subject', function ($query) {
+                    $query->whereHas('grades');
+                });
             })
             ->with([
                 'group_schedule',
@@ -26,7 +28,8 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
                 'study_class' => function ($query) {
                     $query->withTranslation();
                 }
-            ])->get();
+            ])
+            ->get();
     }
 
     public function getAll()

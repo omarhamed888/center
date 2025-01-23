@@ -79,9 +79,14 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         try {
             $group = Group::findOrFail($request->group_id);
             $data = $request->validated();
+
             $data['academic_year_id'] = $group->academic_year_id;
-            $data['teacher_id'] = $group->teacher_id;
-            $data['subject_id'] = $group->subject_id;
+            $data['teacher_id'] = $group->subjects->firstWhere('id', $request->subject_id)->teacher_id;
+
+            if ($request->hasFile('image')) {
+                $data['image'] = $request->file('image')->store('exams', 'public');
+            }
+
             $examEnrollment = $this->examEnrollmentRepository->create($data);
 
             $testDate = $data['test_date'];
@@ -91,7 +96,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 foreach ($students as $student) {
                     $message = __('exam_scheduled', [
                         'group' => $group->name,
-                        'subject' => $group->subject->name,
+                        'subject' => $group->subjects->firstWhere('id', $request->subject_id)->name,
                         'date' => Carbon::parse($testDate)->format('Y-m-d'),
                     ]);
 
@@ -101,7 +106,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
 
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
-            // dd($e);
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
@@ -112,11 +117,6 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         }
         return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.edit', $examEnrollment->id);
     }
-
-    public function show(){
-
-    }
-
     /**
      * Show the form for editing the specified resource.
      */
@@ -141,8 +141,11 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
 
             $data = $request->validated();
             $data['academic_year_id'] = $group->academic_year_id;
-            $data['teacher_id'] = $group->teacher_id;
-            $data['subject_id'] = $group->subject_id;
+            $data['teacher_id'] = $group->subjects->firstWhere('id', $request->subject_id)->teacher_id;
+
+            if ($request->hasFile('image')) {
+                $data['image'] = $request->file('image')->store('exams', 'public');
+            }
 
             $examEnrollment = $this->examEnrollmentRepository->update($examEnrollmentId, $data);
 
@@ -160,7 +163,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 } else {
                     $message = __('exam_modified', [
                         'group' => $group->name,
-                        'subject' => $group->subject->name,
+                        'subject' => $group->subjects->first()->name,
                         'new_date' => Carbon::parse($newDate)->format('Y-m-d'),
                     ]);
                 }
@@ -173,7 +176,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
 
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            // dd($e);
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 

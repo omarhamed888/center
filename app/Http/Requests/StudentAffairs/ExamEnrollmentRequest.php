@@ -27,6 +27,7 @@ class ExamEnrollmentRequest extends FormRequest
                 'image'             => 'nullable|max:2048',
                 'test_date'         => 'nullable|date_format:Y-m-d',
                 'group_id'          => 'required|exists:groups,id',
+                'subject_id'        => 'required|exists:subjects,id',
             ];
         } else {
             return [
@@ -34,6 +35,7 @@ class ExamEnrollmentRequest extends FormRequest
                 'image'             => 'nullable|max:2048',
                 'test_date'         => 'nullable|date_format:Y-m-d',
                 'group_id'          => 'required|exists:groups,id',
+                'subject_id'        => 'required|exists:subjects,id',
             ];
         }
     }

@@ -24,6 +24,7 @@
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
 										<th class="border-bottom-0">{{__('Name')}}</th>
+										<th class="border-bottom-0">{{__('Teacher')}}</th>
 										<th class="border-bottom-0">{{__('Department')}}</th>
 										<th class="border-bottom-0">{{__('Active')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>
@@ -72,6 +73,7 @@
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
                     { data: 'name', name: 'name' },
+					{ data: 'teacher', name: 'teacher' },
                     {
                         data: 'department',
                         name: 'department',
