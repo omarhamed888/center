@@ -535,5 +535,7 @@
     "Part Time" : "بالمجموعة",
     "Salary" : "الراتب",
     "Enter Salary" : "أدخل الراتب",
-    "Grades uploaded successfully." : "تم رفع الدرجات بنجاح"
+    "Grades uploaded successfully." : "تم رفع الدرجات بنجاح",
+    "Please select an exam first." : "من فضلك إختر إمتحان أولا",
+    "Please select a file to upload." : "من فضلك إختر ملف أولا"
 }

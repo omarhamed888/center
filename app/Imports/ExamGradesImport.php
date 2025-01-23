@@ -8,35 +8,34 @@ use Maatwebsite\Excel\Concerns\WithValidation;
 use Illuminate\Support\Collection;
 use App\Models\Student;
 use App\Models\ExamGrades;
+use App\Models\ExamEnrollment;
+use App\Models\Subject;
 
 class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
 {
-    protected $testId;
-
-    public function __construct($testId)
-    {
-        $this->testId = $testId;
-    }
-
     public function collection(Collection $rows)
     {
         foreach ($rows as $row) {
             $studentCode = $row['student_code'];
             $grade = $row['grade'];
+            $testId = $row['test_id'];
 
             $student = Student::where('code', $studentCode)->first();
+            $examEnrollment = ExamEnrollment::find($testId);
+            $subject = Subject::find($examEnrollment->subject_id);
 
-            if (!$student) {
+            if ($grade > $subject->final_grade) {
                 continue;
             }
 
             ExamGrades::updateOrCreate(
                 [
-                    'test_id' => $this->testId,
+                    'test_id' => $testId,
                     'student_id' => $student->id,
                 ],
                 [
                     'grade' => $grade,
+                    'academic_year_id' => $examEnrollment->academic_year_id,
                 ]
             );
         }
@@ -47,6 +46,7 @@ class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
         return [
             '*.student_code' => 'required|exists:students,code',
             '*.grade' => 'required|numeric|min:0',
+            '*.test_id' => 'required|exists:exam_enrollments,id',
         ];
     }
 }

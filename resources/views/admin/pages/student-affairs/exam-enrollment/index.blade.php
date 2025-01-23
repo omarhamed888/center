@@ -57,8 +57,8 @@
                 <div class="modal-body">
                     <div class="form-group">
                         <label for="test_id">{{ __('Select Exam') }}</label>
-                        <select name="test_id" id="test_id" class="form-control" required>
-                            <option value="">{{ __('Select an Exam') }}</option>
+                        <select name="test_id" id="test_id" class="form-control">
+                            <option value="">{{ __('Select') }}</option>
                             @foreach ($exams as $exam)
                                 <option value="{{ $exam->id }}">{{ $exam->name }} ({{ $exam->test_date }})</option>
                             @endforeach
@@ -151,18 +151,16 @@
 
     <script type="text/javascript">
         $(function() {
-            $('#downloadSampleBtn').on('click', function() {
+            $('#downloadSampleBtn').on('click', function(e) {
+                e.preventDefault();
+
                 const examId = $('#test_id').val();
                 if (!examId) {
-                    alert('Please select an exam first.');
+                    toastr.error("من فضلك إختر إمتحان أولا");
                     return;
                 }
-
                 const url = `{{ route(auth()->getDefaultDriver() . '.download-grade-excel', ['examId' => 'EXAM_ID']) }}`.replace('EXAM_ID', examId);
-                $('#gradesForm').attr('action', url);
-                $('#gradesForm').attr('method', 'GET');
-                $('#action').val('download');
-                $('#gradesForm').submit();
+                window.location.href = url;
             });
 
             $('#gradesForm').on('submit', function(e) {
@@ -171,12 +169,10 @@
                 if (action === 'upload') {
                     const fileInput = $('#file');
                     if (!fileInput.val()) {
-                        alert('Please select a file to upload.');
+                        toastr.error("من فضلك إختر ملف أولا");
                         e.preventDefault();
                         return;
                     }
-                } else if (action === 'download') {
-                    $('#gradesForm').attr('method', 'GET');
                 }
             });
         });

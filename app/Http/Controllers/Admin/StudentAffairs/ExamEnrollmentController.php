@@ -23,6 +23,7 @@ use App\Exports\StudentsGradesExport;
 use App\Http\Requests\StudentAffairs\ExamGradesRequest;
 use App\Imports\ExamGradesImport;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Validators\ValidationException;
 
 class ExamEnrollmentController extends Controller implements HasMiddleware
 {
@@ -253,12 +254,12 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     {
         try {
             $file = $request->file('excel_file');
-            $import = new ExamGradesImport($request->input('test_id'));
 
+            $import = new ExamGradesImport();
             Excel::import($import, $file);
 
             toastr()->success(__('Grades uploaded successfully.'));
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
             $errors = [];
 
