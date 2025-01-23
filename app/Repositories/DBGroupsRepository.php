@@ -34,6 +34,7 @@ class DBGroupsRepository implements CrudRepositoryInterface
         $request[$locale] = [
             'name' => $request['name']
         ];
+        $request['payment_teacher'] = $request['payment_teacher'] ?? 0;
         return Group::create($request);
     }
 
@@ -70,6 +71,7 @@ class DBGroupsRepository implements CrudRepositoryInterface
     {
         $group = $this->findById($id);
         $group->translateOrNew()->name = $request['name'];
+        $request['payment_teacher'] = isset($request['payment_teacher']) && $request['payment_teacher'] !== '' ? $request['payment_teacher'] : 0;
         foreach ($request as $field => $value)
             $group->$field = $value;
         return $group->save();

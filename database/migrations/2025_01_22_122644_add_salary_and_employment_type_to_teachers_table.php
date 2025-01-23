@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('teachers', function (Blueprint $table) {
-            $table->decimal('salary', 10, 2)->default(0)->after('image');
-            $table->string('employment_type')->nullable()->after('salary');
+            $table->string('employment_type')->nullable()->after('image');
+            $table->decimal('salary', 8, 2)->default(0.00)->after('employment_type');
         });
     }
 
@@ -23,8 +23,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('teachers', function (Blueprint $table) {
-            $table->dropColumn('salary');
             $table->dropColumn('employment_type');
+            $table->dropColumn('salary');
         });
     }
 };

@@ -15,7 +15,14 @@ use Illuminate\Routing\Controllers\Middleware;
 use DataTables;
 use Storage;
 use App\Models\Group;
+use App\Models\Student;
+use App\Models\ExamGrades;
 use Carbon\Carbon;
+use Excel;
+use App\Exports\StudentsGradesExport;
+use App\Http\Requests\StudentAffairs\ExamGradesRequest;
+use App\Imports\ExamGradesImport;
+use Illuminate\Support\Facades\DB;
 
 class ExamEnrollmentController extends Controller implements HasMiddleware
 {
@@ -216,8 +223,56 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         return redirect()->back();
     }
 
-    public function downloadExcel()
+    public function GradesExcel(Request $request)
     {
-        
+        $action = $request->input('action');
+        $testId = $request->input('test_id');
+
+        if ($action === 'download') {
+            return $this->downloadGradeExcel($testId);
+        } elseif ($action === 'upload') {
+            return $this->uploadExamGrades($request);
+        }
+    }
+
+    public function downloadGradeExcel($examId)
+    {
+        $exam = ExamEnrollment::findOrFail($examId);
+        $group = $exam->group;
+
+        $students = Student::whereHas('student_group', function ($query) use ($group) {
+            $query->where('group_id', $group->id);
+        })
+        ->select('code', 'name')
+        ->get();
+
+        return Excel::download(new StudentsGradesExport($students, $examId, $exam->name), 'students_Grades.xlsx');
+    }
+
+    public function uploadExamGrades(Request $request)
+    {
+        try {
+            $file = $request->file('excel_file');
+            $import = new ExamGradesImport($request->input('test_id'));
+
+            Excel::import($import, $file);
+
+            toastr()->success(__('Grades uploaded successfully.'));
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $failures = $e->failures();
+            $errors = [];
+
+            foreach ($failures as $failure) {
+                $errors[] = [
+                    'row' => $failure->row(),
+                    'error' => $failure->errors()[0],
+                ];
+            }
+            session()->flash('import_errors', $errors);
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong: ') . $e->getMessage());
+        }
+
+        return redirect()->back();
     }
 }

@@ -6,6 +6,10 @@
 
 @include('admin.partials.datatable-plugins')
 
+@push('css')
+    <link href="{{asset('assets/admin')}}/plugins/fileuploads/css/fileupload.css" rel="stylesheet" type="text/css"/>
+@endpush
+
 @section('content')
 		<div class="row row-sm">
 			<div class="col-xl-12">
@@ -48,7 +52,7 @@
             <div class="modal-header">
                 <h4 class="modal-title" id="excelLabel">{{ __("Upload Grades") }}</h4>
             </div>
-            <form action="{{ route(auth()->getDefaultDriver() . '.download-excel') }}" method="POST" enctype="multipart/form-data">
+            <form id="gradesForm" action="{{ route(auth()->getDefaultDriver() . '.upload-exam-grades') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="modal-body">
                     <div class="form-group">
@@ -60,41 +64,53 @@
                             @endforeach
                         </select>
                     </div>
+
+                    <input type="file" class="dropify" name="excel_file" id="file" required>
                 </div>
                 <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary">{{ __("Upload File") }}</button>
-                    <a href="{{ asset('assets/admin/excel-sheet/download-grades-sheet.xlsx') }}" class="btn btn-info" download>
+                    <input type="hidden" name="action" id="action" value="upload">
+                    <button type="submit" class="btn btn-primary">{{ __("Upload Grades") }}</button>
+                    <button type="button" id="downloadSampleBtn" class="btn btn-info">
                         {{ __("Download Sample") }}
-                    </a>
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
-<!-- <div class="modal" id="excel" data-backdrop="true" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+
+<div class="modal" id="errorModal" data-backdrop="static" data-keyboard="false" tabindex="-1" aria-labelledby="errorModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content modal-content-demo">
             <div class="modal-header">
-                <h4 class="modal-title" id="excelLabel">{{ __("Upload Grades") }}</h4>
+                <h4 class="modal-title" id="errorModalLabel">{{ __("Import Errors") }}</h4>
             </div>
-            <form action="{{route(auth()->getDefaultDriver().'.upload-excel')}}" method="POST" enctype="multipart/form-data">
-                @csrf
-                <div class="modal-body">
-                    <div class="form-group">
-                        <input type="file" class="dropify" name="excel_file" id="file" required>
-                    </div>
-                    <small class="text-danger"><strong>{{__('Hint: ')}}</strong>{{__('If you leave the code field blank, a new record will be added. If you want to update a student\'s data, enter his code.')}}</small>
-                </div>
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary">{{ __("Upload File") }}</button>
-                    <a href="{{ asset('assets/admin/excel-sheet/upload-students.xlsx') }}" class="btn btn-info" download>
-                        {{ __("Download Sample") }}
-                    </a>
-                </div>
-            </form>
+            <div class="modal-body">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>{{__('Row')}}</th>
+                            <th>{{__('Error')}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (session('import_errors'))
+                            @foreach (session('import_errors') as $error)
+                                <tr>
+                                    <td>{{ $error['row'] }}</td>
+                                    <td>{{ $error['error'] }}</td>
+                                </tr>
+                            @endforeach
+                        @endif
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+            <button type="button" class="btn ripple btn-danger" data-dismiss="modal">{{ __('Close') }}</button>
+            </div>
         </div>
     </div>
-</div> -->
+</div>
 @endsection
 
 @push('js')
@@ -129,3 +145,48 @@
     </script>
 @endpush
 
+@push('js')
+    <script src="{{asset('assets/admin')}}/plugins/fileuploads/js/{{app()->getLocale()}}/fileupload.js"></script>
+    <script src="{{asset('assets/admin')}}/plugins/fileuploads/js/{{app()->getLocale()}}/file-upload.js"></script>
+
+    <script type="text/javascript">
+        $(function() {
+            $('#downloadSampleBtn').on('click', function() {
+                const examId = $('#test_id').val();
+                if (!examId) {
+                    alert('Please select an exam first.');
+                    return;
+                }
+
+                const url = `{{ route(auth()->getDefaultDriver() . '.download-grade-excel', ['examId' => 'EXAM_ID']) }}`.replace('EXAM_ID', examId);
+                $('#gradesForm').attr('action', url);
+                $('#gradesForm').attr('method', 'GET');
+                $('#action').val('download');
+                $('#gradesForm').submit();
+            });
+
+            $('#gradesForm').on('submit', function(e) {
+                const action = $('#action').val();
+
+                if (action === 'upload') {
+                    const fileInput = $('#file');
+                    if (!fileInput.val()) {
+                        alert('Please select a file to upload.');
+                        e.preventDefault();
+                        return;
+                    }
+                } else if (action === 'download') {
+                    $('#gradesForm').attr('method', 'GET');
+                }
+            });
+        });
+    </script>
+
+    <script>
+        @if (session('import_errors'))
+            $(document).ready(function () {
+                $('#errorModal').modal('show');
+            });
+        @endif
+    </script>
+@endpush

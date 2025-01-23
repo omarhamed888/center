@@ -19,7 +19,7 @@ return new class extends Migration
             $table->bigInteger('classroom_id')->unsigned()->nullable();
             $table->bigInteger('academic_year_id')->unsigned()->nullable();
             $table->boolean('active')->default(1);
-            $table->decimal('payment_teacher', 8, 2)->default(0.00)->default(0);
+            $table->decimal('payment_teacher', 8, 2)->default(0.00);
             $table->decimal('payment_student', 8, 2)->default(0.00);
             $table->integer('student_number')->default(0);
             $table->integer('session_number')->default(0);
