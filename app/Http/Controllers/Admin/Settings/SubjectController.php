@@ -15,6 +15,7 @@ class SubjectController extends Controller implements HasMiddleware
 {
     protected $subjectRepository;
     protected $departmentRepository;
+    protected $teacherRepository;
 
     public static function middleware(): array
     {
@@ -30,6 +31,7 @@ class SubjectController extends Controller implements HasMiddleware
     {
         $this->subjectRepository = App::make('SubjectCrudRepository');
         $this->departmentRepository = App::make('DepartmentCrudRepository');
+        $this->teacherRepository = App::make('TeacherCrudRepository');
     }
 
     /**
@@ -49,7 +51,8 @@ class SubjectController extends Controller implements HasMiddleware
                 ->make(true);
         }
         $departments = $this->departmentRepository->getActiveRecords();
-        return view('admin.pages.settings.subjects.index', compact('departments'));
+        $teachers = $this->teacherRepository->getActiveRecords();
+        return view('admin.pages.settings.subjects.index', compact('departments', 'teachers'));
     }
 
     /**

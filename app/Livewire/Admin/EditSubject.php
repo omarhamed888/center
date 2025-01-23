@@ -10,10 +10,12 @@ use Illuminate\Support\Facades\App;
 class EditSubject extends Component
 {
     public $departments;
+    public $teachers;
     public $languageCode = null;
     public $modalData = null;
     public $name = '';
     public $department_id = '';
+    public $teacher_id = '';
 
     public function resetModalData()
     {
@@ -33,12 +35,15 @@ class EditSubject extends Component
     {
         $dataRepository = App::make('SubjectCrudRepository');
         $departmentRepository = App::make('DepartmentCrudRepository');
+        $teacherRepository = App::make('TeacherCrudRepository');
         $this->departments = $departmentRepository->getActiveRecords();
+        $this->teachers = $teacherRepository->getActiveRecords(); 
         $this->modalData = $dataRepository->findById($languageId);
         if(empty($this->languageCode))
             $this->languageCode = app()->getLocale();
         $this->name = $this->modalData->translateOrNew($this->languageCode)->name;
         $this->department_id = $this->modalData->department_id;
+        $this->teacher_id = $this->modalData->teacher_id;
         $this->dispatch('modalShow');
     }
 
@@ -51,6 +56,6 @@ class EditSubject extends Component
 
     public function render(): View
     {
-        return view('admin.livewire.edit-subject', ['departments' => $this->departments]);
+        return view('admin.livewire.edit-subject', ['departments' => $this->departments, 'teachers' => $this->teachers]);
     }
 }

@@ -30,6 +30,17 @@
                         </div>
                     </div>
                 </div>
+                <div class="col-md-12">
+                    <div class="form-group">
+                        <label for="teacher_id">{{ __('Teacher') }}</label>
+                        <select class="form-control" name="teacher_id" wire:model="teacher_id" required>
+                            <option value="">{{ __('Select') }}</option>
+                            @foreach ($teachers as $teacher)
+                                <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer">
                 <input type="hidden" name="locale" value="{{$languageCode}}">

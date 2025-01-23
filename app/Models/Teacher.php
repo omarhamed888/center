@@ -90,4 +90,9 @@ class Teacher extends Authenticatable implements CanResetPassword
     {
         return $this->hasMany(TeacherTransactionDetail::class);
     }
+
+    public function subjects()
+    {
+        return $this->hasMany(Subject::class, 'teacher_id');
+    }
 }

@@ -101,4 +101,8 @@ class Group extends Model implements TranslatableContract
         return $this->hasMany(ExamEnrollment::class);
     }
 
+    public function groupSubjects()
+    {
+        return $this->hasMany(GroupSubject::class, 'group_id', 'id');
+    }
 }
