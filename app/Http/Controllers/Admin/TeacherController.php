@@ -77,7 +77,6 @@ class TeacherController extends Controller implements HasMiddleware
             else
                 return redirect()->back();
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {

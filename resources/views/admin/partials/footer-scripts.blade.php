@@ -54,7 +54,6 @@
 
 <script>
     Livewire.on('showPdf', (event) => {
-    	console.log('dsdsd');
         if (!event || !event[0].pdfData) {
             console.error('PDF data is missing');
             return;

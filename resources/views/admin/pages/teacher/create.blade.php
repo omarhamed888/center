@@ -78,6 +78,19 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="form-group">
+                                        <label class="form-label">{{__('Password')}} <span class="tx-danger">*</span></label>
+                                        <input type="password" class="form-control" value="{{old('password')}}" name="password" placeholder="{{__('New Password')}}" minlength="8" required autocomplete="new-password">
+                                        <small>{{__('8 characters minimum')}}</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-group">
+                                        <label class="form-label">{{__('Confirm Password')}} <span class="tx-danger">*</span></label>
+                                        <input type="password" placeholder="{{__('Re-Enter Password')}}" class="form-control" value="{{old('password_confirmation')}}" name="password_confirmation" minlength="8" required>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-group">
                                         <label class="form-label">{{__('Salary Type')}}</label>
                                         <div class="row mt-3">
                                             <div class="col-lg-6">
@@ -99,19 +112,6 @@
                                     <div class="form-group">
                                         <label class="form-label">{{ __('Salary') }}</label>
                                         <input type="number" step="0.5" class="form-control" name="salary" placeholder="{{ __('Enter Salary') }}" value="{{ old('salary') }}">
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <label class="form-label">{{__('Password')}} <span class="tx-danger">*</span></label>
-                                        <input type="password" class="form-control" value="{{old('password')}}" name="password" placeholder="{{__('New Password')}}" minlength="8" required autocomplete="new-password">
-                                        <small>{{__('8 characters minimum')}}</small>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <label class="form-label">{{__('Confirm Password')}} <span class="tx-danger">*</span></label>
-                                        <input type="password" placeholder="{{__('Re-Enter Password')}}" class="form-control" value="{{old('password_confirmation')}}" name="password_confirmation" minlength="8" required>
                                     </div>
                                 </div>
                                 <div class="col-12">

@@ -125,7 +125,6 @@
         });
         Livewire.on('updateSelect2Options', (options) => {
             const $select = $('.js-example-basic-single');
-            console.log(options);
             $select.empty();
             $select.append('<option value="" selected>{{__("Select")}}</option>');
             options.forEach((option) => {

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('teachers', function (Blueprint $table) {
-            $table->string('employment_type')->nullable()->after('image');
+            $table->string('employment_type')->nullable()->default('full_time')->after('image');
             $table->decimal('salary', 8, 2)->default(0.00)->after('employment_type');
         });
     }

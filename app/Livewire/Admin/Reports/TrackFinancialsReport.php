@@ -73,7 +73,7 @@ class TrackFinancialsReport extends Component
         if (!empty($this->records))
             $audits = $this->records->items();
         
-        $this->dispatch('updatePrintData', $this->records);
+        $this->dispatch('updatePrintData', $audits);
         return view('admin.livewire.reports.track-financials-report', [
             'audits' => $audits, 'paginator' => $this->records
         ]);
