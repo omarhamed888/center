@@ -78,15 +78,15 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <label class="form-label">{{__('Password')}} <span class="tx-danger">*</span></label>
-                                        <input type="password" class="form-control" value="{{old('password')}}" name="password" placeholder="{{__('New Password')}}" minlength="8" required autocomplete="new-password">
+                                        <label class="form-label">{{__('Password')}} <small class="tx-info">{{__("Don't enter password or it's confirmation and it will be auto-created (123456789)")}}</small></label>
+                                        <input type="password" class="form-control" value="{{old('password')}}" name="password" placeholder="{{__('New Password')}}" minlength="8" autocomplete="new-password">
                                         <small>{{__('8 characters minimum')}}</small>
                                     </div>
                                 </div>
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <label class="form-label">{{__('Confirm Password')}} <span class="tx-danger">*</span></label>
-                                        <input type="password" placeholder="{{__('Re-Enter Password')}}" class="form-control" value="{{old('password_confirmation')}}" name="password_confirmation" minlength="8" required>
+                                        <label class="form-label">{{__('Confirm Password')}} </label>
+                                        <input type="password" placeholder="{{__('Re-Enter Password')}}" class="form-control" value="{{old('password_confirmation')}}" name="password_confirmation" minlength="8">
                                     </div>
                                 </div>
                                 <div class="col-6">

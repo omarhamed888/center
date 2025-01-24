@@ -41,6 +41,9 @@ class AdminPermissionsSeeder extends Seeder
             'View Site Settings',
             'Edit Site Settings',
         ];
+        $group_id = [
+            null, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2
+        ];
 
         if (Features::accessible('languages-feature')) {
             $array = [
@@ -50,7 +53,11 @@ class AdminPermissionsSeeder extends Seeder
                 'Edit Languages',
                 'Delete Languages',
             ];
+            $group_id_array = [
+                2, 2, 2, 2
+            ];
             $permissions = array_merge($permissions, $array);
+            $group_id = array_merge($group_id, $group_id_array);
         }
 
         if (Features::accessible('smtp-feature')) {
@@ -59,7 +66,11 @@ class AdminPermissionsSeeder extends Seeder
                 'View SMTP Settings',
                 'Edit SMTP Settings',
             ];
+            $group_id_array = [
+                2, 2  
+            ];
             $permissions = array_merge($permissions, $array);
+            $group_id = array_merge($group_id, $group_id_array);
         }
 
         if (Features::accessible('firebase-feature')) {
@@ -68,7 +79,11 @@ class AdminPermissionsSeeder extends Seeder
                 'View Firebase Settings',
                 'Edit Firebase Settings',
             ];
+            $group_id_array = [
+                2, 2  
+            ];
             $permissions = array_merge($permissions, $array);
+            $group_id = array_merge($group_id, $group_id_array);
         }
 
         if (Features::accessible('file-manager-feature')) {
@@ -76,30 +91,39 @@ class AdminPermissionsSeeder extends Seeder
                 // File Manager
                 'View File Manager',
             ];
+            $group_id_array = [
+                null 
+            ];
             $permissions = array_merge($permissions, $array);
+            $group_id = array_merge($group_id, $group_id_array);
         }
 
-        foreach($permissions as $permission){
-            $row = Permission::updateOrCreate([
-                'name' => $permission,
-                'guard_name'=> 'admin'
-            ],[
-                'name' => $permission
-            ]);
+        $guards = config()->get('permission.guards');
 
-            $row = Permission::updateOrCreate([
-                'name' => $permission,
-                'guard_name'=> 'teacher'
-            ],[
-                'name' => $permission
-            ]);
+        foreach ($guards as $key => $guard) {
+            foreach($permissions as $permission_key => $permission){
+                $row = Permission::updateOrCreate([
+                    'name' => $permission,
+                    'guard_name'=> $guard
+                ],[
+                    'name' => $permission,
+                    'permission_group_id' => $group_id[$permission_key]
+                ]);
 
-            $row = Permission::updateOrCreate([
-                'name' => $permission,
-                'guard_name'=> 'student'
-            ],[
-                'name' => $permission
-            ]);
+                /*$row = Permission::updateOrCreate([
+                    'name' => $permission,
+                    'guard_name'=> 'teacher'
+                ],[
+                    'name' => $permission
+                ]);
+
+                $row = Permission::updateOrCreate([
+                    'name' => $permission,
+                    'guard_name'=> 'student'
+                ],[
+                    'name' => $permission
+                ]);*/
+            }
         }
     }
 }

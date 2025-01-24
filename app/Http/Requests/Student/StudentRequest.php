@@ -74,7 +74,7 @@ class StudentRequest extends FormRequest
                 'national_id' => 'nullable|numeric|digits:14|unique:students',
                 'type_id'     => 'required|numeric|exists:types,id',
                 'email'       => 'nullable|email|unique:students',
-                'password'    => ['required','string','confirmed',Password::defaults()],
+                'password'    => ['nullable','string','confirmed',Password::defaults()],
                 'role'        => 'required|string|min:1',
                 'image'       => 'nullable|file|image',
                 'address'     => 'nullable|string',

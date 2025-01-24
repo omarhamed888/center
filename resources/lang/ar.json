@@ -140,6 +140,7 @@
     "The phone already exists." : "الهاتف موجود بالفعل.",
     "The whatsapp already exists.": "رقم الواتس موجود بالفعل.",
     "The user_name already exists.": "اسم المستخدم موجود بالفعل.",
+    "Don't enter password or it's confirmation and it will be auto-created (123456789)": "لا تدخل كلمة المرور أو تأكيدها وسيتم إنشاؤها تلقائيًا (123456789)",
 
     "Students": "الطلاب",
     "Students Table": "جدول الطلاب",
@@ -537,5 +538,6 @@
     "Enter Salary" : "أدخل الراتب",
     "Grades uploaded successfully." : "تم رفع الدرجات بنجاح",
     "Please select an exam first." : "من فضلك إختر إمتحان أولا",
-    "Please select a file to upload." : "من فضلك إختر ملف أولا"
+    "Please select a file to upload." : "من فضلك إختر ملف أولا",
+    "Import Errors": "أخطاء الاستيراد"
 }

@@ -73,7 +73,7 @@ class TeacherRequest extends FormRequest
                 ],
                 'national_id' => 'nullable|numeric|digits:14|unique:teachers',
                 'email'       => 'nullable|email|unique:teachers',
-                'password'    => ['required','string','confirmed',Password::defaults()],
+                'password'    => ['nullable','string','confirmed',Password::defaults()],
                 'role'        => 'required|string|min:1',
                 'image'       => 'nullable|file|image',
                 'address'     => 'nullable|string',

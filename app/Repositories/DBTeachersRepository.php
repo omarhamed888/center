@@ -22,7 +22,9 @@ class DBTeachersRepository implements TeacherRepositoryInterface
         $request['salary'] = $request['salary'] ?? 0;
         if (isset($request['image']))
             $request['image'] = $this->verifyAndUpload($request, 'image', 'teachers');
-        $request['password'] = Hash::make($request['password']);
+        $request['password'] = $request['password']
+            ? Hash::make($request['password'])
+            : Hash::make("123456789");
         $teacher = Teacher::create($request);
         $teacher->syncRoles($request['role']);
         return $teacher;
