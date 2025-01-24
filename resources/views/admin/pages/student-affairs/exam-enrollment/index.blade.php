@@ -52,7 +52,7 @@
             <div class="modal-header">
                 <h4 class="modal-title" id="excelLabel">{{ __("Upload Grades") }}</h4>
             </div>
-            <form id="gradesForm" action="{{ route(auth()->getDefaultDriver() . '.upload-exam-grades') }}" method="POST" enctype="multipart/form-data">
+            <form id="gradesForm" data-parsley-validate action="{{ route(auth()->getDefaultDriver() . '.upload-exam-grades') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="modal-body">
                     <div class="form-group">
