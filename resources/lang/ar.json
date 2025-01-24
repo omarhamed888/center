@@ -528,5 +528,16 @@
     "Total Final Grades" : "المجموع الكلى لدرجات الامتحانات",
     "Total Student Grades" : "مجموع درجات الطالب",
     "Student Report In All Groups" : "تقرير للطالب فى كل المجموعات",
+    "Upload Grades Excel" : "رفع درجات امتحان",
+    "Upload Grades" : "رفع الدرجات",
+    "For Group" : "للمجموعة",
+    "Salary Type" : "نوع الراتب",
+    "Full Time" : "شهرى",
+    "Part Time" : "بالمجموعة",
+    "Salary" : "الراتب",
+    "Enter Salary" : "أدخل الراتب",
+    "Grades uploaded successfully." : "تم رفع الدرجات بنجاح",
+    "Please select an exam first." : "من فضلك إختر إمتحان أولا",
+    "Please select a file to upload." : "من فضلك إختر ملف أولا",
     "Import Errors": "أخطاء الاستيراد"
 }

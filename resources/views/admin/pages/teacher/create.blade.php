@@ -89,6 +89,31 @@
                                         <input type="password" placeholder="{{__('Re-Enter Password')}}" class="form-control" value="{{old('password_confirmation')}}" name="password_confirmation" minlength="8">
                                     </div>
                                 </div>
+                                <div class="col-6">
+                                    <div class="form-group">
+                                        <label class="form-label">{{__('Salary Type')}}</label>
+                                        <div class="row mt-3">
+                                            <div class="col-lg-6">
+                                                <label class="rdiobox">
+                                                    <input required {{ old('employment_type') == 'full_time' ? 'checked' : '' }} name="employment_type" value="full_time" type="radio">
+                                                    <span>{{__('Full Time')}}</span>
+                                                </label>
+                                            </div>
+                                            <div class="col-lg-6">
+                                                <label class="rdiobox">
+                                                    <input required {{ old('employment_type') == 'part_time' ? 'checked' : '' }} name="employment_type" value="part_time" type="radio">
+                                                    <span>{{__('Part Time')}}</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-group">
+                                        <label class="form-label">{{ __('Salary') }}</label>
+                                        <input type="number" step="0.5" class="form-control" name="salary" placeholder="{{ __('Enter Salary') }}" value="{{ old('salary') }}">
+                                    </div>
+                                </div>
                                 <div class="col-12">
                                     <div class="form-group">
                                         <label class="form-label">{{__('Notes')}} </label>

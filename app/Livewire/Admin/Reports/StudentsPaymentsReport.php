@@ -74,6 +74,7 @@ class StudentsPaymentsReport extends Component
 
     public function render(): View
     {
+        $this->dispatch('updatePrintData', $this->records);
         return view('admin.livewire.reports.students-payments-report');
     }
 }

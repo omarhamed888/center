@@ -19,6 +19,7 @@ class DBTeachersRepository implements TeacherRepositoryInterface
 
     public function create(array $request)
     {
+        $request['salary'] = $request['salary'] ?? 0;
         if (isset($request['image']))
             $request['image'] = $this->verifyAndUpload($request, 'image', 'teachers');
         $request['password'] = $request['password']
@@ -37,6 +38,7 @@ class DBTeachersRepository implements TeacherRepositoryInterface
     public function update(int $id, array $request)
     {
         $teacher = $this->findById($id);
+        $request['salary'] = isset($request['salary']) && $request['salary'] !== '' ? $request['salary'] : 0;
         if(isset($request['image'])) {
             if ($teacher->getRawOriginal('image') != null)
                 $this->deleteFile('teachers/'.$teacher->getRawOriginal('image'));

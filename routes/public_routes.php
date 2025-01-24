@@ -93,6 +93,10 @@ Route::prefix('student-affairs')->group(function () {
 	// Exam Enrollment
 	Route::resource('exam-enrollment', ExamEnrollmentController::class);
 	Route::get('/exam-enrollment/download/{id}', [ExamEnrollmentController::class, 'downloadExam'])->name('exam-enrollment.download');
+	// Route::post('exam-enrollment/download-excel',[ExamEnrollmentController::class, 'downloadExcel'])->name('download-excel');
+	// Route::post('/grades-excel', [ExamEnrollmentController::class, 'GradesExcel'])->name('grades-excel');
+	Route::get('/download-grade-excel/{examId}', [ExamEnrollmentController::class, 'downloadGradeExcel'])->name('download-grade-excel');
+	Route::post('/upload-exam-grades', [ExamEnrollmentController::class, 'uploadExamGrades'])->name('upload-exam-grades');
 
 	// Exam Grades
 	Route::resource('exam-grade', ExamGradesController::class);

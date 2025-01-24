@@ -55,7 +55,7 @@
             <div class="modal-header">
                 <h4 class="modal-title" id="excelLabel">{{ __("Upload Excel") }}</h4>
             </div>
-            <form action="{{route(auth()->getDefaultDriver().'.upload-excel')}}" method="POST" enctype="multipart/form-data">
+            <form action="{{route(auth()->getDefaultDriver().'.upload-excel')}}" method="POST" enctype="multipart/form-data" data-parsley-validate>
                 @csrf
                 <div class="modal-body">
                     <div class="form-group">

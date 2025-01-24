@@ -40,6 +40,7 @@
     </div>
 
     @if ($fullRecords)
+        <button class="no-print btn btn-primary" wire:click="generatePdf"><i class="fas fa-print ml-2"></i>{{__('Print PDF')}}</button>
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
@@ -53,7 +54,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($fullRecords as $record)
+                    @forelse ($fullRecords['sessions'] as $record)
                         @if ($record->students->first())
                             <tr>
                                 <td>{{ $record->session_date->format('Y-m-d H:i') }}</td>
@@ -130,6 +131,7 @@
                             <td style="font-weight: bold;">
                                 {{ collect($gradesRecords)->sum('grade_value') }}
                             </td>
+                            <td></td>
                         </tr>
                     @endif
                 </tbody>

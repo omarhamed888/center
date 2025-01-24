@@ -1,0 +1,34 @@
+@include('admin.pages.reports.print.header')
+
+<table>
+    <thead>
+        <tr>
+            <th>{{ __('Session Date Time') }}</th>
+            <th>{{ __('Name') }}</th>
+            <th>{{ __('Homework Status') }}</th>
+            <th>{{ __('Student Behavior') }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach($data as $record)
+            <tr>
+                <td>
+                    {{ \Carbon\Carbon::parse($record['group_session']['session_date'])->format('Y-m-d') }}
+                </td>
+                <td>{{ $record['student']['name'] }}</td>
+                <td>
+                    <span class="badge-dynamic" style="background-color: {{ $record['homework_status']['color'] }}">
+                        {{ $record['homework_status']['name'] }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge-dynamic" style="background-color: {{ $record['student_behavior']['color'] }}">
+                        {{ $record['student_behavior']['name'] }}
+                    </span>
+                </td>
+            </tr>
+        @endforeach
+    </tbody>
+</table>
+
+@include('admin.pages.reports.print.footer')
