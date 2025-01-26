@@ -28,7 +28,6 @@ class Group extends Model implements TranslatableContract
         'subject_id',
         'teacher_id',
         'classroom_id',
-        'payment_teacher',
         'payment_student',
         'student_number',
         'session_number',

@@ -17,6 +17,7 @@ return new class extends Migration
 
             $table->dropColumn('subject_id');
             $table->dropColumn('teacher_id');
+            $table->dropColumn('payment_teacher');
         });
     }
 
@@ -28,6 +29,7 @@ return new class extends Migration
         Schema::table('groups', function (Blueprint $table) {
             $table->bigInteger('subject_id')->unsigned()->nullable()->after('study_class_id');
             $table->bigInteger('teacher_id')->unsigned()->nullable()->after('subject_id');
+            $table->decimal('payment_teacher', 8, 2)->default(0.00)->after('active');
 
             $table->foreign('subject_id')->references('id')->on('subjects')->onDelete('set null');
             $table->foreign('teacher_id')->references('id')->on('teachers')->onDelete('set null');

@@ -88,13 +88,6 @@
 
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <label class="form-label">{{ __('Payment Teacher') }} <span class="tx-danger">*</span></label>
-                                        <input class="form-control" name="payment_teacher" placeholder="{{ __('Enter Payment Teacher') }}" step=".5" required type="number" value="{{ old('payment_teacher') }}">
-                                    </div>
-                                </div>
-
-                                <div class="col-6">
-                                    <div class="form-group">
                                         <label class="form-label">{{ __('Payment Student') }} <span class="tx-danger">*</span></label>
                                         <input class="form-control" name="payment_student" placeholder="{{ __('Enter Payment Student') }}" step=".5" required type="number" value="{{ old('payment_student') }}">
                                     </div>

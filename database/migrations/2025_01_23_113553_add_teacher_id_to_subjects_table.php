@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::table('subjects', function (Blueprint $table) {
             $table->bigInteger('teacher_id')->unsigned()->nullable()->after('department_id');
+            $table->decimal('payment_teacher', 8, 2)->default(0.00)->after('teacher_id');
 
             $table->foreign('teacher_id')->references('id')->on('teachers')->onDelete('set null');
         });
@@ -26,6 +27,8 @@ return new class extends Migration
         Schema::table('subjects', function (Blueprint $table) {
             $table->dropForeign(['teacher_id']);
             $table->dropColumn('teacher_id');
+
+            $table->dropColumn('payment_teacher');
         });
     }
 };

@@ -30,6 +30,7 @@
                         </div>
                     </div>
                 </div>
+
                 <div class="col-md-12">
                     <div class="form-group">
                         <label for="teacher_id">{{ __('Teacher') }}</label>
@@ -39,6 +40,12 @@
                                 <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
                             @endforeach
                         </select>
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="form-group">
+                        <label class="form-label">{{ __('Payment Teacher') }} <span class="tx-danger">*</span></label>
+                        <input class="form-control" name="payment_teacher" placeholder="{{ __('Enter Payment Teacher') }}" step=".5" required type="number" value="{{ old('payment_teacher', $group->payment_teacher) }}">
                     </div>
                 </div>
             </div>
