@@ -104,4 +104,9 @@ class Group extends Model implements TranslatableContract
     {
         return $this->hasMany(GroupSubject::class, 'group_id', 'id');
     }
+
+    public function subjects()
+    {
+        return $this->belongsToMany(Subject::class, 'group_subjects');
+    }
 }

@@ -39,8 +39,8 @@
 						</div>
 						<div class="col-md-6">
 							<div class="form-group">
-								<label class="form-label">{{ __('Payment Teacher') }} <span class="tx-danger">*</span></label>
-								<input class="form-control" name="payment_teacher" placeholder="{{ __('Enter Payment Teacher') }}" step=".5" required type="number" value="{{ old('payment_teacher') }}">
+								<label class="form-label">{{ __('Payment Teacher') }}</label>
+								<input class="form-control" name="payment_teacher" placeholder="{{ __('Enter Payment Teacher') }}" step=".5" type="number" value="{{ old('payment_teacher') }}">
 							</div>
 						</div>
                     </div>

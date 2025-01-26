@@ -25,6 +25,7 @@ class DBSubjectsRepository implements CrudRepositoryInterface
         $data = [
             'department_id' => $request['department_id'],
             'teacher_id' => $request['teacher_id'],
+            'payment_teacher' => $request['payment_teacher'],
             $locale => [
                 'name' => $request['name']
             ]
