@@ -10,11 +10,13 @@ use Illuminate\Support\Facades\DB;
 class UniqueGroupSchedule implements Rule
 {
     private $groupId;
+    private $subjectId;
     private $message;
 
-    public function __construct($groupId, $time_slots)
+    public function __construct($groupId, $subjectId)
     {
         $this->groupId = $groupId;
+        $this->subjectId = $subjectId;
     }
 
     /**
@@ -36,10 +38,10 @@ class UniqueGroupSchedule implements Rule
             $endTime = $slot['end_time'];
 
             $teacherConflict = DB::table('group_schedules')
-                ->join('groups', 'groups.id', '=', 'group_schedules.group_id')
-                ->where('groups.teacher_id',$this->getTeacherId())
+                ->join('group_subjects', 'group_subjects.group_id', '=', 'group_schedules.group_id') 
+                ->where('group_subjects.teacher_id', $this->getTeacherId())
                 ->where('group_schedules.day_of_week', $dayOfWeek)
-                ->where('groups.academic_year_id', $this->getGroupPeriodId())
+                ->where('group_subjects.academic_year_id', $this->getGroupPeriodId())
                 ->where(function ($query) use ($startTime, $endTime) {
                     $query->whereBetween('group_schedules.start_time', [$startTime, $endTime])
                         ->orWhereBetween('group_schedules.end_time', [$startTime, $endTime])
@@ -105,7 +107,11 @@ class UniqueGroupSchedule implements Rule
 
     private function getTeacherId()
     {
-        return DB::table('groups')->where('id', $this->groupId)->value('teacher_id');
+        // return DB::table('groups')->where('id', $this->groupId)->value('teacher_id');
+        return DB::table('group_subjects')
+            ->where('group_id', $this->groupId)
+            ->where('academic_year_id', $this->getGroupPeriodId())
+            ->value('teacher_id');
     }
 
     private function getClassroomId()

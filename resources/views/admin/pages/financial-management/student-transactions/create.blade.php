@@ -32,5 +32,5 @@
 
 @push('js')
 <script src="{{asset('assets/admin')}}/plugins/select2/js/select2.full.min.js"></script>
-<script src="{{asset('assets/admin')}}/plugins/select2/js/i18n/ar.js"></script>
+<script src="{{asset('assets/admin')}}/plugins/select2/js/i18n/{{ app()->getLocale() }}.js"></script>
 @endpush

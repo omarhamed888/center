@@ -45,15 +45,15 @@ class Group extends Model implements TranslatableContract
         return $this->belongsTo(StudyClass::class, 'study_class_id', 'id');
     }
 
-    public function subject()
-    {
-        return $this->belongsTo(Subject::class, 'subject_id', 'id');
-    }
+    // public function subject()
+    // {
+    //     return $this->belongsTo(Subject::class, 'subject_id', 'id');
+    // }
 
-    public function teacher()
-    {
-        return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
-    }
+    // public function teacher()
+    // {
+    //     return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
+    // }
 
     public function classroom()
     {
@@ -107,6 +107,17 @@ class Group extends Model implements TranslatableContract
 
     public function subjects()
     {
-        return $this->belongsToMany(Subject::class, 'group_subjects');
+        return $this->belongsToMany(Subject::class, 'group_subjects', 'group_id', 'subject_id');
     }
+
+    public function teachers()
+    {
+        return optional($this->subjects()
+            ->with('teacher')
+            ->get()
+            ->pluck('teacher'))
+            ->flatten() 
+            ->unique();
+    }
+
 }

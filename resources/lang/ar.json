@@ -140,6 +140,7 @@
     "The phone already exists." : "الهاتف موجود بالفعل.",
     "The whatsapp already exists.": "رقم الواتس موجود بالفعل.",
     "The user_name already exists.": "اسم المستخدم موجود بالفعل.",
+    "Don't enter password or it's confirmation and it will be auto-created (123456789)": "لا تدخل كلمة المرور أو تأكيدها وسيتم إنشاؤها تلقائيًا (123456789)",
 
     "Students": "الطلاب",
     "Students Table": "جدول الطلاب",

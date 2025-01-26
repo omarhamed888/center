@@ -14,6 +14,7 @@ class CreateEditGroupSchedule extends Component
     protected $groupScheduleRepository;
     public $groups;
     public $group_id;
+    public $subject_id;
     public $group = null;
     public $inputs;
 
@@ -43,6 +44,7 @@ class CreateEditGroupSchedule extends Component
             $this->addInput();
             $this->groups = $this->groupScheduleRepository->getGroupsHaveNoSchedules();
         }
+        dd($this->groups);
     }
 
     public function getGroupData()

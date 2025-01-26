@@ -40,9 +40,7 @@ class GroupController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if ($request->ajax()) {
-
             $groups = $this->groupsRepository->getAll();
-
             return DataTables::of($groups)
                 ->addColumn('actions', function ($group) {
                     return view('admin.pages.student-affairs.groups.partials.actions', ['id' => $group->id])->render();

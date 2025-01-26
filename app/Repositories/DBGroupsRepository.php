@@ -11,13 +11,12 @@ class DBGroupsRepository implements CrudRepositoryInterface
     public function getAll()
     {
         return Group::withTranslation()
-            ->with([
-                'teacher', 
+            ->with([ 
                 'group_schedule',
                 'academic_year' => function ($query) {
                     $query->withTranslation();
                 },
-                'subject' => function ($query) {
+                'subjects' => function ($query) {
                     $query->withTranslation();
                 },
                 'classroom' => function ($query) {
@@ -57,13 +56,12 @@ class DBGroupsRepository implements CrudRepositoryInterface
     public function findById($id, $locale = null)
     {
         return Group::withTranslation($locale)
-            ->with([
-                'teacher', 
+            ->with([ 
                 'group_schedule',
                 'academic_year' => function ($query) {
                     $query->withTranslation();
                 },
-                'subject' => function ($query) {
+                'subjects' => function ($query) {
                     $query->withTranslation();
                 },
                 'classroom' => function ($query) {
@@ -129,13 +127,12 @@ class DBGroupsRepository implements CrudRepositoryInterface
     {
         return Group::withTranslation()
             ->where('active', 1)
-            ->with([
-                'teacher', 
+            ->with([ 
                 'group_schedule',
                 'academic_year' => function ($query) {
                     $query->withTranslation();
                 },
-                'subject' => function ($query) {
+                'subjects' => function ($query) {
                     $query->withTranslation();
                 },
                 'classroom' => function ($query) {

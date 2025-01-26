@@ -56,13 +56,14 @@
                                 <div class="col-6">
                                     <div class="form-group" wire:ignore>
                                         <label class="form-label">{{ __('Subjects') }} <span class="tx-danger">*</span></label>
-                                        <select class="form-control select2-multi" name="subject_ids[]" multiple="multiple" required>
+                                        <select class="form-control select2-multi" name="subject_ids[]" multiple="multiple" required data-parsley-errors-container="#subject_id_error">
                                             @foreach ($subjects as $subject)
                                                 <option value="{{ $subject->id }}" {{ in_array($subject->id, $group->groupSubjects->pluck('subject_id')->toArray()) ? 'selected' : '' }}>
                                                     {{ $subject->name }}
                                                 </option>
                                             @endforeach
                                         </select>
+                                        <div id="subject_id_error"></div>
                                     </div>
                                 </div>
 

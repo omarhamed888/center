@@ -27,7 +27,7 @@ class SubjectRequest extends FormRequest
                 'name'      => 'required|string|unique:subject_translations,name',
                 'department_id' => 'nullable|exists:departments,id',
                 'teacher_id' => 'required|exists:teachers,id',
-                'payment_teacher' => 'nullable|numeric|gt:0',
+                'payment_teacher' => 'nullable|numeric',//|gt:0
             ];
         } else {
             return [
@@ -44,7 +44,7 @@ class SubjectRequest extends FormRequest
                 ],
                 'department_id' => 'nullable|exists:departments,id',
                 'teacher_id' => 'required|exists:teachers,id',
-                'payment_teacher' => 'nullable|numeric|gt:0',
+                'payment_teacher' => 'nullable|numeric',//|gt:0
             ];
         }
     }

@@ -5,8 +5,7 @@
 @endsection
 
 @push('css')
-    <link href="{{ asset('assets/admin') }}/plugins/fileuploads/css/fileupload.css" rel="stylesheet" type="text/css"/>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+<link href="{{asset('assets/admin')}}/plugins/select2/css/select2.min.css" rel="stylesheet">
 @endpush
 
 @section('content')
@@ -55,13 +54,14 @@
                                 <div class="col-6">
                                     <div class="form-group" wire:ignore>
                                         <label class="form-label">{{ __('Subjects') }} <span class="tx-danger">*</span></label>
-                                        <select class="form-control select2-multi" name="subject_ids[]" multiple="multiple" required>
+                                        <select class="form-control select2-multi" name="subject_ids[]" multiple="multiple" required data-parsley-errors-container="#subject_id_error">
                                             @foreach ($subjects as $subject)
                                                 <option value="{{ $subject->id }}" {{ in_array($subject->id, old('subject_ids', [])) ? 'selected' : '' }}>
                                                     {{ $subject->name }}
                                                 </option>
                                             @endforeach
                                         </select>
+                                        <div id="subject_id_error"></div>
                                     </div>
                                 </div>
 
@@ -105,7 +105,9 @@
 @endsection
 
 @push('js')
-<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js" integrity="sha512-2ImtlRlf2VVmiGZsjm9bEyhjGW4dU7B6TNwh/hx/iSByxNENtj3WVE6o/9Lj4TJeVXPi4bnOIMXFIJJAeufa0A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="{{asset('assets/admin')}}/plugins/select2/js/select2.full.min.js"></script>
+<script src="{{asset('assets/admin')}}/plugins/select2/js/i18n/{{ app()->getLocale() }}.js"></script>
+
 <script type="text/javascript">
     $(document).ready(function () {
         $('.select2-multi').select2({

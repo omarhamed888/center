@@ -83,6 +83,7 @@ class DBSubjectsRepository implements CrudRepositoryInterface
             ->with(['grades' => function ($query) {
                 $query->withTranslation();
             }])
+            ->whereHas('teacher')
             ->where('active', 1)
             ->get();
     }

@@ -13,6 +13,7 @@ class GroupSchedule extends Model
 
     protected $fillable = [
         'group_id',
+        'subject_id',
         'day_of_week',
         'start_time',
         'end_time',
@@ -21,6 +22,11 @@ class GroupSchedule extends Model
     public function group()
     {
         return $this->belongsTo(Group::class, 'group_id', 'id');
+    }
+
+    public function subject()
+    {
+        return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 
     public function getTeacherAttribute()

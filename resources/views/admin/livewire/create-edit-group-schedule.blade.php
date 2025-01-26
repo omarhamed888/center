@@ -11,8 +11,21 @@
                 <select class="form-control" wire:model="group_id" wire:change="getGroupData" name="group_id" required>
                     <option value="">{{__('Select')}}</option>
                     @foreach ($groups as $groupData)
-                        <option value="{{$groupData->id}}">{{$groupData->name}}</option>
+                        <option value="{{$groupData->group_id}}">{{$groupData->name}}</option>
                     @endforeach
+                </select>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="form-group">
+                <label class="form-label">{{__('Subject')}}</label>
+                <select class="form-control" wire:model="subject_id" name="subject_id" required>
+                    <option value="">{{__('Select')}}</option>
+                    @if ($group)
+                        @foreach ($group->subjects as $subject)
+                            <option value="{{$subject->id}}">{{$subject->name}}</option>
+                        @endforeach
+                    @endif
                 </select>
             </div>
         </div>
