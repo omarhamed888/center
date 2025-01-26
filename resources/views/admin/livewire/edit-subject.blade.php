@@ -31,21 +31,23 @@
                     </div>
                 </div>
 
-                <div class="col-md-12">
-                    <div class="form-group">
-                        <label for="teacher_id">{{ __('Teacher') }}</label>
-                        <select class="form-control" name="teacher_id" wire:model="teacher_id" required>
-                            <option value="">{{ __('Select') }}</option>
-                            @foreach ($teachers as $teacher)
-                                <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
-                            @endforeach
-                        </select>
+                <div class="row m-2">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="teacher_id">{{ __('Teacher') }}</label>
+                            <select class="form-control" name="teacher_id" wire:model="teacher_id" required>
+                                <option value="">{{ __('Select') }}</option>
+                                @foreach ($teachers as $teacher)
+                                    <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
-                </div>
-                <div class="col-md-12">
-                    <div class="form-group">
-                        <label class="form-label">{{ __('Payment Teacher') }} <span class="tx-danger">*</span></label>
-                        <input class="form-control" name="payment_teacher" placeholder="{{ __('Enter Payment Teacher') }}" step=".5" required type="number" value="{{ old('payment_teacher', $group->payment_teacher) }}">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">{{ __('Payment Teacher') }}</label>
+                            <input class="form-control" name="payment_teacher" wire:model="payment_teacher" placeholder="{{ __('Enter Payment Teacher') }}" step=".5" type="number" value="{{ $payment_teacher }}">
+                        </div>
                     </div>
                 </div>
             </div>

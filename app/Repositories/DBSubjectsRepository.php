@@ -25,7 +25,7 @@ class DBSubjectsRepository implements CrudRepositoryInterface
         $data = [
             'department_id' => $request['department_id'],
             'teacher_id' => $request['teacher_id'],
-            'payment_teacher' => $request['payment_teacher'],
+            'payment_teacher' => $request['payment_teacher'] ?? 0,
             $locale => [
                 'name' => $request['name']
             ]
@@ -52,6 +52,7 @@ class DBSubjectsRepository implements CrudRepositoryInterface
         $subject->translateOrNew($request['locale'])->name = $request['name'];
         $subject->department_id = $request['department_id'];
         $subject->teacher_id = $request['teacher_id'];
+        $subject->payment_teacher = $request['payment_teacher'] ?? 0.00;
         return $subject->save();
     }
 

@@ -16,6 +16,7 @@ class EditSubject extends Component
     public $name = '';
     public $department_id = '';
     public $teacher_id = '';
+    public $payment_teacher = 0.00;
 
     public function resetModalData()
     {
@@ -44,6 +45,7 @@ class EditSubject extends Component
         $this->name = $this->modalData->translateOrNew($this->languageCode)->name;
         $this->department_id = $this->modalData->department_id;
         $this->teacher_id = $this->modalData->teacher_id;
+        $this->payment_teacher = $this->modalData->payment_teacher;
         $this->dispatch('modalShow');
     }
 
