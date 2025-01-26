@@ -58,7 +58,7 @@
 	    </div>
         
 	    @if($audits && !empty($audits))
-	        {{-- <button class="no-print btn btn-success" wire:click="generatePdf">{{__('Print')}}</button> --}}
+			@livewire('admin.reports.print-pdf', ['title' => __('Track Financials Report'), 'view' => 'admin.pages.reports.print.payment-track', 'data' => $audits])
 	        <div class="mt-3">
 	            <table class="table table-bordered">
 	                <thead>

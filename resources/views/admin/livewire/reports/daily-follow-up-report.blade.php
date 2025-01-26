@@ -72,6 +72,7 @@
     @endif
 
     @if ($dailyFollowUpRecords)
+        @livewire('admin.reports.print-pdf', ['title' => __('Daily Follow-Up Report'), 'view' => 'admin.pages.reports.print.daily-follow-up', 'data' => $dailyFollowUpRecords->toArray()])
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
@@ -124,7 +125,6 @@
         });
         Livewire.on('updateSelect2Options', (options) => {
             const $select = $('.js-example-basic-single');
-            console.log(options);
             $select.empty();
             $select.append('<option value="" selected>{{__("Select")}}</option>');
             options.forEach((option) => {

@@ -78,6 +78,8 @@ class TeacherRequest extends FormRequest
                 'image'       => 'nullable|file|image',
                 'address'     => 'nullable|string',
                 'notes'       => 'nullable|string',
+                'salary'      => 'nullable|numeric',
+                'employment_type' => 'required|in:full_time,part_time',
             ];
         } else {
             $rules = [
@@ -136,6 +138,8 @@ class TeacherRequest extends FormRequest
                 'image'       => 'nullable|file|image',
                 'address'     => 'nullable|string',
                 'notes'       => 'nullable|string',
+                'salary'      => 'nullable|numeric',
+                'employment_type' => 'required|in:full_time,part_time',
             ];
         }
         return $rules;

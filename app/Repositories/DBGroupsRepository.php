@@ -36,9 +36,7 @@ class DBGroupsRepository implements CrudRepositoryInterface
         $request[$locale] = [
             'name' => $request['name']
         ];
-
         $group = Group::create($request);
-
         if (isset($request['subject_ids']) && is_array($request['subject_ids'])) {
             foreach ($request['subject_ids'] as $subject_id) {
                 $subject = Subject::find($subject_id);
@@ -53,9 +51,9 @@ class DBGroupsRepository implements CrudRepositoryInterface
                 }
             }
         }
-
         return $group;
     }
+
     public function findById($id, $locale = null)
     {
         return Group::withTranslation($locale)
@@ -89,9 +87,7 @@ class DBGroupsRepository implements CrudRepositoryInterface
     {
         $group = $this->findById($id);
         $group->translateOrNew()->name = $request['name'];
-        
         $group->update($request);
-
         if (isset($request['subject_ids']) && is_array($request['subject_ids'])) {
             GroupSubject::where('group_id', $group->id)->delete();
 
@@ -108,7 +104,6 @@ class DBGroupsRepository implements CrudRepositoryInterface
                 }
             }
         }
-    
         return $group;
     }
 

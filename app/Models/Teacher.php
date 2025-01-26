@@ -34,7 +34,9 @@ class Teacher extends Authenticatable implements CanResetPassword
         'notes',
         'password',
         'image',
-        'active'
+        'active',
+        'salary',
+        'employment_type',
     ];
 
     protected static function boot() {
