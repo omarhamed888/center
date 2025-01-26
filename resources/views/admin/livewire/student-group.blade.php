@@ -18,37 +18,22 @@
     </div>
 
     @if($groupDetails)
-        <div class="group-details mt-4">
-            <h5>{{__('Group Details')}}</h3>
-            <div class="row">
-            <div class="col-md-4">
-                <strong>{{__('Group Name')}}:</strong> {{ $groupDetails->name }}
-            </div>
-            <div class="col-md-4">
-                <strong>{{__('Study Class')}}:</strong> {{ $groupDetails->study_class->name }}
-            </div>
-            <div class="col-md-4">
-                <strong>{{__('Subject')}}:</strong> {{ $groupDetails->subject->name }}
-            </div>
-            <div class="col-md-4">
-                <strong>{{__('Teacher')}}:</strong> {{ $groupDetails->teacher->name }}
-            </div>
-            <div class="col-md-4 mt-2">
-                <strong>{{__('Classroom')}}:</strong> {{ $groupDetails->classroom->name }}
-            </div>
-            <div class="col-md-2 mt-2">
-                <strong>{{__('Student Number')}}:</strong> {{ count($selectedStudents) }}
-            </div>
-            <div class="col-md-2 mt-2">
-                <strong>{{__('Student Remain Number')}}:</strong> {{ $remain }}
-            </div>
+        <div class="col-12 table-responsive">
+            <table class="table table-bordered mg-b-18 text-md-nowrap">
+                <tr>
+                    <th width="20%">{{__('Study Class')}}</th><td>{{ $groupDetails->study_class->name }}</td>
+                    <th width="15%">{{__('Classroom')}}</th><td>{{ $groupDetails->classroom->name }}</td>
+                </tr>
+                <tr>
+                    <th width="15%">{{__('Student Number')}}</th><td>{{ count($selectedStudents) }}</td>
+                    <th width="15%">{{__('Student Remain Number')}}</th><td>{{ $remain }}</td>
+                </tr>
+            </table>
             <input type="hidden" name="academic_year_id" value="{{$groupDetails->academic_year_id}}">
-            </div>
         </div>
     @endif
 
     @if(count($selectedStudents) > 0)
-        <h3 class="mt-4">{{__('Selected Students')}}</h3>
         <table class="table table-bordered">
             <thead>
                 <tr>

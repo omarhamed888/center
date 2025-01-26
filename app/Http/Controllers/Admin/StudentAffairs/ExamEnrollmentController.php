@@ -261,7 +261,12 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             $import = new ExamGradesImport();
             Excel::import($import, $file);
 
-            toastr()->success(__('Grades uploaded successfully.'));
+            $errors = $import->getErrors();
+            if (!empty($errors)) {
+                session()->flash('import_errors', $errors);
+            } else {
+                toastr()->success(__('Grades uploaded successfully.'));
+            }
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
             $errors = [];

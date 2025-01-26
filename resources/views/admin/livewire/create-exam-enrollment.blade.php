@@ -5,12 +5,7 @@
                 <div class="col-md-6">
                     <label for="test_date">{{__('Date')}}</label>
                     <div class="input-group">
-                        <div class="input-group-prepend">
-                            <div class="input-group-text">
-                                <i class="typcn typcn-calendar-outline tx-24 lh--9 op-6"></i>
-                            </div>
-                        </div>
-                        <input class="form-control fc-datepicker" placeholder="YYYY-MM-DD" type="text" name="test_date" wire:model="test_date" data-parsley-errors-container="#test_date">
+                        <input class="form-control" type="date" name="test_date" wire:model="test_date" data-parsley-errors-container="#test_date">
                     </div>
                     <small class="text-info">{{__('Do not choose date if you want to use current date.')}}</small>
                     <div id="test_date"></div>

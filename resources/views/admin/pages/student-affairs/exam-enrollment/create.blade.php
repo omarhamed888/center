@@ -21,15 +21,4 @@
 	<script src="{{asset('assets/admin')}}/plugins/jquery-ui/ui/widgets/datepicker.js"></script>
     <script src="{{asset('assets/admin')}}/plugins/fileuploads/js/{{app()->getLocale()}}/fileupload.js"></script>
     <script src="{{asset('assets/admin')}}/plugins/fileuploads/js/{{app()->getLocale()}}/file-upload.js"></script>
-
-	<script type="text/javascript">
-		$('.fc-datepicker').datepicker({
-			showOtherMonths: true,
-			selectOtherMonths: true,
-			dateFormat: "yy-mm-dd",
-			autoclose: true
-		});
-	</script>
 @endpush
-
-

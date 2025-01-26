@@ -31,12 +31,12 @@ class GroupSchedule extends Model
 
     public function getTeacherAttribute()
     {
-        $this->group->teacher;
+        return $this->group->teacher->name ?? __('N/A');
     }
 
     public function getClassroomAttribute()
     {
-        $this->group->classroom;
+        return $this->group->classroom->name ?? __('N/A');
     }
 
     public function getAcademicYearAttribute()
