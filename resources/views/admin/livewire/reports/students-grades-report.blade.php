@@ -68,12 +68,10 @@
         <div class="col-12 table-responsive">
             <table class="table table-bordered mg-b-12 text-md-nowrap">
                 <tr>
-                    <th width="15%">{{__('Teacher')}}</th><td>{{$groups->teacher->name}}</td>
-                    <th width="15%">{{__('Subject')}}</th><td>{{$groups->subject->name}}</td>
                     <th width="15%">{{__('Study Class')}}</th><td>{{$groups->study_class->name}}</td>
+                    <th width="15%">{{__('Classroom')}}</th><td>{{$groups->classroom->name}}</td>
                 </tr>
                 <tr>
-                    <th width="15%">{{__('Classroom')}}</th><td>{{$groups->classroom->name}}</td>
                     <th width="15%">{{__('Student Number')}}</th><td>{{$groups->student_number-$groups->remain}}</td>
                     <th width="15%">{{__('Student Remain Number')}}</th><td>{{$groups->remain}}</td>
                 </tr>

@@ -187,9 +187,6 @@ class ReportsController extends Controller implements HasMiddleware
                 ->addColumn('day', function ($schedule) {
                     return __(WEEK_DAYES[$schedule->day_of_week]);
                 })
-                ->addColumn('teacher', function ($schedule) {
-                    return $schedule->group->teacher->name;
-                })
                 ->addColumn('classroom', function ($schedule) {
                     return $schedule->group->classroom->name;
                 })

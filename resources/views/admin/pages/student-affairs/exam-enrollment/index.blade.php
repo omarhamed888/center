@@ -106,7 +106,7 @@
                 </table>
             </div>
             <div class="modal-footer">
-            <button type="button" class="btn ripple btn-danger" data-dismiss="modal">{{ __('Close') }}</button>
+                <button type="button" class="btn ripple btn-danger" data-dismiss="modal">{{ __('Close') }}</button>
             </div>
         </div>
     </div>

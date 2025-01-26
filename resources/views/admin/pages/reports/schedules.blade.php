@@ -19,7 +19,6 @@
                             <tr>
                                 <th class="border-bottom-0">{{__('Name')}}</th>
                                 <th class="border-bottom-0">{{__('Classroom')}}</th>
-                                <th class="border-bottom-0">{{__('Teacher')}}</th>
                                 <th class="border-bottom-0">{{__('Day')}}</th>
                                 <th class="border-bottom-0">{{__('From')}}</th>
                                 <th class="border-bottom-0">{{__('To')}}</th>
@@ -59,7 +58,6 @@
                 columns: [
                     { data: 'group.name', name: 'group.name' },
                     { data: 'classroom', name: 'classroom' },
-                    { data: 'teacher', name: 'teacher' },
                     { data: 'day', name: 'day' },
                     { data: 'start_time', name: 'start_time' },
                     { data: 'end_time', name: 'end_time' },

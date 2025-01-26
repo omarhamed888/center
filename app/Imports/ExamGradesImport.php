@@ -13,9 +13,11 @@ use App\Models\Subject;
 
 class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
 {
+    private $errors = [];
+
     public function collection(Collection $rows)
     {
-        foreach ($rows as $row) {
+        foreach ($rows as $index => $row) { 
             $studentCode = $row['student_code'];
             $grade = $row['grade'];
             $testId = $row['test_id'];
@@ -25,6 +27,10 @@ class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
             $subject = Subject::find($examEnrollment->subject_id);
 
             if ($grade > $subject->final_grade) {
+                $this->errors[] = [
+                    'row' => $index + 2,
+                    'error' => __('Grade exceeds the maximum allowed grade for this subject.'),
+                ];
                 continue;
             }
 
@@ -48,5 +54,10 @@ class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
             '*.grade' => 'required|numeric|min:0',
             '*.test_id' => 'required|exists:exam_enrollments,id',
         ];
+    }
+
+    public function getErrors()
+    {
+        return $this->errors;
     }
 }
