@@ -6,28 +6,41 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use Illuminate\Contracts\View\View;
 use App\RepositoryInterface\GroupSessionInterface;
+use App\Models\Group;
+use App\Models\Subject;
 
 class EditGroupSession extends Component
 {
-    public $modalData = null;
-    protected $groupSessionRepository;
+    public $group_id;
+    public $start_date;
+    public $start_time;
+    public $groups;
+    public $subjects = [];
+    public $subject_id;
+    public $teacher_id;
+
+    private $groupSessionRepository;
 
     public function __construct()
     {
         $this->groupSessionRepository = app(GroupSessionInterface::class);
     }
 
-    public function resetModalData()
+    public function mount()
     {
-        $this->reset(['modalData']);
+        $this->groups = $this->groupSessionRepository->getGroupsWithStudents();
+
+        $this->fetchSubjects($this->group_id);
     }
 
-    #[On('openModal')]
-    public function openModal($id)
+    public function fetchSubjects($value)
     {
-        $this->resetModalData();
-        $this->modalData = $this->groupSessionRepository->findById($id);
-        $this->dispatch('modalShow');
+        $group = Group::find($value);
+        if ($group) {
+            $this->subjects = $group->subjects->load('teacher');
+        } else {
+            $this->subjects = [];
+        }
     }
 
     public function render(): View
