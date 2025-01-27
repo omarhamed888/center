@@ -107,7 +107,7 @@ class Group extends Model implements TranslatableContract
 
     public function subjects()
     {
-        return $this->belongsToMany(Subject::class, 'group_subjects', 'group_id', 'subject_id');
+        return $this->belongsToMany(Subject::class, 'group_subjects', 'group_id', 'subject_id')->withPivot('academic_year_id');
     }
 
     public function teachers()
@@ -118,6 +118,13 @@ class Group extends Model implements TranslatableContract
             ->pluck('teacher'))
             ->flatten() 
             ->unique();
+    }
+
+    public function scopeWithUnscheduledSubjects($query)
+    {
+        return $query->whereHas('subjects', function ($subjectQuery) {
+            $subjectQuery->whereDoesntHave('schedules');
+        });
     }
 
 }

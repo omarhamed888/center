@@ -38,7 +38,7 @@ class Subject extends Model implements TranslatableContract
     public function groups()
     {
         // return $this->hasMany(Group::class);
-        return $this->belongsToMany(Group::class, 'group_subjects', 'subject_id', 'group_id');
+        return $this->belongsToMany(Group::class, 'group_subjects', 'subject_id', 'group_id')->withPivot('academic_year_id');
     }
   
     public function grades()
@@ -66,7 +66,7 @@ class Subject extends Model implements TranslatableContract
         }
     }
 
-    public function subject_schedule()
+    public function schedules()
     {
         return $this->hasMany(GroupSchedule::class);
     }

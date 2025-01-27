@@ -13,9 +13,11 @@ class CreateEditGroupSchedule extends Component
     protected $groupRepository;
     protected $groupScheduleRepository;
     public $groups;
+    public $subjects = [];
     public $group_id;
-    public $subject_id;
+    public $subject_id = null;
     public $group = null;
+    public $editMode = false;
     public $inputs;
 
     public function __construct()
@@ -24,11 +26,13 @@ class CreateEditGroupSchedule extends Component
         $this->groupScheduleRepository = app(GroupScheduleInterface::class);
     }
 
-    public function mount($group_id = null)
+    public function mount($group_id = null, $subject_id = null)
     {
-        if ($group_id) {
+        if ($group_id && $subject_id) {
+            $this->editMode = true;
             $this->group_id = $group_id;
-            $this->getGroupData();
+            $this->subject_id = $subject_id;
+            $this->getGroupData(); 
             foreach ($this->group->group_schedule as $key => $schedule) {
                 if ($key == 0) {
                     $this->fill([
@@ -44,19 +48,21 @@ class CreateEditGroupSchedule extends Component
             $this->addInput();
             $this->groups = $this->groupScheduleRepository->getGroupsHaveNoSchedules();
         }
-        dd($this->groups);
     }
 
     public function getGroupData()
     {
-        $this->resetComponentData();
-        if ($this->group_id) 
-            $this->group = $this->groupRepository->findById($this->group_id);
+        if (!$this->editMode)
+            $this->resetComponentData();
+        if ($this->group_id) {
+            $this->group = $this->groupScheduleRepository->getGroupsHaveNoSchedules($this->group_id, $this->subject_id)->first();
+            $this->subjects = $this->group?$this->group->subjects:[];
+        }
     }
 
     public function resetComponentData()
     {
-        $this->reset(['group']);
+        $this->reset(['group', 'subject_id']);
     }
 
     public function addInput()

@@ -10,47 +10,27 @@ use DB;
 
 class DBGroupScheduleRepository implements GroupScheduleInterface
 {
-    private $groupRepository;
 
-    public function __construct()
+    public function getGroupsHaveNoSchedules($group_id = null, $subject_id = null)
     {
-        $this->groupRepository = App::make('GroupsCrudRepository');
-    }
-
-    public function getGroupsHaveNoSchedules($group_id = null)
-    {
-        $data = DB::table('group_subjects')
-            ->join('groups', 'groups.id', '=', 'group_subjects.group_id')
-            ->join('subjects', 'subjects.id', '=', 'group_subjects.subject_id')
-            ->whereColumn('groups.academic_year_id', 'group_subjects.academic_year_id')
-            ->whereNotExists(function ($query) {
-                $query->select(DB::raw(1))
-                    ->from('group_schedules')
-                    ->whereColumn('group_schedules.group_id', 'group_subjects.group_id');
-            })
-            ->select('groups.id', 'groups.name', 'subject.name as subject_name')
-            ->distinct();
-        if ($group_id)
-            $data->orWhere('id', $group_id);
-        return $data->get();;
-        /*$data = Group::withTranslation()
-            ->with([
-                'group_schedule', 
-                'subjects' => function ($query) {
-                    $query->withTranslation();
-                },
-                'classroom' => function ($query) {
-                    $query->withTranslation();
-                },
-                'study_class' => function ($query) {
-                    $query->withTranslation();
-                }
-            ])
-            ->whereHas('subjects')
-            ->whereDoesntHave('group_schedule');
-        if ($group_id)
-            $data->orWhere('id', $group_id);
-        return $data->get();*/
+        $groups = Group::with(['subjects' => function ($query) use ($subject_id, $group_id) {
+            if ($subject_id) {
+                $query->where('subject_id', $subject_id);
+            } else {
+                $query->whereDoesntHave('schedules', function ($scheduleQuery) use ($group_id) {
+                    $scheduleQuery->where('group_id', $group_id); 
+                })->with('teacher');
+            }
+        }, 'study_class', 'classroom'])
+        ->whereHas('subjects', function ($query) use ($subject_id, $group_id) {
+            if (!$subject_id)
+                $query->whereDoesntHave('schedules', function ($scheduleQuery) use ($group_id) {
+                    $scheduleQuery->where('group_id', $group_id); 
+                });
+        });
+        if ($group_id) 
+            $groups->where('id', $group_id);
+        return $groups->get();
     }
 
     public function getAll()
@@ -78,7 +58,7 @@ class DBGroupScheduleRepository implements GroupScheduleInterface
             ];
             GroupSchedule::create($data);
         }
-        return $request['group_id'];
+        return [$request['group_id'], $request['subject_id']];
     }
 
     public function findById($id)
@@ -90,16 +70,16 @@ class DBGroupScheduleRepository implements GroupScheduleInterface
             ->first();
     }
 
-    public function update(int $id, array $request)
+    public function update(int $group_id, int $subject_id, array $request)
     {
-        $this->delete($id);
+        $this->delete($group_id, $subject_id);
         return $this->create($request);
     }
 
-    public function delete(int $id)
+    public function delete(int $group_id, int $subject_id)
     {
-        $data = $this->findById($id);
-        return $data->group_schedule()->delete();
+        $data = $this->findById($group_id);
+        return $data->group_schedule()->where('subject_id', $subject_id)->delete();
     }
 
 }
