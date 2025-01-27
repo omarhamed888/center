@@ -84,17 +84,22 @@ class StudentReportInAllGroups extends Component
 
                 $sessions = $query->get();
 
-                $absenceCount = $sessions->filter(function ($session) {
-                    return $session->student_attendance->first()?$session->student_attendance->first()->active == 0:null;
+                // Filter sessions to include only those with student_attendance
+                $filteredSessions = $sessions->filter(function ($session) {
+                    return $session->student_attendance->isNotEmpty();
+                });
+
+                $absenceCount = $filteredSessions->filter(function ($session) {
+                    return $session->student_attendance->first()->active == 0;
                 })->count();
 
-                $attendanceCount = $sessions->filter(function ($session) {
-                    return $session->student_attendance->first()?$session->student_attendance->first()->active == 1:null;
+                $attendanceCount = $filteredSessions->filter(function ($session) {
+                    return $session->student_attendance->first()->active == 1;
                 })->count();
 
                 $this->fullRecords[$group->id] = [
                     'group' => $group,
-                    'sessions' => $sessions,
+                    'sessions' => $filteredSessions,
                     'absence_count' => $absenceCount,
                     'attendance_count' => $attendanceCount,
                     'studentName' => $this->studentName,

@@ -21,7 +21,6 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
             })
             ->with([
                 'group_schedule',
-                'teacher',
                 'classroom' => function ($query) {
                     $query->withTranslation();
                 },
@@ -36,7 +35,6 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
     {
         return ExamEnrollment::with([
             'academic_year',
-            'teacher',
             'subject' => function ($query) {
                 $query->withTranslation();
             },

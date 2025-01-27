@@ -54,6 +54,7 @@ class CreateExamEnrollment extends Component
 
     public function render()
     {
+        $this->dispatch('iniDropify');
         return view('admin.livewire.create-exam-enrollment');
     }
 }

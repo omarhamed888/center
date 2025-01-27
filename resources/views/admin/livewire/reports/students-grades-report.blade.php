@@ -83,7 +83,7 @@
     @endif
 
     @if ($gradesRecords)
-        @livewire('admin.reports.print-pdf', ['title' => __('Student Grades Report'), 'view' => 'admin.pages.reports.print.students-grades', 'data' => $gradesRecords->toArray()])
+        @livewire('admin.reports.print-pdf', ['title' => __('Students Grades Report'), 'view' => 'admin.pages.reports.print.students-grades', 'data' => $gradesRecords->toArray()])
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>

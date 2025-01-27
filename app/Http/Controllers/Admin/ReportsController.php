@@ -182,7 +182,7 @@ class ReportsController extends Controller implements HasMiddleware
     public function schedules(Request $request)
     {
         if ($request->ajax()) {
-            $schedules = GroupSchedule::with(['group.teacher', 'group.classroom'])->get();
+            $schedules = GroupSchedule::with(['group.classroom'])->get();
             return DataTables::of($schedules)
                 ->addColumn('day', function ($schedule) {
                     return __(WEEK_DAYES[$schedule->day_of_week]);

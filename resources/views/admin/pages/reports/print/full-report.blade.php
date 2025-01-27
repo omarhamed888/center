@@ -4,21 +4,6 @@
     <p>{{__('Report For Student')}} {{ $data['fullRecords']['studentName'] }} {{__('For Group')}} {{ $data['fullRecords']['group']->name }}</p>
 @endif
 
-    <table class="table table-bordered mb-3 text-md-nowrap" style="margin-bottom: 30px;">
-        <tr>
-            <th width="15%">{{__('Group')}}</th>
-            <td>{{ $data['fullRecords']['group']->name }}</td>
-            <th width="15%">{{__('Study Class')}}</th>
-            <td>{{ $data['fullRecords']['group']->study_class->name }}</td>
-        </tr>
-        <tr>
-            <th width="15%">{{__('Teacher')}}</th>
-            <td>{{ $data['fullRecords']['group']->teacher->name }}</td>
-            <th width="15%">{{__('Subject')}}</th>
-            <td>{{ $data['fullRecords']['group']->subject->name }}</td>
-        </tr>
-    </table>
-
     <table class="table table-bordered mb-4 text-md-nowrap" style="margin-bottom: 30px;">
         <thead>
             <tr>

@@ -73,15 +73,11 @@ class FullReport extends Component
         if ($this->selectedGroupId && $this->student_id) {
             $student = Student::find($this->student_id);
             $this->studentName = $student->name;
-            
-            $group = Group::with(['study_class', 'teacher', 'subject'])
-            ->find($this->selectedGroupId);
+
+            $group = Group::with(['study_class'])
+                ->find($this->selectedGroupId);
 
             $query = GroupSession::with([
-                    /*'homeworkStatus',
-                    'studentBehavior',
-                    'groupSession',
-                    'studentAttendance',*/
                     'students' => function ($q) {
                         $q->where('student_id', $this->student_id);
                     },
@@ -95,14 +91,14 @@ class FullReport extends Component
                 ->where('academic_year_id', $this->selectedAcademicYearId)
                 ->where('group_id', $this->selectedGroupId);
 
-            //if ($this->student_id) {
-                /*$query->whereHas('students', function ($query) {
-                    $query->where('student_id', $this->student_id);
-                });*/
-            //}
             $sessions = $query->get();
+
+            $filteredSessions = $sessions->filter(function ($session) {
+                return $session->student_attendance->isNotEmpty();
+            });
+
             $this->fullRecords = [
-                'sessions' => $sessions,
+                'sessions' => $filteredSessions,
                 'studentName' => $this->studentName,
                 'group' => $group,
             ];

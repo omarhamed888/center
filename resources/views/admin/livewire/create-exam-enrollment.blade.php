@@ -1,4 +1,6 @@
-<div class="col-lg-12 col-md-12 row">
+<div class="col-lg-12 col-md-12 row" x-data x-init="
+    $nextTick(() => initializeDropify());
+">
     <div class="card col-8">
         <div class="card-body">
             <div class="row m-1">
@@ -58,3 +60,17 @@
         </div>
     </div>
 </div>
+
+@push('js')
+<script>
+    function initializeDropify() {
+        $('.dropify').dropify();
+    }
+
+    Livewire.on('iniDropify',()=>{
+        setTimeout(() => {
+            $('.dropify').dropify();
+        }, 1);
+    });
+</script>
+@endpush
