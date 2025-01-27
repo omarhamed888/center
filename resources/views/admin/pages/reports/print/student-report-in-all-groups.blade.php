@@ -19,12 +19,6 @@
             <td>{{ $groupData['group']->study_class->name }}</td>
         </tr>
         <tr>
-            <th width="15%">{{__('Teacher')}}</th>
-            <td>{{ $groupData['group']->teacher->name }}</td>
-            <th width="15%">{{__('Subject')}}</th>
-            <td>{{ $groupData['group']->subject->name }}</td>
-        </tr>
-        <tr>
             <th width="15%">{{__('Attendance Days')}}</th>
             <td>{{ $groupData['attendance_count'] }}</td>
             <th width="15%">{{__('Absence Days')}}</th>
@@ -44,16 +38,18 @@
             </tr>
         </thead>
         <tbody>
-            @forelse ($groupData['sessions'] as $record)
-                @if ($record->students->first())
+            @if ($groupData['sessions']->isNotEmpty())
+                @foreach ($groupData['sessions'] as $record)
                     <tr>
                         <td>{{ $record->session_date->format('Y-m-d H:i') }}</td>
-                        <td>{{ $record->students->first()?->name }}</td>
+                        <td>{{ $record->students->first()?->name ?? '-' }}</td>
                         <td>
                             @if ($record->student_attendance->first()?->active == 1)
                                 <span class="text-success">&#10004;</span>
-                            @else
+                            @elseif ($record->student_attendance->first()?->active == 0)
                                 <span class="text-danger">&#10006;</span>
+                            @else
+                                <span class="text-muted">-</span>
                             @endif
                         </td>
                         <td>
@@ -67,15 +63,15 @@
                             </span>
                         </td>
                         <td>
-                            {{ $record->daily_follow_up->first()?->note ?? '' }}
+                            {{ $record->daily_follow_up->first()?->note ?? '-' }}
                         </td>
                     </tr>
-                @endif
-            @empty
+                @endforeach
+            @else
                 <tr>
                     <td colspan="6" class="text-center">{{ __('No records to show.') }}</td>
                 </tr>
-            @endforelse
+            @endif
         </tbody>
     </table>
 
@@ -155,9 +151,8 @@
     </table>
 @endif
 
-@if(isset($data['paymentRecords']))
-    <h4>{{ __('Payments') }}</h4>
-    <table class="table table-bordered mg-b-0 text-md-nowrap" style="margin-bottom: 30px;">
+<div class="col-12 table-responsive mt-4">
+    <table class="table table-bordered mg-b-0 text-md-nowrap">
         <thead>
             <tr>
                 <th>{{ __('Payment Date') }}</th>
@@ -170,26 +165,38 @@
             </tr>
         </thead>
         <tbody>
-            @foreach($data['paymentRecords'] as $record)
+            @if (isset($paymentRecords) && count($paymentRecords) > 0)
+                @forelse ($paymentRecords as $record)
+                    <tr>
+                        <td>{{ $record->payment_date->format('Y-m-d') }}</td>
+                        <td>{{ $record->student->name }}</td>
+                        <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>
+                        <td>{{ number_format($record->amount, 2) }}</td>
+                        <td>{{ number_format($record->discounted, 2) }}</td>
+                        <td>{{ number_format($record->paid, 2) }}</td>
+                        <td>{{ number_format($record->remain, 2) }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="7" class="text-center">{{ __('No records to show.') }}</td>
+                    </tr>
+                @endforelse
+                @if($paymentRecords->isNotEmpty())
+                    <tr>
+                        <td colspan="3" class="text-right"><strong>{{ __('Total') }}</strong></td>
+                        <td><strong>{{ number_format($paymentRecords->sum('amount'), 2) }}</strong></td>
+                        <td><strong>{{ number_format($paymentRecords->sum('discounted'), 2) }}</strong></td>
+                        <td><strong>{{ number_format($paymentRecords->sum('paid'), 2) }}</strong></td>
+                        <td><strong>{{ number_format($paymentRecords->sum('remain'), 2) }}</strong></td>
+                    </tr>
+                @endif
+            @else
                 <tr>
-                    <td>{{ $record->payment_date->format('Y-m-d') }}</td>
-                    <td>{{ $record->student->name }}</td>
-                    <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>
-                    <td>{{ number_format($record->amount, 2) }}</td>
-                    <td>{{ number_format($record->discounted, 2) }}</td>
-                    <td>{{ number_format($record->paid, 2) }}</td>
-                    <td>{{ number_format($record->remain, 2) }}</td>
+                    <td colspan="7" class="text-center">{{ __('No records to show.') }}</td>
                 </tr>
-            @endforeach
-            <tr>
-                <td colspan="3">{{__('Total')}}</td>
-                <td>{{number_format($record->sum('amount'), 2)}}</td>
-                <td>{{number_format($record->sum('discounted'), 2)}}</td>
-                <td>{{number_format($record->sum('paid'), 2)}}</td>
-                <td>{{number_format($record->sum('remain'), 2)}}</td>
-            </tr>
+            @endif
         </tbody>
     </table>
-@endif
+</div>
 
 @include('admin.pages.reports.print.footer')
