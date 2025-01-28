@@ -4,6 +4,8 @@
     <thead>
         <tr>
             <th>{{ __('Session Date Time') }}</th>
+            <th>{{ __('Teacher') }}</th>
+            <th>{{ __('Subject') }}</th>
             <th>{{ __('Name') }}</th>
             <th>{{ __('Homework Status') }}</th>
             <th>{{ __('Student Behavior') }}</th>
@@ -15,6 +17,8 @@
                 <td>
                     {{ \Carbon\Carbon::parse($record['group_session']['session_date'])->format('Y-m-d') }}
                 </td>
+                <td>{{ $record['group_session']['teacher']['name'] }}</td>
+                <td>{{ $record['group_session']['subject']['name'] }}</td>
                 <td>{{ $record['student']['name'] }}</td>
                 <td>
                     <span class="badge-dynamic" style="background-color: {{ $record['homework_status']['color'] }}">

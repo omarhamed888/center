@@ -90,6 +90,8 @@
                     <tr>
                         <th>{{ __('Exam Name') }}</th>
                         <th>{{ __('Date') }}</th>
+                        <th>{{ __('Teacher') }}</th>
+                        <th>{{ __('Subject') }}</th>
                         <th>{{ __('Name') }}</th>
                         <th>{{ __('Grade') }}</th>
                         <th>{{ __('Value') }}</th>
@@ -100,6 +102,8 @@
                         <tr>
                             <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
                             <td>{{ $record->exam_date }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->teacher->name }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->subject->name }}</td>
                             <td>{{ $record->student->name }}</td>
                             <td>{{ $record->exam_grade->grade }}</td>
                             <td>

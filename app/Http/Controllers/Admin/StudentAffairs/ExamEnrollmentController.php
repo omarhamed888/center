@@ -55,6 +55,10 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         if ($request->ajax()) {
             $examEnrollment = $this->examEnrollmentRepository->getAll();
             return DataTables::of($examEnrollment)
+                ->addColumn('subject', function ($row) {
+                    return $row->subject->name;
+                })
+
                 ->addColumn('actions', function ($row) {
                     return view('admin.pages.student-affairs.exam-enrollment.partials.actions', [
                         'id' => $row->id,

@@ -79,6 +79,8 @@
                 <thead>
                     <tr>
                         <th>{{ __('Session Date Time') }}</th>
+                        <th>{{ __('Teacher') }}</th>
+                        <th>{{ __('Subject') }}</th>
                         <th>{{ __('Name') }}</th>
                         <th>{{ __('Status') }}</th>
                     </tr>
@@ -89,6 +91,8 @@
                             <td>
                                 {{ $record->session->session_date->format('Y-m-d H:i') }}
                             </td>
+                            <td>{{ $record->session->teacher->name }}</td>
+                            <td>{{ $record->session->subject->name }}</td>
                             <td>{{ $record->student->name }}</td>
                             <td>
                                 @if ($record->active == 1)

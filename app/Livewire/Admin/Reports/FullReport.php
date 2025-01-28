@@ -86,7 +86,9 @@ class FullReport extends Component
                     },
                     'daily_follow_up' => function ($q) {
                         $q->where('student_id', $this->student_id);
-                    }
+                    },
+                    'teacher',
+                    'subject' 
                 ])
                 ->where('academic_year_id', $this->selectedAcademicYearId)
                 ->where('group_id', $this->selectedGroupId);
@@ -102,6 +104,7 @@ class FullReport extends Component
                 'studentName' => $this->studentName,
                 'group' => $group,
             ];
+            // dd($this->fullRecords);
         } else {
             $this->fullRecords = [];
         }
@@ -131,6 +134,7 @@ class FullReport extends Component
                     'final_grade' => $examGrade->exam_enrollment->subject->final_grade,
                     'grade_color' => $grading?$grading['color']: null,
                     'grade_name' => $grading?$grading['name']: null,
+                    'subject_name' => $subject->name,
                     'student' => $examGrade->student,
                     'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
                 ];

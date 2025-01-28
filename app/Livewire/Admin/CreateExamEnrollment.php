@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\Subject;
 use App\Models\ExamEnrollment;
 use Livewire\WithFileUploads;
+use App\RepositoryInterface\ExamEnrollmentInterface;
 
 class CreateExamEnrollment extends Component
 {
@@ -21,12 +22,16 @@ class CreateExamEnrollment extends Component
     public $image;
     public $examEnrollmentId;
     public $existingImage;
+    private $examEnrollmentRepository;
+
+    public function __construct()
+    {
+        $this->examEnrollmentRepository = app(ExamEnrollmentInterface::class);
+    }
 
     public function mount($examEnrollmentId = null)
     {
-        $this->groups = Group::where('active', 1)
-            ->withTranslation()
-            ->get();
+        $this->groups = $this->examEnrollmentRepository->getGroupsWithStudents();
 
         if ($examEnrollmentId) {
             $this->examEnrollmentId = $examEnrollmentId;
@@ -46,7 +51,7 @@ class CreateExamEnrollment extends Component
     {
         $group = Group::find($value);
         if ($group) {
-            $this->subjects = $group->subjects;
+            $this->subjects = $group->subjects()->whereHas('grades')->get();
         } else {
             $this->subjects = [];
         }

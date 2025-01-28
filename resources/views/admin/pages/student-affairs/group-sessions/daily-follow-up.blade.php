@@ -69,9 +69,7 @@
                                                 </select>
                                             </td>
                                             <td>
-                                                <textarea name="notes[{{ $student->id }}]" class="form-control" rows="2">
-                                                    {{ $student->daily_follow_up($session->id) ? $student->daily_follow_up($session->id)->note : '' }}
-                                                </textarea>
+                                                <textarea name="notes[{{ $student->id }}]" class="form-control" rows="2">{{ $student->daily_follow_up($session->id) ? $student->daily_follow_up($session->id)->note : '' }}</textarea>
                                             </td>
                                         </tr>
                                     @endforeach
