@@ -21,8 +21,8 @@
     		                    <th width="15%">{{__('Group')}}</th><td>{{$session->group->name}}</td>
     		                </tr>
     		                <tr>
-    		                    <th width="15%">{{__('Teacher')}}</th><td>{{$session->group->teacher->name}}</td>
-    		                    <th width="15%">{{__('Subject')}}</th><td>{{$session->group->subject->name}}</td>
+    		                    <th width="15%">{{__('Teacher')}}</th><td>{{$session->teacher->name}}</td>
+    		                    <th width="15%">{{__('Subject')}}</th><td>{{$session->subject->name}}</td>
     		                </tr>
     		                <tr>
     		                    <th width="15%">{{__('Study Class')}}</th><td>{{$session->group->study_class->name}}</td>
@@ -69,7 +69,9 @@
                                                 </select>
                                             </td>
                                             <td>
-                                                <textarea name="notes[{{ $student->id }}]" class="form-control" rows="2">{{ $student->note }}</textarea>
+                                                <textarea name="notes[{{ $student->id }}]" class="form-control" rows="2">
+                                                    {{ $student->daily_follow_up($session->id) ? $student->daily_follow_up($session->id)->note : '' }}
+                                                </textarea>
                                             </td>
                                         </tr>
                                     @endforeach

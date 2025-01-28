@@ -20,6 +20,10 @@
 		                        <th width="15%">{{__('Date & Time')}}</th><td>{{$session->session_date}}</td>
 		                        <th width="15%">{{__('Group')}}</th><td>{{$session->group->name}}</td>
 		                    </tr>
+                            <tr>
+		                        <th width="15%">{{__('Teacher')}}</th><td>{{$session->teacher->name}}</td>
+		                        <th width="15%">{{__('Subject')}}</th><td>{{$session->subject->name}}</td>
+		                    </tr>
 		                    <tr>
 		                        <th width="15%">{{__('Study Class')}}</th><td>{{$session->group->study_class->name}}</td>
 		                        <th width="15%">{{__('Classroom')}}</th><td>{{$session->group->classroom->name}}</td>
