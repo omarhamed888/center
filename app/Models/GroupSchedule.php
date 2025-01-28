@@ -19,6 +19,8 @@ class GroupSchedule extends Model
         'end_time',
     ];
 
+    protected $appends = ['academic_year'];
+
     public function group()
     {
         return $this->belongsTo(Group::class, 'group_id', 'id');
@@ -29,12 +31,12 @@ class GroupSchedule extends Model
         return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 
-    public function getTeacherAttribute()
+    public function getTeacherNameAttribute()
     {
-        return $this->group->teacher->name ?? __('N/A');
+        return $this->subject->teacher->name ?? __('N/A');
     }
 
-    public function getClassroomAttribute()
+    public function getClassroomNameAttribute()
     {
         return $this->group->classroom->name ?? __('N/A');
     }
@@ -59,5 +61,29 @@ class GroupSchedule extends Model
     public function getEndTimeAttribute($value)
     {
         return \Carbon\Carbon::createFromFormat('H:i:s', $value)->format('H:i');
+    }
+
+    public function academicYear()
+    {
+        return $this->hasOneThrough(
+            AcademicYear::class,
+            Group::class, 
+            'id', 
+            'id', 
+            'group_id',
+            'academic_year_id'
+        );
+    }
+
+    public function teacher()
+    {
+        return $this->hasOneThrough(
+            Teacher::class,
+            Subject::class, 
+            'id', 
+            'id', 
+            'subject_id',
+            'teacher_id'
+        );
     }
 }

@@ -110,6 +110,7 @@ class UniqueGroupSchedule implements Rule
         // return DB::table('groups')->where('id', $this->groupId)->value('teacher_id');
         return DB::table('group_subjects')
             ->where('group_id', $this->groupId)
+            ->where('subject_id', $this->subjectId)
             ->where('academic_year_id', $this->getGroupPeriodId())
             ->value('teacher_id');
     }

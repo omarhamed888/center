@@ -25,8 +25,6 @@ class Group extends Model implements TranslatableContract
         'active',
         'academic_year_id',
         'study_class_id',
-        'subject_id',
-        'teacher_id',
         'classroom_id',
         'payment_student',
         'student_number',
