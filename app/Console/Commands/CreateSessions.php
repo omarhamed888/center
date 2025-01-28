@@ -56,18 +56,35 @@ class CreateSessions extends Command
             ])->exists();
 
             if (!$exists) {
-                GroupSession::create([
+                $session = GroupSession::create([
                     'group_id' => $schedule->group_id,
                     'teacher_id' => $schedule->teacher->id,
                     'subject_id' => $schedule->subject_id,
                     'academic_year_id' => $schedule->academic_year->id,
                     'session_date' => $currentDateTime,
                 ]);
-                $this->info('Group sessions have been successfully generated.');
+
+                $studentIds = $schedule->group->student_group()
+                    ->where('student_groups.academic_year_id', $schedule->group->academic_year_id)
+                    ->pluck('student_id')
+                    ->toArray();
+
+                $data = array_map(function ($studentId) use ($session) {
+                        return [
+                            'group_session_id' => $session->id,
+                            'student_id' => $studentId,
+                        ];
+                    }, $studentIds);
+
+                StudentAttendance::insert($data);
+
+                $this->info("Session created for group {$schedule->group_id}.");
+            } else {
+                $this->info("Session already exists for group {$schedule->group_id}.");
             }
         }
 
-        $this->info('nothing created.'. $currentTime);
+        $this->info('Sessions check completed at '.$currentDateTime);
     }
 
 }
