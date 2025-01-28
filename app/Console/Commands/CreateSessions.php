@@ -44,6 +44,7 @@ class CreateSessions extends Command
                 $query->where('start_date', '<=', $now)
                       ->where('end_date', '>=', $now);
             })
+            ->whereHas('students')
             ->get();
 
         foreach ($schedules as $schedule) {

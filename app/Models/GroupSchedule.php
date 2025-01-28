@@ -86,4 +86,17 @@ class GroupSchedule extends Model
             'teacher_id'
         );
     }
+
+    public function students()
+    {
+        return $this->group()->student_group;
+        /*return $this->hasManyThrough(
+            Student::class,
+            StudentGroup::class, 
+            'group_id',
+            'id', 
+            'id',
+            'student_id'
+        );*/
+    }
 }

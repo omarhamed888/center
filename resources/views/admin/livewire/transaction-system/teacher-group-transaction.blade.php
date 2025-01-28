@@ -49,6 +49,7 @@
 				<thead>
 					<tr>
 						<th>{{__('Name (Code)')}}</th>
+						<th>{{__('Payment Type')}}</th>
 						<th>{{__('Group')}}</th>
 						<th>{{__('Billing Month')}}</th>
 						<th>{{__('Payment Date')}}</th>
@@ -72,6 +73,7 @@
 								<input type="hidden" name="amount[{{$group->id}}]" value="{{$group->payment_teacher}}">
 								<input type="hidden" name="teacher_id[{{$group->id}}]" value="{{$group->teacher_id}}">
 								<input type="hidden" name="paid[{{$group->id}}]" value="{{$paid[$group->id]}}">
+								<input type="hidden" name="payment_type[{{$group->id}}]" value="{{$payment_type[$group->id]}}">
 							</td>
 							{{-- <td>
 								<input 
@@ -85,6 +87,7 @@
 									wire:keyup.debounce.300ms="changePaidPayment({{$group->id}})"
 									required >
 							</td> --}}
+							<td>{{__($payment_type[$group->id])}}</td>
 							<td>
 								<input 
 									wire:model="bonus.{{ $group->id }}" 

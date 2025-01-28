@@ -28,7 +28,9 @@ class TeacherTransactionDetail extends Model implements Auditable
         'paid',
         'total',
         'payment_status_id',
-        'payment_date'
+        'payment_date',
+        'payment_type',
+        'subject_id'
     ];
 
     protected $casts = [

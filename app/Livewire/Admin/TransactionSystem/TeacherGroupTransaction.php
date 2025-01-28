@@ -26,9 +26,11 @@ class TeacherGroupTransaction extends Component
         $amount = [],
         $paid = [],
         $bonus = [],
+        $payment_type = [],
         $discounted = [],
         $status = [],
-        $search;
+        $search,
+        $teachers;
 
     public function __construct()
     {
@@ -62,6 +64,7 @@ class TeacherGroupTransaction extends Component
             'payment_date',
             'paid',
             'bonus',
+            'payment_type',
             'discounted',
             'status'
         ]);
@@ -91,7 +94,7 @@ class TeacherGroupTransaction extends Component
     {
         $this->resetComponentData();
         if ($this->billingMonth && !$this->editMode) {
-            $this->groups = $this->transactionsRepository->getPaidTeachers($this->academic_year_id);
+            $this->teachers = $this->transactionsRepository->getPaidTeachers($this->academic_year_id);
         } elseif ($this->editMode) {
             $this->groups = $this->transactionsRepository->getTransactionDetailsGroups($this->transaction->id);
         }
@@ -111,14 +114,35 @@ class TeacherGroupTransaction extends Component
                 $this->payment_date[$transaction->group_id] = $transaction->payment_date->format('Y-m-d');
             }
         } else {
-            foreach ($this->groups as $group) {
-                $this->amount[$group->id] = $group->payment_teacher;
+            dd($this->teachers);
+            foreach ($this->teachers as $key => $teacher) {
+                if ($teacher->employment_type === 'full_time') { // Monthly
+                    $this->amount[] = $teacher->salary;
+                    $this->payment_type[] = $teacher->employment_type;
+                    $this->paid[] = floatval($teacher->salary);
+                    $this->bonus[] = 0.00;
+                    $this->discounted[] = 0.00;
+                    $this->status[] = 4;
+                    $this->payment_date[] = '-';
+                } elseif ($teacher->employment_type === 'part_time') { // By Group
+                    foreach ($teacher->groups as $value) {
+                        $this->amount[] = $teacher->salary;
+                        $this->payment_type[] = $teacher->employment_type;
+                        $this->paid[] = floatval($teacher->salary);
+                        $this->bonus[] = 0.00;
+                        $this->discounted[] = 0.00;
+                        $this->status[] = 4;
+                        $this->payment_date[] = '-';
+                    }
+                }
+                /*$this->amount[$group->id] = $group->payment_teacher;
                 $this->paid[$group->id] = floatval($group->payment_teacher);
                 $this->bonus[$group->id] = 0.00;
                 $this->discounted[$group->id] = 0.00;
                 $this->status[$group->id] = 4;
-                $this->payment_date[$group->id] = '-';
+                $this->payment_date[$group->id] = '-';*/
             }
+                dd($this);
         }
     }
 

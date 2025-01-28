@@ -4,6 +4,7 @@ namespace App\Repositories;
 use App\RepositoryInterface\TeacherGroupTransactionInterface;
 use App\Models\TeacherTransaction;
 use App\Models\TeacherTransactionDetail;
+use App\Models\Teacher;
 use App\Models\Group;
 use Carbon\Carbon;
 
@@ -67,7 +68,16 @@ class DBTeacherGroupTransactionRepository implements TeacherGroupTransactionInte
 
     public function getPaidTeachers($academic_year_id = null, string $search = null)
     {
-        return Group::whereHas('student_group')
+        return Teacher::where('active', 1)
+                ->with(['groups' => function ($q) use ($academic_year_id) {
+                    $q->where('academic_year_id', $academic_year_id);
+                }])
+                ->whereHas('groups', function ($q) use ($academic_year_id) {
+                    $q->where('academic_year_id', $academic_year_id);
+                })
+                ->get();
+
+        /*return Group::whereHas('student_group')
             ->when($academic_year_id, function ($qry) use ($academic_year_id) {
                 $qry->where('academic_year_id', $academic_year_id);
             })
@@ -77,7 +87,7 @@ class DBTeacherGroupTransactionRepository implements TeacherGroupTransactionInte
                     ->where('name', 'like', '%' . $search . '%')
                     ->orWhere('code', 'like', '%' . $search . '%');
             })
-            ->get();
+            ->get();*/
     }
 
     public function getTransactionDetailsGroups($transactionId)
