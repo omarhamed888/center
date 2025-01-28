@@ -44,7 +44,7 @@ class CreateSessions extends Command
             })
             ->with([
                 'student_group',
-                'teacher', 
+                // 'teacher', 
                 'group_schedule',
                 'academic_year',
                 'subject' => function ($query) {
@@ -58,7 +58,7 @@ class CreateSessions extends Command
                 }
             ])
             ->get();
-
+dd($groups);
         foreach ($groups as $group) {
             $sessionExists = GroupSession::where('group_id', $group->id)
                 ->where('academic_year_id', $group->academic_year_id)

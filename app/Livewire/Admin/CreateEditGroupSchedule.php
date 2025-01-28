@@ -32,8 +32,12 @@ class CreateEditGroupSchedule extends Component
             $this->editMode = true;
             $this->group_id = $group_id;
             $this->subject_id = $subject_id;
-            $this->getGroupData(); 
-            foreach ($this->group->group_schedule as $key => $schedule) {
+            $this->getGroupData();
+            $schedules = $this->group
+                ->group_schedule()
+                ->where('subject_id', $subject_id)
+                ->get();
+            foreach ($schedules as $key => $schedule) {
                 if ($key == 0) {
                     $this->fill([
                         'inputs' => collect([['day_of_week' => $schedule->day_of_week, 'start_time' => $schedule->start_time, 'end_time' => $schedule->end_time, 'schedule_id' => $schedule->id]]),
@@ -43,7 +47,7 @@ class CreateEditGroupSchedule extends Component
                 }
                 $this->dispatch('addItem', ['key' => $key+1]);
             }
-            $this->groups = $this->groupScheduleRepository->getGroupsHaveNoSchedules($group_id);
+            $this->groups = $this->groupScheduleRepository->getGroupsHaveNoSchedules($group_id, $this->subject_id);
         } else {
             $this->addInput();
             $this->groups = $this->groupScheduleRepository->getGroupsHaveNoSchedules();

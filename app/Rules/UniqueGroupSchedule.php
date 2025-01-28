@@ -31,7 +31,7 @@ class UniqueGroupSchedule implements Rule
 
     public function passes($attribute, $value)
     {
-        foreach ($value as $slot) {
+        foreach ($value as $key => $slot) {
             $scheduleId = $slot['schedule_id'];
             $dayOfWeek = $slot['day_of_week'];
             $startTime = $slot['start_time'];

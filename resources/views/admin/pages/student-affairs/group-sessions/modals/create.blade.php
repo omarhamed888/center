@@ -6,7 +6,7 @@
 			</div>
 			<form method="POST" action="{{route(auth()->getDefaultDriver().'.group-sessions.store')}}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
 				@csrf
-				<livewire:admin.edit-group-session />
+				<livewire:admin.create-group-session />
 			</form>
 		</div>
 	</div>

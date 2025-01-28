@@ -39,6 +39,8 @@ class DBGroupSessionRepository implements GroupSessionInterface
                 'group' => function ($query) {
                     $query->withTranslation();
                 },
+                'teacher',
+                'subject',
                 'daily_follow_up',
                 'students',
                 'student_attendance',
