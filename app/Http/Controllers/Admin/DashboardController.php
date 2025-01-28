@@ -181,8 +181,8 @@ class DashboardController extends Controller
                   $events[] = [
                       'id' => $schedule->id,
                       'title' => "{$schedule->group->name}",
-                      'subject' => $schedule->group->subject->name,
-                      'teacher' => $schedule->group->teacher->name,
+                      'subject' => $schedule->subject->name,
+                      'teacher' => $schedule->teacher->name,
                       'studyClass' => $schedule->group->study_class->name,
                       'classroom'=> $schedule->group->classroom->name,
                       'start' => Carbon::parse($eventDateFormatted . ' ' . $startTime),

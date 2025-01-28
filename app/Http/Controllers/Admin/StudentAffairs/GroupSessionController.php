@@ -67,7 +67,7 @@ class GroupSessionController extends Controller implements HasMiddleware
             toastr()->success(__('Record successfully created.'));
             return redirect()->route(auth()->getDefaultDriver().'.group-sessions.show', $recordId);
         } catch (\Exception $e) {
-            // dd($e->getMessage());
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

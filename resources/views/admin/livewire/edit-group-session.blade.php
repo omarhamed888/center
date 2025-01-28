@@ -12,7 +12,7 @@
         @method('PUT')
 		<div class="modal-body">
 	        <div class="row m-2">
-	            <div class="col-md-12">
+	            <div class="col-md-6">
 	                <div class="form-group">
 	                    <label for="group_id">{{__('Group')}}</label>
 	                    <select class="form-control" name="group_id" required>
@@ -20,6 +20,14 @@
 	                    </select>
 	                </div>
 	            </div>
+				<div class="col-6">
+					<div class="form-group">
+						<label class="form-label">{{ __('Subject') }}</label>
+						<select class="form-control" wire:model="subject_id" name="subject_id" required>
+							<option value="{{$modalData->group->id}}" selected>{{$modalData->subject->name}}</option>
+						</select>
+					</div>
+				</div>
 	            <div class="col-md-6">
 	            	<label for="start_date">{{__('Start Date')}}</label>
 					<div class="input-group">

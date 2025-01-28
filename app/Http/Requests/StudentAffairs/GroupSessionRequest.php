@@ -25,6 +25,7 @@ class GroupSessionRequest extends FormRequest
             'group_id'   => 'required|numeric|exists:groups,id',
             'start_date' => 'nullable|date',
             'start_time' => 'nullable|date_format:H:i',
+            'subject_id'   => 'required|exists:subjects,id',
         ];
     }
 }
