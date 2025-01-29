@@ -38,9 +38,11 @@ class DBExamGradesRepository implements ExamGradesInterface
         return ExamGrades::where('test_id', $testId)->get();
     }
 
-    public function findById($id)
+    public function findById($examGradeId)
     {
-        return ExamGrades::findOrFail($id);
+        $examGrade = ExamGrades::find($examGradeId);
+
+        return $examGrade;
     }
 
     public function update(int $id, array $data)
@@ -48,15 +50,6 @@ class DBExamGradesRepository implements ExamGradesInterface
         $testId = $data['test_id'];
         $grades = $data['grades'];
         $academicYearId = $data['academic_year_id'];
-
-        foreach ($grades as $studentId => $grade) {
-            $this->updateGrade([
-                'student_id' => $studentId,
-                'grade' => $grade,
-                'test_id' => $testId,
-                'academic_year_id' => $academicYearId
-            ]);
-        }
 
         return ExamGrades::find($id);
     }
@@ -100,4 +93,10 @@ class DBExamGradesRepository implements ExamGradesInterface
         return false;
     }
 
+    public function findByStudentIdAndTestId($studentId, $testId)
+    {
+        return ExamGrades::where('student_id', $studentId)
+            ->where('test_id', $testId)
+            ->first();
+    }
 }
