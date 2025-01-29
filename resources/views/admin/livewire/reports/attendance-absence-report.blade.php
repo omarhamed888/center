@@ -104,7 +104,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center">{{ __('No Attendance Records Found') }}</td>
+                            <td colspan="5" class="text-center">{{ __('No Attendance Records Found') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

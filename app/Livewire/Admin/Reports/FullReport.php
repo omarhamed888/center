@@ -60,7 +60,13 @@ class FullReport extends Component
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id);
             $query->where('academic_year_id', $this->selectedAcademicYearId);
-        })->get();
+        })->get()->map(function ($student) {
+            return [
+                'id' => $student->id,
+                'name' => $student->name,
+                'code' => $student->code,
+            ];
+        });
 
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
 
@@ -73,6 +79,7 @@ class FullReport extends Component
         if ($this->selectedGroupId && $this->student_id) {
             $student = Student::find($this->student_id);
             $this->studentName = $student->name;
+            $this->studentId = $student->id;
 
             $group = Group::with(['study_class'])
                 ->find($this->selectedGroupId);
@@ -88,23 +95,30 @@ class FullReport extends Component
                         $q->where('student_id', $this->student_id);
                     },
                     'teacher',
-                    'subject' 
+                    'subject'
                 ])
                 ->where('academic_year_id', $this->selectedAcademicYearId)
                 ->where('group_id', $this->selectedGroupId);
 
             $sessions = $query->get();
 
-            $filteredSessions = $sessions->filter(function ($session) {
-                return $session->student_attendance->isNotEmpty();
+            $filteredSessions = $sessions->map(function ($session) {
+                return [
+                    'session_date' => $session->session_date,
+                    'teacher' => $session->teacher,
+                    'subject' => $session->subject,
+                    'student' => $session->students->first(),
+                    'attendance' => $session->student_attendance->first(),
+                    'daily_follow_up' => $session->daily_follow_up->first(),
+                ];
             });
 
             $this->fullRecords = [
                 'sessions' => $filteredSessions,
                 'studentName' => $this->studentName,
+                'studentId' => $this->studentId,
                 'group' => $group,
             ];
-            // dd($this->fullRecords);
         } else {
             $this->fullRecords = [];
         }
@@ -126,6 +140,7 @@ class FullReport extends Component
 
             $this->gradesRecords = $query->get()->map(function ($examGrade) {
                 $subject = $examGrade->exam_enrollment->subject;
+                $teacher = $examGrade->exam_enrollment->teacher;
                 $grading = $subject->calcGrade($examGrade->grade);
 
                 return (object)[
@@ -135,6 +150,7 @@ class FullReport extends Component
                     'grade_color' => $grading?$grading['color']: null,
                     'grade_name' => $grading?$grading['name']: null,
                     'subject_name' => $subject->name,
+                    'teacher_name' => $teacher->name,
                     'student' => $examGrade->student,
                     'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
                 ];
