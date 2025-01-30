@@ -90,7 +90,7 @@
                     showButtons: false,
                     preferredFormat: "hex",
                 });
-                spectrum("set", '#00000');
+                spectrum("set", '#4b5320');
                 if (color)
                     spectrum("set", color);
             }, 100);
