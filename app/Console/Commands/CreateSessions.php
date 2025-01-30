@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use App\Models\GroupSession;
 use App\Models\Group;
 use App\Models\StudentAttendance;
+use App\Models\GroupSchedule;
 use Carbon\Carbon;
 
 class CreateSessions extends Command
@@ -30,52 +31,44 @@ class CreateSessions extends Command
     public function handle()
     {
         $now = Carbon::now();
-        $todayDayOfWeek = $now->dayOfWeek; 
+        $today = $now->dayOfWeek; 
+        $currentDate = $now->toDateString();
         $currentTime = $now->format('H:i');
         $currentDateTime = $now->format('Y-m-d H:i');
 
-        $groups = Group::whereHas('academic_year', function ($query) use ($now) {
+        $schedules = GroupSchedule::where([
+                'day_of_week' => $today,
+                'start_time' => $currentTime
+            ])
+            ->whereHas('academicYear', function ($query) use ($now) {
                 $query->where('start_date', '<=', $now)
                       ->where('end_date', '>=', $now);
             })
-            ->whereHas('group_schedule', function ($query) use ($todayDayOfWeek, $currentTime) {
-                $query->where('day_of_week', $todayDayOfWeek)
-                      ->where('start_time', $currentTime);
+            ->whereHas('students', function ($q) {
+                $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
             })
-            ->with([
-                'student_group',
-                'teacher', 
-                'group_schedule',
-                'academic_year',
-                'subject' => function ($query) {
-                    $query->withTranslation();
-                },
-                'classroom' => function ($query) {
-                    $query->withTranslation();
-                },
-                'study_class' => function ($query) {
-                    $query->withTranslation();
-                }
-            ])
             ->get();
 
-        foreach ($groups as $group) {
-            $sessionExists = GroupSession::where('group_id', $group->id)
-                ->where('academic_year_id', $group->academic_year_id)
-                ->where('session_date', $currentDateTime)
-                ->exists();
+        foreach ($schedules as $schedule) {
+            $exists = GroupSession::where([
+                'group_id' => $schedule->group_id,
+                'teacher_id' => $schedule->teacher->id,
+                'subject_id' => $schedule->subject_id,
+                'session_date' => $currentDateTime,
+                'academic_year_id' => $schedule->academic_year->id
+            ])->exists();
 
-            if (!$sessionExists) {
+            if (!$exists) {
                 $session = GroupSession::create([
-                    'group_id' => $group->id,
-                    'teacher_id' => $group->teacher_id,
-                    'subject_id' => $group->subject_id,
-                    'academic_year_id' => $group->academic_year_id,
+                    'group_id' => $schedule->group_id,
+                    'teacher_id' => $schedule->teacher->id,
+                    'subject_id' => $schedule->subject_id,
+                    'academic_year_id' => $schedule->academic_year->id,
                     'session_date' => $currentDateTime,
                 ]);
 
-                $studentIds = $group->student_group()
-                    ->where('student_groups.academic_year_id', $group->academic_year_id)
+                $studentIds = $schedule->group->student_group()
+                    ->where('student_groups.academic_year_id', $schedule->group->academic_year_id)
                     ->pluck('student_id')
                     ->toArray();
 
@@ -88,9 +81,9 @@ class CreateSessions extends Command
 
                 StudentAttendance::insert($data);
 
-                $this->info("Session created for group {$group->id}.");
+                $this->info("Session created for group {$schedule->group_id}.");
             } else {
-                $this->info("Session already exists for group {$group->id}.");
+                $this->info("Session already exists for group {$schedule->group_id}.");
             }
         }
 

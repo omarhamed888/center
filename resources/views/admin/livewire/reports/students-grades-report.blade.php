@@ -68,12 +68,10 @@
         <div class="col-12 table-responsive">
             <table class="table table-bordered mg-b-12 text-md-nowrap">
                 <tr>
-                    <th width="15%">{{__('Teacher')}}</th><td>{{$groups->teacher->name}}</td>
-                    <th width="15%">{{__('Subject')}}</th><td>{{$groups->subject->name}}</td>
                     <th width="15%">{{__('Study Class')}}</th><td>{{$groups->study_class->name}}</td>
+                    <th width="15%">{{__('Classroom')}}</th><td>{{$groups->classroom->name}}</td>
                 </tr>
                 <tr>
-                    <th width="15%">{{__('Classroom')}}</th><td>{{$groups->classroom->name}}</td>
                     <th width="15%">{{__('Student Number')}}</th><td>{{$groups->student_number-$groups->remain}}</td>
                     <th width="15%">{{__('Student Remain Number')}}</th><td>{{$groups->remain}}</td>
                 </tr>
@@ -85,13 +83,15 @@
     @endif
 
     @if ($gradesRecords)
-        @livewire('admin.reports.print-pdf', ['title' => __('Student Grades Report'), 'view' => 'admin.pages.reports.print.students-grades', 'data' => $gradesRecords->toArray()])
+        @livewire('admin.reports.print-pdf', ['title' => __('Students Grades Report'), 'view' => 'admin.pages.reports.print.students-grades', 'data' => $gradesRecords->toArray()])
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
                     <tr>
                         <th>{{ __('Exam Name') }}</th>
                         <th>{{ __('Date') }}</th>
+                        <th>{{ __('Teacher') }}</th>
+                        <th>{{ __('Subject') }}</th>
                         <th>{{ __('Name') }}</th>
                         <th>{{ __('Grade') }}</th>
                         <th>{{ __('Value') }}</th>
@@ -102,6 +102,8 @@
                         <tr>
                             <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
                             <td>{{ $record->exam_date }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->teacher->name }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->subject->name }}</td>
                             <td>{{ $record->student->name }}</td>
                             <td>{{ $record->exam_grade->grade }}</td>
                             <td>
@@ -112,7 +114,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" style="text-align: center;">{{ __('No Grades Found') }}</td>
+                            <td colspan="7" style="text-align: center;">{{ __('No Grades Found') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

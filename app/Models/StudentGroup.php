@@ -17,6 +17,7 @@ class StudentGroup extends Model
     protected $fillable = [
         'student_id',
         'group_id',
+        'academic_year_id'
     ];
 
     protected static function boot() {

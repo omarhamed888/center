@@ -80,13 +80,16 @@ Route::prefix('student-affairs')->group(function () {
 
 	// Group Schedules
 	Route::resource('group-schedules', GroupScheduleController::class);
+	Route::get('group-schedules/{group_id}/{subject_id}/edit', [GroupScheduleController::class, 'edit'])->name('group-schedules.edit');
+	Route::put('group-schedules/{group_id}/{subject_id}/update', [GroupScheduleController::class, 'update'])->name('group-schedules.update');
+	Route::delete('group-schedules/{group_id}/{subject_id}', [GroupScheduleController::class, 'destroy'])->name('group-schedules.destroy');
 
 	// Students Groups
 	Route::resource('student-groups', StudentGroupController::class);
 
 	// Group Sessions
 	Route::resource('group-sessions', GroupSessionController::class);
-	Route::get('group-sessions/{id}/dailyFollowUp', [App\Http\Controllers\Admin\StudentAffairs\GroupSessionController::class, 'dailyFollowUp'])->name('group-sessions.dailyFollowUp');
+	Route::get('group-sessions/{id}/dailyFollowUp', [GroupSessionController::class, 'dailyFollowUp'])->name('group-sessions.dailyFollowUp');
 	Route::post('group-sessions/student-attendance/{session_id}', [GroupSessionController::class, 'updateStudentAttendance'])->name('group-sessions.student-attendance');
 	Route::post('group-sessions/daily-follow-up/{session_id}', [GroupSessionController::class, 'updateDailyFollowUp'])->name('group-sessions.daily-follow-up');
 

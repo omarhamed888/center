@@ -67,7 +67,7 @@ class GroupSessionController extends Controller implements HasMiddleware
             toastr()->success(__('Record successfully created.'));
             return redirect()->route(auth()->getDefaultDriver().'.group-sessions.show', $recordId);
         } catch (\Exception $e) {
-            // dd($e->getMessage());
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
@@ -131,8 +131,8 @@ class GroupSessionController extends Controller implements HasMiddleware
     public function dailyFollowUp($id)
     {
         $session = $this->groupSessionRepository->findById($id);
-        $homeworkStatus = $this->homeworkStatusRepository->getAll();
-        $studentBehaviours = $this->studentBehaviourRepository->getAll();
+        $homeworkStatus = $this->homeworkStatusRepository->getActiveRecords();
+        $studentBehaviours = $this->studentBehaviourRepository->getActiveRecords();
 
         if ($session) {
             return view('admin.pages.student-affairs.group-sessions.daily-follow-up', compact('session', 'homeworkStatus', 'studentBehaviours'));

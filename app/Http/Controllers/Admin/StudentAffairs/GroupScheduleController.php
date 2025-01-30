@@ -41,7 +41,12 @@ class GroupScheduleController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $data = $this->groupScheduleRepository->getAll();
             return DataTables::of($data)
-                ->addColumn('actions', 'admin.pages.student-affairs.group-schedules.partials.actions')
+                ->addColumn('actions', function ($row) {
+                    return view('admin.pages.student-affairs.group-schedules.partials.actions', [
+                        'group_id' => $row->group_id,
+                        'subject_id' => $row->subject_id,
+                    ]);
+                })
                 ->rawColumns(['actions'])
                 ->make(true);
         }
@@ -83,18 +88,18 @@ class GroupScheduleController extends Controller implements HasMiddleware
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit($id): View
+    public function edit($group_id, $subject_id): View
     {
-        return view('admin.pages.student-affairs.group-schedules.edit', compact('id'));
+        return view('admin.pages.student-affairs.group-schedules.edit', compact('group_id', 'subject_id'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(GroupScheduleRequest $request, $group_schedule): RedirectResponse
+    public function update(GroupScheduleRequest $request, $group_id, $subject_id): RedirectResponse
     {
         try {
-            $record = $this->groupScheduleRepository->update($group_schedule, $request->validated());
+            $record = $this->groupScheduleRepository->update($group_id, $subject_id, $request->validated());
             if ($record)
                 toastr()->success(__('Record successfully updated.'));
             else
@@ -109,16 +114,16 @@ class GroupScheduleController extends Controller implements HasMiddleware
             return redirect()->route(auth()->getDefaultDriver().'.group-schedules.index');
         }
 
-        return redirect()->route(auth()->getDefaultDriver().'.group-schedules.edit', $record);
+        return redirect()->route(auth()->getDefaultDriver().'.group-schedules.edit', [$group_id, $subject_id]);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id): RedirectResponse
+    public function destroy($group_id, $subject_id): RedirectResponse
     {
         try {
-            $return = $this->groupScheduleRepository->delete($id);
+            $return = $this->groupScheduleRepository->delete($group_id, $subject_id);
             if (!$return)
                 toastr()->error(__('You cannot delete your own account.'));
             else 

@@ -60,7 +60,7 @@ class StudentsGradesReport extends Component
     {
         $this->selectedGroupId = $groupId;
 
-        $this->groups = Group::with(['teacher', 'subject', 'study_class', 'classroom', 'academic_year'])
+        $this->groups = Group::with(['study_class', 'classroom', 'academic_year'])
             ->find($groupId);
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($groupId) {
@@ -88,7 +88,7 @@ class StudentsGradesReport extends Component
         }
 
         if ($this->selectedGroupId) {
-            $query = ExamGrades::with(['exam_enrollment.group', 'exam_enrollment.subject.grades.translations'])
+            $query = ExamGrades::with(['exam_enrollment.group', 'exam_enrollment.subject.grades.translations', 'exam_enrollment.teacher', 'exam_enrollment.subject'])
                 ->whereHas('exam_enrollment', function ($query) {
                     $query->where('group_id', $this->selectedGroupId);
                     $query->where('academic_year_id', $this->selectedAcademicYearId);

@@ -69,11 +69,11 @@
 			    },
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
-                    { data: 'name', name: 'name' },
-                    { data: 'teacher.name', name: 'teacher.name' },
+                    { data: 'group.name', name: 'group.name' },
+                    { data: 'subject.teacher.name', name: 'subject.teacher.name' },
                     { data: 'subject.name', name: 'subject.name' },
-                    { data: 'study_class.name', name: 'study_class.name' },
-                    { data: 'classroom.name', name: 'classroom.name' },
+                    { data: 'group.study_class.name', name: 'group.study_class.name' },
+                    { data: 'group.classroom.name', name: 'group.classroom.name' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',

@@ -47,7 +47,7 @@ class TeachersPaymentsReport extends Component
                 $this->records = [];
                 $this->start_date = $this->end_date = null;
             } else {
-                $query = TeacherTransactionDetail::with(['teacher', 'payment_status'])
+                $query = TeacherTransactionDetail::with(['transaction', 'teacher', 'payment_status', 'group', 'subject'])
                     ->whereBetween('payment_date', [$this->start_date. ' 00:00:00', $this->end_date. ' 23:59:59']);
 
                 if ($this->payment_status_id && $this->payment_status_id != 'all') 

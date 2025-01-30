@@ -539,5 +539,10 @@
     "Grades uploaded successfully." : "تم رفع الدرجات بنجاح",
     "Please select an exam first." : "من فضلك إختر إمتحان أولا",
     "Please select a file to upload." : "من فضلك إختر ملف أولا",
-    "Import Errors": "أخطاء الاستيراد"
+    "Import Errors": "أخطاء الاستيراد",
+    "Grade exceeds the maximum allowed grade for this subject." : "لا ينبغى للدرجة ان تتجاوز الدرجة النهائية للمادة",
+    "Payment Type": "طريقة الدفع",
+    "part_time": "بالمجموعة",
+    "full_time": "شهري",
+    "Teacher Name": "إسم المدرس"
 }

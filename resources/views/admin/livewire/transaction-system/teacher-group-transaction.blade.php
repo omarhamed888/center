@@ -1,9 +1,4 @@
 <div>
-	<div wire:loading wire:target="getGroupData" class="text-center mg-b-20 mb-4 mt-2 w-100">
-        <div class="spinner-border" role="status">
-            <span class="sr-only">{{__('Loading...')}}</span>
-        </div>
-    </div>
     <div class="row mr-1">
 	    <div class="col-4">
 	        <div class="form-group">
@@ -34,7 +29,13 @@
 	    </div>
 	</div>
 
-    @if ($groups)
+	<div wire:loading wire:target="getTeacherBilling" class="text-center mg-b-20 mb-4 mt-2 w-100">
+        <div class="spinner-border" role="status">
+            <span class="sr-only">{{__('Loading...')}}</span>
+        </div>
+    </div>
+
+    @if ($rows)
     <div class="col-12 mt-3">
     	<div class="mb-3 col-6 p-0">
 	        <input
@@ -49,11 +50,10 @@
 				<thead>
 					<tr>
 						<th>{{__('Name (Code)')}}</th>
-						<th>{{__('Group')}}</th>
-						<th>{{__('Billing Month')}}</th>
+						<th>{{__('Payment Type')}}</th>
+						<th>{{__('Group')}} / {{__('Subject')}}</th>
 						<th>{{__('Payment Date')}}</th>
 						<th>{{__('Amount')}}</th>
-						{{-- <th width="10%">{{__('Paid')}}</th> --}}
 						<th width="10%">{{__('Bonus')}}</th>
 						<th width="10%">{{__('Discounted')}}</th>
 						<th width="10%">{{__('Total')}}</th>
@@ -61,60 +61,49 @@
 					</tr>
 				</thead>
 				<tbody>
-					@foreach ($groups as $group)
-						<tr class="{{(!empty($results) && !in_array($group->teacher_id, $results))?'d-none':''}}">
-							<th scope="row">{{$group->teacher->name}} ({{$group->teacher->code}})</th>
-							<td>{{$group->name}}</td>
-							<td>{{$billingMonth}}</td>
-							<td>{{$payment_date[$group->id]}}</td>
+					@foreach($rows as $index => $row)
+					<input type="hidden" name="teacher_id[]" value="{{$row['teacher_id']}}">
+					<input type="hidden" name="group_id[]" value="{{$row['group_id']}}">
+					<input type="hidden" name="subject_id[]" value="{{$row['subject_id']}}">
+					<input type="hidden" name="payment_type[]" value="{{$row['payment_type']}}">
+					<input type="hidden" name="paid[]" value="{{$row['amount'] + $row['bonus'] - $row['discounted']}}">
+					<input type="hidden" name="amount[]" value="{{$row['amount']}}">
+						<tr class="{{(!empty($results) && !in_array($row['teacher_id'], $results))?'d-none':''}}">
+							<th scope="row">{{$row['teacher_name']}} ({{$row['teacher_code']}})</th>
+							<td>{{__($row['payment_type'])}}</td>
+							<td>{{$row['group_name']}} / {{$row['subject_name']}}</td>
+							<td>{{__($row['payment_date'])}}</td>
+							<td>{{number_format($row['amount'], 2)}}</td>
 							<td>
-								{{$group->payment_teacher}}
-								<input type="hidden" name="amount[{{$group->id}}]" value="{{$group->payment_teacher}}">
-								<input type="hidden" name="teacher_id[{{$group->id}}]" value="{{$group->teacher_id}}">
-								<input type="hidden" name="paid[{{$group->id}}]" value="{{$paid[$group->id]}}">
-							</td>
-							{{-- <td>
 								<input 
-									wire:model="paid.{{ $group->id }}" 
+									wire:model="rows.{{ $index }}.bonus" 
 									class="form-control" 
 									type="number" 
 									step="0.5" 
 									min="0"
-									max="{{$group->payment_teacher}}" 
-									name="paid[{{$group->id}}]" 
-									wire:keyup.debounce.300ms="changePaidPayment({{$group->id}})"
-									required >
-							</td> --}}
-							<td>
-								<input 
-									wire:model="bonus.{{ $group->id }}" 
-									class="form-control" 
-									type="number" 
-									step="0.5" 
-									min="0"
-									name="bonus[{{$group->id}}]" 
-									wire:keyup.debounce.300ms="changeBonusPayment({{$group->id}})"
+									name="bonus[]" 
+									wire:keyup.debounce.300ms="changeBonusPayment({{$index}})"
 									required >
 							</td>
 							<td>
 								<input 
-									wire:model="discounted.{{ $group->id }}" 
+									wire:model="rows.{{ $index }}.discounted" 
 									class="form-control" 
 									type="number" 
 									step="0.5" 
 									min="0"
-									max="{{$group->payment_teacher}}" 
-									name="discounted[{{$group->id}}]" 
-									wire:keyup.debounce.300ms="changeDiscountedPayment({{$group->id}})"
+									max="{{$row['amount']}}" 
+									name="discounted[]" 
+									wire:keyup.debounce.300ms="changeDiscountedPayment({{$index}})"
 									required >
 							</td>
-							<td>{{$paid[$group->id]}}</td>
+							<td>{{number_format($row['amount'] + $row['bonus'] - $row['discounted'], 2)}}</td>
 							<td>
 								<select 
-									wire:model="status.{{ $group->id }}" 
-									wire:change="changeStatus({{$group->id}})"
+									wire:model="rows.{{ $index }}.status" 
 									class="form-control" 
-									name="payment_status_id[{{$group->id}}]" 
+									name="payment_status_id[]"
+									wire:change="changeStatus({{$index}})" 
 									required >
 									@foreach ($statuses as $status)
 										<option value="{{$status->id}}">{{$status->name}}</option>

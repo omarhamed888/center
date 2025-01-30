@@ -117,22 +117,35 @@ class ExamGradesController extends Controller implements HasMiddleware
     public function update(ExamGradesRequest $request, $examGradeId)
     {
         try {
-            $oldExamGrade = $this->examGradeRepository->findById($examGradeId);
-            $examGrade = $this->examGradeRepository->update($examGradeId, $request->validated());
+            $examGrade = $this->examGradeRepository->findById($examGradeId);
+            $examGradeUpdate = $this->examGradeRepository->update($examGradeId, $request->validated());
 
-            $studentId = $examGrade->student_id;
-            $examName = $examGrade->exam_enrollment->name;
+            $students = $request->input('student_ids');
+            $grades = $request->input('grades');
 
-            $oldGrade = $oldExamGrade->grade;
-            $newGrade = $examGrade->grade;
+            foreach ($students as $index => $studentId) {
+                $newGrade = $grades[$index];
+                $oldExamGrade = $this->examGradeRepository->findByStudentIdAndTestId($studentId, $examGrade->test_id);
 
-            $message = __('exam_grade_updated', [
-                'exam_name' => $examName,
-                'old_grade' => $oldGrade,
-                'new_grade' => $newGrade,
-            ]);
+                if ($oldExamGrade && $newGrade != $oldExamGrade->grade) {
+                    $examGradeUpdate = $this->examGradeRepository->updateGrade([
+                        'student_id' => $studentId,
+                        'grade' => $newGrade,
+                        'test_id' => $examGrade->test_id,
+                        'academic_year_id' => $examGrade->academic_year_id,
+                    ]);
 
-            broadcast(new NewMessageNotification($message, $studentId))->toOthers();
+                    $examName = $examGrade->exam_enrollment->name;
+                    $oldGrade = $oldExamGrade->grade;
+
+                    $message = __('exam_grade_updated', [
+                        'exam_name' => $examName,
+                        'old_grade' => $oldGrade,
+                        'new_grade' => $newGrade,
+                    ]);
+                    broadcast(new NewMessageNotification($message, $studentId))->toOthers();
+                }
+            }
 
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
@@ -142,17 +155,14 @@ class ExamGradesController extends Controller implements HasMiddleware
         }
 
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.exam-grade.create');
+            return redirect()->route(auth()->getDefaultDriver() . '.exam-grade.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver().'.exam-grade.index');
+            return redirect()->route(auth()->getDefaultDriver() . '.exam-grade.index');
         }
 
         return redirect()->back();
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy($id)
     {
         try {

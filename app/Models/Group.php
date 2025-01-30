@@ -8,12 +8,11 @@ use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
 use Astrotomic\Translatable\Translatable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
-use App\Traits\VisibleToScopeTrait;
 
 class Group extends Model implements TranslatableContract
 {
     /** @use HasFactory<\Database\Factories\GroupFactory> */
-    use HasFactory, Translatable, softDeletes, VisibleToScopeTrait;
+    use HasFactory, Translatable, softDeletes;
 
     protected $table = 'groups';
 
@@ -25,10 +24,7 @@ class Group extends Model implements TranslatableContract
         'active',
         'academic_year_id',
         'study_class_id',
-        'subject_id',
-        'teacher_id',
         'classroom_id',
-        'payment_teacher',
         'payment_student',
         'student_number',
         'session_number',
@@ -46,7 +42,7 @@ class Group extends Model implements TranslatableContract
         return $this->belongsTo(StudyClass::class, 'study_class_id', 'id');
     }
 
-    public function subject()
+    /*public function subject()
     {
         return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
@@ -54,7 +50,7 @@ class Group extends Model implements TranslatableContract
     public function teacher()
     {
         return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
-    }
+    }*/
 
     public function classroom()
     {
@@ -99,6 +95,33 @@ class Group extends Model implements TranslatableContract
     public function exam_enrollment()
     {
         return $this->hasMany(ExamEnrollment::class);
+    }
+
+    public function groupSubjects()
+    {
+        return $this->hasMany(GroupSubject::class, 'group_id', 'id');
+    }
+
+    public function subjects()
+    {
+        return $this->belongsToMany(Subject::class, 'group_subjects', 'group_id', 'subject_id')->withPivot('academic_year_id');
+    }
+
+    public function teachers()
+    {
+        return optional($this->subjects()
+            ->with('teacher')
+            ->get()
+            ->pluck('teacher'))
+            ->flatten() 
+            ->unique();
+    }
+
+    public function scopeWithUnscheduledSubjects($query)
+    {
+        return $query->whereHas('subjects', function ($subjectQuery) {
+            $subjectQuery->whereDoesntHave('schedules');
+        });
     }
 
 }

@@ -15,7 +15,7 @@ class DBSubjectsRepository implements CrudRepositoryInterface
             ->with(['grades' => function ($query) {
                 $query->withTranslation();
             }])
-            ->select(['id', 'active', 'department_id'])
+            ->select(['id', 'active', 'department_id', 'teacher_id'])
             ->get();
     }
 
@@ -24,6 +24,8 @@ class DBSubjectsRepository implements CrudRepositoryInterface
         $locale = getDefaultLanguageCode();
         $data = [
             'department_id' => $request['department_id'],
+            'teacher_id' => $request['teacher_id'],
+            'payment_teacher' => $request['payment_teacher'] ?? 0,
             $locale => [
                 'name' => $request['name']
             ]
@@ -49,6 +51,8 @@ class DBSubjectsRepository implements CrudRepositoryInterface
         
         $subject->translateOrNew($request['locale'])->name = $request['name'];
         $subject->department_id = $request['department_id'];
+        $subject->teacher_id = $request['teacher_id'];
+        $subject->payment_teacher = $request['payment_teacher'] ?? 0.00;
         return $subject->save();
     }
 
@@ -79,6 +83,7 @@ class DBSubjectsRepository implements CrudRepositoryInterface
             ->with(['grades' => function ($query) {
                 $query->withTranslation();
             }])
+            ->whereHas('teacher')
             ->where('active', 1)
             ->get();
     }

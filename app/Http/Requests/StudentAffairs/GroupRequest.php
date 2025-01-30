@@ -27,10 +27,9 @@ class GroupRequest extends FormRequest
                 'name'            => 'required|string',
                 'academic_year_id'=> 'required|exists:academic_years,id',
                 'study_class_id'  => 'required|exists:study_classes,id',
-                'subject_id'      => 'required|exists:subjects,id',
-                'teacher_id'      => 'required|exists:teachers,id',
+                'subject_ids'     => 'required|array',
+                'subject_ids.*'   => 'exists:subjects,id',
                 'classroom_id'    => 'required|exists:classrooms,id',
-                'payment_teacher' => 'nullable|numeric',
                 'payment_student' => 'required|numeric|gt:0',
                 'student_number'  => 'required|integer|gt:0'
             ];
@@ -42,18 +41,16 @@ class GroupRequest extends FormRequest
                     Rule::in(config()->get('translatable.locales')),
                     'exists:languages,code'
                 ],
-                'name'    =>
-                [
+                'name'    => [
                     'required',
                     'string',
                     Rule::unique('group_translations')->ignore($this->group, 'group_id'),
                 ],
                 'academic_year_id'=> 'required|exists:academic_years,id',
                 'study_class_id'  => 'required|exists:study_classes,id',
-                'subject_id'      => 'required|exists:subjects,id',
-                'teacher_id'      => 'required|exists:teachers,id',
+                'subject_ids'     => 'required|array',
+                'subject_ids.*'   => 'exists:subjects,id',
                 'classroom_id'    => 'required|exists:classrooms,id',
-                'payment_teacher' => 'nullable|numeric',
                 'payment_student' => 'required|numeric|gt:0',
                 'student_number'  => 'required|integer|gt:0',
             ];

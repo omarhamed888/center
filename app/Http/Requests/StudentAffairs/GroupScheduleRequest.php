@@ -26,12 +26,13 @@ class GroupScheduleRequest extends FormRequest
     {
         if ($this->getMethod() == 'POST') {
             return [
-                'group_id'     => 'required|numeric|exists:subjects,id',
-                'time_slots'     => [
+                'group_id'     => 'required|numeric|exists:groups,id',
+                'subject_id'   => 'required|numeric|exists:subjects,id',
+                'time_slots'   => [
                     'required', 
                     'array', 
                     new UniqueTimeSlots($this->time_slots),
-                    new UniqueGroupSchedule($this->group_id, $this->time_slots)
+                    new UniqueGroupSchedule($this->group_id, $this->subject_id)
                 ],
                 'time_slots.*.day_of_week' => 'required|integer|min:0|max:6',
                 'time_slots.*.start_time'  => 'required|date_format:H:i',
@@ -39,8 +40,9 @@ class GroupScheduleRequest extends FormRequest
             ];
         } else {
             return [
-                'group_id'     => 'required|numeric|exists:subjects,id',
-                'time_slots'     => [
+                'group_id'     => 'required|numeric|exists:groups,id',
+                'subject_id'   => 'required|numeric|exists:subjects,id',
+                'time_slots'   => [
                     'required', 
                     'array', 
                     new UniqueTimeSlots($this->time_slots),

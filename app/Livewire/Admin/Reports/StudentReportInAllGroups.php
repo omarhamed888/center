@@ -50,6 +50,7 @@ class StudentReportInAllGroups extends Component
         if ($this->student_id && $this->from_date && $this->to_date) {
             $student = Student::find($this->student_id);
             $this->studentName = $student->name;
+            $this->studentId = $student->id;
 
             $this->fromDate = $this->from_date;
             $this->toDate = $this->to_date;
@@ -70,7 +71,9 @@ class StudentReportInAllGroups extends Component
                         },
                         'daily_follow_up' => function ($q) {
                             $q->where('student_id', $this->student_id);
-                        }
+                        },
+                        'teacher',
+                        'subject'
                     ])
                     ->where('group_id', $group->id);
 
@@ -84,22 +87,35 @@ class StudentReportInAllGroups extends Component
 
                 $sessions = $query->get();
 
-                $absenceCount = $sessions->filter(function ($session) {
-                    return $session->student_attendance->first()?$session->student_attendance->first()->active == 0:null;
+                $filteredSessions = $sessions->map(function ($session) {
+                    $attendance = $session->student_attendance->first();
+                    return [
+                        'session_date' => $session->session_date,
+                        'teacher' => $session->teacher,
+                        'subject' => $session->subject,
+                        'student' => $session->students->first(),
+                        'attendance' => $attendance,
+                        'daily_follow_up' => $session->daily_follow_up->first(),
+                    ];
+                });
+
+                $absenceCount = $filteredSessions->filter(function ($session) {
+                    return $session['attendance'] && $session['attendance']->active == 0;
                 })->count();
 
-                $attendanceCount = $sessions->filter(function ($session) {
-                    return $session->student_attendance->first()?$session->student_attendance->first()->active == 1:null;
+                $attendanceCount = $filteredSessions->filter(function ($session) {
+                    return $session['attendance'] && $session['attendance']->active == 1;
                 })->count();
 
                 $this->fullRecords[$group->id] = [
                     'group' => $group,
-                    'sessions' => $sessions,
+                    'sessions' => $filteredSessions,
                     'absence_count' => $absenceCount,
                     'attendance_count' => $attendanceCount,
                     'studentName' => $this->studentName,
                     'fromDate' => $this->fromDate,
                     'toDate' => $this->toDate,
+                    'studentId' => $this->studentId,
                 ];
             }
         } else {
@@ -109,6 +125,7 @@ class StudentReportInAllGroups extends Component
             $this->toDate = null;
         }
     }
+
 
     public function fetchGrades()
     {
@@ -134,6 +151,7 @@ class StudentReportInAllGroups extends Component
                     'group' => $group,
                     'grades' => $query->get()->map(function ($examGrade) {
                         $subject = $examGrade->exam_enrollment->subject;
+                        $teacher = $examGrade->exam_enrollment->teacher;
                         $grading = $subject->calcGrade($examGrade->grade);
 
                         return (object)[
@@ -142,6 +160,8 @@ class StudentReportInAllGroups extends Component
                             'final_grade' => $examGrade->exam_enrollment->subject->final_grade,
                             'grade_color' => $grading ? $grading['color'] : null,
                             'grade_name' => $grading ? $grading['name'] : null,
+                            'subject_name' => $subject->name,
+                            'teacher_name' => $teacher->name,
                             'student' => $examGrade->student,
                             'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
                         ];

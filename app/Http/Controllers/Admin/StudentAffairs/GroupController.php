@@ -40,9 +40,7 @@ class GroupController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if ($request->ajax()) {
-
             $groups = $this->groupsRepository->getAll();
-
             return DataTables::of($groups)
                 ->addColumn('actions', function ($group) {
                     return view('admin.pages.student-affairs.groups.partials.actions', ['id' => $group->id])->render();
@@ -76,6 +74,7 @@ class GroupController extends Controller implements HasMiddleware
             $group = $this->groupsRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {

@@ -5,6 +5,7 @@ use App\RepositoryInterface\GroupSessionInterface;
 use Illuminate\Support\Facades\App;
 use App\Models\GroupSession;
 use App\Models\Group;
+use App\Models\Subject;
 use App\Models\DailyFollowUp;
 use App\Models\StudentAttendance;
 use Carbon\Carbon;
@@ -20,10 +21,6 @@ class DBGroupSessionRepository implements GroupSessionInterface
             })
             ->with([
                 'group_schedule',
-                'teacher',
-                'subject' => function ($query) {
-                    $query->withTranslation();
-                },
                 'classroom' => function ($query) {
                     $query->withTranslation();
                 },
@@ -43,15 +40,13 @@ class DBGroupSessionRepository implements GroupSessionInterface
                     $query->withTranslation();
                 },
                 'teacher',
+                'subject',
                 'daily_follow_up',
                 'students',
                 'student_attendance',
                 'academic_year'=> function ($query) {
                     $query->withTranslation();
                 },
-                'subject' => function ($query) {
-                    $query->withTranslation();
-                }
             ])
             ->get();
     }
@@ -60,6 +55,8 @@ class DBGroupSessionRepository implements GroupSessionInterface
     {
         $group = Group::where('id', $request['group_id'])
             ->with('student_group')->first();
+        $subject = Subject::find($request['subject_id']);
+
         $now = Carbon::now();
         $currentTime = $now->format('H:i:s');
         $currentDate = $now->format('Y-m-d');
@@ -68,8 +65,8 @@ class DBGroupSessionRepository implements GroupSessionInterface
         $dateTime = $date.' '.$time;
         $session = GroupSession::create([
             'group_id' => $group->id,
-            'teacher_id' => $group->teacher_id,
-            'subject_id' => $group->subject_id,
+            'teacher_id' => $subject->teacher_id,
+            'subject_id' => $request['subject_id'],
             'academic_year_id' => $group->academic_year_id,
             'session_date' => $dateTime,
         ]);
@@ -94,14 +91,10 @@ class DBGroupSessionRepository implements GroupSessionInterface
                 'group'=> function ($query) {
                     $query->withTranslation();
                 },
-                'teacher',
                 'student_attendance',
                 'academic_year'=> function ($query) {
                     $query->withTranslation();
                 },
-                'subject' => function ($query) {
-                    $query->withTranslation();
-                }
             ])
             ->first();
     }

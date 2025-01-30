@@ -43,8 +43,9 @@ class CreateEditGrade extends Component
             $this->subjects = $this->gradeRepository->getSubjectsHaveNoGrades($subject_id);
         } else {
             $this->fill([
-                'inputs' => collect([['name' => '', 'min_value' => '', 'max_value' => '', 'color' =>'']]),
+                'inputs' => collect([['name' => '', 'min_value' => '', 'max_value' => '', 'color' => '#008000']]),
             ]);
+            $this->dispatch('addItem', ['key' => 1, 'color' => '#008000']);
             $this->subjects = $this->gradeRepository->getSubjectsHaveNoGrades();
         }
     }
@@ -67,8 +68,8 @@ class CreateEditGrade extends Component
 
     public function addInput()
     {
-        $this->inputs->push(['name' => '', 'min_value' => '', 'max_value' => '', 'color' =>'']);
-        $this->dispatch('addItem', ['key' => count($this->inputs), 'color' => null]);
+        $this->inputs->push(['name' => '', 'min_value' => '', 'max_value' => '', 'color' =>'#008000']);
+        $this->dispatch('addItem', ['key' => count($this->inputs), 'color' => '#008000']);
     }
 
     public function removeInput($key)

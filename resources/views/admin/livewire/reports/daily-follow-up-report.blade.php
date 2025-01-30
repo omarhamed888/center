@@ -79,6 +79,8 @@
                     <tr>
                         <th>{{ __('Session Date Time') }}</th>
                         <th>{{ __('Name') }}</th>
+                        <th>{{ __('Teacher') }}</th>
+                        <th>{{ __('Subject') }}</th>
                         <th>{{ __('Homework Status') }}</th>
                         <th>{{ __('Student Behavior') }}</th>
                     </tr>
@@ -87,6 +89,8 @@
                     @forelse ($dailyFollowUpRecords as $record)
                         <tr>
                             <td>{{ $record->groupSession->session_date->format('Y-m-d H:i') }}</td>
+                            <td>{{ $record->groupSession->teacher->name }}</td>
+                            <td>{{ $record->groupSession->subject->name }}</td>
                             <td>{{ $record->student->name }}</td>
                             <td>
                                 <span class="badge-dynamic" style="background-color: {{ $record->homeworkStatus->color }}">
@@ -101,7 +105,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center">{{ __('No Daily Follow-Up Found') }}</td>
+                            <td colspan="6" class="text-center">{{ __('No Daily Follow-Up Found') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

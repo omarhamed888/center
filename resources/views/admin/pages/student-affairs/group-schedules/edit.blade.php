@@ -13,10 +13,10 @@
             <div class="col-lg-12 col-md-12">
                 <div class="card">
                     <div class="card-body">
-                        <form method="POST" id="my-form-id" action="{{route(auth()->getDefaultDriver().'.group-schedules.update', $id)}}" enctype="multipart/form-data" autocomplete="nop">
+                        <form method="POST" id="my-form-id" action="{{route(auth()->getDefaultDriver().'.group-schedules.update', [$group_id, $subject_id])}}" enctype="multipart/form-data" autocomplete="nop">
                             @csrf
                             @method('PUT')
-                            <livewire:admin.create-edit-group-schedule :group_id='$id' />
+                            <livewire:admin.create-edit-group-schedule :group_id='$group_id' :subject_id='$subject_id' />
                         </form>
                     </div>
                 </div>

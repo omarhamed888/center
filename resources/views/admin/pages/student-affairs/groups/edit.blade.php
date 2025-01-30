@@ -5,7 +5,8 @@
 @endsection
 
 @push('css')
-    <link href="{{asset('assets/admin')}}/plugins/fileuploads/css/fileupload.css" rel="stylesheet" type="text/css"/>
+    <link href="{{ asset('assets/admin') }}/plugins/fileuploads/css/fileupload.css" rel="stylesheet" type="text/css"/>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
 @endpush
 
 @section('content')
@@ -13,30 +14,30 @@
             <div class="col-lg-12 col-md-12">
                 <div class="card">
                     <div class="card-body">
-                        <form method="POST" action="{{route(auth()->getDefaultDriver().'.groups.update', $group->id)}}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
+                        <form method="POST" action="{{ route(auth()->getDefaultDriver() . '.groups.update', $group->id) }}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
                             @csrf
                             @method('PUT')
                             <div class="modal-body row m-2">
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <label class="form-label">{{__('Group Name')}} <span class="tx-danger">*</span></label>
-                                        <input class="form-control" name="name" placeholder="{{__('Enter Group Name')}}" required type="text" value="{{ old('name', $group->name) }}">
+                                        <label class="form-label">{{ __('Group Name') }} <span class="tx-danger">*</span></label>
+                                        <input class="form-control" name="name" placeholder="{{ __('Enter Group Name') }}" required type="text" value="{{ old('name', $group->name) }}">
                                     </div>
                                 </div>
 
                                 <div class="col-6">
-                                        <div class="form-group">
-                                            <label class="form-label">{{ __('Academic Years') }} <span class="tx-danger">*</span></label>
-                                            <select class="form-control" name="academic_year_id" required>
-                                                <option value="">{{ __('Select') }}</option>
-                                                @foreach ($academic_years as $academic_year)
-                                                    <option value="{{ $academic_year->id }}" {{ $group->academic_year_id == $academic_year->id ? 'selected' : '' }}>
-                                                        {{ $academic_year->name }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
+                                    <div class="form-group">
+                                        <label class="form-label">{{ __('Academic Years') }} <span class="tx-danger">*</span></label>
+                                        <select class="form-control" name="academic_year_id" required>
+                                            <option value="">{{ __('Select') }}</option>
+                                            @foreach ($academic_years as $academic_year)
+                                                <option value="{{ $academic_year->id }}" {{ $group->academic_year_id == $academic_year->id ? 'selected' : '' }}>
+                                                    {{ $academic_year->name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
                                     </div>
+                                </div>
 
                                 <div class="col-6">
                                     <div class="form-group">
@@ -53,30 +54,16 @@
                                 </div>
 
                                 <div class="col-6">
-                                    <div class="form-group">
-                                        <label class="form-label">{{ __('Subject') }} <span class="tx-danger">*</span></label>
-                                        <select class="form-control" name="subject_id" required>
-                                            <option value="">{{ __('Select Subject') }}</option>
+                                    <div class="form-group" wire:ignore>
+                                        <label class="form-label">{{ __('Subjects') }} <span class="tx-danger">*</span></label>
+                                        <select class="form-control select2-multi" name="subject_ids[]" multiple="multiple" required data-parsley-errors-container="#subject_id_error">
                                             @foreach ($subjects as $subject)
-                                                <option value="{{ $subject->id }}" {{ $group->subject_id == $subject->id ? 'selected' : '' }}>
+                                                <option value="{{ $subject->id }}" {{ in_array($subject->id, $group->groupSubjects->pluck('subject_id')->toArray()) ? 'selected' : '' }}>
                                                     {{ $subject->name }}
                                                 </option>
                                             @endforeach
                                         </select>
-                                    </div>
-                                </div>
-
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <label class="form-label">{{ __('Teacher') }} <span class="tx-danger">*</span></label>
-                                        <select class="form-control" name="teacher_id" required>
-                                            <option value="">{{ __('Select Teacher') }}</option>
-                                            @foreach($teachers as $teacher)
-                                                <option value="{{ $teacher->id }}" {{ $group->teacher_id == $teacher->id ? 'selected' : '' }}>
-                                                    {{ $teacher->name }}
-                                                </option>
-                                            @endforeach
-                                        </select>
+                                        <div id="subject_id_error"></div>
                                     </div>
                                 </div>
 
@@ -96,27 +83,20 @@
 
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <label class="form-label">{{__('Student Number')}} <span class="tx-danger">*</span></label>
-                                        <input class="form-control" name="student_number" placeholder="{{__('Enter Student Number')}}" required type="number" value="{{ old('student_number', $group->student_number) }}">
+                                        <label class="form-label">{{ __('Student Number') }} <span class="tx-danger">*</span></label>
+                                        <input class="form-control" name="student_number" placeholder="{{ __('Enter Student Number') }}" required type="number" value="{{ old('student_number', $group->student_number) }}">
                                     </div>
                                 </div>
 
                                 <div class="col-6">
                                     <div class="form-group">
-                                        <label class="form-label">{{__('Payment Teacher')}} </label>
-                                        <input class="form-control" name="payment_teacher" placeholder="{{__('Enter Payment Teacher')}}" type="number" value="{{ old('payment_teacher', $group->payment_teacher) }}">
+                                        <label class="form-label">{{ __('Payment Student') }} <span class="tx-danger">*</span></label>
+                                        <input class="form-control" name="payment_student" placeholder="{{ __('Enter Payment Student') }}" step=".5" required type="number" value="{{ old('payment_student', $group->payment_student) }}">
                                     </div>
                                 </div>
 
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <label class="form-label">{{__('Payment Student')}} <span class="tx-danger">*</span></label>
-                                        <input class="form-control" name="payment_student" placeholder="{{__('Enter Payment Student')}}" type="number" value="{{ old('payment_student', $group->payment_student) }}">
-                                    </div>
-                                </div>
-
+                                @include('adminroleauthmodule::includes.save-buttons')
                             </div>
-                            @include('adminroleauthmodule::includes.save-buttons')
                         </form>
                     </div>
                 </div>
@@ -125,3 +105,16 @@
     </div>
 </div>
 @endsection
+
+@push('js')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js" integrity="sha512-2ImtlRlf2VVmiGZsjm9bEyhjGW4dU7B6TNwh/hx/iSByxNENtj3WVE6o/9Lj4TJeVXPi4bnOIMXFIJJAeufa0A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script type="text/javascript">
+    $(document).ready(function () {
+        $('.select2-multi').select2({
+            language: "{{ app()->getLocale() }}",
+            dir: "{{ session()->get('rtl', 1) ? 'rtl' : 'ltr' }}",
+            placeholder: "{{ __('Select') }}",
+        });
+    });
+</script>
+@endpush

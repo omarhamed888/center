@@ -24,8 +24,6 @@
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
 										<th class="border-bottom-0">{{__('Group Name')}}</th>
-                                        <th class="border-bottom-0">{{__('Teacher')}}</th>
-                                        <th class="border-bottom-0">{{__('Subject')}}</th>
                                         <th class="border-bottom-0">{{__('Study Class')}}</th>
 										<th class="border-bottom-0">{{__('Student Number')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>
@@ -71,8 +69,6 @@
                 columns: [
                     { data: 'id', name: 'id', visible: false },
                     { data: 'name', name: 'name' },
-                    { data: 'teacher.name', name: 'teacher.name' },
-                    { data: 'subject.name', name: 'subject.name' },
                     { data: 'study_class.name', name: 'study_class.name' },
                     { data: 'student_number', name: 'student_number' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false },

@@ -3,9 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\VisibleToScopeTrait;
 
 class GroupSchedule extends Model
 {
+
+    use VisibleToScopeTrait;
+
     protected $casts = [
         'start_time' => 'datetime:H:i:s',
         'end_time' => 'datetime:H:i:s',
@@ -13,24 +17,32 @@ class GroupSchedule extends Model
 
     protected $fillable = [
         'group_id',
+        'subject_id',
         'day_of_week',
         'start_time',
         'end_time',
     ];
+
+    protected $appends = ['academic_year'];
 
     public function group()
     {
         return $this->belongsTo(Group::class, 'group_id', 'id');
     }
 
-    public function getTeacherAttribute()
+    public function subject()
     {
-        $this->group->teacher;
+        return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 
-    public function getClassroomAttribute()
+    public function getTeacherNameAttribute()
     {
-        $this->group->classroom;
+        return $this->subject->teacher->name ?? __('N/A');
+    }
+
+    public function getClassroomNameAttribute()
+    {
+        return $this->group->classroom->name ?? __('N/A');
     }
 
     public function getAcademicYearAttribute()
@@ -53,5 +65,41 @@ class GroupSchedule extends Model
     public function getEndTimeAttribute($value)
     {
         return \Carbon\Carbon::createFromFormat('H:i:s', $value)->format('H:i');
+    }
+
+    public function academicYear()
+    {
+        return $this->hasOneThrough(
+            AcademicYear::class,
+            Group::class, 
+            'id', 
+            'id', 
+            'group_id',
+            'academic_year_id'
+        );
+    }
+
+    public function teacher()
+    {
+        return $this->hasOneThrough(
+            Teacher::class,
+            Subject::class, 
+            'id', 
+            'id', 
+            'subject_id',
+            'teacher_id'
+        );
+    }
+
+    public function students()
+    {
+        return $this->hasManyThrough(
+            StudentGroup::class,
+            Group::class,
+            'id',
+            'group_id', 
+            'group_id', 
+            'id' 
+        );
     }
 }

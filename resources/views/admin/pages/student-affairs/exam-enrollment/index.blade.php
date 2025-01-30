@@ -31,6 +31,7 @@
 										<th class="border-bottom-0">{{__('Name')}}</th>
                                         <th class="border-bottom-0">{{__('Date')}}</th>
                                         <th class="border-bottom-0">{{__('Group')}}</th>
+                                        <th class="border-bottom-0">{{__('Subject')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>
 									</tr>
 								</thead>
@@ -106,7 +107,7 @@
                 </table>
             </div>
             <div class="modal-footer">
-            <button type="button" class="btn ripple btn-danger" data-dismiss="modal">{{ __('Close') }}</button>
+                <button type="button" class="btn ripple btn-danger" data-dismiss="modal">{{ __('Close') }}</button>
             </div>
         </div>
     </div>
@@ -133,6 +134,7 @@
                     { data: 'name', name: 'name' },
                     { data: 'test_date', name: 'test_date' },
                     { data: 'group.name', name: 'group.name' },
+                    { data: 'subject', name: 'subject' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false },
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',

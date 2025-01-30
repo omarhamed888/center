@@ -24,9 +24,12 @@ use App\Http\Requests\StudentAffairs\ExamGradesRequest;
 use App\Imports\ExamGradesImport;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Validators\ValidationException;
+use App\Traits\ImageTrait;
 
 class ExamEnrollmentController extends Controller implements HasMiddleware
 {
+    use ImageTrait;
+
     protected $examEnrollmentRepository, $groupsRepository, $subjectsRepository, $teachersRepository, $academicYearRepository;
 
     public static function middleware(): array
@@ -55,6 +58,10 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         if ($request->ajax()) {
             $examEnrollment = $this->examEnrollmentRepository->getAll();
             return DataTables::of($examEnrollment)
+                ->addColumn('subject', function ($row) {
+                    return $row->subject->name;
+                })
+
                 ->addColumn('actions', function ($row) {
                     return view('admin.pages.student-affairs.exam-enrollment.partials.actions', [
                         'id' => $row->id,
@@ -88,10 +95,15 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         try {
             $group = Group::findOrFail($request->group_id);
             $data = $request->validated();
+
             $data['academic_year_id'] = $group->academic_year_id;
-            $data['teacher_id'] = $group->teacher_id;
-            $data['subject_id'] = $group->subject_id;
-            $examEnrollment = $this->examEnrollmentRepository->create($data);
+            $data['teacher_id'] = $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
+
+            if ($request->hasFile('image')) {
+                $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
+            }
+
+            $examEnrollment = ExamEnrollment::create($data);//$this->examEnrollmentRepository->create($data);
 
             $testDate = $data['test_date'];
 
@@ -100,7 +112,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 foreach ($students as $student) {
                     $message = __('exam_scheduled', [
                         'group' => $group->name,
-                        'subject' => $group->subject->name,
+                        'subject' => $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
                         'date' => Carbon::parse($testDate)->format('Y-m-d'),
                     ]);
 
@@ -110,8 +122,8 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
 
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
-            // dd($e);
             toastr()->error(__('Something went wrong.'));
+            return redirect()->back();
         }
 
         if ($request->save == 'new') {
@@ -121,11 +133,6 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         }
         return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.edit', $examEnrollment->id);
     }
-
-    public function show(){
-
-    }
-
     /**
      * Show the form for editing the specified resource.
      */
@@ -150,10 +157,13 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
 
             $data = $request->validated();
             $data['academic_year_id'] = $group->academic_year_id;
-            $data['teacher_id'] = $group->teacher_id;
-            $data['subject_id'] = $group->subject_id;
+            $data['teacher_id'] = $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
 
-            $examEnrollment = $this->examEnrollmentRepository->update($examEnrollmentId, $data);
+            if ($request->hasFile('image')) {
+                $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
+            }
+
+            $examEnrollment = $examEnrollment->update($data);//$this->examEnrollmentRepository->update($examEnrollmentId, $data);
 
             $newDate = $data['test_date'];
             $newDateIsFuture = Carbon::parse($newDate)->isToday() || Carbon::parse($newDate)->isFuture();
@@ -163,13 +173,13 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 if (!$oldDateIsFuture) {
                     $message = __('exam_scheduled', [
                         'group' => $group->name,
-                        'subject' => $group->subject->name,
+                        'subject' => $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
                         'date' => Carbon::parse($newDate)->format('Y-m-d'),
                     ]);
                 } else {
                     $message = __('exam_modified', [
                         'group' => $group->name,
-                        'subject' => $group->subject->name,
+                        'subject' => $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
                         'new_date' => Carbon::parse($newDate)->format('Y-m-d'),
                     ]);
                 }
@@ -182,7 +192,6 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
 
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
-            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
@@ -258,7 +267,12 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             $import = new ExamGradesImport();
             Excel::import($import, $file);
 
-            toastr()->success(__('Grades uploaded successfully.'));
+            $errors = $import->getErrors();
+            if (!empty($errors)) {
+                session()->flash('import_errors', $errors);
+            } else {
+                toastr()->success(__('Grades uploaded successfully.'));
+            }
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
             $errors = [];

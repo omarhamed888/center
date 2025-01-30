@@ -3,19 +3,20 @@
 namespace App\Repositories;
 use App\RepositoryInterface\CrudRepositoryInterface;
 use App\Models\Group;
+use App\Models\Subject;
+use App\Models\GroupSubject;
 
 class DBGroupsRepository implements CrudRepositoryInterface
 {
     public function getAll()
     {
         return Group::withTranslation()
-            ->with([
-                'teacher', 
+            ->with([ 
                 'group_schedule',
                 'academic_year' => function ($query) {
                     $query->withTranslation();
                 },
-                'subject' => function ($query) {
+                'subjects' => function ($query) {
                     $query->withTranslation();
                 },
                 'classroom' => function ($query) {
@@ -34,20 +35,33 @@ class DBGroupsRepository implements CrudRepositoryInterface
         $request[$locale] = [
             'name' => $request['name']
         ];
-        $request['payment_teacher'] = $request['payment_teacher'] ?? 0;
-        return Group::create($request);
+        $group = Group::create($request);
+        if (isset($request['subject_ids']) && is_array($request['subject_ids'])) {
+            foreach ($request['subject_ids'] as $subject_id) {
+                $subject = Subject::find($subject_id);
+
+                if ($subject) {
+                    GroupSubject::create([
+                        'group_id' => $group->id,
+                        'subject_id' => $subject_id,
+                        'teacher_id' => $subject->teacher_id,
+                        'academic_year_id' => $request['academic_year_id'],
+                    ]);
+                }
+            }
+        }
+        return $group;
     }
 
     public function findById($id, $locale = null)
     {
         return Group::withTranslation($locale)
-            ->with([
-                'teacher', 
+            ->with([ 
                 'group_schedule',
                 'academic_year' => function ($query) {
                     $query->withTranslation();
                 },
-                'subject' => function ($query) {
+                'subjects' => function ($query) {
                     $query->withTranslation();
                 },
                 'classroom' => function ($query) {
@@ -71,10 +85,24 @@ class DBGroupsRepository implements CrudRepositoryInterface
     {
         $group = $this->findById($id);
         $group->translateOrNew()->name = $request['name'];
-        $request['payment_teacher'] = isset($request['payment_teacher']) && $request['payment_teacher'] !== '' ? $request['payment_teacher'] : 0;
-        foreach ($request as $field => $value)
-            $group->$field = $value;
-        return $group->save();
+        $group->update($request);
+        if (isset($request['subject_ids']) && is_array($request['subject_ids'])) {
+            GroupSubject::where('group_id', $group->id)->delete();
+
+            foreach ($request['subject_ids'] as $subject_id) {
+                $subject = Subject::find($subject_id);
+    
+                if ($subject) {
+                    GroupSubject::create([
+                        'group_id' => $group->id,
+                        'subject_id' => $subject_id,
+                        'teacher_id' => $subject->teacher_id,
+                        'academic_year_id' => $group->academic_year_id,
+                    ]);
+                }
+            }
+        }
+        return $group;
     }
 
     public function delete(int $id)
@@ -99,13 +127,12 @@ class DBGroupsRepository implements CrudRepositoryInterface
     {
         return Group::withTranslation()
             ->where('active', 1)
-            ->with([
-                'teacher', 
+            ->with([ 
                 'group_schedule',
                 'academic_year' => function ($query) {
                     $query->withTranslation();
                 },
-                'subject' => function ($query) {
+                'subjects' => function ($query) {
                     $query->withTranslation();
                 },
                 'classroom' => function ($query) {

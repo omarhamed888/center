@@ -5,11 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
+use App\Traits\VisibleToScopeTrait;
 
 class GroupSession extends Model
 {
     /** @use HasFactory<\Database\Factories\SessionFactory> */
-    use HasFactory;
+    use HasFactory, VisibleToScopeTrait;
 
     protected $casts = [
         'session_date'  => 'datetime:Y-m-d H:i'
