@@ -3,9 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\VisibleToScopeTrait;
 
 class GroupSchedule extends Model
 {
+
+    use VisibleToScopeTrait;
+
     protected $casts = [
         'start_time' => 'datetime:H:i:s',
         'end_time' => 'datetime:H:i:s',

@@ -8,12 +8,11 @@ use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
 use Astrotomic\Translatable\Translatable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
-use App\Traits\VisibleToScopeTrait;
 
 class Group extends Model implements TranslatableContract
 {
     /** @use HasFactory<\Database\Factories\GroupFactory> */
-    use HasFactory, Translatable, softDeletes, VisibleToScopeTrait;
+    use HasFactory, Translatable, softDeletes;
 
     protected $table = 'groups';
 

@@ -35,9 +35,9 @@ class CreateGroupSession extends Component
 
     public function fetchSubjects($value)
     {
-        $group = Group::find($value);
+        $group = Group::with('groupSubjects')->find($value);
         if ($group) {
-            $this->subjects = $group->subjects->load('teacher');
+            $this->subjects = $group->groupSubjects;
         } else {
             $this->subjects = [];
         }
@@ -45,6 +45,7 @@ class CreateGroupSession extends Component
 
     public function render(): View
     {
+        $this->dispatch('refreshDateTimePicker');
         return view('admin.livewire.create-group-session');
     }
 }

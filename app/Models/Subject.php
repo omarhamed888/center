@@ -7,10 +7,11 @@ use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
 use Astrotomic\Translatable\Translatable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AdminRoleAuthModule\Models\Scopes\RecordOrderScope;
+use App\Traits\VisibleToScopeTrait;
 
 class Subject extends Model implements TranslatableContract
 {
-    use Translatable, softDeletes;
+    use Translatable, softDeletes, VisibleToScopeTrait;
 
     protected $table = 'subjects';
 

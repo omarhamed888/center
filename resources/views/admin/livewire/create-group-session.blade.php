@@ -1,4 +1,4 @@
-<div>
+<div x-data x-init="$nextTick(() => initializeDatePicker());">
 	<div class="modal-body">
 		<div class="row m-2">
 			<div class="col-md-6">
@@ -18,7 +18,7 @@
                     <select class="form-control" wire:model="subject_id" name="subject_id" required>
                         <option value="">{{ __('Select Subject') }}</option>
                         @foreach($subjects as $subject)
-                            <option value="{{ $subject->id }}" {{ $subject->id == $subject_id ? 'selected' : '' }}>{{ $subject->name }}</option>
+                            <option value="{{ $subject->subject_id }}" {{ $subject->subject_id == $subject_id ? 'selected' : '' }}>{{ $subject->subject->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -57,3 +57,22 @@
 		<button class="btn ripple btn-secondary" data-dismiss="modal" type="button">{{__('Close')}}</button>
 	</div>
 </div>
+
+@push('js')
+	<script type="text/javascript">
+		Livewire.on('refreshDateTimePicker',()=>{
+            initializeDatePicker();
+        });
+	</script>
+
+	<script type="text/javascript">
+        function initializeDatePicker() {
+            $('.fc-datepicker').datepicker({
+                showOtherMonths: true,
+                selectOtherMonths: true,
+                dateFormat: "yy-mm-dd",
+                autoclose: true
+            });
+        }
+    </script>
+@endpush

@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\VisibleToScopeTrait;
 
 class GroupSubject extends Model
 {
-    use HasFactory;
+    use HasFactory, VisibleToScopeTrait;
 
     protected $table = 'group_subjects';
 

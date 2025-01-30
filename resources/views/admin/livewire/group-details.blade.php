@@ -3,8 +3,8 @@
     <div class="col-12 table-responsive">
         <table class="table table-bordered mg-b-0 text-md-nowrap">
             <tr>
-                <th width="15%">{{__('Teacher')}}</th><td>{{$group->teacher->name}}</td>
-                <th width="15%">{{__('Subject')}}</th><td>{{$group->subject->name}}</td>
+                <th width="15%">{{__('Teacher')}}</th><td>{{$group->teacher->name??'-'}}</td>
+                <th width="15%">{{__('Subject')}}</th><td>{{$group->subject->name??'-'}}</td>
                 <th width="15%">{{__('Study Class')}}</th><td>{{$group->study_class->name}}</td>
             </tr>
             <tr>
