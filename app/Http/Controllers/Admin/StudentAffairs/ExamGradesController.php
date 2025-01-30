@@ -163,6 +163,18 @@ class ExamGradesController extends Controller implements HasMiddleware
         return redirect()->back();
     }
 
+    public function destroy($id)
+    {
+        try {
+            $return = $this->examGradeRepository->delete('test_id', $id);
+            toastr()->success(__('Record successfully deleted.'));
+        } catch (\Exception $e) {
+            // dd($e->getMessage());
+            toastr()->error(__('Something went wrong.'));
+        }
+        return redirect()->back();
+    }
+
     public function checkGrade($id)
     {
         $exam = ExamEnrollment::findOrFail($id);
