@@ -32,7 +32,7 @@ class CustomAudit extends BaseAudit
         $query = $this->getModelData();
         if ($this->auditable_type == 'App\Models\StudentTransactionDetail')
             return $query->student->name;
-        elseif ($this->auditable_type == 'App\Models\StudentTransactionDetail')
+        elseif ($this->auditable_type == 'App\Models\TeacherTransactionDetail')
             return $query->teacher->name;
         else 
             return '-';

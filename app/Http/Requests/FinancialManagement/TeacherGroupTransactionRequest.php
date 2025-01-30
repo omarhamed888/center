@@ -35,6 +35,12 @@ class TeacherGroupTransactionRequest extends FormRequest
             'discounted.*'        => 'required|numeric',
             'teacher_id'          => 'required|array',
             'teacher_id.*'        => 'required|numeric|exists:teachers,id',
+            'group_id'            => 'nullable|array',
+            'group_id.*'          => 'nullable|numeric|exists:groups,id',
+            'subject_id'          => 'nullable|array',
+            'subject_id.*'        => 'nullable|numeric|exists:subjects,id',
+            'payment_type'        => 'required|array',
+            'payment_type.*'      => 'required|string',
         ];
     }
 }

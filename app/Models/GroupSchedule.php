@@ -89,14 +89,13 @@ class GroupSchedule extends Model
 
     public function students()
     {
-        return $this->group()->student_group;
-        /*return $this->hasManyThrough(
-            Student::class,
-            StudentGroup::class, 
-            'group_id',
-            'id', 
+        return $this->hasManyThrough(
+            StudentGroup::class,
+            Group::class,
             'id',
-            'student_id'
-        );*/
+            'group_id', 
+            'group_id', 
+            'id' 
+        );
     }
 }

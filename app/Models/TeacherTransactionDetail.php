@@ -45,6 +45,8 @@ class TeacherTransactionDetail extends Model implements Auditable
         'total',
         'payment_date',
         'group_id',
+        'payment_type',
+        'subject_id',
         'id'
     ];
 
@@ -107,6 +109,11 @@ class TeacherTransactionDetail extends Model implements Auditable
     public function group()
     {
         return $this->belongsTo(Group::class, 'group_id', 'id');
+    }
+
+    public function subject()
+    {
+        return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 
     public function payment_status()

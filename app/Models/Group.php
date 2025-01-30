@@ -43,7 +43,7 @@ class Group extends Model implements TranslatableContract
         return $this->belongsTo(StudyClass::class, 'study_class_id', 'id');
     }
 
-    public function subject()
+    /*public function subject()
     {
         return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
@@ -51,7 +51,7 @@ class Group extends Model implements TranslatableContract
     public function teacher()
     {
         return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
-    }
+    }*/
 
     public function classroom()
     {
