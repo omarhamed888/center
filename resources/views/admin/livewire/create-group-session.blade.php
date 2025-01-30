@@ -26,12 +26,7 @@
 			<div class="col-md-6">
 				<label for="name">{{__('Start Date')}}</label>
 				<div class="input-group">
-					<div class="input-group-prepend">
-						<div class="input-group-text">
-							<i class="typcn typcn-calendar-outline tx-24 lh--9 op-6"></i>
-						</div>
-					</div>
-					<input class="form-control fc-datepicker" placeholder="YYYY-MM-DD" type="text" data-parsley-errors-container="#start_date" name="start_date">
+					<input placeholder="{{__('Enter Start Date')}}" class="form-control" type="date" name="start_date" data-parsley-errors-container="#start_date">
 				</div>
 				<div id="start_date"></div>
 			</div>
