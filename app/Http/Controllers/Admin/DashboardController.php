@@ -157,7 +157,7 @@ class DashboardController extends Controller
               } elseif ($this->guard == 'teacher') {
                   $query->where('teacher_id', $this->userId);
               }*/
-          })->with(['group.subject', 'group.teacher'])->get();
+          })->get();
           return $calendarEvents = $groupSchedules->flatMap(function ($schedule) use ($currentAcademicYear) {
               $startOfYear = Carbon::parse($currentAcademicYear->start_date);
               $endOfYear = Carbon::parse($currentAcademicYear->end_date);
@@ -181,8 +181,6 @@ class DashboardController extends Controller
                   $events[] = [
                       'id' => $schedule->id,
                       'title' => "{$schedule->group->name}",
-                      'subject' => $schedule->subject->name,
-                      'teacher' => $schedule->teacher->name,
                       'studyClass' => $schedule->group->study_class->name,
                       'classroom'=> $schedule->group->classroom->name,
                       'start' => Carbon::parse($eventDateFormatted . ' ' . $startTime),

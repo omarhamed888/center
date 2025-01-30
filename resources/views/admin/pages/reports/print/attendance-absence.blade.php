@@ -11,7 +11,7 @@
         </tr>
     </thead>
     <tbody>
-        @foreach($data as $record)
+        @forelse($data as $record)
             <tr>
                 <td>
                     {{ \Carbon\Carbon::parse($record['session']['session_date'])->format('Y-m-d') }}
@@ -27,7 +27,11 @@
                     @endif
                 </td>
             </tr>
-        @endforeach
+        @empty
+            <tr>
+                <td colspan="5" class="text-center">{{ __('No Attendance Records Found') }}</td>
+            </tr>
+        @endforelse
     </tbody>
 </table>
 

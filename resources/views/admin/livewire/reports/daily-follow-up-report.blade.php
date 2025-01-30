@@ -105,7 +105,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center">{{ __('No Daily Follow-Up Found') }}</td>
+                            <td colspan="6" class="text-center">{{ __('No Daily Follow-Up Found') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

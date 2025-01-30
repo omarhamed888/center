@@ -30,6 +30,8 @@
         <thead>
             <tr>
                 <th>{{ __('Session Date Time') }}</th>
+                <th>{{ __('Teacher') }}</th>
+                <th>{{ __('Subject') }}</th>
                 <th>{{ __('Name') }}</th>
                 <th>{{ __('Attendance') }}</th>
                 <th>{{ __('Homework Status') }}</th>
@@ -38,38 +40,42 @@
             </tr>
         </thead>
         <tbody>
-            @if ($groupData['sessions']->isNotEmpty())
-                @foreach ($groupData['sessions'] as $record)
+            @if (!empty($groupData['sessions']) && isset($groupData['sessions'][0]) && $groupData['sessions'][0]['attendance'] != null)
+                @forelse ($groupData['sessions'] as $record)
                     <tr>
-                        <td>{{ $record->session_date->format('Y-m-d H:i') }}</td>
-                        <td>{{ $record->students->first()?->name ?? '-' }}</td>
+                        <td>{{ $record['session_date']->format('Y-m-d H:i') }}</td>
+                        <td>{{ $record['teacher']->name }}</td>
+                        <td>{{ $record['subject']->name }}</td>
+                        <td>{{ $record['student']->name }}</td>
                         <td>
-                            @if ($record->student_attendance->first()?->active == 1)
+                            @if ($record['attendance']?->active == 1)
                                 <span class="text-success">&#10004;</span>
-                            @elseif ($record->student_attendance->first()?->active == 0)
-                                <span class="text-danger">&#10006;</span>
                             @else
-                                <span class="text-muted">-</span>
+                                <span class="text-danger">&#10006;</span>
                             @endif
                         </td>
                         <td>
-                            <span class="badge-dynamic" style="background-color: {{ $record->daily_follow_up->first()?->homeworkStatus->color ?? '' }}">
-                                {{ $record->daily_follow_up->first()?->homeworkStatus->name ?? '-' }}
+                            <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}">
+                                {{ $record['daily_follow_up']?->homeworkStatus->name ?? '-' }}
                             </span>
                         </td>
                         <td>
-                            <span class="badge-dynamic" style="background-color: {{ $record->daily_follow_up->first()?->studentBehavior->color ?? '' }}">
-                                {{ $record->daily_follow_up->first()?->studentBehavior->name ?? '-' }}
+                            <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}">
+                                {{ $record['daily_follow_up']?->studentBehavior->name ?? '-' }}
                             </span>
                         </td>
                         <td>
-                            {{ $record->daily_follow_up->first()?->note ?? '-' }}
+                            {{ $record['daily_follow_up']?->note ?? '-' }}
                         </td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr>
+                        <td colspan="8" class="text-center">{{ __('No records to show.') }}</td>
+                    </tr>
+                @endforelse
             @else
                 <tr>
-                    <td colspan="6" class="text-center">{{ __('No records to show.') }}</td>
+                    <td colspan="8" class="text-center">{{ __('No records to show.') }}</td>
                 </tr>
             @endif
         </tbody>
@@ -81,6 +87,8 @@
                 <tr>
                     <th>{{ __('Exam Name') }}</th>
                     <th>{{ __('Date') }}</th>
+                    <th>{{ __('Teacher') }}</th>
+                    <th>{{ __('Subject') }}</th>
                     <th>{{ __('Name') }}</th>
                     <th>{{ __('Final Grade') }}</th>
                     <th>{{ __('Grade') }}</th>
@@ -92,6 +100,8 @@
                     <tr>
                         <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
                         <td>{{ $record->exam_date }}</td>
+                        <td>{{ $record->teacher_name }}</td>
+                        <td>{{ $record->subject_name }}</td>
                         <td>{{ $record->student->name }}</td>
                         <td>{{ $record->final_grade }}</td>
                         <td>{{ $record->exam_grade->grade }}</td>
@@ -103,12 +113,12 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" style="text-align: center;">{{ __('No Grades Found') }}</td>
+                        <td colspan="8" style="text-align: center;">{{ __('No Grades Found') }}</td>
                     </tr>
                 @endforelse
                 @if (count($data['gradesRecords'][$groupId]['grades']) > 0)
                     <tr>
-                        <td colspan="3" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
+                        <td colspan="5" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
                         <td style="font-weight: bold;">
                             {{ collect($data['gradesRecords'][$groupId]['grades'])->sum('final_grade') }}
                         </td>
