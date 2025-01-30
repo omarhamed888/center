@@ -1,7 +1,5 @@
-<div class="col-lg-12 col-md-12 row" x-data x-init="
-    $nextTick(() => initializeDropify());
-">
-    <div class="card col-8">
+<div>
+    <div class="card">
         <div class="card-body">
             <div class="row m-1">
                 <div class="col-md-6">
@@ -48,29 +46,4 @@
             @include('adminroleauthmodule::includes.save-buttons')
         </div>
     </div>
-
-    <div class="card col-4">
-        <div class="card-body">
-            <div class="col-12">
-                <div class="form-group">
-                    <label>{{__('Image')}}</label>
-                    <input type="file" wire:model="image" name="image" class="dropify" data-default-file="{{ $existingImage ?? '' }}">
-                </div>
-            </div>
-        </div>
-    </div>
 </div>
-
-@push('js')
-<script>
-    function initializeDropify() {
-        $('.dropify').dropify();
-    }
-
-    Livewire.on('iniDropify',()=>{
-        setTimeout(() => {
-            $('.dropify').dropify();
-        }, 1);
-    });
-</script>
-@endpush
