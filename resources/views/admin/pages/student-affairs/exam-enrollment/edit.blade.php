@@ -9,26 +9,26 @@
 @endpush
 
 @section('content')
-    <form method="POST" action="{{ route(auth()->getDefaultDriver().'.exam-enrollment.update', $examEnrollment->id) }}" enctype="multipart/form-data" autocomplete="off" data-parsley-validate>
-        @csrf
-        @method('PUT')
-        <div class="col-lg-12 col-md-12 row">
-            @livewire('admin.create-exam-enrollment', ['examEnrollmentId' => $examEnrollment->id])
-            <div class="card col-4">
-                <div class="card-body">
-                    <div class="col-12">
-                        <div class="form-group">
-                            <label>{{__('Image')}}</label>
-                            <input type="file" name="image" class="dropify" 
-                                   data-default-file="{{ $examEnrollment->image ? asset('storage/'.$examEnrollment->image) : '' }}">
+        <form method="POST" action="{{ route(auth()->getDefaultDriver().'.exam-enrollment.update', $examEnrollment->id) }}" enctype="multipart/form-data" autocomplete="off" data-parsley-validate>
+            @csrf
+            @method('PUT')
+            <div class="col-lg-12 col-md-12 row">
+                @livewire('admin.create-exam-enrollment', ['examEnrollmentId' => $examEnrollment->id])
+                <div class="card col-4">
+                    <div class="card-body">
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label>{{__('Image')}}</label>
+                                <input type="file" name="image" class="dropify" data-show-remove="false" data-default-file="{{ $examEnrollment->image }}">
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-        </div>
-        </div>
-    </form>
+        </form>
+
+    </div>
+</div>
 @endsection
 
 @push('js')

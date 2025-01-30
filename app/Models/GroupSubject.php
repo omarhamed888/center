@@ -29,6 +29,18 @@ class GroupSubject extends Model
         return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 
+    public function grades()
+    {
+        return $this->hasOneThrough(
+            Grade::class,
+            Subject::class, 
+            'id', 
+            'subject_id', 
+            'subject_id',
+            'id'
+        );
+    }
+
     public function teacher()
     {
         return $this->belongsTo(Teacher::class, 'teacher_id', 'id');

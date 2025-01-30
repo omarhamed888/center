@@ -7,12 +7,14 @@ use Storage;
 
 trait ImageTrait {
 
-    public function verifyAndUpload($data, $fileKey, $directory)
-    {
-        if (isset($data[$fileKey]) && $data[$fileKey] instanceof UploadedFile) {
-            $file = $data[$fileKey];
-            $path = $file->store($directory);
-            return $path;
+    public function verifyAndUpload($request, $fieldName = 'image', $directory = 'images' ) {
+
+        if( $request[$fieldName]->isFile() ) {
+            if (!$request[$fieldName]->isValid()) {
+                toastr()->error(__('Invalid image!'));
+                return redirect()->back();
+            }
+            return $request[$fieldName]->store($directory, 'public');
         }
         return null;
     }

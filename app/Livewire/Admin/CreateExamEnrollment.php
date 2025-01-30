@@ -49,9 +49,9 @@ class CreateExamEnrollment extends Component
 
     public function fetchSubjects($value)
     {
-        $group = Group::find($value);
+        $group = Group::with('groupSubjects')->find($value);
         if ($group) {
-            $this->subjects = $group->subjects()->whereHas('grades')->get();
+            $this->subjects = $group->groupSubjects()->whereHas('grades')->get();
         } else {
             $this->subjects = [];
         }
