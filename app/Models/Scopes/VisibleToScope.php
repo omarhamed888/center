@@ -26,8 +26,15 @@ class VisibleToScope implements Scope
             return $builder;
         }
 
-        if ($guard === 'teacher' && Schema::hasColumn($tableName, 'teacher_id')) {
-            return $builder->where('teacher_id', $user->id);
+        if ($guard === 'teacher' /*&& Schema::hasColumn($tableName, 'teacher_id')*/) {
+            if (Schema::hasColumn($tableName, 'teacher_id')) {
+                return $builder->where('teacher_id', $user->id);
+            }
+            if (method_exists($model, 'teacher')) {
+                return $builder->whereHas('teacher', function ($query) use ($user) {
+                    $query->where('teachers.id', $user->id);
+                });
+            }
         } elseif ($guard === 'student' && Schema::hasColumn($tableName, 'student_id')) {
             return $builder->where('student_id', $user->id);
         }
