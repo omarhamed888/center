@@ -31,7 +31,8 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation
                     'notes'       => $row['notes'] ?? null,
                 ]
             );
-            $student->update(['code' => $row['code']]);
+            if ($row['code'])
+                $student->update(['code' => $row['code']]);
             $student->syncRoles($row['role_id']??4);
         }
     }
