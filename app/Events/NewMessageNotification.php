@@ -7,6 +7,7 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Broadcasting\PrivateChannel;
 use App\Models\Notification;
 use App\Models\Student;
 
@@ -30,7 +31,7 @@ class NewMessageNotification implements ShouldBroadcast
 
     public function broadcastOn()
     {
-        return new PrivateChannel('student.' . $this->studentId);
+        // return new PrivateChannel('student.' . $this->studentId);
     }
 
     public function broadcastAs()

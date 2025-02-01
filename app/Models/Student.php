@@ -19,6 +19,7 @@ use Modules\AdminRoleAuthModule\Models\Admin;
 use App\Models\Teacher;
 use Illuminate\Support\Str;
 use Storage;
+use App\Traits\VisibleToScopeTrait;
 
 class Student extends Authenticatable implements CanResetPassword
 {
@@ -28,7 +29,8 @@ class Student extends Authenticatable implements CanResetPassword
         HasFactory,
         softDeletes,
         Notifiable,
-        HasSlug;
+        HasSlug,
+        VisibleToScopeTrait;
 
     protected $guard_name = 'student';
 
