@@ -544,5 +544,8 @@
     "Payment Type": "طريقة الدفع",
     "part_time": "بالمجموعة",
     "full_time": "شهري",
-    "Teacher Name": "إسم المدرس"
+    "Teacher Name": "إسم المدرس",
+    "One or more IDs do not exist in the groups table or do not have a schedule." : "لا توجد مجموعة بالكود التعريفي المعطى أو لا يوجد مواعيد للمجموعة",
+    "Conflicting Schedule for Group ID:": "تعارض مواعيد للمجموعة :groupId",
+    "Conflict detected in Group" : "تعارض فى مواعيد المجموعة :group"
 }

@@ -10,30 +10,75 @@ use Modules\AdminRoleAuthModule\Models\Admin;
 use App\Models\Student;
 use App\Models\Teacher;
 use Hash;
+use App\Models\StudentGroup;
+use App\Models\Group;
+use App\Rules\EachExists;
+use App\Rules\UniqueStudentSchedule;
 
 class StudentImport implements ToCollection, WithHeadingRow, WithValidation
 {
     public function collection(Collection $rows)
     {
-        foreach ($rows as $row) {
+        $errors = [];
+        foreach ($rows as $index => $row) {
             $student = Student::updateOrCreate(
-                ['code' => $row['code']],
+                ['code' => $row['code'], 'email' => $row['email']],
                 [
                     'name'        => $row['name'],
                     'type_id'     => $row['type_id'],
                     'email'       => $row['email'],
                     'phone'       => $row['phone'],
                     'whatsapp'    => $row['whatsapp'],
-                    'national_id' => $row['national_id']??null,
+                    'national_id' => $row['national_id'] ?? null,
                     'password'    => Hash::make('123456789'),
                     'image'       => $row['image'] ?? null,
                     'address'     => $row['address'] ?? null,
                     'notes'       => $row['notes'] ?? null,
                 ]
             );
-            if ($row['code'])
+
+            if ($row['group_id']) {
+                $groupIds = array_map('trim', explode(',', str_replace(' ', '', $row['group_id'])));
+
+                foreach ($groupIds as $groupId) {
+                    $group = Group::find($groupId);
+
+                    $rule = new UniqueStudentSchedule($student->id, $groupId);
+                    $existingGroup = StudentGroup::where('student_id', $student->id)
+                        ->where('group_id', $groupId)
+                        ->first();
+
+                    if ($existingGroup) {
+                        continue;
+                    }
+
+                    if (!$rule->passes('groupId', $groupId)) {
+                        $errors[] = [
+                            'row' => $index + 2,
+                            'error' => __("Conflicting Schedule for Group ID:", [
+                                "groupId" => $groupId
+                            ])
+                        ];
+                        continue;
+                    }
+
+                    StudentGroup::updateOrCreate([
+                        'student_id' => $student->id,
+                        'group_id' => $groupId,
+                        'academic_year_id' => $group->academic_year_id,
+                    ]);
+                }
+            }
+
+            if ($row['code']) {
                 $student->update(['code' => $row['code']]);
-            $student->syncRoles($row['role_id']??4);
+            }
+
+            $student->syncRoles($row['role_id'] ?? 4);
+        }
+
+        if (!empty($errors)) {
+            session(['import_errors' => $errors]);
         }
     }
 
@@ -41,19 +86,7 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation
     {
         return [
             '*.name' => 'required|string',
-            /*'*.user_name' => [
-                'nullable',
-                'string',
-                'unique:students,user_name',
-                function ($attribute, $value, $fail) {
-                    if (
-                        Admin::where('user_name', $value)->exists() ||
-                        Teacher::where('user_name', $value)->exists()
-                    ) {
-                        $fail(__("The $attribute already exists."));
-                    }
-                },
-            ],*/
+            '*.group_id' => ['nullable', 'regex:/^(\s*\d+\s*,)*\s*\d+\s*$/', new EachExists],
             '*.phone' => [
                 'required',
                 'numeric',
@@ -68,8 +101,8 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation
             ],
             '*.national_id' => 'nullable|numeric|digits:14|unique:students,national_id',
             '*.type_id' => 'required|numeric|exists:types,id',
-            '*.email' => 'nullable|email|unique:students,email',
-            '*.role_id' => 'required|min:1',
+            '*.email' => 'nullable|email|exists:students,email',
+            '*.role_id' => 'required|min:1|exists:roles,id',
         ];
     }
 }

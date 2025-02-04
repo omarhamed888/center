@@ -24,6 +24,7 @@ class StudentController extends Controller implements HasMiddleware
     protected $studentRepository;
     protected $roleRepository;
     protected $typeRepository;
+    protected $groupRepository;
 
     public static function middleware(): array
     {
@@ -40,6 +41,7 @@ class StudentController extends Controller implements HasMiddleware
         $this->studentRepository = App::make('StudentCrudRepository');
         $this->typeRepository = App::make('TypeCrudRepository');
         $this->roleRepository = $roleRepository;
+        $this->groupRepository = App::make('GroupsCrudRepository');
     }
 
     /**
@@ -68,7 +70,8 @@ class StudentController extends Controller implements HasMiddleware
     {
         $roles = $this->roleRepository->getRolesByGuard('student');
         $types = $this->typeRepository->getActiveRecords();
-        return view('admin.pages.student.create', compact('roles', 'types'));
+        $groups = $this->groupRepository->getActiveGroupsWithSchedule();
+        return view('admin.pages.student.create', compact('roles', 'types', 'groups'));
     }
 
     /**
@@ -115,7 +118,8 @@ class StudentController extends Controller implements HasMiddleware
         $student = $this->studentRepository->findById($id);
         $roles = $this->roleRepository->getRolesByGuard('student');
         $types = $this->typeRepository->getActiveRecords();
-        return view('admin.pages.student.edit', compact('student', 'roles', 'types'));
+        $groups = $this->groupRepository->getActiveGroupsWithSchedule();
+        return view('admin.pages.student.edit', compact('student', 'roles', 'types', 'groups'));
     }
 
     /**
@@ -192,24 +196,29 @@ class StudentController extends Controller implements HasMiddleware
     }
 
     public function importExcel(Request $request)
-    {
-        try {
-            $record = Excel::import(new StudentImport, $request->file('excel_file'));
-            if ($record) {
-                toastr()->success(__('Records successfully imported.'));
-            }
-        } catch (ValidationException $e) {
-            $failures = $e->failures();
-            $errors = [];
+{
+    try {
+        session()->forget('import_errors');
+        $record = Excel::import(new StudentImport, $request->file('excel_file'));
 
-            foreach ($failures as $failure) {
-                $errors[] = [
-                    'row' => $failure->row(),
-                    'error' => $failure->errors()[0],
-                ];
-            }
-            session()->flash('import_errors', $errors);
+        if ($record) {
+            toastr()->success(__('Records successfully imported.'));
         }
-        return redirect()->back();
+    } catch (ValidationException $e) {
+        $failures = $e->failures();
+        $errors = [];
+
+        foreach ($failures as $failure) {
+            $errors[] = [
+                'row' => $failure->row(),
+                'error' => $failure->errors()[0],
+            ];
+        }
+        session()->flash('import_errors', $errors);
+
+        return redirect()->route('admin.students.index');
     }
+    return redirect()->route('admin.students.index');
+}
+
 }

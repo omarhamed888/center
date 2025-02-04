@@ -6,6 +6,7 @@
 
 @push('css')
     <link href="{{asset('assets/admin')}}/plugins/fileuploads/css/fileupload.css" rel="stylesheet" type="text/css"/>
+    <link href="{{asset('assets/admin')}}/plugins/select2/css/select2.min.css" rel="stylesheet">
 @endpush
 
 @section('content')
@@ -88,6 +89,17 @@
                                     </div>
                                 </div>
                                 <div class="col-6">
+                                    <div class="form-group" wire:ignore>
+                                        <label class="form-label">{{ __('Groups') }} <span class="tx-danger">*</span></label>
+                                        <select class="form-control select2-multi" name="group_ids[]" multiple="multiple" required data-parsley-errors-container="#group_id_error">
+                                            @foreach ($groups as $group)
+                                                <option value="{{ $group->id }}" {{ in_array($group->id, old('group_ids', [])) ? 'selected' : '' }}>{{ $group->name }}</option>
+                                            @endforeach
+                                        </select>
+                                        <div id="group_id_error"></div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
                                     <div class="form-group">
                                         <label class="form-label">{{__('Password')}} <small class="tx-info">{{__("Don't enter password or it's confirmation and it will be auto-created (123456789)")}}</small></label>
                                         <input type="password" class="form-control" value="{{old('password')}}" name="password" placeholder="{{__('New Password')}}" minlength="8" autocomplete="new-password">
@@ -120,4 +132,17 @@
 @push('js')
     <script src="{{asset('assets/admin')}}/plugins/fileuploads/js/{{app()->getLocale()}}/fileupload.js"></script>
     <script src="{{asset('assets/admin')}}/plugins/fileuploads/js/{{app()->getLocale()}}/file-upload.js"></script>
+
+    <script src="{{asset('assets/admin')}}/plugins/select2/js/select2.full.min.js"></script>
+    <script src="{{asset('assets/admin')}}/plugins/select2/js/i18n/{{ app()->getLocale() }}.js"></script>
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+            $('.select2-multi').select2({
+                language: "{{ app()->getLocale() }}",
+                dir: "{{ session()->get('rtl', 1) ? 'rtl' : 'ltr' }}",
+                placeholder: "{{ __('Search...') }}",
+            });
+        });
+    </script>
 @endpush

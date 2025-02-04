@@ -149,6 +149,9 @@
         @if (session('import_errors'))
             $(document).ready(function () {
                 $('#errorModal').modal('show');
+                @php
+                    session()->forget('import_errors');
+                @endphp
             });
         @endif
     </script>

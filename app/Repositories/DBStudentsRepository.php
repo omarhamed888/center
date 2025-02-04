@@ -6,6 +6,9 @@ use App\Models\Student;
 use Illuminate\Support\Facades\Hash;
 use App\Traits\ImageTrait;
 use TaylorNetwork\UsernameGenerator\Generator;
+use App\Models\StudentGroup;
+use App\Models\Group;
+use App\Rules\UniqueStudentSchedule;
 
 class DBStudentsRepository implements StudentRepositoryInterface
 {
@@ -22,11 +25,34 @@ class DBStudentsRepository implements StudentRepositoryInterface
     {
         if (isset($request['image'])) 
             $request['image'] = $this->verifyAndUpload($request, 'image', 'students');
+        
         $request['password'] = $request['password']
             ? Hash::make($request['password'])
             : Hash::make("123456789");
+
         $student = Student::create($request);
         $student->syncRoles($request['role']);
+        
+        if (isset($request['group_ids']) && is_array($request['group_ids'])) {
+            foreach ($request['group_ids'] as $group_id) {
+                $group = Group::find($group_id);
+
+                $rule = new UniqueStudentSchedule($student->id, $group->id);
+                if (!$rule->passes('groupId', $group->id)) {
+                    toastr()->error(__("Conflict detected in Group",[
+                        'group' => $group->name
+                    ]));
+                    continue; 
+                }
+
+                StudentGroup::create([
+                    'student_id' => $student->id,
+                    'group_id' => $group->id,
+                    'academic_year_id' => $group->academic_year_id,
+                ]);
+            }
+        }
+
         return $student;
     }
 
@@ -38,17 +64,45 @@ class DBStudentsRepository implements StudentRepositoryInterface
     public function update(int $id, array $request)
     {
         $student = $this->findById($id);
-        if(isset($request['image'])) {
-            if ($student->getRawOriginal('image') != null)
-                $this->deleteFile('students/'.$student->getRawOriginal('image'));
+
+        if (isset($request['image'])) {
+            if ($student->getRawOriginal('image') != null) {
+                $this->deleteFile('students/' . $student->getRawOriginal('image'));
+            }
             $request['image'] = $this->verifyAndUpload($request, 'image', 'students');
         }
+
         $request['password'] = $request['password']
             ? Hash::make($request['password'])
             : $student->password;
+
         $student->syncRoles($request['role']);
+
+        if (isset($request['group_ids']) && is_array($request['group_ids'])) {
+            $student->student_group()->delete();
+
+            foreach ($request['group_ids'] as $group_id) {
+                $group = Group::find($group_id);
+
+                $rule = new UniqueStudentSchedule($student->id, $group->id);
+                if (!$rule->passes('groupId', $group->id)) {
+                    toastr()->error(__("Conflict detected in Group", [
+                        'group' => $group->name
+                    ]));
+                    continue;
+                }
+
+                StudentGroup::create([
+                    'student_id' => $student->id,
+                    'group_id' => $group->id,
+                    'academic_year_id' => $group->academic_year_id,
+                ]);
+            }
+        }
+
         return $student->update($request);
     }
+
 
     public function delete(int $id)
     {

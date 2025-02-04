@@ -145,4 +145,11 @@ class DBGroupsRepository implements CrudRepositoryInterface
             ->get();
     }
 
+    public function getActiveGroupsWithSchedule()
+    {
+        return Group::withTranslation()
+            ->where('active', 1)
+            ->whereHas('group_schedule')
+            ->get();
+    }
 }

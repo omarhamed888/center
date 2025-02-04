@@ -67,7 +67,7 @@
 			        }
 			    },
                 columns: [
-                    { data: 'id', name: 'id', visible: false },
+                    { data: 'id', name: 'id', visible: true },
                     { data: 'name', name: 'name' },
                     { data: 'study_class.name', name: 'study_class.name' },
                     { data: 'student_number', name: 'student_number' },

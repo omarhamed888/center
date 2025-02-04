@@ -79,6 +79,8 @@ class StudentRequest extends FormRequest
                 'image'       => 'nullable|file|image',
                 'address'     => 'nullable|string',
                 'notes'       => 'nullable|string',
+                'group_ids'     => 'required|array',
+                'group_ids.*'   => 'exists:subjects,id',
             ];
         } else {
             $rules = [
@@ -138,6 +140,8 @@ class StudentRequest extends FormRequest
                 'image'       => 'nullable|file|image',
                 'address'     => 'nullable|string',
                 'notes'       => 'nullable|string',
+                'group_ids'     => 'required|array',
+                'group_ids.*'   => 'exists:subjects,id',
             ];
         }
         return $rules;
