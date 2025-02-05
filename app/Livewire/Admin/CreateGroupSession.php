@@ -35,9 +35,9 @@ class CreateGroupSession extends Component
 
     public function fetchSubjects($value)
     {
-        $group = Group::with('groupSubjects')->find($value);
+        $group = Group::with('groupTeacherSubjects')->find($value);
         if ($group) {
-            $this->subjects = $group->groupSubjects;
+            $this->subjects = $group->groupTeacherSubjects;
         } else {
             $this->subjects = [];
         }

@@ -97,14 +97,14 @@ class Group extends Model implements TranslatableContract
         return $this->hasMany(ExamEnrollment::class);
     }
 
-    public function groupSubjects()
+    public function groupTeacherSubjects()
     {
-        return $this->hasMany(GroupSubject::class, 'group_id', 'id');
+        return $this->hasMany(GroupTeacherSubject::class, 'group_id', 'id');
     }
 
     public function subjects()
     {
-        return $this->belongsToMany(Subject::class, 'group_subjects', 'group_id', 'subject_id')->withPivot('academic_year_id');
+        return $this->belongsToMany(Subject::class, 'group_teacher_subjects', 'group_id', 'subject_id', )->withPivot('academic_year_id');
     }
 
     public function teachers()

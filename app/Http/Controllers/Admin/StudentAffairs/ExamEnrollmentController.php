@@ -97,7 +97,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             $data = $request->validated();
 
             $data['academic_year_id'] = $group->academic_year_id;
-            $data['teacher_id'] = $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
+            $data['teacher_id'] = $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
 
             if ($request->hasFile('image')) {
                 $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
@@ -112,7 +112,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 foreach ($students as $student) {
                     $message = __('exam_scheduled', [
                         'group' => $group->name,
-                        'subject' => $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
+                        'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
                         'date' => Carbon::parse($testDate)->format('Y-m-d'),
                     ]);
 
@@ -157,7 +157,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
 
             $data = $request->validated();
             $data['academic_year_id'] = $group->academic_year_id;
-            $data['teacher_id'] = $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
+            $data['teacher_id'] = $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
 
             if ($request->hasFile('image')) {
                 $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
@@ -173,13 +173,13 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 if (!$oldDateIsFuture) {
                     $message = __('exam_scheduled', [
                         'group' => $group->name,
-                        'subject' => $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
+                        'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
                         'date' => Carbon::parse($newDate)->format('Y-m-d'),
                     ]);
                 } else {
                     $message = __('exam_modified', [
                         'group' => $group->name,
-                        'subject' => $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
+                        'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
                         'new_date' => Carbon::parse($newDate)->format('Y-m-d'),
                     ]);
                 }

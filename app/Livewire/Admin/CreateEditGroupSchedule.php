@@ -61,6 +61,7 @@ class CreateEditGroupSchedule extends Component
         if ($this->group_id) {
             $this->group = $this->groupScheduleRepository->getGroupsHaveNoSchedules($this->group_id, $this->subject_id)->first();
             $this->subjects = $this->group?$this->group->subjects:[];
+            dd($this->subjects);
         }
     }
 

@@ -45,12 +45,9 @@ class SubjectController extends Controller implements HasMiddleware
                 ->editColumn('department', function($subject) {
                     return $subject->department ? $subject->department->name : 'لا يوجد';
                 })
-                ->editColumn('teacher', function($subject) {
-                    return $subject->teacher ? $subject->teacher->name : 'لا يوجد';
-                })
                 ->addColumn('actions', 'admin.pages.settings.subjects.partials.actions')
                 ->addColumn('active', 'admin.pages.settings.subjects.partials.active')
-                ->rawColumns(['actions', 'active', 'department', 'teacher'])
+                ->rawColumns(['actions', 'active', 'department'])
                 ->make(true);
         }
         $departments = $this->departmentRepository->getActiveRecords();

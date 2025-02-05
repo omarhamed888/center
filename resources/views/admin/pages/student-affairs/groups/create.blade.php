@@ -4,10 +4,6 @@
     @include('admin.partials.breadcrumb', ['breads' => [__('Groups'), __('New Group')]])
 @endsection
 
-@push('css')
-<link href="{{asset('assets/admin')}}/plugins/select2/css/select2.min.css" rel="stylesheet">
-@endpush
-
 @section('content')
         <div class="row">
             <div class="col-lg-12 col-md-12">
@@ -52,20 +48,6 @@
                                 </div>
 
                                 <div class="col-6">
-                                    <div class="form-group" wire:ignore>
-                                        <label class="form-label">{{ __('Subjects') }} <span class="tx-danger">*</span></label>
-                                        <select class="form-control select2-multi" name="subject_ids[]" multiple="multiple" required data-parsley-errors-container="#subject_id_error">
-                                            @foreach ($subjects as $subject)
-                                                <option value="{{ $subject->id }}" {{ in_array($subject->id, old('subject_ids', [])) ? 'selected' : '' }}>
-                                                    {{ $subject->name }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        <div id="subject_id_error"></div>
-                                    </div>
-                                </div>
-
-                                <div class="col-6">
                                     <div class="form-group">
                                         <label class="form-label">{{ __('Classroom') }} <span class="tx-danger">*</span></label>
                                         <select class="form-control" name="classroom_id" required>
@@ -92,7 +74,9 @@
                                         <input class="form-control" name="payment_student" placeholder="{{ __('Enter Payment Student') }}" step=".5" required type="number" value="{{ old('payment_student') }}">
                                     </div>
                                 </div>
-
+                                <div class="col-12">
+                                    @livewire('admin.create-edit-group-teacher-subject')
+                                </div>   
                                 @include('adminroleauthmodule::includes.save-buttons')
                             </div>
                         </form>
@@ -103,18 +87,3 @@
     </div>
 </div>
 @endsection
-
-@push('js')
-<script src="{{asset('assets/admin')}}/plugins/select2/js/select2.full.min.js"></script>
-<script src="{{asset('assets/admin')}}/plugins/select2/js/i18n/{{ app()->getLocale() }}.js"></script>
-
-<script type="text/javascript">
-    $(document).ready(function () {
-        $('.select2-multi').select2({
-            language: "{{ app()->getLocale() }}",
-            dir: "{{ session()->get('rtl', 1) ? 'rtl' : 'ltr' }}",
-            placeholder: "{{ __('Search...') }}",
-        });
-    });
-</script>
-@endpush

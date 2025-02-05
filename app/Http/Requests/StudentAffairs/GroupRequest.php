@@ -29,6 +29,8 @@ class GroupRequest extends FormRequest
                 'study_class_id'  => 'required|exists:study_classes,id',
                 'subject_ids'     => 'required|array',
                 'subject_ids.*'   => 'exists:subjects,id',
+                'teacher_ids'     => 'required|array',
+                'teacher_ids.*'   => 'exists:teachers,id',
                 'classroom_id'    => 'required|exists:classrooms,id',
                 'payment_student' => 'required|numeric|gt:0',
                 'student_number'  => 'required|integer|gt:0'
@@ -50,6 +52,8 @@ class GroupRequest extends FormRequest
                 'study_class_id'  => 'required|exists:study_classes,id',
                 'subject_ids'     => 'required|array',
                 'subject_ids.*'   => 'exists:subjects,id',
+                'teacher_ids'     => 'required|array',
+                'teacher_ids.*'   => 'exists:teachers,id',
                 'classroom_id'    => 'required|exists:classrooms,id',
                 'payment_student' => 'required|numeric|gt:0',
                 'student_number'  => 'required|integer|gt:0',
