@@ -23,7 +23,7 @@
                     <option value="">{{__('Select')}}</option>
                     @if ($group)
                         @foreach ($subjects as $subject)
-                            <option value="{{$subject->id}}">{{$subject->name}} ({{$subject->teacher->name}})</option>
+                            <option value="{{$subject->id}}">{{$subject->name}}</option>
                         @endforeach
                     @endif
                 </select>

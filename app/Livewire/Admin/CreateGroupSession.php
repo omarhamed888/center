@@ -35,9 +35,12 @@ class CreateGroupSession extends Component
 
     public function fetchSubjects($value)
     {
-        $group = Group::with('groupTeacherSubjects')->find($value);
+        $group = Group::with(['groupTeacherSubjects.subject.schedules'])->find($value);
+
         if ($group) {
-            $this->subjects = $group->groupTeacherSubjects;
+            $this->subjects = $group->groupTeacherSubjects->filter(function ($groupTeacherSubject) {
+                return $groupTeacherSubject->subject->schedules->isNotEmpty();
+            });
         } else {
             $this->subjects = [];
         }

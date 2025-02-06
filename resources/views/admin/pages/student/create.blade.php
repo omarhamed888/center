@@ -101,6 +101,17 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="form-group">
+                                        <label class="form-label">{{__('Payment Status')}} <span class="tx-danger">*</span></label>
+                                        <select class="form-control" name="payment_status_id" required>
+                                            <option value="">{{__('Select')}}</option>
+                                            @foreach ($paymentStatus as $status)
+                                                <option value="{{$status->id}}" {{old('payment_status_id')==$status->id?'selected':''}}>{{$status->name}}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-group">
                                         <label class="form-label">{{__('Password')}} <small class="tx-info">{{__("Don't enter password or it's confirmation and it will be auto-created (123456789)")}}</small></label>
                                         <input type="password" class="form-control" value="{{old('password')}}" name="password" placeholder="{{__('New Password')}}" minlength="8" autocomplete="new-password">
                                         <small>{{__('8 characters minimum')}}</small>

@@ -55,4 +55,9 @@ class GroupTeacherSubject extends Model
     {
         return $query->whereDoesntHave('schedules');
     }
+
+    public function group_schedule()
+    {
+        return $this->hasMany(GroupSchedule::class, 'group_id', 'group_id');
+    }
 }

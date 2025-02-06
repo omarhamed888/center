@@ -35,11 +35,6 @@ class GroupSchedule extends Model
         return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 
-    public function getTeacherNameAttribute()
-    {
-        return $this->subject->teacher->name ?? __('N/A');
-    }
-
     public function getClassroomNameAttribute()
     {
         return $this->group->classroom->name ?? __('N/A');
@@ -101,5 +96,20 @@ class GroupSchedule extends Model
             'group_id', 
             'id' 
         );
+    }
+
+    public function groupTeacherSubjects()
+    {
+        return $this->hasMany(GroupTeacherSubject::class, 'subject_id', 'subject_id');
+    }
+
+    public function getTeacherNameAttribute()
+    {
+        return $this->groupTeacherSubjects->first()->teacher->name ?? __('N/A');
+    }
+
+    public function getSubjectNameAttribute()
+    {
+        return $this->groupTeacherSubjects->first()->subject->name ?? __('N/A');
     }
 }

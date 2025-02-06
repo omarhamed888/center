@@ -81,6 +81,7 @@ class StudentRequest extends FormRequest
                 'notes'       => 'nullable|string',
                 'group_ids'     => 'required|array',
                 'group_ids.*'   => 'exists:subjects,id',
+                'payment_status_id' => 'required|exists:payment_statuses,id',
             ];
         } else {
             $rules = [
@@ -142,6 +143,7 @@ class StudentRequest extends FormRequest
                 'notes'       => 'nullable|string',
                 'group_ids'     => 'required|array',
                 'group_ids.*'   => 'exists:subjects,id',
+                'payment_status_id' => 'required|exists:payment_statuses,id',
             ];
         }
         return $rules;

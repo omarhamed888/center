@@ -76,6 +76,7 @@ class CreateSessions extends Command
                         return [
                             'group_session_id' => $session->id,
                             'student_id' => $studentId,
+                            'active' => 1,
                         ];
                     }, $studentIds);
 

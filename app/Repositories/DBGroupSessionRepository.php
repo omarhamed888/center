@@ -57,6 +57,12 @@ class DBGroupSessionRepository implements GroupSessionInterface
             ->with('student_group')->first();
         $subject = Subject::find($request['subject_id']);
 
+        $groupTeacherSubject = \DB::table('group_teacher_subjects')
+            ->where('group_id', $request['group_id'])
+            ->where('subject_id', $request['subject_id'])
+            ->where('academic_year_id', getCurrentAcademicYear())
+            ->first();
+
         $now = Carbon::now();
         $currentTime = $now->format('H:i:s');
         $currentDate = $now->format('Y-m-d');
@@ -65,7 +71,7 @@ class DBGroupSessionRepository implements GroupSessionInterface
         $dateTime = $date.' '.$time;
         $session = GroupSession::create([
             'group_id' => $group->id,
-            'teacher_id' => $subject->teacher_id,
+            'teacher_id' => $groupTeacherSubject->teacher_id,
             'subject_id' => $request['subject_id'],
             'academic_year_id' => $group->academic_year_id,
             'session_date' => $dateTime,

@@ -72,4 +72,8 @@ class Subject extends Model implements TranslatableContract
         return $this->hasMany(GroupSchedule::class);
     }
 
+    public function groupTeacherSubjects()
+    {
+        return $this->hasMany(GroupTeacherSubject::class);
+    }
 }

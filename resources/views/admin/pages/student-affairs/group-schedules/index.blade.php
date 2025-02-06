@@ -70,9 +70,9 @@
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
                     { data: 'group.name', name: 'group.name' },
-                    { data: 'subject.teacher.name', name: 'subject.teacher.name' },
-                    { data: 'subject.name', name: 'subject.name' },
-                    { data: 'group.study_class.name', name: 'group.study_class.name' },
+                    { data: 'teacher_name', name: 'teacher_name' },
+					{ data: 'subject_name', name: 'subject_name' },
+					{ data: 'group.study_class.name', name: 'group.study_class.name' },
                     { data: 'group.classroom.name', name: 'group.classroom.name' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }
                 ],

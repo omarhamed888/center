@@ -25,6 +25,7 @@ class StudentController extends Controller implements HasMiddleware
     protected $roleRepository;
     protected $typeRepository;
     protected $groupRepository;
+    protected $paymentStatusRepository;
 
     public static function middleware(): array
     {
@@ -42,6 +43,7 @@ class StudentController extends Controller implements HasMiddleware
         $this->typeRepository = App::make('TypeCrudRepository');
         $this->roleRepository = $roleRepository;
         $this->groupRepository = App::make('GroupsCrudRepository');
+        $this->paymentStatusRepository = App::make('PaymentStatusCrudRepository');
     }
 
     /**
@@ -71,7 +73,9 @@ class StudentController extends Controller implements HasMiddleware
         $roles = $this->roleRepository->getRolesByGuard('student');
         $types = $this->typeRepository->getActiveRecords();
         $groups = $this->groupRepository->getActiveGroupsWithSchedule();
-        return view('admin.pages.student.create', compact('roles', 'types', 'groups'));
+        $paymentStatus = $this->paymentStatusRepository->getActiveRecords()->whereIn('id', [1, 2, 3]);
+        
+        return view('admin.pages.student.create', compact('roles', 'types', 'groups', 'paymentStatus'));
     }
 
     /**

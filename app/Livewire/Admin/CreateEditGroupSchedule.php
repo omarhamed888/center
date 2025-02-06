@@ -7,6 +7,7 @@ use Livewire\Attributes\On;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\App;
 use App\RepositoryInterface\GroupScheduleInterface;
+use App\Models\Subject;
 
 class CreateEditGroupSchedule extends Component
 {
@@ -58,10 +59,28 @@ class CreateEditGroupSchedule extends Component
     {
         if (!$this->editMode)
             $this->resetComponentData();
+
         if ($this->group_id) {
             $this->group = $this->groupScheduleRepository->getGroupsHaveNoSchedules($this->group_id, $this->subject_id)->first();
-            $this->subjects = $this->group?$this->group->subjects:[];
-            dd($this->subjects);
+
+            if ($this->group) {
+                $currentAcademicYear = getCurrentAcademicYear();
+            
+                if ($currentAcademicYear) {
+                    $this->subjects = Subject::whereHas('groupTeacherSubjects', function ($query) use ($currentAcademicYear) {
+                        $query->where('academic_year_id', $currentAcademicYear)
+                            ->where('group_id', $this->group->id);
+                    })
+                    ->whereDoesntHave('groupTeacherSubjects.group_schedule', function ($query) {
+                        $query->where('group_id', $this->group->id);
+                    })
+                    ->get();
+                } else {
+                    $this->subjects = [];
+                }                
+            } else {
+                $this->subjects = [];
+            }            
         }
     }
 
