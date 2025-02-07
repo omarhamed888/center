@@ -12,8 +12,7 @@
             <tr>
                 <th width="15%">{{__('Student Number')}}</th><td>{{$group->student_number-$group->remain}}</td>
                 <th width="15%">{{__('Student Remain Number')}}</th><td>{{$group->remain}}</td>
-            </tr>
-            <tr>
+
                 <th width="15%">{{__('Academic Year')}}</th><td>{{$group->academic_year->name}}</td>
             </tr>
         </table>

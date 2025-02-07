@@ -58,6 +58,7 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
                 $subQuery->where('name', 'like', '%' . $search . '%')
                     ->orWhere('code', 'like', '%' . $search . '%');
             })
+            ->with('payment_status')
             ->get();
     }
 
@@ -74,6 +75,7 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
                         ->where('group_id', $group->id);
                 });
             }])
+            ->with('payment_status')
             ->where(function ($subQuery) use ($search) {
                 $subQuery->where('name', 'like', '%' . $search . '%')
                     ->orWhere('code', 'like', '%' . $search . '%');

@@ -147,11 +147,38 @@ class GroupTransaction extends Component
     {
         foreach ($this->students as $student) {
             $transaction = $student->transactions->first();
-            $this->paid[$student->id] = $transaction?$transaction->paid:floatval($this->selectedGroup['payment_student']);
-            $this->remain[$student->id] = $transaction?$transaction->remain:0.00;
-            $this->discounted[$student->id] = $transaction?$transaction->discounted:0.00;
-            $this->status[$student->id] = $transaction?$transaction->payment_status_id:4;
-            $this->payment_date[$student->id] = $transaction?$transaction->payment_date->format('Y-m-d'):'-';
+            $paymentAmount = floatval($this->selectedGroup['payment_student']);
+
+            if ($transaction) {
+                $this->paid[$student->id] = $transaction->paid;
+                $this->remain[$student->id] = $transaction->remain;
+                $this->discounted[$student->id] = $transaction->discounted;
+                $this->status[$student->id] = $transaction->payment_status_id;
+            } else {
+                $this->status[$student->id] = $student->payment_status_id;
+
+                switch ($student->payment_status_id) {
+                    case 1:
+                        $this->paid[$student->id] = 0.00;
+                        $this->remain[$student->id] = $paymentAmount;
+                        $this->discounted[$student->id] = 0.00;
+                        break;
+
+                    case 2:
+                        $this->paid[$student->id] = 0.00;
+                        $this->remain[$student->id] = 0.00;
+                        $this->discounted[$student->id] = $paymentAmount;
+                        break;
+
+                    case 3:
+                        $this->paid[$student->id] = 0.00;
+                        $this->remain[$student->id] = 0.00;
+                        $this->discounted[$student->id] = 0.00;
+                        break;
+                }
+            }
+
+            $this->payment_date[$student->id] = $transaction ? $transaction->payment_date->format('Y-m-d') : '-';
         }
     }
 
