@@ -34,6 +34,7 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation
                     'image'       => $row['image'] ?? null,
                     'address'     => $row['address'] ?? null,
                     'notes'       => $row['notes'] ?? null,
+                    'payment_status_id' => $row['payment_status_id'],
                 ]
             );
 

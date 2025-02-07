@@ -83,11 +83,13 @@
                             <div class="col-6">
                                 <div class="form-group">
                                     <label class="form-label">{{__('Roles')}} <span class="tx-danger">*</span></label>
-                                    <input type="hidden" name="role_id" id="role_id" value="{{old('role_id', $student->role_id)}}">
+                                    <input type="hidden" name="role_id" id="role_id" value="{{ old('role_id', $student->role_id) }}">
                                     <select class="form-control" name="role" required onchange="$('#role_id').val($(this).find(':selected').attr('data-role-id'))">
                                         <option value="">{{__('Select')}}</option>
                                         @foreach ($roles as $role)
-                                            <option data-role-id="{{$role->id}}" value="{{$role->name}}" {{($role->name == old('role', $student->role)) ? 'selected' : ''}}>{{$role->name}}</option>
+                                            <option data-role-id="{{ $role->id }}" value="{{ $role->name }}" {{ ($role->id == old('role_id', $student->role_id)) ? 'selected' : '' }}>
+                                                {{ $role->name }}
+                                            </option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -102,6 +104,18 @@
                                         @endforeach
                                     </select>
                                     <div id="group_id_error"></div>
+                                </div>
+                            </div>
+
+                            <div class="col-6">
+                                <div class="form-group">
+                                    <label class="form-label">{{__('Payment Status')}} <span class="tx-danger">*</span></label>
+                                    <select class="form-control" name="payment_status_id" required>
+                                        <option value="">{{__('Select')}}</option>
+                                        @foreach ($paymentStatus as $status)
+                                            <option value="{{$status->id}}" {{old('payment_status_id', $student->payment_status_id) == $status->id ? 'selected' : ''}}>{{$status->name}}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
                             </div>
 

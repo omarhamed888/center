@@ -123,7 +123,9 @@ class StudentController extends Controller implements HasMiddleware
         $roles = $this->roleRepository->getRolesByGuard('student');
         $types = $this->typeRepository->getActiveRecords();
         $groups = $this->groupRepository->getActiveGroupsWithSchedule();
-        return view('admin.pages.student.edit', compact('student', 'roles', 'types', 'groups'));
+        $paymentStatus = $this->paymentStatusRepository->getActiveRecords()->whereIn('id', [1, 2, 3]);
+
+        return view('admin.pages.student.edit', compact('student', 'roles', 'types', 'groups', 'paymentStatus'));
     }
 
     /**

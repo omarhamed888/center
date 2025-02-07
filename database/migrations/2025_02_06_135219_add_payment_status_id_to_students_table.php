@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('students', function (Blueprint $table) {
-            $table->bigInteger('payment_status_id')->unsigned()->nullable();
+            $table->bigInteger('payment_status_id')->unsigned()->nullable()->after('password');
 
             $table->foreign('payment_status_id')->references('id')->on('payment_statuses')->onDelete('set null');
         });
