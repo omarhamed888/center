@@ -19,6 +19,7 @@ class DBGroupSessionRepository implements GroupSessionInterface
             ->whereHas('student_group', function ($query) {
                 $query->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
             })
+            ->whereHas('group_schedule')
             ->with([
                 'group_schedule',
                 'classroom' => function ($query) {

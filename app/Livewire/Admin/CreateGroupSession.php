@@ -8,6 +8,8 @@ use Illuminate\Contracts\View\View;
 use App\RepositoryInterface\GroupSessionInterface;
 use App\Models\Group;
 use App\Models\Subject;
+use App\Models\GroupTeacherSubject;
+use App\Models\GroupSchedule;
 
 class CreateGroupSession extends Component
 {
@@ -29,21 +31,27 @@ class CreateGroupSession extends Component
     public function mount()
     {
         $this->groups = $this->groupSessionRepository->getGroupsWithStudents();
-
-        $this->fetchSubjects($this->group_id);
     }
 
-    public function fetchSubjects($value)
+    public function fetchSubjects($groupId)
     {
-        $group = Group::with(['groupTeacherSubjects.subject.schedules'])->find($value);
+        $this->group_id = $groupId;
 
-        if ($group) {
-            $this->subjects = $group->groupTeacherSubjects->filter(function ($groupTeacherSubject) {
-                return $groupTeacherSubject->subject->schedules->isNotEmpty();
-            });
-        } else {
-            $this->subjects = [];
-        }
+        $this->subjects = GroupTeacherSubject::where('group_id', $groupId)
+            ->whereHas('subject.schedules', function ($query) use ($groupId) {
+                $query->where('academic_year_id', getCurrentAcademicYear())
+                    ->where('group_id', $groupId);
+            })
+            ->with(['subject', 'teacher'])
+            ->get()
+            ->map(function ($groupTeacherSubject) {
+                return [
+                    'subject_id' => $groupTeacherSubject->subject_id,
+                    'subject' => $groupTeacherSubject->subject,
+                    'teacher' => $groupTeacherSubject->teacher,
+                ];
+            })
+            ->toArray();
     }
 
     public function render(): View
