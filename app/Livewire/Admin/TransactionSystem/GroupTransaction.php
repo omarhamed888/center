@@ -175,6 +175,11 @@ class GroupTransaction extends Component
                         $this->remain[$student->id] = 0.00;
                         $this->discounted[$student->id] = 0.00;
                         break;
+
+                    default:
+                        $this->paid[$student->id] = $paymentAmount;
+                        $this->remain[$student->id] = 0.00;
+                        $this->discounted[$student->id] = 0.00;  
                 }
             }
 

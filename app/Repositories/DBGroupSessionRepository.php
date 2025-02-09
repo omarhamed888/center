@@ -85,9 +85,22 @@ class DBGroupSessionRepository implements GroupSessionInterface
                 return [
                     'group_session_id' => $session->id,
                     'student_id' => $studentId,
+                    'active' => 1,
                 ];
             }, $studentIds);
         StudentAttendance::insert($data);
+
+        $data = array_map(function ($studentId) use ($session) {
+            return [
+                'group_session_id' => $session->id,
+                'student_id' => $studentId,
+                'homework_status_id' => 1,
+                'student_behavior_id' => 1,
+                'academic_year_id' => $session->academic_year_id,
+            ];
+        }, $studentIds);
+
+        DailyFollowUp::insert($data);
         return $session->id;
     }
 

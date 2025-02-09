@@ -39,7 +39,7 @@ class Admin extends Authenticatable implements CanResetPassword
 
     protected static function boot() {
         parent::boot();
-        static::addGlobalScope(new RecordOrderScope('admins.id', 'desc'));
+        static::addGlobalScope(new RecordOrderScope('admins.name', 'asc'));
     }
 
     public function skuOptions() : SkuOptions

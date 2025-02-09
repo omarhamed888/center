@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Settings\ClassroomController;
 use App\Http\Controllers\Admin\Settings\StudentBehaviorController;
 use App\Http\Controllers\Admin\Settings\TypeController;
 use App\Http\Controllers\Admin\Settings\HomeworkStatusController;
+use App\Http\Controllers\Admin\Settings\GradeSettingController;
 use App\Http\Controllers\Admin\Settings\ExpensesTypeController;
 use App\Http\Controllers\Admin\Settings\PaymentStatusController;
 use App\Http\Controllers\Admin\Settings\GradesController;
@@ -72,6 +73,9 @@ Route::prefix('settings')->group(function () {
 
 	// Grades Settings
     Route::resource('grades', GradesController::class);
+
+	Route::resource('grade-settings', GradeSettingController::class)->except(['create', 'edit', 'show']);
+	Route::post('grade-settings/changeActive', [GradeSettingController::class, 'changeActive'])->name('grade-settings-active');
 });
 
 Route::prefix('student-affairs')->group(function () {
