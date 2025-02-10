@@ -44,14 +44,14 @@ class GradesController extends Controller implements HasMiddleware
             $grades = $this->gradeRepository->getAll();
 
             return DataTables::of($grades)
-                ->addColumn('exam_name', function ($grade) {
-                    return $grade->exam_enrollment->name; 
+                ->addColumn('exam_name', function ($exam) {
+                    return $exam->name;
                 })
-                ->addColumn('final_grade', function ($grade) {
-                    return $grade->exam_enrollment->final_grade;
+                ->addColumn('final_grade', function ($exam) {
+                    return $exam->final_grade;
                 })
-                ->addColumn('grading_type', function ($grade) {
-                    return $grade->exam_enrollment->grading_type;
+                ->addColumn('grading_type', function ($exam) {
+                    return $exam->grading_type;
                 })
                 ->addColumn('actions', 'admin.pages.settings.grade-system.partials.actions')
                 ->rawColumns(['actions'])

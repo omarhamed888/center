@@ -20,7 +20,7 @@ class DBExamEnrollmentGradesRepository implements GradeRepositoryInterface
     public function getExamsHaveNoGrades($exam_id = null)
     {
         $data = ExamEnrollment::with(['group', 'academic_year', 'teacher', 'subject'])
-            ->whereDoesntHave('student_grade');
+            ->whereDoesntHave('exame_enrollment_grades');
 
         if ($exam_id) {
             $data->orWhere('id', $exam_id);
@@ -31,10 +31,9 @@ class DBExamEnrollmentGradesRepository implements GradeRepositoryInterface
 
     public function getAll()
     {
-        return ExamEnrollmentGrades::with([
-            'exam_enrollment'
-        ])
-        ->get();
+        return ExamEnrollment::whereHas('exame_enrollment_grades')
+            ->with(['exame_enrollment_grades'])
+            ->get();
     }
 
     public function create(array $request)
@@ -70,14 +69,35 @@ class DBExamEnrollmentGradesRepository implements GradeRepositoryInterface
 
     public function update(int $id, array $request)
     {
-        $this->delete($id);
-        return $this->create($request);
+        $exam = $this->examRepository->findById($id);
+        $exam->final_grade = $request['final_grade'];
+        $exam->grading_type = $request['grading_type'];
+        $exam->save();
+
+        ExamEnrollmentGrades::where('exam_enrollments_id', $exam->id)->delete();
+        foreach ($request['grade_ids'] as $key => $gradeId) {
+            $data = [
+                'exam_enrollments_id' => $exam->id,
+                'grade_settings_id'   => $gradeId,
+                'min_value'           => $request['min_value'][$key],
+                'max_value'           => $request['max_value'][$key],
+            ];
+
+            ExamEnrollmentGrades::create($data);
+        }
+
+        return $exam->id;
     }
 
     public function delete(int $id)
     {
-        $data = $this->findById($id);
-        return $data->grades()->delete();
+        $exam = $this->examRepository->findById($id);
+        ExamEnrollmentGrades::where('exam_enrollments_id', $exam->id)->delete();
+        
+        $exam->final_grade = 0;
+        $exam->grading_type = 'absolute';
+        $exam->save();
+        
+        return true;
     }
-
 }

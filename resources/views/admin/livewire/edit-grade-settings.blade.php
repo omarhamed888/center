@@ -29,6 +29,7 @@
             </div>
             <div class="modal-footer">
                 <input type="hidden" name="locale" value="{{$languageCode}}">
+                <input type="hidden" name="grade_settings" value="{{ $modalData->id }}">
                 <button class="btn ripple btn-primary" type="submit">{{__('Save')}}</button>
                 <button class="btn ripple btn-secondary" data-dismiss="modal" type="button">{{__('Close')}}</button>
             </div>

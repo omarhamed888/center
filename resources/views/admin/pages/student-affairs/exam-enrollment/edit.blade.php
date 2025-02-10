@@ -14,7 +14,7 @@
             @method('PUT')
             <div class="col-lg-12 col-md-12 row">
                 @livewire('admin.create-exam-enrollment', ['examEnrollmentId' => $examEnrollment->id])
-                <div class="card col-4">
+                <!-- <div class="card col-4">
                     <div class="card-body">
                         <div class="col-12">
                             <div class="form-group">
@@ -23,7 +23,7 @@
                             </div>
                         </div>
                     </div>
-                </div>
+                </div> -->
             </div>
         </form>
 

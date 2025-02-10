@@ -42,6 +42,9 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
 
     public function create(array $data)
     {
+        $group = Group::findOrFail($data['group_id']);
+        $data['academic_year_id'] = $group->academic_year_id;
+        
         if (isset($data['image'])) {
             $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
         }
@@ -55,6 +58,9 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
 
     public function update(int $id, array $data)
     {
+        $group = Group::findOrFail($data['group_id']);
+        $data['academic_year_id'] = $group->academic_year_id;
+        
         $examEnrollment = $this->findById($id);
 
         if (isset($data['image'])) {

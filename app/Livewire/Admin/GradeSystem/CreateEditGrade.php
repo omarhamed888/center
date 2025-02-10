@@ -36,8 +36,14 @@ class CreateEditGrade extends Component
         if ($exam_id) {
             $this->exam_id = $exam_id;
             $this->getExamData();
-            foreach ($this->exam->grades as $key => $grade) {
-                $this->inputs[] = ['grade_id' => $grade->id, 'min_value' => $grade->min_value, 'max_value' => $grade->max_value, 'color' => $grade->color];
+
+            foreach ($this->exam->exame_enrollment_grades as $key => $grade) {
+                $this->inputs[] = [
+                    'grade_id'  => $grade->grade_settings_id,
+                    'min_value' => $grade->min_value,
+                    'max_value' => $grade->max_value,
+                    'color'     => $grade->grade_settings->color,
+                ];
             }
         } else {
             $this->inputs[] = ['grade_id' => '', 'min_value' => '', 'max_value' => '', 'color' => '#008000'];

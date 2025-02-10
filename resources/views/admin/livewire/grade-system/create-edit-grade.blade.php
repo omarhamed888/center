@@ -11,7 +11,9 @@
                 <select class="form-control" wire:model="exam_id" wire:change="getExamData" name="exam_id" required>
                     <option value="">{{__('Select')}}</option>
                     @foreach ($exams as $exam)
-                        <option value="{{$exam->id}}">{{$exam->name}}</option>
+                        @if (!$exam_id || $exam->id == $exam_id)
+                            <option value="{{$exam->id}}">{{$exam->name}}</option>
+                        @endif
                     @endforeach
                 </select>
             </div>

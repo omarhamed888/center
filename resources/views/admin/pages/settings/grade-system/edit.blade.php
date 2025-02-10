@@ -35,7 +35,7 @@
                         <form method="POST" id="my-form-id" action="{{route(auth()->getDefaultDriver().'.grades.update', $id)}}" enctype="multipart/form-data" autocomplete="nop">
                             @csrf
                             @method('PUT')
-                            <livewire:admin.grade-system.create-edit-grade :subject_id='$id' />
+                            <livewire:admin.grade-system.create-edit-grade :exam_id='$id' />
                         </form>
                     </div>
                 </div>
