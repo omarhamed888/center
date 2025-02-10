@@ -24,8 +24,8 @@ class GradeSettingsRequest extends FormRequest
     {
         if ($this->getMethod() == 'POST') {
             return [
-                'name'    => 'required|string|unique:grade_translations,name',
-                'color'    => 'required|string|unique:grades,color',
+                'name'    => 'required|string|unique:grade_setting_translations,name',
+                'color'    => 'required|string|unique:grade_settings,color',
             ];
         } else {
             return [
@@ -39,12 +39,12 @@ class GradeSettingsRequest extends FormRequest
                 [
                     'required',
                     'string',
-                    Rule::unique('grade_translations')->ignore($this->grade_settings, 'grade_settings_id'),
+                    Rule::unique('grade_setting_translations')->ignore($this->grade_settings, 'grade_settings_id'),
                 ],
                 'color'   => [
                     'required',
                     'string',
-                    Rule::unique('grades')->ignore($this->grade_settings),
+                    Rule::unique('grade_settings')->ignore($this->grade_settings),
                 ]
             ];
         }

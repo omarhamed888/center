@@ -19,6 +19,8 @@ use App\Repositories\DBPaymentStatusRepository;
 use App\Repositories\DBAcademicYearRepository;
 use App\RepositoryInterface\GradeRepositoryInterface;
 use App\Repositories\DBGradeRepository;
+use App\Repositories\DBExamEnrollmentGradesRepository;
+use App\Repositories\DBGradeSettingsRepository;
 use App\Repositories\DBGroupsRepository;
 use App\Repositories\DBGroupScheduleRepository;
 use App\RepositoryInterface\GroupScheduleInterface;
@@ -79,6 +81,10 @@ class RepositoryServiceProvider extends ServiceProvider
             return new DBHomeworkStatusRepository();
         });
 
+        $this->app->bind('GradeSettingsCrudRepository', function($app) {
+            return new DBGradeSettingsRepository();
+        });
+
         $this->app->bind('ExpensesTypeCrudRepository', function($app) {
             return new DBExpensesTypesRepository();
         });
@@ -111,7 +117,9 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->bind(StudentGroupInterface::class, DBStudentGroupsRepository::class);
 
-        $this->app->bind(GradeRepositoryInterface::class, DBGradeRepository::class);
+        // $this->app->bind(GradeRepositoryInterface::class, DBGradeRepository::class);
+
+        $this->app->bind(GradeRepositoryInterface::class, DBExamEnrollmentGradesRepository::class);
 
         $this->app->bind(GroupScheduleInterface::class, DBGroupScheduleRepository::class);
 

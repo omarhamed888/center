@@ -15,20 +15,23 @@ class DBGradeRepository implements GradeRepositoryInterface
         $this->subjectRepository = App::make('SubjectCrudRepository');
     }
 
-    public function getSubjectsHaveNoGrades($subject_id = null)
-    {
-        $data = Subject::withTranslation()
-            ->with(['department' => function ($query) {
-                $query->withTranslation();
-            }])
-            ->with(['grades' => function ($query) {
-                $query->withTranslation();
-            }])
-            ->where('active', 1)
-            ->whereDoesntHave('grades');
-        if ($subject_id)
-            $data->orWhere('id', $subject_id);
-        return $data->get();
+    // public function getSubjectsHaveNoGrades($subject_id = null)
+    // {
+    //     $data = Subject::withTranslation()
+    //         ->with(['department' => function ($query) {
+    //             $query->withTranslation();
+    //         }])
+    //         ->with(['grades' => function ($query) {
+    //             $query->withTranslation();
+    //         }])
+    //         ->where('active', 1)
+    //         ->whereDoesntHave('grades');
+    //     if ($subject_id)
+    //         $data->orWhere('id', $subject_id);
+    //     return $data->get();
+    // }
+    public function getExamsHaveNoGrades($subject_id = null){
+
     }
 
     public function getAll()

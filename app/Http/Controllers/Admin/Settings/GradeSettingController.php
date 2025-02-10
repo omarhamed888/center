@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin\Settings;
 
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\RepositoryInterface\GradeRepositoryInterface;
 use App\Http\Requests\Settings\GradeSettingsRequest;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -14,7 +13,7 @@ use DataTables;
 
 class GradeSettingController extends Controller implements HasMiddleware
 {
-    protected $gradeRepository;
+    protected $gradeSettingsRepository;
 
     public static function middleware(): array
     {
@@ -26,9 +25,9 @@ class GradeSettingController extends Controller implements HasMiddleware
         ];
     }
 
-    public function __construct(GradeRepositoryInterface $gradeRepository)
+    public function __construct()
     {
-        $this->gradeRepository = $gradeRepository;
+        $this->gradeSettingsRepository = App::make('GradeSettingsCrudRepository');
     }
 
     /**
@@ -37,10 +36,11 @@ class GradeSettingController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if( $request->ajax() ) {
-            $statuses = $this->gradeRepository->getAll();
+            $statuses = $this->gradeSettingsRepository->getAll();
             return DataTables::of($statuses)
                 ->addColumn('colored_name', 'admin.pages.settings.grade-settings.partials.colored_name')
                 ->addColumn('actions', 'admin.pages.settings.grade-settings.partials.actions')
+                ->addColumn('active', 'admin.pages.settings.grade-settings.partials.active')
                 ->rawColumns(['actions', 'active', 'colored_name'])
                 ->make(true);
         }
@@ -53,11 +53,10 @@ class GradeSettingController extends Controller implements HasMiddleware
     public function store(GradeSettingsRequest $request): RedirectResponse
     {
         try {
-            $this->gradeRepository->create($request->validated());
+            $this->gradeSettingsRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
 
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
@@ -66,10 +65,10 @@ class GradeSettingController extends Controller implements HasMiddleware
     /**
      * Update the specified resource in storage.
      */
-    public function update(GradeSettingsRequest $request, $homework_status): RedirectResponse
+    public function update(GradeSettingsRequest $request, $grade_settings): RedirectResponse
     {
         try {
-            $this->homeworkStatusRepository->update($homework_status, $request->validated());
+            $this->gradeSettingsRepository->update($grade_settings, $request->validated());
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
             // dd($e);
@@ -84,7 +83,7 @@ class GradeSettingController extends Controller implements HasMiddleware
     public function destroy($id): RedirectResponse
     {
         try {
-            $this->homeworkStatusRepository->delete($id);
+            $this->gradeSettingsRepository->delete($id);
             toastr()->success(__('Record successfully deleted.'));
         } catch (\Exception $e) {
             // dd($e->getMessage());
@@ -96,7 +95,7 @@ class GradeSettingController extends Controller implements HasMiddleware
     public function changeActive(Request $request)
     {
         try {
-            return $this->homeworkStatusRepository->active($request->id, $request->value);
+            return $this->gradeSettingsRepository->active($request->id, $request->value);
         } catch (\Exception $e) {
             return response()->json( array('type' => 'error', 'text' => __('Something went wrong.')) );
         }

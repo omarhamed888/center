@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\Models\Grades;
-use App\Http\Requests\Settings\GradesRequest;
+use App\Http\Requests\Settings\ExamEnrollmentGradesRequest;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -40,16 +40,24 @@ class GradesController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        if( $request->ajax() ) {
+        if ($request->ajax()) {
             $grades = $this->gradeRepository->getAll();
+
             return DataTables::of($grades)
-                ->editColumn('grading_type', function($grade) {
-                    return __($grade->grading_type);
+                ->addColumn('exam_name', function ($grade) {
+                    return $grade->exam_enrollment->name; 
+                })
+                ->addColumn('final_grade', function ($grade) {
+                    return $grade->exam_enrollment->final_grade;
+                })
+                ->addColumn('grading_type', function ($grade) {
+                    return $grade->exam_enrollment->grading_type;
                 })
                 ->addColumn('actions', 'admin.pages.settings.grade-system.partials.actions')
-                ->rawColumns(['actions', 'grading_type'])
+                ->rawColumns(['actions'])
                 ->make(true);
         }
+
         return view('admin.pages.settings.grade-system.index');
     }
 
@@ -64,7 +72,7 @@ class GradesController extends Controller implements HasMiddleware
     /**
      * Store a newly created resource in storage.
      */
-    public function store(GradesRequest $request): RedirectResponse
+    public function store(ExamEnrollmentGradesRequest $request): RedirectResponse
     {
         try {
             $record = $this->gradeRepository->create($request->validated());
@@ -73,7 +81,7 @@ class GradesController extends Controller implements HasMiddleware
             else
                 return redirect()->back();
         } catch (\Exception $e) {
-            //dd($e->getMessage());
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
@@ -96,7 +104,7 @@ class GradesController extends Controller implements HasMiddleware
     /**
      * Update the specified resource in storage.
      */
-    public function update(GradesRequest $request, $grade): RedirectResponse
+    public function update(ExamEnrollmentGradesRequest $request, $grade): RedirectResponse
     {
         try {
             $record = $this->gradeRepository->update($grade, $request->validated());

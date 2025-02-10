@@ -14,7 +14,7 @@
                     </div>
                 </div>
             </div>
-        	<livewire:admin.edit-homework-status />
+        	<livewire:admin.edit-grade-settings />
         </div>
     </div>
 </div>

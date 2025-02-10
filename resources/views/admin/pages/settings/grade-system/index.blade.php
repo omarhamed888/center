@@ -23,7 +23,7 @@
 								<thead>
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
-										<th class="border-bottom-0">{{__('Subject')}}</th>
+										<th class="border-bottom-0">{{__('Exam')}}</th>
 										<th class="border-bottom-0">{{__('Final Grade')}}</th>
 										<th class="border-bottom-0">{{__('Grading Type')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>
@@ -67,7 +67,7 @@
 			    },
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
-                    { data: 'name', name: 'name' },
+                    { data: 'exam_name', name: 'exam_name' },
                     { data: 'final_grade', name: 'final_grade' },
                     { data: 'grading_type', name: 'grading_type' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }
