@@ -58,6 +58,12 @@ class EditStudentTransaction extends Component
         foreach ($this->studentPays as $payment) {
             $this->paid[$payment->id] = $payment->paid;
             $this->billingMonth[$payment->id] = $payment->billing_month;
+
+            $monthNumber = substr($payment->billing_month, 5, 2);
+            $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
+
+            $this->billingMonth[$payment->id] = $monthName;
+
             $this->payment_date[$payment->id] = $payment->payment_date;
             $this->remain[$payment->id] = $payment->remain;
             $this->status[$payment->id] = $payment->payment_status_id;

@@ -56,7 +56,7 @@
 				<tbody>
 					@foreach ($studentPays as $studentPay)
 						<tr>
-							<td>{{$billingMonth[$studentPay->id]}}</td>
+							<td>{{ $billingMonth[$studentPay->id] }}</td>
 							<td>{{$payment_date[$studentPay->id]->format("Y-m-d")}}</td>
 							<td>{{$studentPay->amount}}</td>
 							<td>

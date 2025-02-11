@@ -13,10 +13,14 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
 
     public function getGroupsWithStudents()
     {
+        $currentAcademicYear = getCurrentAcademicYear();
+
         return Group::withTranslation()
             ->whereHas('student_group')
+            ->where('academic_year_id', $currentAcademicYear)
             ->with([
                 'group_schedule',
+                'academic_year',
                 'classroom' => function ($query) {
                     $query->withTranslation();
                 },

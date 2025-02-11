@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\App;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
+use App\Models\StudentGroup;
 
 class GroupTransaction extends Component
 {
@@ -107,99 +108,113 @@ class GroupTransaction extends Component
     }
 
     public function getMonthsBetween()
-    {
-        $academic_year = $this->selectedGroup['academic_year'];
-        $start = Carbon::parse($academic_year['start_date'])->startOfMonth();
-        $end = Carbon::parse($academic_year['end_date'])->endOfMonth();
+{
+    $academic_year = $this->selectedGroup['academic_year'];
+    $start = Carbon::parse($academic_year['start_date'])->startOfMonth();
+    $end = Carbon::parse($academic_year['end_date'])->endOfMonth();
 
-        if (!$this->editMode) {
-            $groupMonths = array_column($this->selectedGroup['student_transactions'], 'billing_month');
-            $this->billingMonths = [];
+    // Get the student's enrollment date in the group
+    $studentGroup = StudentGroup::where('student_id', $this->student_id)
+        ->where('group_id', $this->group_id)
+        ->first();
 
-            while ($start <= $end) {
-                $monthKey = $start->format('Y-m');
-                $monthNumber = $start->format('m');
-                $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
+    if ($studentGroup) {
+        $enrollmentDate = Carbon::parse($studentGroup->created_at)->startOfMonth();
+        $start = $enrollmentDate->greaterThan($start) ? $enrollmentDate : $start;
+    }
 
-                if (!in_array($monthKey, $groupMonths)) {
-                    $this->billingMonths[$monthKey] = $monthName;
-                }
-                $start->addMonth();
-            }
-        } else {
-            $monthNumber = Carbon::parse($this->transaction->billing_month)->format('m');
+    if (!$this->editMode) {
+        $groupMonths = array_column($this->selectedGroup['student_transactions'], 'billing_month');
+        $this->billingMonths = [];
+
+        while ($start <= $end) {
+            $monthKey = $start->format('Y-m');
+            $monthNumber = $start->format('m');
             $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
-            $this->billingMonths[$this->transaction->billing_month] = $monthName;
-        }
-    }
 
-    public function getStudentBilling()
-    {
-        if ($this->billingMonth && !$this->editMode) {
-            $this->students = $this->transactionsRepository->getGroupStudents($this->group_id, $this->billingMonth);
-            $this->setInitialValue();
-        } elseif ($this->editMode) {
-            $this->students = $this->transactionsRepository->getTransactionStudents($this->group_id, $this->billingMonth, $this->transaction->academic_year_id);
-            $this->setInitialValue();
-        }else {
-            $this->reset([
-                'students', 
-                'results', 
-                'search', 
-                'billingMonths',
-                'billingMonth',
-                'paid',
-                'remain',
-                'discounted',
-                'status',
-                'payment_date'
-            ]);
-        }
-    }
-
-    public function setInitialValue()
-    {
-        foreach ($this->students as $student) {
-            $transaction = $student->transactions->first();
-            $paymentAmount = floatval($this->selectedGroup['payment_student']);
-
-            if ($transaction) {
-                $this->paid[$student->id] = $transaction->paid;
-                $this->remain[$student->id] = $transaction->remain;
-                $this->discounted[$student->id] = $transaction->discounted;
-                $this->status[$student->id] = $transaction->payment_status_id;
-            } else {
-                $this->status[$student->id] = $student->payment_status_id;
-
-                switch ($student->payment_status_id) {
-                    case 1:
-                        $this->paid[$student->id] = 0.00;
-                        $this->remain[$student->id] = $paymentAmount;
-                        $this->discounted[$student->id] = 0.00;
-                        break;
-
-                    case 2:
-                        $this->paid[$student->id] = 0.00;
-                        $this->remain[$student->id] = 0.00;
-                        $this->discounted[$student->id] = $paymentAmount;
-                        break;
-
-                    case 3:
-                        $this->paid[$student->id] = 0.00;
-                        $this->remain[$student->id] = 0.00;
-                        $this->discounted[$student->id] = 0.00;
-                        break;
-
-                    default:
-                        $this->paid[$student->id] = $paymentAmount;
-                        $this->remain[$student->id] = 0.00;
-                        $this->discounted[$student->id] = 0.00;  
-                }
+            if (!in_array($monthKey, $groupMonths)) {
+                $this->billingMonths[$monthKey] = $monthName;
             }
-
-            $this->payment_date[$student->id] = $transaction ? $transaction->payment_date->format('Y-m-d') : '-';
+            $start->addMonth();
         }
+    } else {
+        $monthNumber = Carbon::parse($this->transaction->billing_month)->format('m');
+        $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
+        $this->billingMonths[$this->transaction->billing_month] = $monthName;
     }
+}
+
+public function getStudentBilling()
+{
+    if ($this->billingMonth && !$this->editMode) {
+        $this->students = $this->transactionsRepository->getGroupStudents($this->group_id, $this->billingMonth);
+        $this->setInitialValue();
+    } elseif ($this->editMode) {
+        $this->students = $this->transactionsRepository->getTransactionStudents($this->group_id, $this->billingMonth, $this->transaction->academic_year_id);
+        $this->setInitialValue();
+    } else {
+        $this->reset([
+            'students', 
+            'results', 
+            'search', 
+            'billingMonths',
+            'billingMonth',
+            'paid',
+            'remain',
+            'discounted',
+            'status',
+            'payment_date'
+        ]);
+    }
+}
+
+public function setInitialValue()
+{
+    foreach ($this->students as $student) {
+        $transaction = $student->transactions->first();
+        $paymentAmount = floatval($this->selectedGroup['payment_student']);
+
+        // Get the student's enrollment date in the group
+        $studentGroup = $student->student_group->first();
+        $enrollmentDate = $studentGroup ? Carbon::parse($studentGroup->created_at)->startOfMonth() : null;
+
+        if ($transaction) {
+            $this->paid[$student->id] = $transaction->paid;
+            $this->remain[$student->id] = $transaction->remain;
+            $this->discounted[$student->id] = $transaction->discounted;
+            $this->status[$student->id] = $transaction->payment_status_id;
+        } else {
+            $this->status[$student->id] = $student->payment_status_id;
+
+            switch ($student->payment_status_id) {
+                case 1:
+                    $this->paid[$student->id] = 0.00;
+                    $this->remain[$student->id] = $paymentAmount;
+                    $this->discounted[$student->id] = 0.00;
+                    break;
+
+                case 2:
+                    $this->paid[$student->id] = 0.00;
+                    $this->remain[$student->id] = 0.00;
+                    $this->discounted[$student->id] = $paymentAmount;
+                    break;
+
+                case 3:
+                    $this->paid[$student->id] = 0.00;
+                    $this->remain[$student->id] = 0.00;
+                    $this->discounted[$student->id] = 0.00;
+                    break;
+
+                default:
+                    $this->paid[$student->id] = $paymentAmount;
+                    $this->remain[$student->id] = 0.00;
+                    $this->discounted[$student->id] = 0.00;  
+            }
+        }
+
+        $this->payment_date[$student->id] = $transaction ? $transaction->payment_date->format('Y-m-d') : '-';
+    }
+}
 
     public function changePaidPayment($studentId)
     {
