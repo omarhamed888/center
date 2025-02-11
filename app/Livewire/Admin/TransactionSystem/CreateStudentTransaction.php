@@ -9,14 +9,16 @@ use Illuminate\Support\Facades\App;
 use App\RepositoryInterface\StudentTransactionInterface;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
+use App\Models\Group;
 
 class CreateStudentTransaction extends Component
 {
-    protected $studentTransactionRepository, $groupTransactionRepository, $paymentStatusRepository;
+    protected $studentTransactionRepository, $groupTransactionRepository, $paymentStatusRepository, $studyClassRepository;
     public 
         $student_id = null,
         $group_id, 
         $groups, 
+        $filteredGroups = [],
         $students = [], 
         $selectedGroup, 
         $total, 
@@ -29,19 +31,40 @@ class CreateStudentTransaction extends Component
         $payment_date = [],
         $payment_student = [],
         $results,
-        $status = [];
+        $status = [],
+        $study_classes = [], 
+        $selectedClass = null;
 
     public function __construct()
     {
         $this->studentTransactionRepository = app(StudentTransactionInterface::class);
         $this->groupTransactionRepository = app(GroupTransactionInterface::class);
         $this->paymentStatusRepository = App::make('PaymentStatusCrudRepository');
+        $this->studyClassRepository = App::make('StudyClassCrudRepository');
     }
 
     public function mount()
     {
         $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [5]);
-        $this->groups = $this->groupTransactionRepository->getGroupsWithStudents();
+        // $this->groups = $this->groupTransactionRepository->getGroupsWithStudents();
+        $this->study_classes = $this->studyClassRepository->getActiveRecords();
+    }
+
+    public function selectStudyClass($studyClassId)
+    {
+        $this->reset(['group_id', 'student_id', 'groups', 'students']);
+
+        $currentAcademicYear = getCurrentAcademicYear();
+
+        if ($currentAcademicYear) {
+            $this->filteredGroups  = Group::withTranslation()
+                ->with(['group_sessions'])
+                ->where('study_class_id', $studyClassId)
+                ->where('academic_year_id', $currentAcademicYear)
+                ->get();
+        } else {
+            $this->groups = [];
+        }
     }
 
     public function getGroupData()
@@ -202,43 +225,50 @@ class CreateStudentTransaction extends Component
         $this->results = $this->distributePayment($this->total, $this->billingMonths);
     }
 
-    public function distributePayment($paymentAmount, $months) {
-        $result = [];
-        $remaining = $paymentAmount;
+    public function distributePayment($paymentAmount, $months)
+{
+    $result = [];
+    $remaining = $paymentAmount;
 
-        foreach ($months as $month => $value) {
-            if ($remaining <= 0) {
-                break;
-            }
-
-            $this->payment_student[$month] = $value['total'];
-            $this->discounted[$month] = 0.00;
-            $this->payment_date[$month] = '-';
-            if ($remaining >= $value['total']) {
-                $result[] = [
-                    'month' => $month,
-                    'paid' => $value['total'],
-                    'remaining' => 0,
-                ];
-                $this->paid[$month] = $value['total'];
-                $this->remain[$month] = 0.00;
-                $this->status[$month] = 4;
-                $remaining -= $value['total'];
-            } else {
-                $result[] = [
-                    'month' => $month,
-                    'paid' => $remaining,
-                    'remaining' => $value['total'] - $remaining,
-                ];
-                $this->paid[$month] = $remaining;
-                $this->remain[$month] = $value['total'] - $remaining;
-                $this->status[$month] = 1;
-                $remaining = 0;
-            }
+    foreach ($months as $month => $value) {
+        if ($remaining <= 0) {
+            break;
         }
 
-        return $result;
+        $this->payment_student[$month] = $value['total'];
+        $this->discounted[$month] = 0.00;
+        $this->payment_date[$month] = '-';
+
+        $monthNumber = substr($month, 5, 2);
+        $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
+
+        if ($remaining >= $value['total']) {
+            $result[] = [
+                'month' => $month,
+                'month_name' => $monthName,
+                'paid' => $value['total'],
+                'remaining' => 0,
+            ];
+            $this->paid[$month] = $value['total'];
+            $this->remain[$month] = 0.00;
+            $this->status[$month] = 4;
+            $remaining -= $value['total'];
+        } else {
+            $result[] = [
+                'month' => $month,
+                'month_name' => $monthName,
+                'paid' => $remaining,
+                'remaining' => $value['total'] - $remaining,
+            ];
+            $this->paid[$month] = $remaining;
+            $this->remain[$month] = $value['total'] - $remaining;
+            $this->status[$month] = 1;
+            $remaining = 0;
+        }
     }
+
+    return $result;
+}
 
     public function render(): View
     {

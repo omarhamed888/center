@@ -35,7 +35,9 @@
                             <select class="form-control" wire:model="subject_id" name="subject_id" required>
                                 <option value="">{{ __('Select Subject') }}</option>
                                 @foreach($subjects as $subject)
-                                    <option value="{{ $subject->subject->id }}" {{ $subject->subject->id == $subject_id ? 'selected' : '' }}>{{ $subject->subject->name }}</option>
+                                    <option value="{{ $subject->id }}" {{ $subject->id == $subject_id ? 'selected' : '' }}>
+                                        {{ $subject->name }}
+                                    </option>
                                 @endforeach
                             </select>
                         </div>

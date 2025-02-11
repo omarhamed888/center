@@ -21,5 +21,8 @@ class AppConstants
         if (!defined('WEEK_DAYES')) {
             define('WEEK_DAYES', [ 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
         }
+        if (!defined('YEAR_MONTHS')) {
+            define('YEAR_MONTHS', [ 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']);
+        }
     }
 }

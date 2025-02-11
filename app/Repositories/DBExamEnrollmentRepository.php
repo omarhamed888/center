@@ -4,6 +4,7 @@ namespace App\Repositories;
 use App\RepositoryInterface\ExamEnrollmentInterface;
 use App\Models\ExamEnrollment;
 use App\Models\Group;
+use App\Models\GroupTeacherSubject;
 use App\Traits\ImageTrait;
 
 class DBExamEnrollmentRepository implements ExamEnrollmentInterface
@@ -44,10 +45,19 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
     {
         $group = Group::findOrFail($data['group_id']);
         $data['academic_year_id'] = $group->academic_year_id;
-        
+
+        $groupTeacherSubject = GroupTeacherSubject::where('group_id', $data['group_id'])
+            ->where('subject_id', $data['subject_id'])
+            ->first();
+
+        if ($groupTeacherSubject) {
+            $data['teacher_id'] = $groupTeacherSubject->teacher_id;
+        }
+
         if (isset($data['image'])) {
             $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
         }
+
         return ExamEnrollment::create($data);
     }
 

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\App;
 use App\RepositoryInterface\StudentTransactionInterface;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
+use App\Models\Group;
 
 class EditStudentTransaction extends Component
 {
@@ -28,6 +29,7 @@ class EditStudentTransaction extends Component
         $payment_date = [],
         $payment_student = [],
         $status = [];
+        public $study_class;
 
     public function __construct()
     {
@@ -41,6 +43,7 @@ class EditStudentTransaction extends Component
     {
         $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [5]);
         $this->groups = $this->groupTransactionRepository->getGroupsWithStudents($group_id);
+        $this->study_class = Group::find($this->group_id)->study_class;
         $this->group_id = $group_id;
         $this->student_id = $student_id;
         $this->students = $this->studentTransactionRepository->getGroupStudents($this->group_id, $this->student_id);

@@ -73,9 +73,26 @@ class CreateExamEnrollment extends Component
 
     public function fetchSubjects($value)
     {
-        $group = Group::with('groupTeacherSubjects')->find($value);
-        if ($group) {
-            $this->subjects = $group->groupTeacherSubjects()->whereHas('grades')->get();
+        $this->reset(['subject_id']);
+
+        if ($value) {
+            $currentAcademicYear = getCurrentAcademicYear(); 
+
+            $group = Group::with(['groupTeacherSubjects.subject' => function ($query) use ($currentAcademicYear) {
+                $query->whereHas('groupTeacherSubjects', function ($subQuery) use ($currentAcademicYear) {
+                    $subQuery->where('academic_year_id', $currentAcademicYear);
+                });
+            }])->find($value);
+
+            if ($group) {
+                $this->subjects = $group->groupTeacherSubjects->filter(function ($groupTeacherSubject) use ($currentAcademicYear) {
+                    return $groupTeacherSubject->academic_year_id === $currentAcademicYear;
+                })->map(function ($groupTeacherSubject) {
+                    return $groupTeacherSubject->subject;
+                })->filter();
+            } else {
+                $this->subjects = [];
+            }
         } else {
             $this->subjects = [];
         }

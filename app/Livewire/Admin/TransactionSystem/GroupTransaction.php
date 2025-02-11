@@ -100,22 +100,36 @@ class GroupTransaction extends Component
         }
     }
 
-    public function getMonthsBetween() {
+    public function getMonthName($billingMonth)
+    {
+        $monthNumber = (int) Carbon::parse($billingMonth)->format('m');
+        return YEAR_MONTHS[$monthNumber - 1];
+    }
+
+    public function getMonthsBetween()
+    {
         $academic_year = $this->selectedGroup['academic_year'];
         $start = Carbon::parse($academic_year['start_date'])->startOfMonth();
-        $end = Carbon::parse($academic_year['end_date'])->endOfMonth(); 
-        
+        $end = Carbon::parse($academic_year['end_date'])->endOfMonth();
+
         if (!$this->editMode) {
             $groupMonths = array_column($this->selectedGroup['student_transactions'], 'billing_month');
             $this->billingMonths = [];
-            
+
             while ($start <= $end) {
-                if (! in_array($start->format('Y-m'), $groupMonths))
-                    $this->billingMonths[] = $start->format('Y-m'); 
-                $start->addMonth(); 
+                $monthKey = $start->format('Y-m');
+                $monthNumber = $start->format('m');
+                $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
+
+                if (!in_array($monthKey, $groupMonths)) {
+                    $this->billingMonths[$monthKey] = $monthName;
+                }
+                $start->addMonth();
             }
         } else {
-            $this->billingMonths[$this->transaction->billing_month] = $this->billingMonth = $this->transaction->billing_month;
+            $monthNumber = Carbon::parse($this->transaction->billing_month)->format('m');
+            $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
+            $this->billingMonths[$this->transaction->billing_month] = $monthName;
         }
     }
 

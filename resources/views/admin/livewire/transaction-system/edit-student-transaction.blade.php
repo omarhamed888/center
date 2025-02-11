@@ -5,6 +5,15 @@
         </div>
     </div>
     <div class="row row-sm mr-1 mg-b-20">
+		<div class="col-lg-4">
+            <div class="form-group">
+                <label class="form-label">{{__('Study Class')}}</label>
+				<select class="form-control" name="study_class" id="study_class" required>
+                    <option value="{{ $study_class }}">{{ $study_class->name }}</option>
+                </select>
+            </div>
+        </div>
+		
 	    <div class="col-lg-4">
 	        <div class="form-group">
 	            <label class="form-label">{{__('Groups')}}</label>
