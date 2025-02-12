@@ -10,6 +10,7 @@ use App\RepositoryInterface\StudentTransactionInterface;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
 use App\Models\Group;
+use Mpdf\Mpdf;
 
 class EditStudentTransaction extends Component
 {
@@ -149,6 +150,36 @@ class EditStudentTransaction extends Component
             'alert',
             ['type' => $type,  'message' => $message]
         );
+    }
+
+    public function generatePdf()
+    {
+        $data = [
+            'studentName' => $this->students->firstWhere('id', $this->student_id)->name ?? 'Unknown Student',
+            'groupName' => $this->selectedGroup['name'],
+            'studentPays' => $this->studentPays,
+            'billingMonth' => $this->billingMonth,
+            'paid' => $this->paid,
+            'payment_date' => $this->payment_date,
+        ];
+
+        $html = view('admin.livewire.transaction-system.print-payment-bill', [
+            'data' => $data,
+            'title' => __('Payment Bill'),
+            'username' => auth()->user()->name,
+        ])->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans'
+        ]);
+        $mpdf->WriteHTML($html);
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Payment Bill') . '.pdf';
+        
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 
     public function render(): View

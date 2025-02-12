@@ -40,6 +40,9 @@
     <livewire:admin.group-details :group_id='$group_id' />
 
     @if(!empty($studentPays))
+		<button class="no-print btn btn-primary" wire:click="generatePdf">
+			<i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
+		</button>
     	<div class="col-lg-12 table-responsive mt-5">
 			<table class="table table-bordered mg-b-0 text-md-nowrap">
 				<thead>
@@ -127,6 +130,17 @@
         Livewire.on('alert',(data)=>{
             var data = data[0];
             toastr[data.type](data.message);
+        });
+    </script>
+
+    <script type="text/javascript">
+        Livewire.on('showPdf', (data) => {
+            const { pdfData, fileName } = data[0];
+            const linkSource = `data:application/pdf;base64,${pdfData}`;
+            const downloadLink = document.createElement('a');
+            downloadLink.href = linkSource;
+            downloadLink.download = fileName;
+            downloadLink.click();
         });
     </script>
 @endpush

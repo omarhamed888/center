@@ -10,6 +10,9 @@ use App\RepositoryInterface\StudentTransactionInterface;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
 use App\Models\Group;
+use App\Models\StudentGroup;
+use App\Models\Student;
+use Mpdf\Mpdf;
 
 class CreateStudentTransaction extends Component
 {
@@ -113,22 +116,38 @@ class CreateStudentTransaction extends Component
             $start = Carbon::parse($academic_year['start_date'])->startOfMonth();
             $end = Carbon::parse($academic_year['end_date'])->endOfMonth();
 
+            $enrollmentDate = StudentGroup::where('student_id', $this->student_id)
+                ->where('group_id', $this->group_id)
+                ->value('created_at');
+
+            if ($enrollmentDate) {
+                $enrollmentDate = Carbon::parse($enrollmentDate)->startOfMonth();
+                if ($enrollmentDate->gt($start)) {
+                    $start = $enrollmentDate;
+                }
+            }
+
             $payments = $this->studentTransactionRepository->getStudentPayments($this->group_id, $this->student_id, $this->selectedGroup['academic_year_id']);
             $remainPyments = $this->studentTransactionRepository->getStudentPayments($this->group_id, $this->student_id, $this->selectedGroup['academic_year_id'], true);
             $paymentMonths = $payments->pluck('billing_month')->toArray();
             $remainPaymentMonths = $remainPyments->pluck('remain', 'billing_month')->toArray();
             $this->maxTotal = $remainPyments->sum('remain');
-            
+
+            $student = Student::find($this->student_id);
+            $defaultPaymentStatus = $student->payment_status_id;
+
             while ($start <= $end) {
-                if (!in_array($start->format('Y-m'), $paymentMonths)) {
-                    if (!in_array($start->format('Y-m'), array_keys($remainPaymentMonths))) {
+                $monthKey = $start->format('Y-m');
+                if (!in_array($monthKey, $paymentMonths)) {
+                    if (!in_array($monthKey, array_keys($remainPaymentMonths))) {
                         $this->maxTotal += floatval($this->selectedGroup['payment_student']);
-                        $this->billingMonths[$start->format('Y-m')]['total'] = floatval($this->selectedGroup['payment_student']);
+                        $this->billingMonths[$monthKey]['total'] = floatval($this->selectedGroup['payment_student']);
                     } else {
-                        $this->billingMonths[$start->format('Y-m')]['total'] = $remainPaymentMonths[$start->format('Y-m')];
+                        $this->billingMonths[$monthKey]['total'] = $remainPaymentMonths[$monthKey];
                     }
+                    $this->status[$monthKey] = $defaultPaymentStatus;
                 }
-                $start->addMonth(); 
+                $start->addMonth();
             }
         }
     }
@@ -226,49 +245,80 @@ class CreateStudentTransaction extends Component
     }
 
     public function distributePayment($paymentAmount, $months)
-{
-    $result = [];
-    $remaining = $paymentAmount;
+    {
+        $result = [];
+        $remaining = $paymentAmount;
 
-    foreach ($months as $month => $value) {
-        if ($remaining <= 0) {
-            break;
+        $student = Student::find($this->student_id);
+        $defaultPaymentStatus = $student->payment_status_id;
+
+        foreach ($months as $month => $value) {
+            if ($remaining <= 0) {
+                break;
+            }
+
+            $this->payment_student[$month] = $value['total'];
+            $this->discounted[$month] = 0.00;
+            $this->payment_date[$month] = '-';
+
+            $monthNumber = (int)substr($month, 5, 2);
+            $monthName = YEAR_MONTHS[$monthNumber - 1];
+
+            if ($remaining >= $value['total']) {
+                $result[] = [
+                    'month' => $month,
+                    'month_name' => $monthName,
+                    'paid' => $value['total'],
+                    'remaining' => 0,
+                ];
+                $this->paid[$month] = $value['total'];
+                $this->remain[$month] = 0.00;
+                $this->status[$month] = $defaultPaymentStatus;
+                $remaining -= $value['total'];
+            } else {
+                $result[] = [
+                    'month' => $month,
+                    'month_name' => $monthName,
+                    'paid' => $remaining,
+                    'remaining' => $value['total'] - $remaining,
+                ];
+                $this->paid[$month] = $remaining;
+                $this->remain[$month] = $value['total'] - $remaining;
+                $this->status[$month] = $defaultPaymentStatus;
+                $remaining = 0;
+            }
         }
 
-        $this->payment_student[$month] = $value['total'];
-        $this->discounted[$month] = 0.00;
-        $this->payment_date[$month] = '-';
-
-        $monthNumber = substr($month, 5, 2);
-        $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
-
-        if ($remaining >= $value['total']) {
-            $result[] = [
-                'month' => $month,
-                'month_name' => $monthName,
-                'paid' => $value['total'],
-                'remaining' => 0,
-            ];
-            $this->paid[$month] = $value['total'];
-            $this->remain[$month] = 0.00;
-            $this->status[$month] = 4;
-            $remaining -= $value['total'];
-        } else {
-            $result[] = [
-                'month' => $month,
-                'month_name' => $monthName,
-                'paid' => $remaining,
-                'remaining' => $value['total'] - $remaining,
-            ];
-            $this->paid[$month] = $remaining;
-            $this->remain[$month] = $value['total'] - $remaining;
-            $this->status[$month] = 1;
-            $remaining = 0;
-        }
+        return $result;
     }
 
-    return $result;
-}
+    public function generatePdf()
+    {
+        $data = [
+            'studentName' => $this->students->firstWhere('id', $this->student_id)->name,
+            'groupName' => $this->selectedGroup['name'],
+            'results' => $this->results,
+            'paid' => $this->paid,
+            'payment_student' => $this->payment_student,
+        ];
+
+        $html = view('admin.livewire.transaction-system.print-payment-bill', [
+            'data' => $data,
+            'title' => __('Payment Bill'),
+            'username' => auth()->user()->name,
+        ])->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+        ]);
+        $mpdf->WriteHTML($html);
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Payment Bill') . '.pdf';
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
+    }
 
     public function render(): View
     {
