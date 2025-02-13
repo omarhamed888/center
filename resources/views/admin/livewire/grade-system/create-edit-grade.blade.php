@@ -7,7 +7,7 @@
     <div class="modal-body row m-2">
         <div class="col-3">
             <div class="form-group">
-                <label class="form-label">{{__('Exam')}}</label>
+                <label class="form-label">{{__('Select Exam')}}</label>
                 <select class="form-control" wire:model="exam_id" wire:change="getExamData" name="exam_id" required>
                     <option value="">{{__('Select')}}</option>
                     @foreach ($exams as $exam)

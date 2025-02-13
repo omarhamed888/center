@@ -155,7 +155,7 @@ class EditStudentTransaction extends Component
     public function generatePdf()
     {
         $data = [
-            'studentName' => $this->students->firstWhere('id', $this->student_id)->name ?? 'Unknown Student',
+            'studentName' => $this->students->firstWhere('id', $this->student_id)->name,
             'groupName' => $this->selectedGroup['name'],
             'studentPays' => $this->studentPays,
             'billingMonth' => $this->billingMonth,
@@ -163,7 +163,9 @@ class EditStudentTransaction extends Component
             'payment_date' => $this->payment_date,
         ];
 
-        $html = view('admin.livewire.transaction-system.print-payment-bill', [
+        \Log::info('Data being passed to the view:', $data);
+
+        $html = view('admin.livewire.transaction-system.print-payment-bill-edit', [
             'data' => $data,
             'title' => __('Payment Bill'),
             'username' => auth()->user()->name,

@@ -74,4 +74,9 @@ class ExamEnrollment extends Model
     {
         return $this->hasMany(ExamEnrollmentGrades::class, 'exam_enrollments_id', 'id');
     }
+
+    public function grades()
+    {
+        return $this->hasMany(ExamEnrollmentGrades::class, 'exam_enrollments_id', 'id');
+    }
 }

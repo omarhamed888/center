@@ -302,7 +302,7 @@ class CreateStudentTransaction extends Component
             'payment_student' => $this->payment_student,
         ];
 
-        $html = view('admin.livewire.transaction-system.print-payment-bill', [
+        $html = view('admin.livewire.transaction-system.print-payment-bill-create', [
             'data' => $data,
             'title' => __('Payment Bill'),
             'username' => auth()->user()->name,

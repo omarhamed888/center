@@ -137,7 +137,12 @@ class StudentReportInAllGroups extends Component
             $this->gradesRecords = [];
 
             foreach ($groups as $group) {
-                $query = ExamGrades::with(['exam_enrollment', 'exam_enrollment.group', 'exam_enrollment.subject.grades.translations'])
+                $query = ExamGrades::with([
+                        'exam_enrollment', 
+                        'exam_enrollment.group', 
+                        'exam_enrollment.subject.grades.translations',
+                        'exam_enrollment.grades.grade_settings'
+                    ])
                     ->whereHas('exam_enrollment', function ($query) use ($group) {
                         $query->where('group_id', $group->id);
                     })
@@ -154,12 +159,25 @@ class StudentReportInAllGroups extends Component
                         $teacher = $examGrade->exam_enrollment->teacher;
                         $grading = $subject->calcGrade($examGrade->grade);
 
+                        $gradeName = null;
+                        $gradeColor = null;
+
+                        if ($examGrade->exam_enrollment->grades) {
+                            foreach ($examGrade->exam_enrollment->grades as $grade) {
+                                if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
+                                    $gradeName = $grade->grade_settings->translations->first()?->name;
+                                    $gradeColor = $grade->grade_settings->color;
+                                    break;
+                                }
+                            }
+                        }
+
                         return (object)[
                             'exam_grade' => $examGrade,
                             'grade_value' => $examGrade->grade,
-                            'final_grade' => $examGrade->exam_enrollment->subject->final_grade,
-                            'grade_color' => $grading ? $grading['color'] : null,
-                            'grade_name' => $grading ? $grading['name'] : null,
+                            'final_grade' => $examGrade->exam_enrollment->final_grade, // Updated to fetch from exam_enrollment
+                            'grade_color' => $gradeColor ?? $grading['color'] ?? null,
+                            'grade_name' => $gradeName ?? $grading['name'] ?? null,
                             'subject_name' => $subject->name,
                             'teacher_name' => $teacher->name,
                             'student' => $examGrade->student,

@@ -23,7 +23,7 @@
 								<thead>
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
-										<th class="border-bottom-0">{{__('Exam')}}</th>
+										<th class="border-bottom-0">{{__('Exam Name')}}</th>
 										<th class="border-bottom-0">{{__('Final Grade')}}</th>
 										<th class="border-bottom-0">{{__('Grading Type')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>

@@ -20,9 +20,11 @@
 @section('breadcrumb') 
     <div class="d-flex justify-content-between align-items-center w-100">
         @include('admin.partials.breadcrumb', ['breads' => [__('Dashboard'), __('Dashboard & Statistics')]])
-        <a href="{{ route(auth()->getDefaultDriver() . '.group-transactions.create') }}" class="btn btn-primary">
-            {{ __("Payments") }}
-        </a>
+		@if(auth()->getDefaultDriver() == 'admin')
+			<a href="{{ route(auth()->getDefaultDriver() . '.group-transactions.create') }}" class="btn btn-primary">
+				{{ __("Payments") }}
+			</a>
+		@endif
     </div>
 @endsection
 

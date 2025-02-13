@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\App;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
+use Mpdf\Mpdf;
 
 class GroupTransaction extends Component
 {
@@ -260,6 +261,41 @@ class GroupTransaction extends Component
             'alert',
             ['type' => $type,  'message' => $message]
         );
+    }
+
+    public function generatePdf($studentId)
+    {
+        $student = $this->students->firstWhere('id', $studentId);
+
+        $data = [
+            'studentName' => $student->name,
+            'groupName' => $this->selectedGroup['name'],
+            'billingMonth' => $this->getMonthName($this->billingMonth),
+            'paymentDate' => $this->payment_date[$studentId],
+            'amount' => $this->selectedGroup['payment_student'],
+            'paid' => $this->paid[$studentId],
+            'remain' => $this->remain[$studentId],
+            'discounted' => $this->discounted[$studentId],
+            'status' => $this->status[$studentId],
+        ];
+
+        $html = view('admin.livewire.transaction-system.print-student-bill-group', [
+            'data' => $data,
+            'title' => __('Payment Bill'),
+            'username' => auth()->user()->name,
+        ])->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans'
+        ]);
+        $mpdf->WriteHTML($html);
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Payment Bill') . '_' . $student->name . '.pdf';
+
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 
     public function render(): View

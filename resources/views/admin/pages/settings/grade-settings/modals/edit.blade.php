@@ -4,7 +4,7 @@
             <div class="modal-header">
                 <div class="row">
                     <div class="col-md-6">
-                        <h6 class="modal-title">{{__('Edit Homework Status')}}</h6>
+                        <h6 class="modal-title">{{__('Edit Gradeing')}}</h6>
                     </div>
                     <div class="col-md-3">
                         <livewire:adminroleauthmodule::change-language />

@@ -35,13 +35,13 @@
 				<div class="card mg-b-20">
 					<div class="card-header pb-0">
 						<div class="d-flex justify-content-between">
-							<h4 class="card-title mg-b-0">{{__('Exame Grade Table')}}</h4>
+							<h4 class="card-title mg-b-0">{{__('Exam Grade Table')}}</h4>
 							<i class="mdi mdi-dots-horizontal text-gray"></i>
 						</div>
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="javascript:void(0);" data-toggle="modal" data-target="#modal-add" class="btn btn-success mg-b-20">{{__('Add Grades')}} <i class="typcn typcn-plus"></i></a>
+							<a href="javascript:void(0);" data-toggle="modal" data-target="#modal-add" class="btn btn-success mg-b-20">{{__('Add Gradeing')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>

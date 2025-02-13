@@ -2,7 +2,7 @@
 	<div class="modal-dialog" role="document">
 		<div class="modal-content modal-content-demo">
 			<div class="modal-header">
-				<h6 class="modal-title">{{__('Add Grade')}}</h6><button aria-label="Close" class="close" data-dismiss="modal" type="button"><span aria-hidden="true">&times;</span></button>
+				<h6 class="modal-title">{{__('Add Gradeing')}}</h6><button aria-label="Close" class="close" data-dismiss="modal" type="button"><span aria-hidden="true">&times;</span></button>
 			</div>
 			<form method="POST" action="{{route(auth()->getDefaultDriver().'.grade-settings.store')}}" enctype="multipart/form-data" autocomplete="nop" data-parsley-validate>
 				@csrf

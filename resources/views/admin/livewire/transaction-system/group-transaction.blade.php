@@ -33,98 +33,104 @@
     <livewire:admin.group-details :group_id='$group_id' />
 
     @if ($students)
-    <div class="col-12 mt-5">
-    	<div class="mb-3 col-6 p-0">
-	        <input
-	            type="text"
-	            class="form-control"
-	            placeholder="{{__('Search by name or code ...')}}"
-	            wire:model.live="search"
-	        />
-	    </div>
-	    <div class="table-responsive mt-3">
-			<table class="table table-bordered mg-b-0 text-md-nowrap">
-				<thead>
-					<tr>
-						<th>{{__('Name (Code)')}}</th>
-						<th>{{__('Billing Month')}}</th>
-						<th>{{__('Payment Date')}}</th>
-						<th>{{__('Amount')}}</th>
-						<th width="10%">{{__('Paid')}}</th>
-						<th width="10%">{{__('Remain')}}</th>
-						<th width="10%">{{__('Discounted')}}</th>
-						<th>{{__('Status')}}</th>
-					</tr>
-				</thead>
-				<tbody>
-					@foreach ($students as $student)
-						<tr class="{{(!empty($results) && !in_array($student->id, $results))?'d-none':''}}">
-							<th scope="row">{{$student->name}} ({{$student->code}})</th>
-							<td>{{ $this->getMonthName($billingMonth) }}</td>
-							<td>{{$payment_date[$student->id]}}</td>
-							<td>{{$selectedGroup['payment_student']}}</td>
-							<td>
-								<input 
-									wire:model="paid.{{ $student->id }}" 
-									class="form-control" 
-									type="number" 
-									step="0.5" 
-									min="0"
-									max="{{$selectedGroup['payment_student']}}" 
-									name="paid[{{$student->id}}]" 
-									wire:keyup.debounce.300ms="changePaidPayment({{$student->id}})"
-									required >
-							</td>
-							<td>
-								<input 
-									wire:model="remain.{{ $student->id }}" 
-									class="form-control" 
-									type="number" 
-									step="0.5" 
-									min="0"
-									max="{{$selectedGroup['payment_student']}}"
-									name="remain[{{$student->id}}]" 
-									wire:keyup.debounce.300ms="changeRemainPayment({{$student->id}})"
-									required >
-							</td>
-							<td>
-								<input 
-									wire:model="discounted.{{ $student->id }}" 
-									class="form-control" 
-									type="number" 
-									step="0.5" 
-									min="0"
-									max="{{$selectedGroup['payment_student']}}" 
-									name="discounted[{{$student->id}}]" 
-									wire:keyup.debounce.300ms="changeDiscountedPayment({{$student->id}})"
-									required >
-							</td>
-							<td>
-								<select 
-									wire:model="status.{{ $student->id }}" 
-									wire:change="changeStatus({{$student->id}})"
-									class="form-control" 
-									name="payment_status_id[{{$student->id}}]" 
-									required >
-									@foreach ($statuses as $status)
-										<option value="{{$status->id}}" {{ $status->id == $student->payment_status_id ? 'selected' : '' }}>
-											{{$status->name}}
-										</option>
-									@endforeach
-								</select>
-							</td>
+		<div class="col-12 mt-5">
+			<div class="mb-3 col-6 p-0">
+				<input
+					type="text"
+					class="form-control"
+					placeholder="{{__('Search by name or code ...')}}"
+					wire:model.live="search"
+				/>
+			</div>
+			<div class="table-responsive mt-3">
+				<table class="table table-bordered mg-b-0 text-md-nowrap">
+					<thead>
+						<tr>
+							<th>{{__('Name (Code)')}}</th>
+							<th>{{__('Billing Month')}}</th>
+							<th>{{__('Payment Date')}}</th>
+							<th>{{__('Amount')}}</th>
+							<th width="10%">{{__('Paid')}}</th>
+							<th width="10%">{{__('Remain')}}</th>
+							<th width="10%">{{__('Discounted')}}</th>
+							<th>{{__('Status')}}</th>
+							<th>{{__('Print')}}</th>
 						</tr>
-					@endforeach
-				</tbody>
-			</table>
+					</thead>
+					<tbody>
+						@foreach ($students as $student)
+							<tr class="{{(!empty($results) && !in_array($student->id, $results))?'d-none':''}}">
+								<th scope="row">{{$student->name}} ({{$student->code}})</th>
+								<td>{{ $this->getMonthName($billingMonth) }}</td>
+								<td>{{$payment_date[$student->id]}}</td>
+								<td>{{$selectedGroup['payment_student']}}</td>
+								<td>
+									<input 
+										wire:model="paid.{{ $student->id }}" 
+										class="form-control" 
+										type="number" 
+										step="0.5" 
+										min="0"
+										max="{{$selectedGroup['payment_student']}}" 
+										name="paid[{{$student->id}}]" 
+										wire:keyup.debounce.300ms="changePaidPayment({{$student->id}})"
+										required >
+								</td>
+								<td>
+									<input 
+										wire:model="remain.{{ $student->id }}" 
+										class="form-control" 
+										type="number" 
+										step="0.5" 
+										min="0"
+										max="{{$selectedGroup['payment_student']}}"
+										name="remain[{{$student->id}}]" 
+										wire:keyup.debounce.300ms="changeRemainPayment({{$student->id}})"
+										required >
+								</td>
+								<td>
+									<input 
+										wire:model="discounted.{{ $student->id }}" 
+										class="form-control" 
+										type="number" 
+										step="0.5" 
+										min="0"
+										max="{{$selectedGroup['payment_student']}}" 
+										name="discounted[{{$student->id}}]" 
+										wire:keyup.debounce.300ms="changeDiscountedPayment({{$student->id}})"
+										required >
+								</td>
+								<td>
+									<select 
+										wire:model="status.{{ $student->id }}" 
+										wire:change="changeStatus({{$student->id}})"
+										class="form-control" 
+										name="payment_status_id[{{$student->id}}]" 
+										required >
+										@foreach ($statuses as $status)
+											<option value="{{$status->id}}" {{ $status->id == $student->payment_status_id ? 'selected' : '' }}>
+												{{$status->name}}
+											</option>
+										@endforeach
+									</select>
+								</td>
+								<td>
+									<button class="btn btn-sm btn-primary" wire:click="generatePdf({{ $student->id }})">
+										<i class="fas fa-print"></i> {{ __('Print') }}
+									</button>
+								</td>
+							</tr>
+						@endforeach
+					</tbody>
+				</table>
+			</div>
 		</div>
-	</div>
-	<div class="mt-5">
-		<input type="hidden" name="academic_year_id" value="{{$transaction?$transaction->academic_year_id:$selectedGroup['academic_year_id']}}">
-		<input type="hidden" name="amount" value="{{$selectedGroup['payment_student']}}">
-	    @include('adminroleauthmodule::includes.save-buttons')
-    </div>
-    @endif
+		<div class="mt-5">
+			<input type="hidden" name="academic_year_id" value="{{$transaction?$transaction->academic_year_id:$selectedGroup['academic_year_id']}}">
+			<input type="hidden" name="amount" value="{{$selectedGroup['payment_student']}}">
+			@include('adminroleauthmodule::includes.save-buttons')
+		</div>
+	@endif
 </div>
 
 @push('js')
@@ -132,6 +138,17 @@
         Livewire.on('alert',(data)=>{
             var data = data[0];
             toastr[data.type](data.message);
+        });
+    </script>
+
+	<script type="text/javascript">
+        Livewire.on('showPdf', (data) => {
+            const { pdfData, fileName } = data[0];
+            const linkSource = `data:application/pdf;base64,${pdfData}`;
+            const downloadLink = document.createElement('a');
+            downloadLink.href = linkSource;
+            downloadLink.download = fileName;
+            downloadLink.click();
         });
     </script>
 @endpush

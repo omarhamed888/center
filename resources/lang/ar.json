@@ -120,11 +120,17 @@
     "View Statistics Report": "عرض تقرير الإحصائيات",
     "View Track Financials Report": "عرض تقرير تتبع المعاملات المالية",
     "View Full Report": "عرض التقرير الشامل للطلاب",
+    "View Exam Grades Report": "عرض تقرير درجات الامتحانات",
 
     "View Daily Follow-Up": "عرض المتابعات اليومية",
     "Create Daily Follow-Up": "إنشاء متابعة يومية",
     "Edit Daily Follow-Up": "تحرير متابعة يومية",
     "Delete Daily Follow-Up": "حذف متابعة يومية",
+
+    "View Grade Setting" : "عرض اعدادات الدرجات",
+    "Create Grade Setting" : "إنشاء اعدادات الدرجات",
+    "Edit Grade Setting" : "تحرير اعدادات الدرجات",
+    "Delete Grade Setting" : "حذف اعدادات الدرجات",
 
     "View Student In All Groups Report": "عرض تقرير الطالب فى كل المجموعات",
 
@@ -547,5 +553,13 @@
     "Teacher Name": "إسم المدرس",
     "One or more IDs do not exist in the groups table or do not have a schedule." : "لا توجد مجموعة بالكود التعريفي المعطى أو لا يوجد مواعيد للمجموعة",
     "Conflicting Schedule for Group ID:": "تعارض مواعيد للمجموعة :groupId",
-    "Conflict detected in Group" : "تعارض فى مواعيد المجموعة :group"
+    "Conflict detected in Group" : "تعارض فى مواعيد المجموعة :group",
+    "Print" : "طباعة",
+    "No Exams Found" : "لا يوجد امتحانات فى الفترة المحددة",
+    "Exam Grades Report" : "تقرير درجات الامتحانات",
+    "Exam Grade Settings" : "اعدادات درجات الإمتحانات",
+    "Grade Settings" : "اعدادات الدرجات",
+    "Exam Grade Table" : "جدول تقديرات المواد",
+    "Add Gradeing" : "اضافة تقدير",
+    "Edit Gradeing" : "تعديل تقدير"
 }

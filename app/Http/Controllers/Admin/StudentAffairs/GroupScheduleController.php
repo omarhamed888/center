@@ -45,7 +45,11 @@ class GroupScheduleController extends Controller implements HasMiddleware
                     return view('admin.pages.student-affairs.group-schedules.partials.actions', [
                         'group_id' => $row->group_id,
                         'subject_id' => $row->subject_id,
+                        'start_time' => $row->start_time,
                     ]);
+                })
+                ->addColumn('day', function ($schedule) {
+                    return __(WEEK_DAYES[$schedule->day_of_week]);
                 })
                 ->rawColumns(['actions'])
                 ->make(true);
