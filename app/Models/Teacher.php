@@ -85,10 +85,10 @@ class Teacher extends Authenticatable implements CanResetPassword
 
     public function groups()
     {
-            return $this->hasManyThrough(
-                GroupSubject::class, 
-                Subject::class,
-            )->with(['subject', 'group']);
+        return $this->hasManyThrough(
+            GroupTeacherSubject::class, 
+            Subject::class,
+        )->with(['subject', 'group']);
     }
 
     public function transactions()
@@ -99,5 +99,10 @@ class Teacher extends Authenticatable implements CanResetPassword
     public function subjects()
     {
         return $this->hasMany(Subject::class);
+    }
+
+    public function groupTeacherSubjects()
+    {
+        return $this->hasMany(GroupTeacherSubject::class, 'teacher_id', 'id');
     }
 }
