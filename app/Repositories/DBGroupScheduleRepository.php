@@ -13,16 +13,19 @@ class DBGroupScheduleRepository implements GroupScheduleInterface
 
     public function getGroupsHaveNoSchedules($group_id = null, $subject_id = null)
     {
+        $currentAcademicYearId = getCurrentAcademicYear();
+
         $groups = Group::with(['groupTeacherSubjects' => function ($query) use ($subject_id, $group_id) {
             if ($subject_id) {
                 $query->where('subject_id', $subject_id)
                     ->whereDoesntHave('group_schedule');
             } else {
                 $query->whereDoesntHave('group_schedule', function ($scheduleQuery) use ($group_id) {
-                    $scheduleQuery->where('group_id', $group_id); 
-                });
+                        $scheduleQuery->where('group_id', $group_id); 
+                    });
             }
-        }, 'study_class', 'classroom']);
+        }, 'study_class', 'classroom'])
+        ->where('academic_year_id', $currentAcademicYearId);
 
         if ($group_id) {
             $groups->where('id', $group_id);

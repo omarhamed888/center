@@ -78,13 +78,12 @@ class GroupSchedule extends Model
     {
         return $this->hasOneThrough(
             Teacher::class,
-            GroupTeacherSubject::class, 
-            'subject_id', // Foreign key on group_teacher_subjects table
-            'id', // Foreign key on teachers table
-            'subject_id', // Local key on group_schedules table
-            'teacher_id' // Local key on group_teacher_subjects table
-        )->where('group_teacher_subjects.group_id', $this->group_id)
-        ->where('group_teacher_subjects.academic_year_id', getCurrentAcademicYear());
+            GroupTeacherSubject::class,
+            'subject_id',
+            'id',
+            'subject_id',
+            'teacher_id'
+        );
     }
 
     public function students()

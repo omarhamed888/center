@@ -35,6 +35,7 @@
             <h5><i class="fa fa-info-circle"></i> {{ __('No Exams Found') }}</h5>
         </div>
     @elseif (!empty($studentsWithGrades))
+        @livewire('admin.reports.print-pdf', ['title' => __('Exam Grades Report'), 'view' => 'admin.pages.reports.print.exame-grades', 'data' => $studentsWithGrades])
         <div class="table-responsive mt-3">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>

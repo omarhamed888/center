@@ -51,7 +51,7 @@ class ExamGradesReport extends Component
         }
 
         $this->studentsWithGrades = [];
-        $this->exists = false; // Reset the flag
+        $this->exists = false;
 
         if ($this->selectedStudyClassId && $this->from_date && $this->to_date) {
             $students = Student::whereHas('student_group', function ($query) {
@@ -60,7 +60,7 @@ class ExamGradesReport extends Component
                 });
             })->get();
 
-            $hasExams = false; // Flag to check if any exams exist in the period
+            $hasExams = false;
 
             foreach ($students as $student) {
                 $grades = ExamGrades::where('student_id', $student->id)
@@ -73,7 +73,7 @@ class ExamGradesReport extends Component
                     ->get();
 
                 if ($grades->isNotEmpty()) {
-                    $hasExams = true; // Set the flag to true if exams exist
+                    $hasExams = true;
                 }
 
                 $totalGrade = $grades->sum('grade');
@@ -103,10 +103,9 @@ class ExamGradesReport extends Component
                 ];
             }
 
-            // If no exams were found, set the flag
             if (!$hasExams) {
                 $this->exists = true;
-                $this->studentsWithGrades = []; // Clear the studentsWithGrades array
+                $this->studentsWithGrades = [];
             }
         }
     }

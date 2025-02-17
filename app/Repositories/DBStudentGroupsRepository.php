@@ -83,12 +83,16 @@ class DBStudentGroupsRepository implements StudentGroupInterface
 
     public function getGroups($groupId = null)
     {
+        $currentAcademicYearId = getCurrentAcademicYear();
+
         $query = Group::withTranslation()
             ->with('student_group')
             ->whereHas('group_schedule')
             ->whereDoesntHave('student_group', function ($q) {
                 $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
-            });
+            })
+            ->where('academic_year_id', $currentAcademicYearId);
+            
         if ($groupId) {
             $query = Group::withTranslation()->where('id', $groupId);
         }

@@ -19,7 +19,7 @@ class Subject extends Model implements TranslatableContract
 
     public $translatedAttributes = ['name'];
 
-    public $fillable = ['active', 'department_id', 'teacher_id', 'payment_teacher', 'final_grade', 'grading_type'];
+    public $fillable = ['active', 'department_id', 'payment_teacher', 'final_grade', 'grading_type'];
 
     protected static function boot() {
         parent::boot();
