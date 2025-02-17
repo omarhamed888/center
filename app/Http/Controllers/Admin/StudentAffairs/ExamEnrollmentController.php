@@ -62,7 +62,9 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 ->addColumn('subject', function ($row) {
                     return $row->subject->name;
                 })
-
+                ->addColumn('teacher', function ($row) {
+                    return $row->groupTeacherSubject->teacher->name;
+                })
                 ->addColumn('actions', function ($row) {
                     return view('admin.pages.student-affairs.exam-enrollment.partials.actions', [
                         'id' => $row->id,
@@ -83,6 +85,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     {
         $groups = $this->examEnrollmentRepository->getGroupsWithStudents();
         $subjects = $this->subjectsRepository->getActiveRecords();
+        
         $teachers = $this->teachersRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
         return view('admin.pages.student-affairs.exam-enrollment.create',compact('groups', 'subjects', 'teachers', 'academic_years'));
@@ -283,6 +286,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     public function uploadExamGrades(Request $request)
     {
         try {
+            session()->forget('import_errors');
             $file = $request->file('excel_file');
 
             $import = new ExamGradesImport();

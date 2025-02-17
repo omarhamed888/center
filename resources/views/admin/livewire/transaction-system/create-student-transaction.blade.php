@@ -8,7 +8,7 @@
         <div class="col-lg-4">
             <div class="form-group">
                 <label class="form-label">{{__('Study Class')}}</label>
-                <select class="form-control" wire:model="selectedClass" wire:change="selectStudyClass($event.target.value)" name="study_class" required>
+                <select class="form-control" wire:model="selectedClass" wire:change="getGroupData" name="study_class" required>
                     <option value="">{{__('Select')}}</option>
                     @foreach ($study_classes as $class)
                         <option value="{{$class->id}}">{{$class->name}}</option>
@@ -20,7 +20,7 @@
 		<div class="col-lg-4">
             <div class="form-group">
                 <label class="form-label">{{__('Groups')}}</label>
-                <select class="form-control" wire:model="group_id" wire:change="getGroupData" name="group_id" required>
+                <select class="form-control" wire:model="group_id" wire:change="getGroupData" name="group_id">
                     <option value="">{{__('Select')}}</option>
                     @foreach ($filteredGroups as $group)
                         <option value="{{$group->id}}">{{$group->name}}</option>
@@ -63,7 +63,7 @@
     </div>
     
     @if ($total > 0 || ($total > 0 || array_search(3, $status)))
-        <button class="no-print btn btn-primary" wire:click="generatePdf">
+        <button class="no-print btn btn-primary" type="button" wire:click="generatePdf">
             <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
         </button>
         <div class="col-lg-12 table-responsive mt-3">
@@ -142,6 +142,7 @@
         </div>
         <div class="mt-5">
             <input type="hidden" name="academic_year_id" value="{{$selectedGroup['academic_year_id']}}">
+            <input type="hidden" name="group_id" value="{{$selectedGroup['id']}}">
             <input type="hidden" name="amount" value="{{$selectedGroup['payment_student']}}">
             <input type="hidden" name="student_id" value="{{$student_id}}">
             @include('adminroleauthmodule::includes.save-buttons')

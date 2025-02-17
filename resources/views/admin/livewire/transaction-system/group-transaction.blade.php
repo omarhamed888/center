@@ -54,7 +54,6 @@
 							<th width="10%">{{__('Remain')}}</th>
 							<th width="10%">{{__('Discounted')}}</th>
 							<th>{{__('Status')}}</th>
-							<th>{{__('Print')}}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -113,11 +112,6 @@
 											</option>
 										@endforeach
 									</select>
-								</td>
-								<td>
-									<button class="btn btn-sm btn-primary" wire:click="generatePdf({{ $student->id }})">
-										<i class="fas fa-print"></i> {{ __('Print') }}
-									</button>
 								</td>
 							</tr>
 						@endforeach

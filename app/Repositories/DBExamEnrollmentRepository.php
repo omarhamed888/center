@@ -41,6 +41,9 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
             'group' => function ($query) {
                 $query->withTranslation();
             },
+            'groupTeacherSubject' => function ($query) {
+                $query->with('teacher');
+            }
         ])
         ->get();
     }

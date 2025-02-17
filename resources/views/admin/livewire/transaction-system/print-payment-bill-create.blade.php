@@ -1,7 +1,6 @@
 @include('admin.pages.reports.print.header')
 
 <p>{{ __('Student Name') }}: {{ $data['studentName'] }}</p>
-<p>{{ __('Group Name') }}: {{ $data['groupName'] }}</p>
 
 <table>
     <thead>

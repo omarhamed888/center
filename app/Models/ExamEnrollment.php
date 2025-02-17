@@ -79,4 +79,9 @@ class ExamEnrollment extends Model
     {
         return $this->hasMany(ExamEnrollmentGrades::class, 'exam_enrollments_id', 'id');
     }
+
+    public function groupTeacherSubject()
+    {
+        return $this->hasOne(GroupTeacherSubject::class, 'subject_id', 'subject_id');
+    }
 }

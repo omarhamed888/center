@@ -133,3 +133,13 @@
         </div>
     </div>
 </div>
+
+@push('js')
+    <script>
+        Livewire.on('iniDropify',()=>{
+            setTimeout(() => {
+                $('.dropify').dropify();
+            }, 3);
+        });
+    </script>
+@endpush

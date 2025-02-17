@@ -72,16 +72,22 @@ class TeacherGroupTransaction extends Component
         ]);
     }
 
-    public function getMonthsBetween() {
+    public function getMonthsBetween()
+    {
         if ($this->academic_year_id) {
             $academic_year = $this->academicYearRepository->findById($this->academic_year_id);
             $start = Carbon::parse($academic_year->start_date)->startOfMonth();
             $end = Carbon::parse($academic_year->end_date)->endOfMonth(); 
             $transactions = $this->transactionsRepository->getAll()->where('academic_year_id', $this->academic_year_id)->pluck('billing_month')->toArray();
             $this->billingMonths = [];
+            
             while ($start <= $end) {
-                if (! in_array($start->format('Y-m'), $transactions))
-                    $this->billingMonths[] = $start->format('Y-m'); 
+                $monthKey = $start->format('Y-m');
+                $monthName = $this->getMonthName($monthKey);
+                
+                if (!in_array($monthKey, $transactions)) {
+                    $this->billingMonths[$monthKey] = $monthName;
+                }
                 $start->addMonth(); 
             }
         } else {
@@ -90,6 +96,12 @@ class TeacherGroupTransaction extends Component
                 'billingMonth'
             ]);
         }
+    }
+
+    public function getMonthName($billingMonth)
+    {
+        $monthNumber = (int) Carbon::parse($billingMonth)->format('m');
+        return YEAR_MONTHS[$monthNumber - 1];
     }
 
     public function getTeacherBilling()

@@ -70,15 +70,54 @@ class CreateStudentTransaction extends Component
         }
     }
 
+    public function getStudentsByStudyClass($studyClassId, $groupId = null)
+    {
+        $currentAcademicYear = getCurrentAcademicYear();
+
+        if ($currentAcademicYear) {
+            $query = Student::whereHas('student_group', function ($query) use ($studyClassId, $currentAcademicYear) {
+                $query->where('academic_year_id', $currentAcademicYear)
+                    ->whereHas('group', function ($q) use ($studyClassId) {
+                        $q->where('study_class_id', $studyClassId);
+                    });
+            });
+
+            if ($groupId) {
+                $query->whereHas('student_group', function ($q) use ($groupId) {
+                    $q->where('group_id', $groupId);
+                });
+            }
+
+            $this->students = $query->get();
+        } else {
+            $this->students = [];
+        }
+    }
+
     public function getGroupData()
     {
         $this->resetStudentComponentData();
+        $currentAcademicYear = getCurrentAcademicYear();
+
+        if ($currentAcademicYear) {
+            $this->filteredGroups  = Group::withTranslation()
+                ->with(['group_sessions'])
+                ->where('study_class_id', $this->selectedClass)
+                ->where('academic_year_id', $currentAcademicYear)
+                ->get();
+        } else {
+            $this->groups = [];
+        }
+
         $this->dispatch('getGroupData', $this->group_id);
-        $this->students = $this->studentTransactionRepository->getGroupStudents($this->group_id, $this->student_id);
+
+        $this->getStudentsByStudyClass($this->selectedClass, $this->group_id);
+
         $this->dispatch('updateSelect2Options', [
-                'students' => $this->students,
-                'student_id' => $this->student_id,
-            ]);
+            'students' => $this->students,
+            'student_id' => $this->student_id,
+            'filteredGroups' => $this->filteredGroups,
+        ]);
     }
 
     #[On('groupData')]
@@ -112,42 +151,61 @@ class CreateStudentTransaction extends Component
     {
         $this->total = '';
         if ($this->student_id) {
-            $academic_year = $this->selectedGroup['academic_year'];
-            $start = Carbon::parse($academic_year['start_date'])->startOfMonth();
-            $end = Carbon::parse($academic_year['end_date'])->endOfMonth();
+            if ($this->selectedGroup) {
+                $academic_year = $this->selectedGroup['academic_year'];
+            } else {
+                $studyClass = $this->studyClassRepository->findById($this->selectedClass);
+                if ($studyClass) {
+                    $group = $studyClass->groups()->whereHas('student_group', function ($query) {
+                        $query->where('student_id', $this->student_id);
+                    })->first();
 
-            $enrollmentDate = StudentGroup::where('student_id', $this->student_id)
-                ->where('group_id', $this->group_id)
-                ->value('created_at');
-
-            if ($enrollmentDate) {
-                $enrollmentDate = Carbon::parse($enrollmentDate)->startOfMonth();
-                if ($enrollmentDate->gt($start)) {
-                    $start = $enrollmentDate;
+                    if ($group) {
+                        $academic_year = $group->academic_year;
+                        $group_id = $group->id;
+                        $this->selectedGroup = $group;
+                    }
                 }
             }
 
-            $payments = $this->studentTransactionRepository->getStudentPayments($this->group_id, $this->student_id, $this->selectedGroup['academic_year_id']);
-            $remainPyments = $this->studentTransactionRepository->getStudentPayments($this->group_id, $this->student_id, $this->selectedGroup['academic_year_id'], true);
-            $paymentMonths = $payments->pluck('billing_month')->toArray();
-            $remainPaymentMonths = $remainPyments->pluck('remain', 'billing_month')->toArray();
-            $this->maxTotal = $remainPyments->sum('remain');
+            if (isset($academic_year)) {
+                $start = Carbon::parse($academic_year['start_date'])->startOfMonth();
+                $end = Carbon::parse($academic_year['end_date'])->endOfMonth();
 
-            $student = Student::find($this->student_id);
-            $defaultPaymentStatus = $student->payment_status_id;
-
-            while ($start <= $end) {
-                $monthKey = $start->format('Y-m');
-                if (!in_array($monthKey, $paymentMonths)) {
-                    if (!in_array($monthKey, array_keys($remainPaymentMonths))) {
-                        $this->maxTotal += floatval($this->selectedGroup['payment_student']);
-                        $this->billingMonths[$monthKey]['total'] = floatval($this->selectedGroup['payment_student']);
-                    } else {
-                        $this->billingMonths[$monthKey]['total'] = $remainPaymentMonths[$monthKey];
+                $enrollmentDate = StudentGroup::where('student_id', $this->student_id)
+                    ->whereHas('group', function ($query) {
+                        $query->where('study_class_id', $this->selectedClass);
+                    })
+                    ->value('created_at');
+                if ($enrollmentDate) {
+                    $enrollmentDate = Carbon::parse($enrollmentDate)->startOfMonth();
+                    if ($enrollmentDate->gt($start)) {
+                        $start = $enrollmentDate;
                     }
-                    $this->status[$monthKey] = $defaultPaymentStatus;
                 }
-                $start->addMonth();
+
+                $payments = $this->studentTransactionRepository->getStudentPayments($this->group_id, $this->student_id, $academic_year['id']);
+                $remainPyments = $this->studentTransactionRepository->getStudentPayments($this->group_id, $this->student_id, $academic_year['id'], true);
+                $paymentMonths = $payments->pluck('billing_month')->toArray();
+                $remainPaymentMonths = $remainPyments->pluck('remain', 'billing_month')->toArray();
+                $this->maxTotal = $remainPyments->sum('remain');
+
+                $student = Student::find($this->student_id);
+                $defaultPaymentStatus = $student->payment_status_id;
+
+                while ($start <= $end) {
+                    $monthKey = $start->format('Y-m');
+                    if (!in_array($monthKey, $paymentMonths)) {
+                        if (!in_array($monthKey, array_keys($remainPaymentMonths))) {
+                            $this->maxTotal += floatval($this->selectedGroup['payment_student']);
+                            $this->billingMonths[$monthKey]['total'] = floatval($this->selectedGroup['payment_student']);
+                        } else {
+                            $this->billingMonths[$monthKey]['total'] = $remainPaymentMonths[$monthKey];
+                        }
+                        // $this->status[$monthKey] = $defaultPaymentStatus;
+                    }
+                    $start->addMonth();
+                }
             }
         }
     }
@@ -296,7 +354,7 @@ class CreateStudentTransaction extends Component
     {
         $data = [
             'studentName' => $this->students->firstWhere('id', $this->student_id)->name,
-            'groupName' => $this->selectedGroup['name'],
+            // 'groupName' => $this->selectedGroup['name'],
             'results' => $this->results,
             'paid' => $this->paid,
             'payment_student' => $this->payment_student,

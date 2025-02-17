@@ -31,10 +31,10 @@ class Subject extends Model implements TranslatableContract
         return $this->belongsTo(Department::class, 'department_id', 'id');
     }
 
-    public function teacher()
-    {
-        return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
-    }
+    // public function teacher()
+    // {
+    //     return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
+    // }
 
     public function groups()
     {
