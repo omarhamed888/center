@@ -15,18 +15,18 @@
 	    </div>
 
 	    <div class="col-3">
-	        <div class="form-group">
-	            <label class="form-label">{{__('Billing Month')}}</label>
-	            <select class="form-control" wire:model="billingMonth" wire:change="getTeacherBilling" name="billing_month" required>
-	            	@if (!$editMode)
-	                	<option value="">{{__('Select')}}</option>
-	            	@endif
-	                @foreach ($billingMonths as $key => $month)
-	                    <option value="{{$month}}">{{$month}}</option>
-	                @endforeach
-	            </select>
-	        </div>
-	    </div>
+			<div class="form-group">
+				<label class="form-label">{{__('Billing Month')}}</label>
+				<select class="form-control" wire:model="billingMonth" wire:change="getTeacherBilling" name="billing_month" required>
+					@if (!$editMode)
+						<option value="">{{__('Select')}}</option>
+					@endif
+					@foreach ($billingMonths as $key => $monthName)
+						<option value="{{ $key }}">{{ __($monthName) }}</option>
+					@endforeach
+				</select>
+			</div>
+		</div>
 	</div>
 
 	<div wire:loading wire:target="getTeacherBilling" class="text-center mg-b-20 mb-4 mt-2 w-100">

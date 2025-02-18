@@ -34,6 +34,7 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation
                     'image'       => $row['image'] ?? null,
                     'address'     => $row['address'] ?? null,
                     'notes'       => $row['notes'] ?? null,
+                    'payment_status_id' => $row['payment_status_id'],
                 ]
             );
 
@@ -101,8 +102,9 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation
             ],
             '*.national_id' => 'nullable|numeric|digits:14|unique:students,national_id',
             '*.type_id' => 'required|numeric|exists:types,id',
-            '*.email' => 'nullable|email|exists:students,email',
+            '*.email' => 'nullable|email|unique:students,email',
             '*.role_id' => 'required|min:1|exists:roles,id',
+            'payment_status_id' => 'required|exists:payment_statuses,id|in:1,2,3',
         ];
     }
 }

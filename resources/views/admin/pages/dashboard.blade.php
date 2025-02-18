@@ -17,8 +17,15 @@
     </style>
 @endpush
 
-@section('breadcrumb')
-    @include('admin.partials.breadcrumb', ['breads' => [__('Dashboard'), __('Dashboard & Statistics')]])
+@section('breadcrumb') 
+    <div class="d-flex justify-content-between align-items-center w-100">
+        @include('admin.partials.breadcrumb', ['breads' => [__('Dashboard'), __('Dashboard & Statistics')]])
+		@if(auth()->getDefaultDriver() == 'admin')
+			<a href="{{ route(auth()->getDefaultDriver() . '.group-transactions.create') }}" class="btn btn-primary">
+				{{ __("Payments") }}
+			</a>
+		@endif
+    </div>
 @endsection
 
 @section('content')
@@ -555,35 +562,36 @@
 	</script>
 
 	<script>
-        $(document).ready(function () {
-            $('#calendar').fullCalendar({
-                header: {
-                    left: 'prev,next today',
-                    center: 'title',
-                    right: 'month,agendaWeek,agendaDay'
-                },
-                editable: false,
-                droppable: false,
-                events: @json($calendarEvents),
-                dayRender: function (date, cell) {
-                if (date.isSame(new Date(), 'day')) {
-                    //cell.css('background-color', '#E5DBDB');
-                }
-            },
-                eventClick: function(event) {
-                    var eventDate = new Date(event.start);
-                    var formattedDate = eventDate.getFullYear() + '\\' + (eventDate.getMonth() + 1) + '\\' + eventDate.getDate();
-                    var formattedTime = eventDate.getHours().toString().padStart(2, '0') + ':' + eventDate.getMinutes().toString().padStart(2, '0');
-                    $('#groupName').text(event.title);
-                    $('#groupSubject').text(event.subject);
-                    $('#groupTeacher').text(event.teacher);
-                    $('#groupStudyClass').text(event.studyClass);
-                    $('#groupClassroom').text(event.classroom);
-                    $('#groupTime').text(`${formattedTime}`);
-                    $('#groupDate').text(`${formattedDate}`);
-                    $('#groupDetailsModal').modal('show');
-                }
-            });
-        });
-    </script>
+		$(document).ready(function () {
+			$('#calendar').fullCalendar({
+				header: {
+					left: 'prev,next today',
+					center: 'title',
+					right: 'month,agendaWeek,agendaDay'
+				},
+				editable: false,
+				droppable: false,
+				events: @json($calendarEvents),
+				dayRender: function (date, cell) {
+					if (date.isSame(new Date(), 'day')) {
+						cell.css('background-color', '#E5DBDB');
+					}
+				},
+				eventClick: function(event) {
+					var eventDate = new Date(event.start);
+					var formattedDate = eventDate.getFullYear() + '\\' + (eventDate.getMonth() + 1) + '\\' + eventDate.getDate();
+					var formattedTime = eventDate.getHours().toString().padStart(2, '0') + ':' + eventDate.getMinutes().toString().padStart(2, '0');
+
+					$('#groupName').text(event.title);
+					$('#groupSubject').text(event.subject);
+					$('#groupTeacher').text(event.teacher);
+					$('#groupStudyClass').text(event.studyClass);
+					$('#groupClassroom').text(event.classroom);
+					$('#groupTime').text(`${formattedTime}`);
+					$('#groupDate').text(`${formattedDate}`);
+					$('#groupDetailsModal').modal('show');
+				}
+			});
+		});
+	</script>
 @endpush

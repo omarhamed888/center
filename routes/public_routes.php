@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Settings\ClassroomController;
 use App\Http\Controllers\Admin\Settings\StudentBehaviorController;
 use App\Http\Controllers\Admin\Settings\TypeController;
 use App\Http\Controllers\Admin\Settings\HomeworkStatusController;
+use App\Http\Controllers\Admin\Settings\GradeSettingController;
 use App\Http\Controllers\Admin\Settings\ExpensesTypeController;
 use App\Http\Controllers\Admin\Settings\PaymentStatusController;
 use App\Http\Controllers\Admin\Settings\GradesController;
@@ -72,6 +73,9 @@ Route::prefix('settings')->group(function () {
 
 	// Grades Settings
     Route::resource('grades', GradesController::class);
+
+	Route::resource('grade-settings', GradeSettingController::class)->except(['create', 'edit', 'show']);
+	Route::post('grade-settings/changeActive', [GradeSettingController::class, 'changeActive'])->name('grade-settings-active');
 });
 
 Route::prefix('student-affairs')->group(function () {
@@ -140,7 +144,8 @@ Route::prefix('reports')->group(function () {
     Route::get('schedules', [ReportsController::class, 'schedules'])->name('schedules');
     Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('feature:track-financials-feature');
     Route::get('detailes-student-report', [ReportsController::class, 'detailesStudentReport'])->name('detailes-student-report');
-	  Route::get('student-report-in-all-groups', [ReportsController::class, 'stidentReportInAllGroups'])->name('student-in-all-groups');
+	Route::get('student-report-in-all-groups', [ReportsController::class, 'stidentReportInAllGroups'])->name('student-in-all-groups');
+	Route::get('exam-grades', [ReportsController::class, 'examGradesReport'])->name('exam-grades');
     
     //PDF Print
     Route::get('print', [ReportsController::class, 'print'])->name('print');

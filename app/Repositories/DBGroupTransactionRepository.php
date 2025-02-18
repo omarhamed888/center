@@ -43,21 +43,28 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
     {
         $group = Group::where('id', $groupId)
             ->with('student_group')->first();
+
+        $billingMonthEnd = $billing_month ? Carbon::parse($billing_month)->endOfMonth() : null;
+
         return $group->students()
-            ->when($billing_month, function ($qry) use ($billing_month, $group) {
+            ->when($billing_month, function ($qry) use ($billing_month, $group, $billingMonthEnd) {
                 $qry->with(['transactions' => function ($q) use ($billing_month, $group) {
                     $q->whereHas('transaction', function ($query) use ($billing_month, $group) {
                         $query->where('billing_month', $billing_month)
                             ->where('academic_year_id', $group->academic_year_id)
                             ->where('group_id', $group->id);
                     });
-                }]);
-            }) 
+                }])
+                ->whereHas('student_group', function ($query) use ($billingMonthEnd) {
+                    $query->where('created_at', '<=', $billingMonthEnd);
+                });
+            })
             ->where('student_groups.academic_year_id', $group->academic_year_id)
             ->where(function ($subQuery) use ($search) {
                 $subQuery->where('name', 'like', '%' . $search . '%')
                     ->orWhere('code', 'like', '%' . $search . '%');
             })
+            ->with('payment_status')
             ->get();
     }
 
@@ -65,6 +72,9 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
     {
         $group = Group::where('id', $groupId)
             ->with('student_group')->first();
+
+        $billingMonthEnd = Carbon::parse($billing_month)->endOfMonth();
+
         return $group->students()
             ->where('student_groups.academic_year_id', $academic_year_id)
             ->with(['transactions' => function ($q) use ($billing_month, $group, $academic_year_id) {
@@ -74,6 +84,10 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
                         ->where('group_id', $group->id);
                 });
             }])
+            ->whereHas('student_group', function ($query) use ($billingMonthEnd) {
+                $query->where('created_at', '<=', $billingMonthEnd);
+            })
+            ->with('payment_status')
             ->where(function ($subQuery) use ($search) {
                 $subQuery->where('name', 'like', '%' . $search . '%')
                     ->orWhere('code', 'like', '%' . $search . '%');
@@ -130,4 +144,14 @@ class DBGroupTransactionRepository implements GroupTransactionInterface
         return $transaction->delete();
     }
 
+    public function getStudentTransactions($groupId, $studentId)
+    {
+        return StudentTransactionDetail::select('student_transactions.*', 'student_transaction_details.*')
+            ->join('student_transactions', function ($join) use ($groupId) {
+                $join->on('student_transaction_details.student_transaction_id', '=', 'student_transactions.id')
+                    ->where('student_transactions.group_id', $groupId);
+            })
+            ->where('student_transaction_details.student_id', $studentId)
+            ->get();
+    }
 }

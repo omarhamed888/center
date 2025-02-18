@@ -13,16 +13,18 @@
 				</div>
 			</div>
 			<div class="col-6">
-                <div class="form-group">
-                    <label class="form-label">{{ __('Subject') }}</label>
-                    <select class="form-control" wire:model="subject_id" name="subject_id" required>
-                        <option value="">{{ __('Select Subject') }}</option>
-                        @foreach($subjects as $subject)
-                            <option value="{{ $subject->subject_id }}" {{ $subject->subject_id == $subject_id ? 'selected' : '' }}>{{ $subject->subject->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
+				<div class="form-group">
+					<label class="form-label">{{ __('Subject') }}</label>
+					<select class="form-control" wire:model="subject_id" name="subject_id" required>
+						<option value="">{{ __('Select Subject') }}</option>
+						@foreach($subjects as $subject)
+							<option value="{{ $subject['subject_id'] }}" {{ $subject['subject_id'] == $subject_id ? 'selected' : '' }}>
+								{{ $subject['subject']->name }} ({{ $subject['teacher']->name }})
+							</option>
+						@endforeach
+					</select>
+				</div>
+			</div>
 			<div class="col-md-6">
 				<label for="name">{{__('Start Date')}}</label>
 				<div class="input-group">

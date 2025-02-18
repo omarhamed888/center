@@ -4,6 +4,7 @@ namespace App\Repositories;
 use App\RepositoryInterface\ExamEnrollmentInterface;
 use App\Models\ExamEnrollment;
 use App\Models\Group;
+use App\Models\GroupTeacherSubject;
 use App\Traits\ImageTrait;
 
 class DBExamEnrollmentRepository implements ExamEnrollmentInterface
@@ -12,15 +13,14 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
 
     public function getGroupsWithStudents()
     {
+        $currentAcademicYear = getCurrentAcademicYear();
+
         return Group::withTranslation()
             ->whereHas('student_group')
-            ->whereHas('groupSubjects', function ($query) {
-                $query->whereHas('subject', function ($query) {
-                    $query->whereHas('grades');
-                });
-            })
+            ->where('academic_year_id', $currentAcademicYear)
             ->with([
                 'group_schedule',
+                'academic_year',
                 'classroom' => function ($query) {
                     $query->withTranslation();
                 },
@@ -41,15 +41,30 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
             'group' => function ($query) {
                 $query->withTranslation();
             },
+            'groupTeacherSubject' => function ($query) {
+                $query->with('teacher');
+            }
         ])
         ->get();
     }
 
     public function create(array $data)
     {
+        $group = Group::findOrFail($data['group_id']);
+        $data['academic_year_id'] = $group->academic_year_id;
+
+        $groupTeacherSubject = GroupTeacherSubject::where('group_id', $data['group_id'])
+            ->where('subject_id', $data['subject_id'])
+            ->first();
+
+        if ($groupTeacherSubject) {
+            $data['teacher_id'] = $groupTeacherSubject->teacher_id;
+        }
+
         if (isset($data['image'])) {
             $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
         }
+
         return ExamEnrollment::create($data);
     }
 
@@ -60,6 +75,9 @@ class DBExamEnrollmentRepository implements ExamEnrollmentInterface
 
     public function update(int $id, array $data)
     {
+        $group = Group::findOrFail($data['group_id']);
+        $data['academic_year_id'] = $group->academic_year_id;
+        
         $examEnrollment = $this->findById($id);
 
         if (isset($data['image'])) {

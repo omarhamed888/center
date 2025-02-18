@@ -58,7 +58,7 @@ class ExamDetails extends Component
                 return [$studentId => $grade];
             })->toArray();
 
-            $this->final_grade = $this->examDetails->subject->final_grade;
+            $this->final_grade = $this->examDetails->final_grade;
         }
     }
 

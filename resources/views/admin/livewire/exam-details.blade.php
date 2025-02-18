@@ -33,7 +33,7 @@
             </tr>
             <tr>
                 <th width="15%">{{__('Group')}}</th><td>{{$examDetails->group->name}}</td>
-                <th width="15%">{{__('Final Grade')}}</th><td>{{$examDetails->subject->final_grade}}</td>
+                <th width="15%">{{__('Final Grade')}}</th><td>{{$examDetails->final_grade}}</td>
             </tr>
         </table>
 

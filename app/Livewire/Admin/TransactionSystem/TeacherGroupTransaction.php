@@ -72,16 +72,22 @@ class TeacherGroupTransaction extends Component
         ]);
     }
 
-    public function getMonthsBetween() {
+    public function getMonthsBetween()
+    {
         if ($this->academic_year_id) {
             $academic_year = $this->academicYearRepository->findById($this->academic_year_id);
             $start = Carbon::parse($academic_year->start_date)->startOfMonth();
             $end = Carbon::parse($academic_year->end_date)->endOfMonth(); 
             $transactions = $this->transactionsRepository->getAll()->where('academic_year_id', $this->academic_year_id)->pluck('billing_month')->toArray();
             $this->billingMonths = [];
+            
             while ($start <= $end) {
-                if (! in_array($start->format('Y-m'), $transactions))
-                    $this->billingMonths[] = $start->format('Y-m'); 
+                $monthKey = $start->format('Y-m');
+                $monthName = $this->getMonthName($monthKey);
+                
+                if (!in_array($monthKey, $transactions)) {
+                    $this->billingMonths[$monthKey] = $monthName;
+                }
                 $start->addMonth(); 
             }
         } else {
@@ -90,6 +96,12 @@ class TeacherGroupTransaction extends Component
                 'billingMonth'
             ]);
         }
+    }
+
+    public function getMonthName($billingMonth)
+    {
+        $monthNumber = (int) Carbon::parse($billingMonth)->format('m');
+        return YEAR_MONTHS[$monthNumber - 1];
     }
 
     public function getTeacherBilling()
@@ -109,13 +121,13 @@ class TeacherGroupTransaction extends Component
             $transactions = $this->transaction->transactions;
             foreach ($transactions as $transaction) {
                 $this->rows[] = [
-                    'teacher_id'   => $transaction->teacher_id ,
-                    'group_id'     => $transaction->group_id ,
-                    'subject_id'   => $transaction->subject_id ,
-                    'teacher_name' => $transaction->teacher->name??null,
-                    'teacher_code' => $transaction->teacher->code??null,
-                    'group_name'   => $transaction->group->name??null,
-                    'subject_name' => $transaction->subject->name??null,
+                    'teacher_id'   => $transaction->teacher_id,
+                    'group_id'     => $transaction->group_id,
+                    'subject_id'   => $transaction->subject_id,
+                    'teacher_name' => $transaction->teacher->name ?? null,
+                    'teacher_code' => $transaction->teacher->code ?? null,
+                    'group_name'   => $transaction->group->name ?? null,
+                    'subject_name' => $transaction->subject->name ?? null,
                     'amount'       => $transaction->amount ?? 0,
                     'payment_type' => $transaction->payment_type,
                     'paid'         => floatval($transaction->paid ?? 0),
@@ -126,8 +138,8 @@ class TeacherGroupTransaction extends Component
                 ];
             }
         } else {
-            foreach ($this->teachers as $key => $teacher) {
-                if ($teacher->employment_type === 'full_time') { // Monthly
+            foreach ($this->teachers as $teacher) {
+                if ($teacher->employment_type === 'full_time') {
                     $this->rows[] = [
                         'teacher_id'   => $teacher->id,
                         'group_id'     => null,
@@ -144,19 +156,19 @@ class TeacherGroupTransaction extends Component
                         'status'       => 4,
                         'payment_date' => '-',
                     ];
-                } elseif ($teacher->employment_type === 'part_time') { // By Group
-                    foreach ($teacher->groups as $group) {
+                } elseif ($teacher->employment_type === 'part_time') {
+                    foreach ($teacher->groupTeacherSubjects as $groupTeacherSubject) {
                         $this->rows[] = [
                             'teacher_id'   => $teacher->id,
-                            'group_id'     => $group->group->id,
-                            'subject_id'   => $group->subject->id,
+                            'group_id'     => $groupTeacherSubject->group_id,
+                            'subject_id'   => $groupTeacherSubject->subject_id,
                             'teacher_name' => $teacher->name,
                             'teacher_code' => $teacher->code,
-                            'group_name'   => $group->group->name,
-                            'subject_name' => $group->subject->name,
-                            'amount'       => $group->subject->payment_teacher ?? 0,
+                            'group_name'   => $groupTeacherSubject->group->name,
+                            'subject_name' => $groupTeacherSubject->subject->name,
+                            'amount'       => $groupTeacherSubject->subject->payment_teacher ?? 0,
                             'payment_type' => $teacher->employment_type,
-                            'paid'         => floatval($group->subject->payment_teacher ?? 0),
+                            'paid'         => floatval($groupTeacherSubject->subject->payment_teacher ?? 0),
                             'bonus'        => 0.00,
                             'discounted'   => 0.00,
                             'status'       => 4,

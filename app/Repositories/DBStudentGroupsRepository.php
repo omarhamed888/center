@@ -26,14 +26,16 @@ class DBStudentGroupsRepository implements StudentGroupInterface
         $groupId = $request['group_id'];
         $studentIds = $request['student_id'];
         $academic_year_id = $request['academic_year_id'];
-        $data = array_map(function ($studentId) use ($groupId, $academic_year_id) {
-            return [
+
+        foreach ($studentIds as $studentId) {
+            StudentGroup::create([
                 'student_id'       => $studentId,
                 'group_id'         => $groupId,
-                'academic_year_id' => $academic_year_id
-            ];
-        }, $studentIds);
-        return StudentGroup::insert($data);
+                'academic_year_id' => $academic_year_id,
+            ]);
+        }
+
+        return true;
     }
 
     public function update(array $request)
@@ -81,12 +83,16 @@ class DBStudentGroupsRepository implements StudentGroupInterface
 
     public function getGroups($groupId = null)
     {
+        $currentAcademicYearId = getCurrentAcademicYear();
+
         $query = Group::withTranslation()
             ->with('student_group')
             ->whereHas('group_schedule')
             ->whereDoesntHave('student_group', function ($q) {
                 $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
-            });
+            })
+            ->where('academic_year_id', $currentAcademicYearId);
+            
         if ($groupId) {
             $query = Group::withTranslation()->where('id', $groupId);
         }

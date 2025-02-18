@@ -19,7 +19,7 @@ class Subject extends Model implements TranslatableContract
 
     public $translatedAttributes = ['name'];
 
-    public $fillable = ['active', 'department_id', 'teacher_id', 'payment_teacher', 'final_grade', 'grading_type'];
+    public $fillable = ['active', 'department_id', 'payment_teacher', 'final_grade', 'grading_type'];
 
     protected static function boot() {
         parent::boot();
@@ -31,15 +31,15 @@ class Subject extends Model implements TranslatableContract
         return $this->belongsTo(Department::class, 'department_id', 'id');
     }
 
-    public function teacher()
-    {
-        return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
-    }
+    // public function teacher()
+    // {
+    //     return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
+    // }
 
     public function groups()
     {
         // return $this->hasMany(Group::class);
-        return $this->belongsToMany(Group::class, 'group_subjects', 'subject_id', 'group_id')->withPivot('academic_year_id');
+        return $this->belongsToMany(Group::class, 'group_teacher_subjects', 'subject_id', 'group_id')->withPivot('academic_year_id');
     }
   
     public function grades()
@@ -72,4 +72,8 @@ class Subject extends Model implements TranslatableContract
         return $this->hasMany(GroupSchedule::class);
     }
 
+    public function groupTeacherSubjects()
+    {
+        return $this->hasMany(GroupTeacherSubject::class);
+    }
 }

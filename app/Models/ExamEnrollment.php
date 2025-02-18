@@ -27,7 +27,7 @@ class ExamEnrollment extends Model
 
     protected static function boot() {
         parent::boot();
-        static::addGlobalScope(new RecordOrderScope('exam_enrollments.id', 'DESC'));
+        static::addGlobalScope(new RecordOrderScope('exam_enrollments.name', 'asc'));
 
         static::creating(function ($model) {
             if (is_null($model->test_date)) {
@@ -68,5 +68,20 @@ class ExamEnrollment extends Model
     public function student_grade()
     {
         return $this->hasMany(ExamGrades::class, 'test_id', 'id');
+    }
+
+    public function exame_enrollment_grades()
+    {
+        return $this->hasMany(ExamEnrollmentGrades::class, 'exam_enrollments_id', 'id');
+    }
+
+    public function grades()
+    {
+        return $this->hasMany(ExamEnrollmentGrades::class, 'exam_enrollments_id', 'id');
+    }
+
+    public function groupTeacherSubject()
+    {
+        return $this->hasOne(GroupTeacherSubject::class, 'subject_id', 'subject_id');
     }
 }

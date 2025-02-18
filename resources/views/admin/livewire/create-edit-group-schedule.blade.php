@@ -17,18 +17,20 @@
             </div>
         </div>
         <div class="col-4">
-            <div class="form-group">
-                <label class="form-label">{{__('Subject')}}</label>
-                <select class="form-control" wire:model="subject_id" name="subject_id" required>
-                    <option value="">{{__('Select')}}</option>
-                    @if ($group)
-                        @foreach ($subjects as $subject)
-                            <option value="{{$subject->id}}">{{$subject->name}} ({{$subject->teacher->name}})</option>
-                        @endforeach
-                    @endif
-                </select>
-            </div>
-        </div>
+    <div class="form-group">
+        <label class="form-label">{{__('Subject')}}</label>
+        <select class="form-control" wire:model="subject_id" name="subject_id" required>
+            <option value="">{{__('Select')}}</option>
+            @if ($group)
+                @foreach ($subjects as $subject)
+                    <option value="{{$subject['id']}}">
+                        {{$subject['name']}} ({{$subject['teacher_names']}})
+                    </option>
+                @endforeach
+            @endif
+        </select>
+    </div>
+</div>
 
         @if ($group)
             <div class="col-12 table-responsive">

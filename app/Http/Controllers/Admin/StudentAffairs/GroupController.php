@@ -57,12 +57,10 @@ class GroupController extends Controller implements HasMiddleware
     public function create()
     {
         $studyClasses = $this->studyClassesRepository->getActiveRecords();
-        $subjects = $this->subjectsRepository->getActiveRecords();
-        $teachers = $this->teachersRepository->getActiveRecords();
         $classrooms = $this->classroomsRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
 
-        return view('admin.pages.student-affairs.groups.create',compact('studyClasses', 'subjects', 'teachers', 'classrooms', 'academic_years'));
+        return view('admin.pages.student-affairs.groups.create',compact('studyClasses', 'classrooms', 'academic_years'));
     }
 
     /**
@@ -93,12 +91,10 @@ class GroupController extends Controller implements HasMiddleware
         $group = Group::findOrFail($groupId);
 
         $studyClasses = $this->studyClassesRepository->getActiveRecords();
-        $subjects = $this->subjectsRepository->getActiveRecords();
-        $teachers = $this->teachersRepository->getActiveRecords();
         $classrooms = $this->classroomsRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
 
-        return view('admin.pages.student-affairs.groups.edit', compact('group', 'studyClasses', 'subjects', 'teachers', 'classrooms', 'academic_years'));
+        return view('admin.pages.student-affairs.groups.edit', compact('group', 'studyClasses', 'classrooms', 'academic_years'));
     }
 
     /**

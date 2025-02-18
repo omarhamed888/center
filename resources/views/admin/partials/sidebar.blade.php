@@ -55,11 +55,11 @@
                 auth()->user()->can('View Classrooms') ||
                 auth()->user()->can('View StudentBehaviors') ||
                 auth()->user()->can('View Types') ||
-                auth()->user()->can('View Homework Status')||
                 auth()->user()->can('View Homework Status') ||
                 auth()->user()->can('View Expenses Types') ||
                 auth()->user()->can('View Payment Status') ||
-                auth()->user()->can('View Academic Years') )
+                auth()->user()->can('View Academic Years') ||
+                auth()->user()->can('View Grade Setting'))
 			<li class="slide {{request()->segment(2) == 'settings'?'is-expanded':''}}">
 				<a class="side-menu__item" data-toggle="slide" href="javascript:void(0)"><svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24"><path fill="" d="M12 15.5A3.5 3.5 0 0 1 8.5 12A3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5a3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64z"/></svg><span class="side-menu__label">{{__('General Settings')}}</span><i class="angle fe fe-chevron-down"></i></a>
 				<ul class="slide-menu">
@@ -113,11 +113,14 @@
                     @can('View Payment Status')
                         <li><a class="slide-item {{request()->segment(3) == 'payment-status'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.payment-status.index') }}">{{__('Payment Status Settings')}}</a></li>
 					@endcan
-					@can('View Subject Grades')
+					<!-- @can('View Subject Grades')
                         <li><a class="slide-item {{request()->segment(3) == 'grades'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.grades.index') }}">{{__('Subject Grades Settings')}}</a></li>
-					@endcan
+					@endcan -->
 					@can('View Academic Years')
                         <li><a class="slide-item {{request()->segment(3) == 'academic-years'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.academic-years.index') }}">{{__('Academic Years Settings')}}</a></li>
+					@endcan
+					@can('View Grade Setting')
+                        <li><a class="slide-item {{request()->segment(3) == 'types'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.grade-settings.index') }}">{{__('Exam Grade Settings')}}</a></li>
 					@endcan
 				</ul>
 			</li>
@@ -186,7 +189,8 @@
                 auth()->user()->can('View Schedules Report') ||
                 auth()->user()->can('View Statistics Report') ||
                 auth()->user()->can('View Full Report') ||
-                auth()->user()->can('View Student In All Groups Report'))
+                auth()->user()->can('View Student In All Groups Report')||
+                auth()->user()->can('View Exam Grades Report'))
             <li class="slide {{request()->segment(2) == 'reports'?'is-expanded':''}}">
                 <a class="side-menu__item" data-toggle="slide" href="javascript:void(0)">
                     <svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill=""><rect width="5" height="18" x="16" y="3" rx="2"/><rect width="5" height="12" x="9.5" y="9" rx="2"/><rect width="5" height="5" x="3" y="16" rx="2"/></g></svg><span class="side-menu__label">{{__('Reports')}}</span><i class="angle fe fe-chevron-down"></i></a>
@@ -235,6 +239,9 @@
                     @endcan
 					@can('View Student In All Groups Report')
                         <li><a class="slide-item {{request()->segment(3) == 'student-report-in-all-groups'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.student-in-all-groups') }}">{{__('Student In All Groups Report')}}</a></li>
+                    @endcan
+					@can('View Exam Grades Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'exam-grades-report'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.exam-grades') }}">{{__('Exam Grades Report')}}</a></li>
                     @endcan
                 </ul>
             </li>

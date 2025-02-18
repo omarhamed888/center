@@ -79,3 +79,9 @@
         window.open(url, '_blank');
     });
 </script>
+
+@if(session('invoice_url')) 
+    <script>
+	    window.onload = function() { window.open("{{ session('invoice_url') }}", '_blank'); };
+    </script> 
+@endif

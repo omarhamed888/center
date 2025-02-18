@@ -7,6 +7,7 @@ use Livewire\Attributes\On;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\App;
 use App\RepositoryInterface\GroupScheduleInterface;
+use App\Models\Subject;
 
 class CreateEditGroupSchedule extends Component
 {
@@ -37,6 +38,7 @@ class CreateEditGroupSchedule extends Component
                 ->group_schedule()
                 ->where('subject_id', $subject_id)
                 ->get();
+                
             foreach ($schedules as $key => $schedule) {
                 if ($key == 0) {
                     $this->fill([
@@ -58,9 +60,51 @@ class CreateEditGroupSchedule extends Component
     {
         if (!$this->editMode)
             $this->resetComponentData();
+
         if ($this->group_id) {
             $this->group = $this->groupScheduleRepository->getGroupsHaveNoSchedules($this->group_id, $this->subject_id)->first();
-            $this->subjects = $this->group?$this->group->subjects:[];
+
+            if ($this->group) {
+                $currentAcademicYear = getCurrentAcademicYear();
+
+                if ($currentAcademicYear) {
+                    $query = Subject::whereHas('groupTeacherSubjects', function ($query) use ($currentAcademicYear) {
+                        $query->where('academic_year_id', $currentAcademicYear)
+                            ->where('group_id', $this->group->id);
+                    });
+
+                    if ($this->editMode && $this->subject_id) {
+                        $query->where('id', $this->subject_id);
+                    } else {
+                        $query->whereDoesntHave('schedules', function ($query) {
+                            $query->where('group_id', $this->group->id);
+                        });
+                    }
+
+                    $this->subjects = $query->with(['groupTeacherSubjects' => function ($query) use ($currentAcademicYear) {
+                        $query->where('academic_year_id', $currentAcademicYear)
+                            ->with('teacher');
+                    }])
+                    ->get()
+                    ->map(function ($subject) use ($currentAcademicYear) {
+                        $teacherNames = $subject->groupTeacherSubjects
+                            ->where('group_id', $this->group->id)
+                            ->where('academic_year_id', $currentAcademicYear)
+                            ->pluck('teacher.name')
+                            ->unique()
+                            ->implode(', ');
+
+                        $subject->teacher_names = $teacherNames;
+
+                        return $subject;
+                    })
+                    ->toArray();
+                } else {
+                    $this->subjects = [];
+                }
+            } else {
+                $this->subjects = [];
+            }
         }
     }
 

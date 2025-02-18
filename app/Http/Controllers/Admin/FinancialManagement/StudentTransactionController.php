@@ -12,6 +12,10 @@ use Illuminate\Routing\Controllers\Middleware;
 use App\RepositoryInterface\StudentTransactionInterface;
 use Illuminate\View\View;
 use DataTables;
+use Mpdf\Mpdf;
+use App\Models\Student;
+use App\Models\Group;
+use Illuminate\Support\Facades\Storage;
 
 class StudentTransactionController extends Controller implements HasMiddleware
 {
@@ -58,12 +62,15 @@ class StudentTransactionController extends Controller implements HasMiddleware
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StudentTransactionRequest $request): RedirectResponse
+    public function store(StudentTransactionRequest $request)
     {
         try {
             $dataReturn = $this->transactionsRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
+
+            $this->generateAndPrintPdfCreate($dataReturn);
         } catch (\Exception $e) {
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
@@ -87,7 +94,10 @@ class StudentTransactionController extends Controller implements HasMiddleware
         try {
             $this->transactionsRepository->update($request->validated());
             toastr()->success(__('Record successfully updated.'));
+
+            $this->generateAndPrintPdfUpdate(['group_id' => $group_id, 'student_id' => $student_id]);
         } catch (\Exception $e) {
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
@@ -114,4 +124,79 @@ class StudentTransactionController extends Controller implements HasMiddleware
         return redirect()->back();
     }
 
+    public function generateAndPrintPdfCreate($data)
+    {
+        $group = Group::find($data[0]);
+        $student = Student::find($data[1]);
+        $transactions = $this->transactionsRepository->getStudentTransactions($data[0], $data[1]);
+
+        $data = [
+            'studentName' => $student->name,
+            'groupName' => $group->name,
+            'transactions' => $transactions,
+        ];
+
+        $html = view('admin.livewire.transaction-system.print-student-payment-bill', [
+            'data' => $data,
+            'title' => __('Payment Bill'),
+            'username' => auth()->user()->name,
+        ])->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+        ]);
+        $mpdf->WriteHTML($html);
+
+        $tempDirectory = storage_path('app/public/temp');
+        if (!file_exists($tempDirectory)) {
+            Storage::disk('public')->makeDirectory('temp');
+        }
+
+        $pdfFileName = 'bill_' . time() . '.pdf';
+        $pdfPath = storage_path('app/public/temp/' . $pdfFileName);
+        $mpdf->Output($pdfPath, 'F');
+
+        $pdfUrl = Storage::disk('public')->url('temp/'.$pdfFileName);
+        session()->flash('invoice_url', $pdfUrl);
+    }
+
+    public function generateAndPrintPdfUpdate($data)
+    {
+        $student = Student::find($data['student_id']);
+        $group = Group::find($data['group_id']);
+        $transactions = $this->transactionsRepository->getStudentTransactions($data['group_id'], $data['student_id']);
+
+        $data = [
+            'studentName' => $student->name,
+            'groupName' => $group->name,
+            'transactions' => $transactions,
+        ];
+
+        $html = view('admin.livewire.transaction-system.print-student-payment-bill', [
+            'data' => $data,
+            'title' => __('Payment Bill'),
+            'username' => auth()->user()->name,
+        ])->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+        ]);
+        $mpdf->WriteHTML($html);
+        
+        $tempDirectory = storage_path('app/public/temp');
+        if (!file_exists($tempDirectory)) {
+            Storage::disk('public')->makeDirectory('temp');
+        }
+
+        $pdfFileName = 'bill_' . time() . '.pdf';
+        $pdfPath = storage_path('app/public/temp/' . $pdfFileName);
+        $mpdf->Output($pdfPath, 'F');
+
+        $pdfUrl = Storage::disk('public')->url('temp/'.$pdfFileName);
+        session()->flash('invoice_url', $pdfUrl);
+    }
 }

@@ -13,23 +13,24 @@ class DBGroupScheduleRepository implements GroupScheduleInterface
 
     public function getGroupsHaveNoSchedules($group_id = null, $subject_id = null)
     {
-        $groups = Group::with(['subjects' => function ($query) use ($subject_id, $group_id) {
+        $currentAcademicYearId = getCurrentAcademicYear();
+
+        $groups = Group::with(['groupTeacherSubjects' => function ($query) use ($subject_id, $group_id) {
             if ($subject_id) {
-                $query->where('subject_id', $subject_id);
+                $query->where('subject_id', $subject_id)
+                    ->whereDoesntHave('group_schedule');
             } else {
-                $query->whereDoesntHave('schedules', function ($scheduleQuery) use ($group_id) {
-                    $scheduleQuery->where('group_id', $group_id); 
-                })->with('teacher');
+                $query->whereDoesntHave('group_schedule', function ($scheduleQuery) use ($group_id) {
+                        $scheduleQuery->where('group_id', $group_id); 
+                    });
             }
         }, 'study_class', 'classroom'])
-        ->whereHas('subjects', function ($query) use ($subject_id, $group_id) {
-            if (!$subject_id)
-                $query->whereDoesntHave('schedules', function ($scheduleQuery) use ($group_id) {
-                    $scheduleQuery->where('group_id', $group_id); 
-                });
-        });
-        if ($group_id) 
+        ->where('academic_year_id', $currentAcademicYearId);
+
+        if ($group_id) {
             $groups->where('id', $group_id);
+        }
+
         return $groups->get();
     }
 
@@ -39,11 +40,16 @@ class DBGroupScheduleRepository implements GroupScheduleInterface
                 'group',
                 'group.study_class',
                 'group.classroom',
-                'subject',
-                'subject.teacher'
+                'groupTeacherSubjects.subject',
+                'groupTeacherSubjects.teacher',
             ])
             ->groupBy(['group_id', 'subject_id'])
-            ->get();
+            ->get()
+            ->map(function ($schedule) {
+                $schedule->subject_name = $schedule->subject_name;
+                $schedule->teacher_name = $schedule->teacher_name;
+                return $schedule;
+            });
     }
 
     public function create(array $request)

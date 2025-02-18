@@ -47,12 +47,13 @@ class Student extends Authenticatable implements CanResetPassword
         'notes',
         'password',
         'image',
-        'active'
+        'active',
+        'payment_status_id'
     ];
 
     protected static function boot() {
         parent::boot();
-        static::addGlobalScope(new RecordOrderScope('students.id', 'desc'));
+        static::addGlobalScope(new RecordOrderScope('students.name', 'asc'));
 
         static::saving(function ($student) {
             $slug = $student->user_name;
@@ -167,5 +168,10 @@ class Student extends Authenticatable implements CanResetPassword
     public function unseenNotifications()
     {
         return $this->notifications()->where('seen', 0)->orderBy('created_at', 'desc');
+    }
+
+    public function payment_status()
+    {
+        return $this->belongsTo(PaymentStatus::class, 'payment_status_id', 'id');
     }
 }

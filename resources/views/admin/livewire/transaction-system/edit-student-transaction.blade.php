@@ -5,6 +5,15 @@
         </div>
     </div>
     <div class="row row-sm mr-1 mg-b-20">
+		<div class="col-lg-4">
+            <div class="form-group">
+                <label class="form-label">{{__('Study Class')}}</label>
+				<select class="form-control" name="study_class" id="study_class" required>
+                    <option value="{{ $study_class }}">{{ $study_class->name }}</option>
+                </select>
+            </div>
+        </div>
+		
 	    <div class="col-lg-4">
 	        <div class="form-group">
 	            <label class="form-label">{{__('Groups')}}</label>
@@ -47,7 +56,7 @@
 				<tbody>
 					@foreach ($studentPays as $studentPay)
 						<tr>
-							<td>{{$billingMonth[$studentPay->id]}}</td>
+							<td>{{ __($billingMonth[$studentPay->id]) }}</td>
 							<td>{{$payment_date[$studentPay->id]->format("Y-m-d")}}</td>
 							<td>{{$studentPay->amount}}</td>
 							<td>
@@ -118,6 +127,17 @@
         Livewire.on('alert',(data)=>{
             var data = data[0];
             toastr[data.type](data.message);
+        });
+    </script>
+
+    <script type="text/javascript">
+        Livewire.on('showPdf', (data) => {
+            const { pdfData, fileName } = data[0];
+            const linkSource = `data:application/pdf;base64,${pdfData}`;
+            const downloadLink = document.createElement('a');
+            downloadLink.href = linkSource;
+            downloadLink.download = fileName;
+            downloadLink.click();
         });
     </script>
 @endpush

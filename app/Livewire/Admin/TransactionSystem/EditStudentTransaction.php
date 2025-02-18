@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\App;
 use App\RepositoryInterface\StudentTransactionInterface;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
+use App\Models\Group;
+use Mpdf\Mpdf;
 
 class EditStudentTransaction extends Component
 {
@@ -28,6 +30,7 @@ class EditStudentTransaction extends Component
         $payment_date = [],
         $payment_student = [],
         $status = [];
+        public $study_class;
 
     public function __construct()
     {
@@ -41,6 +44,7 @@ class EditStudentTransaction extends Component
     {
         $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [5]);
         $this->groups = $this->groupTransactionRepository->getGroupsWithStudents($group_id);
+        $this->study_class = Group::find($this->group_id)->study_class;
         $this->group_id = $group_id;
         $this->student_id = $student_id;
         $this->students = $this->studentTransactionRepository->getGroupStudents($this->group_id, $this->student_id);
@@ -55,6 +59,12 @@ class EditStudentTransaction extends Component
         foreach ($this->studentPays as $payment) {
             $this->paid[$payment->id] = $payment->paid;
             $this->billingMonth[$payment->id] = $payment->billing_month;
+
+            $monthNumber = substr($payment->billing_month, 5, 2);
+            $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
+
+            $this->billingMonth[$payment->id] = $monthName;
+
             $this->payment_date[$payment->id] = $payment->payment_date;
             $this->remain[$payment->id] = $payment->remain;
             $this->status[$payment->id] = $payment->payment_status_id;

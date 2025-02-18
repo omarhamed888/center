@@ -8,6 +8,8 @@ use Illuminate\Contracts\View\View;
 use App\RepositoryInterface\GroupSessionInterface;
 use App\Models\Group;
 use App\Models\Subject;
+use App\Models\GroupTeacherSubject;
+use App\Models\GroupSchedule;
 
 class CreateGroupSession extends Component
 {
@@ -29,18 +31,27 @@ class CreateGroupSession extends Component
     public function mount()
     {
         $this->groups = $this->groupSessionRepository->getGroupsWithStudents();
-
-        $this->fetchSubjects($this->group_id);
     }
 
-    public function fetchSubjects($value)
+    public function fetchSubjects($groupId)
     {
-        $group = Group::with('groupSubjects')->find($value);
-        if ($group) {
-            $this->subjects = $group->groupSubjects;
-        } else {
-            $this->subjects = [];
-        }
+        $this->group_id = $groupId;
+
+        $this->subjects = GroupTeacherSubject::where('group_id', $groupId)
+            ->whereHas('subject.schedules', function ($query) use ($groupId) {
+                $query->where('academic_year_id', getCurrentAcademicYear())
+                    ->where('group_id', $groupId);
+            })
+            ->with(['subject', 'teacher'])
+            ->get()
+            ->map(function ($groupTeacherSubject) {
+                return [
+                    'subject_id' => $groupTeacherSubject->subject_id,
+                    'subject' => $groupTeacherSubject->subject,
+                    'teacher' => $groupTeacherSubject->teacher,
+                ];
+            })
+            ->toArray();
     }
 
     public function render(): View

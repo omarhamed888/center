@@ -146,55 +146,73 @@ class DashboardController extends Controller
         $currentAcademicYear = AcademicYear::where('start_date', '<=', Carbon::now())
             ->where('end_date', '>=', Carbon::now())
             ->first();
+
         if ($currentAcademicYear) {
-          $groupSchedules = GroupSchedule::whereHas('group', function ($query) use ($currentAcademicYear) {
-              $query->where('academic_year_id', $currentAcademicYear->id);
-              $query->whereHas('student_group');
-              /*if ($this->guard == 'student') {
-                  $query->whereHas('student_group', function ($q) {
-                      $q->where('student_id', $this->userId); 
-                  });
-              } elseif ($this->guard == 'teacher') {
-                  $query->where('teacher_id', $this->userId);
-              }*/
-          })->with(['subject', 'teacher'])->get();
-          return $calendarEvents = $groupSchedules->flatMap(function ($schedule) use ($currentAcademicYear) {
-              $startOfYear = Carbon::parse($currentAcademicYear->start_date);
-              $endOfYear = Carbon::parse($currentAcademicYear->end_date);
-              $dayOfWeek = $schedule->day_of_week;
-              $eventDate = $startOfYear->copy()->startOfWeek(Carbon::SUNDAY)->addDays($dayOfWeek);
-              if ($eventDate->lessThan($startOfYear)) {
-                  $eventDate->addWeek();
-              }
-              $events = [];
-              while ($eventDate->lessThanOrEqualTo($endOfYear)) {
-                  $startTime = Carbon::parse($schedule->start_time)->format('H:i:s');
-                  $endTime = Carbon::parse($schedule->end_time)->format('H:i:s');
-                  $eventDateFormatted = $eventDate->format('Y-m-d');
-                  $backgroundColor = '#007BFF';
-                  $textColor = '#fff';
-                  if ($eventDate->isToday()) {
-                      $backgroundColor = '#28A745';
-                  } elseif ($eventDate->isBefore(Carbon::today())) {
-                      $backgroundColor = '#DC3545';
-                  }
-                  $events[] = [
-                      'id' => $schedule->id,
-                      'title' => "{$schedule->group->name}",
-                      'studyClass' => $schedule->group->study_class->name,
-                      'classroom'=> $schedule->group->classroom->name,
-                      'subject' => $schedule->subject->name,
-                      'teacher' => $schedule->teacher->name,
-                      'start' => Carbon::parse($eventDateFormatted . ' ' . $startTime),
-                      'end' => Carbon::parse($eventDateFormatted . ' ' . $endTime),
-                      'backgroundColor' => $backgroundColor,
-                      'borderColor' => $backgroundColor,
-                      'textColor' => $textColor
-                  ];
-                  $eventDate->addWeek();
-              }
-              return $events;
-          });
+            $groupSchedules = GroupSchedule::whereHas('group', function ($query) use ($currentAcademicYear) {
+                $query->where('academic_year_id', $currentAcademicYear->id)
+                    ->whereHas('student_group');
+            })
+            ->with(['group.groupTeacherSubjects' => function ($query) use ($currentAcademicYear) {
+                $query->where('academic_year_id', $currentAcademicYear->id)
+                    ->with(['teacher', 'subject']);
+            }])
+            ->get();
+
+            return $groupSchedules->flatMap(function ($schedule) use ($currentAcademicYear) {
+                $startOfYear = Carbon::parse($currentAcademicYear->start_date);
+                $endOfYear = Carbon::parse($currentAcademicYear->end_date);
+                $dayOfWeek = $schedule->day_of_week;
+                $eventDate = $startOfYear->copy()->startOfWeek(Carbon::SUNDAY)->addDays($dayOfWeek);
+
+                if ($eventDate->lessThan($startOfYear)) {
+                    $eventDate->addWeek();
+                }
+
+                $events = [];
+                while ($eventDate->lessThanOrEqualTo($endOfYear)) {
+                    $startTime = Carbon::parse($schedule->start_time)->format('H:i:s');
+                    $endTime = Carbon::parse($schedule->end_time)->format('H:i:s');
+                    $eventDateFormatted = $eventDate->format('Y-m-d');
+                    $backgroundColor = '#007BFF';
+                    $textColor = '#fff';
+
+                    if ($eventDate->isToday()) {
+                        $backgroundColor = '#28A745';
+                    } elseif ($eventDate->isBefore(Carbon::today())) {
+                        $backgroundColor = '#DC3545';
+                    }
+
+                    $groupTeacherSubject = $schedule->group->groupTeacherSubjects
+                        ->where('subject_id', $schedule->subject_id)
+                        ->where('academic_year_id', $currentAcademicYear->id)
+                        ->first();
+
+                    if ($groupTeacherSubject) {
+                        $teacher = $groupTeacherSubject->teacher;
+                        $subject = $groupTeacherSubject->subject;
+
+                        $events[] = [
+                            'id' => $schedule->id,
+                            'title' => "{$schedule->group->name}",
+                            'studyClass' => $schedule->group->study_class->name,
+                            'classroom' => $schedule->group->classroom->name,
+                            'subject' => $subject->name,
+                            'teacher' => $teacher->name,
+                            'start' => Carbon::parse($eventDateFormatted . ' ' . $startTime),
+                            'end' => Carbon::parse($eventDateFormatted . ' ' . $endTime),
+                            'backgroundColor' => $backgroundColor,
+                            'borderColor' => $backgroundColor,
+                            'textColor' => $textColor,
+                        ];
+                    }
+
+                    $eventDate->addWeek();
+                }
+
+                return $events;
+            });
         }
+
+        return [];
     }
 }

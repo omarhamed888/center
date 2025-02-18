@@ -21,11 +21,19 @@ class GroupSessionRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'group_id'   => 'required|numeric|exists:groups,id',
-            'start_date' => 'nullable|date',
-            'start_time' => 'nullable|date_format:H:i',
-            'subject_id'   => 'required|exists:subjects,id',
-        ];
+        if ($this->getMethod() == 'POST') {
+            return [
+                'group_id'   => 'required|numeric|exists:groups,id',
+                'start_date' => 'nullable|date',
+                'start_time' => 'nullable|date_format:H:i',
+                'subject_id'   => 'required|exists:subjects,id',
+            ];
+        } else {
+            return [
+                'group_id'   => 'required|numeric|exists:groups,id',
+                'start_date' => 'nullable|date',
+                'start_time' => 'nullable|date_format:H:i'
+            ];
+        }
     }
 }

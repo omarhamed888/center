@@ -23,7 +23,7 @@ class StudentTransaction extends Model
 
     protected static function boot() {
         parent::boot();
-        static::addGlobalScope(new RecordOrderScope('student_transactions.id', 'DESC'));
+        static::addGlobalScope(new RecordOrderScope('student_transactions.billing_month', 'asc'));
     }
 
     public function academic_year()

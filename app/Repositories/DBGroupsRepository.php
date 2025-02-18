@@ -4,7 +4,7 @@ namespace App\Repositories;
 use App\RepositoryInterface\CrudRepositoryInterface;
 use App\Models\Group;
 use App\Models\Subject;
-use App\Models\GroupSubject;
+use App\Models\GroupTeacherSubject;
 
 class DBGroupsRepository implements CrudRepositoryInterface
 {
@@ -36,20 +36,21 @@ class DBGroupsRepository implements CrudRepositoryInterface
             'name' => $request['name']
         ];
         $group = Group::create($request);
-        if (isset($request['subject_ids']) && is_array($request['subject_ids'])) {
-            foreach ($request['subject_ids'] as $subject_id) {
-                $subject = Subject::find($subject_id);
 
-                if ($subject) {
-                    GroupSubject::create([
-                        'group_id' => $group->id,
-                        'subject_id' => $subject_id,
-                        'teacher_id' => $subject->teacher_id,
-                        'academic_year_id' => $request['academic_year_id'],
-                    ]);
-                }
+        foreach ($request['subject_ids'] as $key => $subject_id) {
+            $teacher_id = $request['teacher_ids'][$key] ?? null;
+
+            if ($teacher_id) {
+                GroupTeacherSubject::create([
+                    'group_id'          => $group->id,
+                    'subject_id'        => $subject_id,
+                    'teacher_id'        => $teacher_id,
+                    'academic_year_id'  => $group->academic_year_id,
+                    $locale             => ['name' => $request['name']],
+                ]);
             }
         }
+
         return $group;
     }
 
@@ -86,22 +87,30 @@ class DBGroupsRepository implements CrudRepositoryInterface
         $group = $this->findById($id);
         $group->translateOrNew()->name = $request['name'];
         $group->update($request);
-        if (isset($request['subject_ids']) && is_array($request['subject_ids'])) {
-            GroupSubject::where('group_id', $group->id)->delete();
 
-            foreach ($request['subject_ids'] as $subject_id) {
-                $subject = Subject::find($subject_id);
-    
-                if ($subject) {
-                    GroupSubject::create([
-                        'group_id' => $group->id,
-                        'subject_id' => $subject_id,
-                        'teacher_id' => $subject->teacher_id,
-                        'academic_year_id' => $group->academic_year_id,
-                    ]);
-                }
+        $existingData = GroupTeacherSubject::where('group_id', $group->id)
+            ->where('academic_year_id', $group->academic_year_id)
+            ->exists();
+
+        if ($existingData) {
+            GroupTeacherSubject::where('group_id', $group->id)
+                ->where('academic_year_id', $group->academic_year_id)
+                ->delete();
+        }
+
+        foreach ($request['subject_ids'] as $key => $subject_id) {
+            $teacher_id = $request['teacher_ids'][$key] ?? null;
+
+            if ($teacher_id) {
+                GroupTeacherSubject::create([
+                    'group_id'         => $group->id,
+                    'subject_id'       => $subject_id,
+                    'teacher_id'       => $teacher_id,
+                    'academic_year_id' => $group->academic_year_id,
+                ]);
             }
         }
+
         return $group;
     }
 

@@ -88,7 +88,13 @@ class StudentsGradesReport extends Component
         }
 
         if ($this->selectedGroupId) {
-            $query = ExamGrades::with(['exam_enrollment.group', 'exam_enrollment.subject.grades.translations', 'exam_enrollment.teacher', 'exam_enrollment.subject'])
+            $query = ExamGrades::with([
+                    'exam_enrollment.group',
+                    'exam_enrollment.subject.grades.translations',
+                    'exam_enrollment.teacher',
+                    'exam_enrollment.subject',
+                    'exam_enrollment.grades.grade_settings'
+                ])
                 ->whereHas('exam_enrollment', function ($query) {
                     $query->where('group_id', $this->selectedGroupId);
                     $query->where('academic_year_id', $this->selectedAcademicYearId);
@@ -120,21 +126,23 @@ class StudentsGradesReport extends Component
             $this->gradesRecords = $query->get()->map(function ($examGrade) {
                 $subject = $examGrade->exam_enrollment->subject;
                 $grading = $subject->calcGrade($examGrade->grade);
-                /*$matchingGrade = $subject->grades->firstWhere(function ($grade) use ($examGrade) {
-                    return $examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value;
-                });
+                $gradeName = null;
+                $gradeColor = null;
+
+                if ($examGrade->exam_enrollment->grades) {
+                    foreach ($examGrade->exam_enrollment->grades as $grade) {
+                        if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
+                            $gradeName = $grade->grade_settings->translations->first()?->name;
+                            $gradeColor = $grade->grade_settings->color;
+                            break;
+                        }
+                    }
+                }
 
                 return (object)[
                     'exam_grade' => $examGrade,
-                    'grade_color' => $matchingGrade->color ?? null,
-                    'grade_name' => $matchingGrade->translations->first()?->name ?? null,
-                    'student' => $examGrade->student,
-                    'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
-                ];*/
-                return (object)[
-                    'exam_grade' => $examGrade,
-                    'grade_color' => $grading?$grading['color']: null,
-                    'grade_name' => $grading?$grading['name']: null,
+                    'grade_color' => $gradeColor ?? $grading['color'] ?? null,
+                    'grade_name' => $gradeName ?? $grading['name'] ?? null,
                     'student' => $examGrade->student,
                     'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
                 ];

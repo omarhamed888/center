@@ -41,7 +41,7 @@ class Teacher extends Authenticatable implements CanResetPassword
 
     protected static function boot() {
         parent::boot();
-        static::addGlobalScope(new RecordOrderScope('teachers.id', 'desc'));
+        static::addGlobalScope(new RecordOrderScope('teachers.name', 'asc'));
     }
 
     public function skuOptions() : SkuOptions
@@ -99,5 +99,10 @@ class Teacher extends Authenticatable implements CanResetPassword
     public function subjects()
     {
         return $this->hasMany(Subject::class);
+    }
+
+    public function groupTeacherSubjects()
+    {
+        return $this->hasMany(GroupTeacherSubject::class);
     }
 }

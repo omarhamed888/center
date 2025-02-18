@@ -26,8 +26,6 @@ class SubjectRequest extends FormRequest
             return [
                 'name'      => 'required|string|unique:subject_translations,name',
                 'department_id' => 'nullable|exists:departments,id',
-                'teacher_id' => 'required|exists:teachers,id',
-                'payment_teacher' => 'nullable|numeric',//|gt:0
             ];
         } else {
             return [
@@ -43,8 +41,6 @@ class SubjectRequest extends FormRequest
                     Rule::unique('subject_translations')->ignore($this->subject, 'subject_id'),
                 ],
                 'department_id' => 'nullable|exists:departments,id',
-                'teacher_id' => 'required|exists:teachers,id',
-                'payment_teacher' => 'nullable|numeric',//|gt:0
             ];
         }
     }

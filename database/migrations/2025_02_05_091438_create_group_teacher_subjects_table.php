@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('group_subjects', function (Blueprint $table) {
+        Schema::create('group_teacher_subjects', function (Blueprint $table) {
             $table->id();
             $table->bigInteger('group_id')->unsigned()->nullable();
             $table->bigInteger('subject_id')->unsigned()->nullable();
@@ -31,6 +31,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('group_subjects');
+        Schema::dropIfExists('group_teacher_subjects');
     }
 };

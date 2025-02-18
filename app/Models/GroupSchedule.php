@@ -35,11 +35,6 @@ class GroupSchedule extends Model
         return $this->belongsTo(Subject::class, 'subject_id', 'id');
     }
 
-    public function getTeacherNameAttribute()
-    {
-        return $this->subject->teacher->name ?? __('N/A');
-    }
-
     public function getClassroomNameAttribute()
     {
         return $this->group->classroom->name ?? __('N/A');
@@ -83,9 +78,9 @@ class GroupSchedule extends Model
     {
         return $this->hasOneThrough(
             Teacher::class,
-            Subject::class, 
-            'id', 
-            'id', 
+            GroupTeacherSubject::class,
+            'subject_id',
+            'id',
             'subject_id',
             'teacher_id'
         );
@@ -102,4 +97,31 @@ class GroupSchedule extends Model
             'id' 
         );
     }
+
+    public function groupTeacherSubjects()
+    {
+        return $this->hasMany(GroupTeacherSubject::class, 'subject_id', 'subject_id');
+    }
+
+    public function getTeacherNameAttribute()
+    {
+        $teacher = $this->groupTeacherSubjects
+            ->where('group_id', $this->group_id)
+            ->where('academic_year_id', getCurrentAcademicYear())
+            ->first();
+
+        return $teacher->teacher->name;
+    }
+
+
+    public function getSubjectNameAttribute()
+    {
+        $subject = $this->groupTeacherSubjects
+            ->where('group_id', $this->group_id)
+            ->where('academic_year_id', getCurrentAcademicYear())
+            ->first();
+
+        return $subject->subject->name;
+    }
+
 }

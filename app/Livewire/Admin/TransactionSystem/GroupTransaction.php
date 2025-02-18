@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\App;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Carbon\Carbon;
+use Mpdf\Mpdf;
 
 class GroupTransaction extends Component
 {
@@ -100,22 +101,36 @@ class GroupTransaction extends Component
         }
     }
 
-    public function getMonthsBetween() {
+    public function getMonthName($billingMonth)
+    {
+        $monthNumber = (int) Carbon::parse($billingMonth)->format('m');
+        return YEAR_MONTHS[$monthNumber - 1];
+    }
+
+    public function getMonthsBetween()
+    {
         $academic_year = $this->selectedGroup['academic_year'];
         $start = Carbon::parse($academic_year['start_date'])->startOfMonth();
-        $end = Carbon::parse($academic_year['end_date'])->endOfMonth(); 
-        
+        $end = Carbon::parse($academic_year['end_date'])->endOfMonth();
+
         if (!$this->editMode) {
             $groupMonths = array_column($this->selectedGroup['student_transactions'], 'billing_month');
             $this->billingMonths = [];
-            
+
             while ($start <= $end) {
-                if (! in_array($start->format('Y-m'), $groupMonths))
-                    $this->billingMonths[] = $start->format('Y-m'); 
-                $start->addMonth(); 
+                $monthKey = $start->format('Y-m');
+                $monthNumber = $start->format('m');
+                $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
+
+                if (!in_array($monthKey, $groupMonths)) {
+                    $this->billingMonths[$monthKey] = $monthName;
+                }
+                $start->addMonth();
             }
         } else {
-            $this->billingMonths[$this->transaction->billing_month] = $this->billingMonth = $this->transaction->billing_month;
+            $monthNumber = Carbon::parse($this->transaction->billing_month)->format('m');
+            $monthName = YEAR_MONTHS[(int)$monthNumber - 1];
+            $this->billingMonths[$this->transaction->billing_month] = $monthName;
         }
     }
 
@@ -147,11 +162,43 @@ class GroupTransaction extends Component
     {
         foreach ($this->students as $student) {
             $transaction = $student->transactions->first();
-            $this->paid[$student->id] = $transaction?$transaction->paid:floatval($this->selectedGroup['payment_student']);
-            $this->remain[$student->id] = $transaction?$transaction->remain:0.00;
-            $this->discounted[$student->id] = $transaction?$transaction->discounted:0.00;
-            $this->status[$student->id] = $transaction?$transaction->payment_status_id:4;
-            $this->payment_date[$student->id] = $transaction?$transaction->payment_date->format('Y-m-d'):'-';
+            $paymentAmount = floatval($this->selectedGroup['payment_student']);
+
+            if ($transaction) {
+                $this->paid[$student->id] = $transaction->paid;
+                $this->remain[$student->id] = $transaction->remain;
+                $this->discounted[$student->id] = $transaction->discounted;
+                $this->status[$student->id] = $transaction->payment_status_id;
+            } else {
+                $this->status[$student->id] = $student->payment_status_id;
+
+                switch ($student->payment_status_id) {
+                    case 1:
+                        $this->paid[$student->id] = 0.00;
+                        $this->remain[$student->id] = $paymentAmount;
+                        $this->discounted[$student->id] = 0.00;
+                        break;
+
+                    case 2:
+                        $this->paid[$student->id] = 0.00;
+                        $this->remain[$student->id] = 0.00;
+                        $this->discounted[$student->id] = $paymentAmount;
+                        break;
+
+                    case 3:
+                        $this->paid[$student->id] = 0.00;
+                        $this->remain[$student->id] = 0.00;
+                        $this->discounted[$student->id] = 0.00;
+                        break;
+
+                    default:
+                        $this->paid[$student->id] = $paymentAmount;
+                        $this->remain[$student->id] = 0.00;
+                        $this->discounted[$student->id] = 0.00;  
+                }
+            }
+
+            $this->payment_date[$student->id] = $transaction ? $transaction->payment_date->format('Y-m-d') : '-';
         }
     }
 
@@ -214,6 +261,41 @@ class GroupTransaction extends Component
             'alert',
             ['type' => $type,  'message' => $message]
         );
+    }
+
+    public function generatePdf($studentId)
+    {
+        $student = $this->students->firstWhere('id', $studentId);
+
+        $data = [
+            'studentName' => $student->name,
+            'groupName' => $this->selectedGroup['name'],
+            'billingMonth' => $this->getMonthName($this->billingMonth),
+            'paymentDate' => $this->payment_date[$studentId],
+            'amount' => $this->selectedGroup['payment_student'],
+            'paid' => $this->paid[$studentId],
+            'remain' => $this->remain[$studentId],
+            'discounted' => $this->discounted[$studentId],
+            'status' => $this->status[$studentId],
+        ];
+
+        $html = view('admin.livewire.transaction-system.print-student-bill-group', [
+            'data' => $data,
+            'title' => __('Payment Bill'),
+            'username' => auth()->user()->name,
+        ])->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans'
+        ]);
+        $mpdf->WriteHTML($html);
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Payment Bill') . '_' . $student->name . '.pdf';
+
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 
     public function render(): View

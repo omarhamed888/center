@@ -239,6 +239,11 @@ class ReportsController extends Controller implements HasMiddleware
     {
         return view('admin.pages.reports.student-in-all-groups');
     }
+
+    public function examGradesReport(): View
+    {
+        return view('admin.pages.reports.exam-grades-report');
+    }
   
     public function print()
     {

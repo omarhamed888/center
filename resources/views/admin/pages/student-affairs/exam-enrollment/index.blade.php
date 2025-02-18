@@ -141,7 +141,7 @@
                 buttons: [
                     'copy', 'csv', 'excel', 'pdf', 'print'
                 ],
-                order: [[0, 'desc']],
+                order: [],
             });
         });
     </script>
@@ -184,6 +184,9 @@
         @if (session('import_errors'))
             $(document).ready(function () {
                 $('#errorModal').modal('show');
+                @php
+                    session()->forget('import_errors');
+                @endphp
             });
         @endif
     </script>

@@ -26,7 +26,7 @@ class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
             $examEnrollment = ExamEnrollment::find($testId);
             $subject = Subject::find($examEnrollment->subject_id);
 
-            if ($grade > $subject->final_grade) {
+            if ($grade > $examEnrollment->final_grade) {
                 $this->errors[] = [
                     'row' => $index + 2,
                     'error' => __('Grade exceeds the maximum allowed grade for this subject.'),

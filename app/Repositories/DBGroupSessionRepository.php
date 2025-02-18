@@ -19,6 +19,7 @@ class DBGroupSessionRepository implements GroupSessionInterface
             ->whereHas('student_group', function ($query) {
                 $query->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
             })
+            ->whereHas('group_schedule')
             ->with([
                 'group_schedule',
                 'classroom' => function ($query) {
@@ -57,6 +58,12 @@ class DBGroupSessionRepository implements GroupSessionInterface
             ->with('student_group')->first();
         $subject = Subject::find($request['subject_id']);
 
+        $groupTeacherSubject = \DB::table('group_teacher_subjects')
+            ->where('group_id', $request['group_id'])
+            ->where('subject_id', $request['subject_id'])
+            ->where('academic_year_id', getCurrentAcademicYear())
+            ->first();
+
         $now = Carbon::now();
         $currentTime = $now->format('H:i:s');
         $currentDate = $now->format('Y-m-d');
@@ -65,7 +72,7 @@ class DBGroupSessionRepository implements GroupSessionInterface
         $dateTime = $date.' '.$time;
         $session = GroupSession::create([
             'group_id' => $group->id,
-            'teacher_id' => $subject->teacher_id,
+            'teacher_id' => $groupTeacherSubject->teacher_id,
             'subject_id' => $request['subject_id'],
             'academic_year_id' => $group->academic_year_id,
             'session_date' => $dateTime,
@@ -78,9 +85,22 @@ class DBGroupSessionRepository implements GroupSessionInterface
                 return [
                     'group_session_id' => $session->id,
                     'student_id' => $studentId,
+                    'active' => 1,
                 ];
             }, $studentIds);
         StudentAttendance::insert($data);
+
+        $data = array_map(function ($studentId) use ($session) {
+            return [
+                'group_session_id' => $session->id,
+                'student_id' => $studentId,
+                'homework_status_id' => 1,
+                'student_behavior_id' => 1,
+                'academic_year_id' => $session->academic_year_id,
+            ];
+        }, $studentIds);
+
+        DailyFollowUp::insert($data);
         return $session->id;
     }
 

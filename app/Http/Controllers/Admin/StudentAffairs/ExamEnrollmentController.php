@@ -17,6 +17,7 @@ use Storage;
 use App\Models\Group;
 use App\Models\Student;
 use App\Models\ExamGrades;
+use App\Models\ExamEnrollmentGrades;
 use Carbon\Carbon;
 use Excel;
 use App\Exports\StudentsGradesExport;
@@ -61,7 +62,9 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 ->addColumn('subject', function ($row) {
                     return $row->subject->name;
                 })
-
+                ->addColumn('teacher', function ($row) {
+                    return $row->groupTeacherSubject->teacher->name;
+                })
                 ->addColumn('actions', function ($row) {
                     return view('admin.pages.student-affairs.exam-enrollment.partials.actions', [
                         'id' => $row->id,
@@ -82,6 +85,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     {
         $groups = $this->examEnrollmentRepository->getGroupsWithStudents();
         $subjects = $this->subjectsRepository->getActiveRecords();
+        
         $teachers = $this->teachersRepository->getActiveRecords();
         $academic_years = $this->academicYearRepository->getAll();
         return view('admin.pages.student-affairs.exam-enrollment.create',compact('groups', 'subjects', 'teachers', 'academic_years'));
@@ -93,26 +97,30 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     public function store(ExamEnrollmentRequest $request)
     {
         try {
-            $group = Group::findOrFail($request->group_id);
-            $data = $request->validated();
+            $examEnrollment = $this->examEnrollmentRepository->create($request->validated());
 
-            $data['academic_year_id'] = $group->academic_year_id;
-            $data['teacher_id'] = $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
+            $examEnrollment->final_grade = $request->final_grade;
+            $examEnrollment->grading_type = $request->grading_type;
+            $examEnrollment->save();
 
-            if ($request->hasFile('image')) {
-                $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
+            foreach ($request->grade_ids as $key => $gradeId) {
+                ExamEnrollmentGrades::create([
+                    'exam_enrollments_id' => $examEnrollment->id,
+                    'grade_settings_id'   => $gradeId,
+                    'min_value'           => $request->min_value[$key],
+                    'max_value'           => $request->max_value[$key],
+                ]);
             }
 
-            $examEnrollment = ExamEnrollment::create($data);//$this->examEnrollmentRepository->create($data);
-
-            $testDate = $data['test_date'];
+            $group = Group::findOrFail($request->group_id);
+            $testDate = $request['test_date'];
 
             if (Carbon::parse($testDate)->isToday() || Carbon::parse($testDate)->isFuture()) {
                 $students = $group->students;
                 foreach ($students as $student) {
                     $message = __('exam_scheduled', [
                         'group' => $group->name,
-                        'subject' => $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
+                        'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
                         'date' => Carbon::parse($testDate)->format('Y-m-d'),
                     ]);
 
@@ -122,6 +130,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
 
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
+            dd($e);
             toastr()->error(__('Something went wrong.'));
             return redirect()->back();
         }
@@ -151,21 +160,35 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     {
         try {
             $examEnrollment = $this->examEnrollmentRepository->findById($examEnrollmentId);
+            $examEnrollment = $this->examEnrollmentRepository->update($examEnrollmentId, $request->validated());
             $group = Group::findOrFail($request->group_id);
 
-            $oldDate = $examEnrollment->test_date;
+            // $data = $request->validated();
+            // $data['academic_year_id'] = $group->academic_year_id;
+            // $data['teacher_id'] = $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
 
-            $data = $request->validated();
-            $data['academic_year_id'] = $group->academic_year_id;
-            $data['teacher_id'] = $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
+            // if ($request->hasFile('image')) {
+            //     $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
+            // }
 
-            if ($request->hasFile('image')) {
-                $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
+            // $examEnrollment = $examEnrollment->update($data);//$this->examEnrollmentRepository->update($examEnrollmentId, $data);
+
+            $examEnrollment->final_grade = $request->final_grade;
+            $examEnrollment->grading_type = $request->grading_type;
+            $examEnrollment->save();
+
+            ExamEnrollmentGrades::where('exam_enrollments_id', $examEnrollment->id)->delete();
+            foreach ($request->grade_ids as $key => $gradeId) {
+                ExamEnrollmentGrades::create([
+                    'exam_enrollments_id' => $examEnrollment->id,
+                    'grade_settings_id'   => $gradeId,
+                    'min_value'           => $request->min_value[$key],
+                    'max_value'           => $request->max_value[$key],
+                ]);
             }
 
-            $examEnrollment = $examEnrollment->update($data);//$this->examEnrollmentRepository->update($examEnrollmentId, $data);
-
-            $newDate = $data['test_date'];
+            $oldDate = $examEnrollment->test_date;
+            $newDate = $request['test_date'];
             $newDateIsFuture = Carbon::parse($newDate)->isToday() || Carbon::parse($newDate)->isFuture();
             $oldDateIsFuture = Carbon::parse($oldDate)->isToday() || Carbon::parse($oldDate)->isFuture();
 
@@ -173,13 +196,13 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                 if (!$oldDateIsFuture) {
                     $message = __('exam_scheduled', [
                         'group' => $group->name,
-                        'subject' => $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
+                        'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
                         'date' => Carbon::parse($newDate)->format('Y-m-d'),
                     ]);
                 } else {
                     $message = __('exam_modified', [
                         'group' => $group->name,
-                        'subject' => $group->groupSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
+                        'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
                         'new_date' => Carbon::parse($newDate)->format('Y-m-d'),
                     ]);
                 }
@@ -192,6 +215,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
 
             toastr()->success(__('Record successfully updated.'));
         } catch (\Exception $e) {
+            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
@@ -262,6 +286,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     public function uploadExamGrades(Request $request)
     {
         try {
+            session()->forget('import_errors');
             $file = $request->file('excel_file');
 
             $import = new ExamGradesImport();

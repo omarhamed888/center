@@ -12,6 +12,10 @@ use Illuminate\Routing\Controllers\Middleware;
 use App\RepositoryInterface\GroupTransactionInterface;
 use Illuminate\View\View;
 use DataTables;
+use Mpdf\Mpdf;
+use App\Models\Student;
+use App\Models\Group;
+use Illuminate\Support\Facades\Storage;
 
 class GroupTransactionController extends Controller implements HasMiddleware
 {
@@ -57,20 +61,28 @@ class GroupTransactionController extends Controller implements HasMiddleware
      * Store a newly created resource in storage.
      */
     public function store(GroupTransactionRequest $request): RedirectResponse
-    {
-        try {
-            $recordId = $this->transactionsRepository->create($request->validated());
-            toastr()->success(__('Record successfully created.'));
-        } catch (\Exception $e) {
-            toastr()->error(__('Something went wrong.'));
-        }
-        if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver().'.group-transactions.create');
-        } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.group-transactions.index');
-        }
-        return redirect()->route(auth()->getDefaultDriver().'.group-transactions.edit', $recordId);
+{
+    try {
+        $recordId = $this->transactionsRepository->create($request->validated());
+        toastr()->success(__('Record successfully created.'));
+
+        $groupId = $request->input('group_id');
+        $paidStudents = $request->input('paid');
+
+        $this->generateAndPrintPdf($groupId, $paidStudents);
+
+    } catch (\Exception $e) {
+        // dd($e);
+        toastr()->error(__('Something went wrong.'));
     }
+
+    if ($request->save == 'new') {
+        return redirect()->route(auth()->getDefaultDriver().'.group-transactions.create');
+    } elseif ($request->save == 'close') {
+        return redirect()->route(auth()->getDefaultDriver() . '.group-transactions.index');
+    }
+    return redirect()->route(auth()->getDefaultDriver().'.group-transactions.edit', $recordId);
+}
 
     public function edit($id)
     {
@@ -86,6 +98,12 @@ class GroupTransactionController extends Controller implements HasMiddleware
         try {
             $this->transactionsRepository->update($id, $request->validated());
             toastr()->success(__('Record successfully updated.'));
+
+            $groupId = $request->input('group_id');
+            $paidStudents = $request->input('paid');
+
+            $this->generateAndPrintPdf($groupId, $paidStudents);
+
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
         }
@@ -112,4 +130,56 @@ class GroupTransactionController extends Controller implements HasMiddleware
         return redirect()->back();
     }
 
+    public function generateAndPrintPdf($groupId, $paidStudents)
+    {
+        $group = Group::find($groupId);
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+        ]);
+
+        $count = count($paidStudents);
+        $index = 0;
+
+        foreach ($paidStudents as $studentId => $amount) {
+            $index++;
+
+            $student = Student::find($studentId);
+            $transactions = $this->transactionsRepository->getStudentTransactions($groupId, $studentId);
+
+            $data = [
+                'studentName' => $student->name,
+                'groupName' => $group->name,
+                'transactions' => $transactions,
+            ];
+
+            $html = view('admin.livewire.transaction-system.print-student-payment-bill', [
+                'data' => $data,
+                'title' => __('Payment Bill'),
+                'username' => auth()->user()->name,
+            ])->render();
+
+            $mpdf->WriteHTML($html);
+
+            if ($index < $count) {
+                $mpdf->AddPage();
+            }
+        }
+
+        // Ensure the temp directory exists
+        $tempDirectory = storage_path('app/public/temp');
+        if (!file_exists($tempDirectory)) {
+            Storage::disk('public')->makeDirectory('temp');
+        }
+
+        // Save the PDF to a temporary file
+        $pdfFileName = 'bill_' . time() . '.pdf';
+        $pdfPath = storage_path('app/public/temp/' . $pdfFileName);
+        $mpdf->Output($pdfPath, 'F');
+
+        // Return the URL to the PDF file
+        $pdfUrl = Storage::disk('public')->url('temp/'.$pdfFileName);
+        session()->flash('invoice_url', $pdfUrl);
+    }
 }

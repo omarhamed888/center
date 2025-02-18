@@ -27,8 +27,8 @@ class ExamGradesRequest extends FormRequest
                 'academic_year_id' => 'required|exists:academic_years,id',
                 'student_ids' => 'required|array',
                 'student_ids.*' => 'exists:students,id',
-                'grades' => 'required|array',
-                'grades.*' => 'required|numeric|min:0',
+                'grades' => 'nullable|array',
+                'grades.*' => 'nullable|numeric|min:0',
             ];
         } else {
             return [
@@ -36,8 +36,8 @@ class ExamGradesRequest extends FormRequest
                 'academic_year_id' => 'required|exists:academic_years,id',
                 'student_ids' => 'required|array',
                 'student_ids.*' => 'exists:students,id',
-                'grades' => 'required|array',
-                'grades.*' => 'required|numeric|min:0',
+                'grades' => 'nullable|array',
+                'grades.*' => 'nullable|numeric|min:0',
             ];
         }
     }

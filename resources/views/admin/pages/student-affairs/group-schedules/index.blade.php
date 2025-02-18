@@ -27,6 +27,8 @@
 										<th class="border-bottom-0">{{__('Teacher')}}</th>
                                         <th class="border-bottom-0">{{__('Subject')}}</th>
                                         <th class="border-bottom-0">{{__('Study Class')}}</th>
+										<th class="border-bottom-0">{{__('Day')}}</th>
+										<th class="border-bottom-0">{{__('Time')}}</th>
                                         <th class="border-bottom-0">{{__('Classroom')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>
 									</tr>
@@ -70,9 +72,11 @@
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
                     { data: 'group.name', name: 'group.name' },
-                    { data: 'subject.teacher.name', name: 'subject.teacher.name' },
-                    { data: 'subject.name', name: 'subject.name' },
-                    { data: 'group.study_class.name', name: 'group.study_class.name' },
+                    { data: 'teacher_name', name: 'teacher_name' },
+					{ data: 'subject_name', name: 'subject_name' },
+					{ data: 'group.study_class.name', name: 'group.study_class.name' },
+					{ data: 'day', name: 'day' },
+					{ data: 'start_time', name: 'start_time' },
                     { data: 'group.classroom.name', name: 'group.classroom.name' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }
                 ],

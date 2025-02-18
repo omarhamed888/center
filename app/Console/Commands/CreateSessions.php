@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Models\StudentAttendance;
 use App\Models\GroupSchedule;
 use Carbon\Carbon;
+use App\Models\DailyFollowUp;
 
 class CreateSessions extends Command
 {
@@ -76,10 +77,23 @@ class CreateSessions extends Command
                         return [
                             'group_session_id' => $session->id,
                             'student_id' => $studentId,
+                            'active' => 1,
                         ];
                     }, $studentIds);
 
                 StudentAttendance::insert($data);
+
+                $data = array_map(function ($studentId) use ($session) {
+                    return [
+                        'group_session_id' => $session->id,
+                        'student_id' => $studentId,
+                        'homework_status_id' => 1,
+                        'student_behavior_id' => 1,
+                        'academic_year_id' => $session->academic_year_id,
+                    ];
+                }, $studentIds);
+
+                DailyFollowUp::insert($data);
 
                 $this->info("Session created for group {$schedule->group_id}.");
             } else {

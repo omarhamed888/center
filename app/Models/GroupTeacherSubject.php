@@ -6,17 +6,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\VisibleToScopeTrait;
 
-class GroupSubject extends Model
+class GroupTeacherSubject extends Model
 {
     use HasFactory, VisibleToScopeTrait;
 
-    protected $table = 'group_subjects';
+    protected $table = 'group_teacher_subjects';
 
     protected $fillable = [
         'group_id',
         'subject_id',
         'teacher_id',
-        'academic_year_id',
+        'academic_year_id'
     ];
 
     public function group()
@@ -27,6 +27,16 @@ class GroupSubject extends Model
     public function subject()
     {
         return $this->belongsTo(Subject::class, 'subject_id', 'id');
+    }
+
+    public function teacher()
+    {
+        return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
+    }
+
+    public function academicYear()
+    {
+        return $this->belongsTo(AcademicYear::class, 'academic_year_id', 'id');
     }
 
     public function grades()
@@ -41,18 +51,13 @@ class GroupSubject extends Model
         );
     }
 
-    public function teacher()
-    {
-        return $this->belongsTo(Teacher::class, 'teacher_id', 'id');
-    }
-
-    public function academicYear()
-    {
-        return $this->belongsTo(AcademicYear::class, 'academic_year_id', 'id');
-    }
-
     public function scopeUnscheduled($query)
     {
         return $query->whereDoesntHave('schedules');
+    }
+
+    public function group_schedule()
+    {
+        return $this->hasMany(GroupSchedule::class, 'group_id', 'group_id');
     }
 }

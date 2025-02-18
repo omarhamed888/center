@@ -71,6 +71,12 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Homework Status',
             'Delete Homework Status',
 
+            // Grade Settings
+            'View Grade Setting',
+            'Create Grade Setting',
+            'Edit Grade Setting',
+            'Delete Grade Setting',
+
             // Groups
             'View Groups',
             'Create Groups',
@@ -96,10 +102,10 @@ class AddedPermissionsSeeder extends Seeder
             'Delete Payment Status',*/
 
             // Subject Grades
-            'View Subject Grades',
-            'Create Subject Grades',
-            'Edit Subject Grades',
-            'Delete Subject Grades',
+            // 'View Subject Grades',
+            // 'Create Subject Grades',
+            // 'Edit Subject Grades',
+            // 'Delete Subject Grades',
 
             // Academic Years
             'View Academic Years',
@@ -172,10 +178,33 @@ class AddedPermissionsSeeder extends Seeder
             "View Track Financials Report",
             "View Full Report",
             "View Student In All Groups Report",
+            "View Exam Grades Report",
         ];
 
         $group_id = [
-            2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5
+            2, 2, 2, 2, 
+            1, 1, 1, 1, 
+            1, 1, 1, 1,
+            2, 2, 2, 2, 
+            2, 2, 2, 2, 
+            2, 2, 2, 2, 
+            2, 2, 2, 2, 
+            2, 2, 2, 2, 
+            2, 2, 2, 2, 
+            2, 2, 2, 2,
+            3, 3, 3, 3, 
+            3, 3, 3, 3, 
+            2, 2, 2, 2, 
+            2, 2, 2, 2, 
+            3, 3, 3, 3,
+            4, 4, 4, 4, 
+            3, 3, 3, 3, 
+            3, 3, 3, 3, 
+            3, 3, 3, 3, 3,
+            4, 4, 4, 4, 
+            4, 4, 4, 4, 
+            3, 3, 3, 3, 
+            5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5
         ];
 
         if (Features::accessible('track-financials-feature')) {
@@ -200,20 +229,6 @@ class AddedPermissionsSeeder extends Seeder
                     'name' => $permission,
                     'permission_group_id' => $group_id[$permission_key]
                 ]);
-
-                /*$row = Permission::updateOrCreate([
-                    'name' => $permission,
-                    'guard_name'=> 'teacher'
-                ],[
-                    'name' => $permission
-                ]);
-
-                $row = Permission::updateOrCreate([
-                    'name' => $permission,
-                    'guard_name'=> 'student'
-                ],[
-                    'name' => $permission
-                ]);*/
             }
         }
 
