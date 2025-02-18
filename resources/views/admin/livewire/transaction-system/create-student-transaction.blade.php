@@ -63,9 +63,6 @@
     </div>
     
     @if ($total > 0 || ($total > 0 || array_search(3, $status)))
-        <button class="no-print btn btn-primary" type="button" wire:click="generatePdf">
-            <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
-        </button>
         <div class="col-lg-12 table-responsive mt-3">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
@@ -82,7 +79,7 @@
                 <tbody>
                     @foreach ($results as $result)
                         <tr>
-                            <td>{{ $result['month_name'] }}</td>
+                            <td>{{ __($result['month_name']) }}</td>
                             <td>{{ $payment_date[$result['month']] }}</td>
                             <td>{{ $payment_student[$result['month']] }}</td>
                             <td>

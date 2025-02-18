@@ -152,38 +152,6 @@ class EditStudentTransaction extends Component
         );
     }
 
-    public function generatePdf()
-    {
-        $data = [
-            'studentName' => $this->students->firstWhere('id', $this->student_id)->name,
-            'groupName' => $this->selectedGroup['name'],
-            'studentPays' => $this->studentPays,
-            'billingMonth' => $this->billingMonth,
-            'paid' => $this->paid,
-            'payment_date' => $this->payment_date,
-        ];
-
-        \Log::info('Data being passed to the view:', $data);
-
-        $html = view('admin.livewire.transaction-system.print-payment-bill-edit', [
-            'data' => $data,
-            'title' => __('Payment Bill'),
-            'username' => auth()->user()->name,
-        ])->render();
-
-        $mpdf = new Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4',
-            'default_font' => 'dejavusans'
-        ]);
-        $mpdf->WriteHTML($html);
-        $pdfContent = $mpdf->Output('', 'S');
-        $pdfBase64 = base64_encode($pdfContent);
-        $fileName = __('Payment Bill') . '.pdf';
-        
-        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
-    }
-
     public function render(): View
     {
         return view('admin.livewire.transaction-system.edit-student-transaction');

@@ -48,13 +48,15 @@ class CreateExamEnrollment extends Component
             $examEnrollment = ExamEnrollment::findOrFail($examEnrollmentId);
 
             $this->group_id = $examEnrollment->group_id;
-            $this->subject_id = $examEnrollment->subject_id;
             $this->name = $examEnrollment->name;
             $this->test_date = $examEnrollment->test_date;
             $this->existingImage = $examEnrollment->image;
-
             $this->final_grade = $examEnrollment->final_grade;
             $this->grading_type = $examEnrollment->grading_type;
+
+            $this->fetchSubjects($this->group_id);
+
+            $this->subject_id = $examEnrollment->subject_id;
 
             foreach ($examEnrollment->exame_enrollment_grades as $key => $grade) {
                 $this->inputs[] = [
@@ -64,12 +66,11 @@ class CreateExamEnrollment extends Component
                     'color'     => $grade->grade_settings->color,
                 ];
             }
-
-            $this->fetchSubjects($this->group_id);
         } else {
             $this->inputs[] = ['grade_id' => '', 'min_value' => '', 'max_value' => '', 'color' => '#008000'];
         }
     }
+
 
     public function fetchSubjects($value)
     {

@@ -55,7 +55,6 @@
                 auth()->user()->can('View Classrooms') ||
                 auth()->user()->can('View StudentBehaviors') ||
                 auth()->user()->can('View Types') ||
-                auth()->user()->can('View Homework Status')||
                 auth()->user()->can('View Homework Status') ||
                 auth()->user()->can('View Expenses Types') ||
                 auth()->user()->can('View Payment Status') ||
@@ -114,9 +113,9 @@
                     @can('View Payment Status')
                         <li><a class="slide-item {{request()->segment(3) == 'payment-status'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.payment-status.index') }}">{{__('Payment Status Settings')}}</a></li>
 					@endcan
-					@can('View Subject Grades')
+					<!-- @can('View Subject Grades')
                         <li><a class="slide-item {{request()->segment(3) == 'grades'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.grades.index') }}">{{__('Subject Grades Settings')}}</a></li>
-					@endcan
+					@endcan -->
 					@can('View Academic Years')
                         <li><a class="slide-item {{request()->segment(3) == 'academic-years'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.academic-years.index') }}">{{__('Academic Years Settings')}}</a></li>
 					@endcan

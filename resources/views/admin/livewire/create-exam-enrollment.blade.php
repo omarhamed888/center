@@ -64,7 +64,6 @@
             </div>
         </div>
 
-        <!-- Grading System Card -->
         <div class="card col-12 mt-3">
             <div class="card-body">
                 <div class="row m-2">

@@ -40,9 +40,6 @@
     <livewire:admin.group-details :group_id='$group_id' />
 
     @if(!empty($studentPays))
-		<button class="no-print btn btn-primary" wire:click="generatePdf">
-			<i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
-		</button>
     	<div class="col-lg-12 table-responsive mt-5">
 			<table class="table table-bordered mg-b-0 text-md-nowrap">
 				<thead>
@@ -59,7 +56,7 @@
 				<tbody>
 					@foreach ($studentPays as $studentPay)
 						<tr>
-							<td>{{ $billingMonth[$studentPay->id] }}</td>
+							<td>{{ __($billingMonth[$studentPay->id]) }}</td>
 							<td>{{$payment_date[$studentPay->id]->format("Y-m-d")}}</td>
 							<td>{{$studentPay->amount}}</td>
 							<td>

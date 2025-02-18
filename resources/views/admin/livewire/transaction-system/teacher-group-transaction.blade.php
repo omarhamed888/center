@@ -22,7 +22,7 @@
 						<option value="">{{__('Select')}}</option>
 					@endif
 					@foreach ($billingMonths as $key => $monthName)
-						<option value="{{ $key }}">{{ $monthName }}</option>
+						<option value="{{ $key }}">{{ __($monthName) }}</option>
 					@endforeach
 				</select>
 			</div>

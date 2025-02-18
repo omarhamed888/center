@@ -68,7 +68,7 @@
                     <tbody>
                         @foreach($records as $record)
                             <tr>
-                                <td>{{ $record->billing_month_name }}</td>
+                                <td>{{ __($record->billing_month_name) }}</td>
                                 <td>{{ $record->payment_date->format('Y-m-d') }}</td>
                                 <td>{{ $record->student->name }}</td>
                                 <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>

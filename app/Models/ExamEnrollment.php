@@ -27,7 +27,7 @@ class ExamEnrollment extends Model
 
     protected static function boot() {
         parent::boot();
-        static::addGlobalScope(new RecordOrderScope('exam_enrollments.id', 'DESC'));
+        static::addGlobalScope(new RecordOrderScope('exam_enrollments.name', 'asc'));
 
         static::creating(function ($model) {
             if (is_null($model->test_date)) {

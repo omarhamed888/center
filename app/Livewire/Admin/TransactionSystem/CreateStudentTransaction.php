@@ -350,34 +350,6 @@ class CreateStudentTransaction extends Component
         return $result;
     }
 
-    public function generatePdf()
-    {
-        $data = [
-            'studentName' => $this->students->firstWhere('id', $this->student_id)->name,
-            // 'groupName' => $this->selectedGroup['name'],
-            'results' => $this->results,
-            'paid' => $this->paid,
-            'payment_student' => $this->payment_student,
-        ];
-
-        $html = view('admin.livewire.transaction-system.print-payment-bill-create', [
-            'data' => $data,
-            'title' => __('Payment Bill'),
-            'username' => auth()->user()->name,
-        ])->render();
-
-        $mpdf = new Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4',
-            'default_font' => 'dejavusans',
-        ]);
-        $mpdf->WriteHTML($html);
-        $pdfContent = $mpdf->Output('', 'S');
-        $pdfBase64 = base64_encode($pdfContent);
-        $fileName = __('Payment Bill') . '.pdf';
-        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
-    }
-
     public function render(): View
     {
         return view('admin.livewire.transaction-system.create-student-transaction');

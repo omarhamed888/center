@@ -95,14 +95,8 @@
                                         <div class="row mt-3">
                                             <div class="col-lg-6">
                                                 <label class="rdiobox">
-                                                    <input required {{ old('employment_type') == 'full_time' ? 'checked' : '' }} name="employment_type" value="full_time" type="radio">
+                                                    <input checked name="employment_type" value="full_time" type="radio">
                                                     <span>{{__('Full Time')}}</span>
-                                                </label>
-                                            </div>
-                                            <div class="col-lg-6">
-                                                <label class="rdiobox">
-                                                    <input required {{ old('employment_type') == 'part_time' ? 'checked' : '' }} name="employment_type" value="part_time" type="radio">
-                                                    <span>{{__('Part Time')}}</span>
                                                 </label>
                                             </div>
                                         </div>

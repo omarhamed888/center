@@ -23,7 +23,7 @@
 				<select class="form-control" wire:model="billingMonth" wire:change="getStudentBilling" name="billing_month" required>
 					<option value="">{{__('Select')}}</option>
 					@foreach ($billingMonths as $key => $monthName)
-						<option value="{{ $key }}">{{ $monthName }}</option>
+						<option value="{{ $key }}">{{ __($monthName) }}</option>
 					@endforeach
 				</select>
 			</div>
@@ -60,7 +60,7 @@
 						@foreach ($students as $student)
 							<tr class="{{(!empty($results) && !in_array($student->id, $results))?'d-none':''}}">
 								<th scope="row">{{$student->name}} ({{$student->code}})</th>
-								<td>{{ $this->getMonthName($billingMonth) }}</td>
+								<td>{{ __($this->getMonthName($billingMonth)) }}</td>
 								<td>{{$payment_date[$student->id]}}</td>
 								<td>{{$selectedGroup['payment_student']}}</td>
 								<td>

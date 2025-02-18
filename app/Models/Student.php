@@ -53,7 +53,7 @@ class Student extends Authenticatable implements CanResetPassword
 
     protected static function boot() {
         parent::boot();
-        static::addGlobalScope(new RecordOrderScope('students.id', 'desc'));
+        static::addGlobalScope(new RecordOrderScope('students.name', 'asc'));
 
         static::saving(function ($student) {
             $slug = $student->user_name;

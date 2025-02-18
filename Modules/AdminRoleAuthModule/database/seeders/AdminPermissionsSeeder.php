@@ -109,20 +109,6 @@ class AdminPermissionsSeeder extends Seeder
                     'name' => $permission,
                     'permission_group_id' => $group_id[$permission_key]
                 ]);
-
-                /*$row = Permission::updateOrCreate([
-                    'name' => $permission,
-                    'guard_name'=> 'teacher'
-                ],[
-                    'name' => $permission
-                ]);
-
-                $row = Permission::updateOrCreate([
-                    'name' => $permission,
-                    'guard_name'=> 'student'
-                ],[
-                    'name' => $permission
-                ]);*/
             }
         }
     }
