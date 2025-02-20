@@ -101,8 +101,8 @@ class StudentsGradesReport extends Component
                 })
                 ->where('academic_year_id', $this->selectedAcademicYearId);
 
-            if ($this->student_id) {
-                $query->where('student_id', $this->student_id);
+            if ($this->student_id && !in_array('all', $this->student_id)) {
+                $query->whereIn('student_id', $this->student_id);
             }
 
             if ($this->selectedExamId) {
@@ -125,6 +125,18 @@ class StudentsGradesReport extends Component
 
             $this->gradesRecords = $query->get()->map(function ($examGrade) {
                 $subject = $examGrade->exam_enrollment->subject;
+
+                if ($examGrade->grade === null) {
+                    return (object)[
+                        'exam_grade' => $examGrade,
+                        'grade_color' => '#ffffff',
+                        'grade_name' => __('the student did not attend the exam'),
+                        'student' => $examGrade->student,
+                        'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                        'grade_value' => '-',
+                    ];
+                }
+
                 $grading = $subject->calcGrade($examGrade->grade);
                 $gradeName = null;
                 $gradeColor = null;
@@ -145,6 +157,7 @@ class StudentsGradesReport extends Component
                     'grade_name' => $gradeName ?? $grading['name'] ?? null,
                     'student' => $examGrade->student,
                     'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                    'grade_value' => $examGrade->grade,
                 ];
             });
         } else {
@@ -161,32 +174,6 @@ class StudentsGradesReport extends Component
     {
         $this->fetchGrades();
     }
-
-    /*public function downloadPdf()
-    {
-        if (!$this->gradesRecords || empty($this->gradesRecords)) {
-            toastr()->error(__('No grades available to export.'));
-            return;
-        }
-
-        $data = [
-            'gradesRecords' => $this->gradesRecords,
-        ];
-
-        $fontPath = public_path('assets/admin/fonts/arial-font/Amiri-Regular.ttf');
-        $pdf = Pdf::loadView('admin.pdf.student-grades-report', $data)
-            ->setOptions([
-                'isHtml5ParserEnabled' => true,
-                'isPhpEnabled' => true,
-                'fontDir' => public_path('assets/admin/fonts/arial-font'),
-                'fontCache' => storage_path('app/pdf-fonts'),
-            ])
-            ->setOption('defaultFont', 'Amiri-Regular');
-
-        return response()->streamDownload(function () use ($pdf) {
-            echo $pdf->output();
-        }, 'students-grades-report.pdf');
-    }*/
 
     public function render()
     {

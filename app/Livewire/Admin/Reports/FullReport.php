@@ -19,11 +19,12 @@ class FullReport extends Component
     public $selectedSessionId;
     public $filteredGroups = [];
     public $filteredStudents = [];
-    public $student_id;
+    public $student_id = [];
     public $fullRecords = [];
     public $followUpRecords = [];
     public $gradesRecords = [];
     public $studentName;
+    public $title = 'Full Student Report';
 
     public function mount()
     {
@@ -60,65 +61,79 @@ class FullReport extends Component
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id);
             $query->where('academic_year_id', $this->selectedAcademicYearId);
-        })->get()->map(function ($student) {
-            return [
-                'id' => $student->id,
-                'name' => $student->name,
-                'code' => $student->code,
-            ];
-        });
+        })->get();
 
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
-
-        //$this->fetchFullRecords();
-        //$this->fetchGrades();
     }
 
     public function fetchFullRecords()
     {
-        if ($this->selectedGroupId && $this->student_id) {
-            $student = Student::find($this->student_id);
-            $this->studentName = $student->name;
-            $this->studentId = $student->id;
-
+        if ($this->selectedGroupId) {
             $group = Group::with(['study_class'])
                 ->find($this->selectedGroupId);
+            if (!$group) {
+                $this->fullRecords = [];
+                return;
+            }
 
-            $query = GroupSession::with([
-                    'students' => function ($q) {
-                        $q->where('student_id', $this->student_id);
-                    },
-                    'student_attendance' => function ($q) {
-                        $q->where('student_id', $this->student_id);
-                    },
-                    'daily_follow_up' => function ($q) {
-                        $q->where('student_id', $this->student_id);
-                    },
-                    'teacher',
-                    'subject'
-                ])
-                ->where('academic_year_id', $this->selectedAcademicYearId)
-                ->where('group_id', $this->selectedGroupId);
-
-            $sessions = $query->get();
-
-            $filteredSessions = $sessions->map(function ($session) {
-                return [
-                    'session_date' => $session->session_date,
-                    'teacher' => $session->teacher,
-                    'subject' => $session->subject,
-                    'student' => $session->students->first(),
-                    'attendance' => $session->student_attendance->first(),
-                    'daily_follow_up' => $session->daily_follow_up->first(),
-                ];
+            $studentsQuery = Student::whereHas('student_group', function ($query) {
+                $query->where('group_id', $this->selectedGroupId);
+                $query->where('academic_year_id', $this->selectedAcademicYearId);
             });
 
-            $this->fullRecords = [
-                'sessions' => $filteredSessions,
-                'studentName' => $this->studentName,
-                'studentId' => $this->studentId,
-                'group' => $group,
-            ];
+            if ($this->student_id && !in_array('all', $this->student_id)) {
+                $studentsQuery->whereIn('id', $this->student_id);
+            }
+
+            $students = $studentsQuery->get();
+
+            $fullRecords = [];
+
+            foreach ($students as $student) {
+                $session = GroupSession::with([
+                        'students' => function ($q) use ($student) {
+                            $q->where('student_id', $student->id);
+                        },
+                        'student_attendance' => function ($q) use ($student) {
+                            $q->where('student_id', $student->id);
+                        },
+                        'daily_follow_up' => function ($q) use ($student) {
+                            $q->where('student_id', $student->id);
+                        },
+                        'teacher',
+                        'subject'
+                    ])
+                    ->where('academic_year_id', $this->selectedAcademicYearId)
+                    ->where('group_id', $this->selectedGroupId);
+
+                if ($this->student_id && !in_array('all', $this->student_id)) {
+                    $session->whereHas('students', function ($q) {
+                        $q->whereIn('student_id', $this->student_id);
+                    });
+                }
+
+                $sessions = $session->get();
+
+                $filteredSessions = $sessions->map(function ($session) use ($student) {
+                    return [
+                        'session_date' => $session->session_date,
+                        'teacher' => $session->teacher,
+                        'subject' => $session->subject,
+                        'student' => $student,
+                        'attendance' => $session->student_attendance->first(),
+                        'daily_follow_up' => $session->daily_follow_up->first(),
+                    ];
+                });
+
+                $fullRecords[$student->id] = [
+                    'sessions' => $filteredSessions,
+                    'studentName' => $student->name,
+                    'studentId' => $student->id,
+                    'group' => $group,
+                ];
+            }
+
+            $this->fullRecords = $fullRecords;
         } else {
             $this->fullRecords = [];
         }
@@ -126,11 +141,12 @@ class FullReport extends Component
 
     public function fetchGrades()
     {
-        if ($this->selectedGroupId && $this->student_id) {
+        if ($this->selectedGroupId) {
             $query = ExamGrades::with([
-                    'exam_enrollment', 
-                    'exam_enrollment.group', 
+                    'exam_enrollment.group',
                     'exam_enrollment.subject.grades.translations',
+                    'exam_enrollment.teacher',
+                    'exam_enrollment.subject',
                     'exam_enrollment.grades.grade_settings'
                 ])
                 ->whereHas('exam_enrollment', function ($query) {
@@ -139,15 +155,25 @@ class FullReport extends Component
                 })
                 ->where('academic_year_id', $this->selectedAcademicYearId);
 
-            if ($this->student_id) {
-                $query->where('student_id', $this->student_id);
+            if ($this->student_id && !in_array('all', $this->student_id)) {
+                $query->whereIn('student_id', $this->student_id);
             }
 
             $this->gradesRecords = $query->get()->map(function ($examGrade) {
                 $subject = $examGrade->exam_enrollment->subject;
-                $teacher = $examGrade->exam_enrollment->teacher;
-                $grading = $subject->calcGrade($examGrade->grade);
 
+                if ($examGrade->grade === null) {
+                    return (object)[
+                        'exam_grade' => $examGrade,
+                        'grade_color' => '#ffffff',
+                        'grade_name' => __('the student did not attend the exam'),
+                        'student' => $examGrade->student,
+                        'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                        'grade_value' => 0,
+                    ];
+                }
+
+                $grading = $subject->calcGrade($examGrade->grade);
                 $gradeName = null;
                 $gradeColor = null;
 
@@ -163,14 +189,11 @@ class FullReport extends Component
 
                 return (object)[
                     'exam_grade' => $examGrade,
-                    'grade_value' => $examGrade->grade,
-                    'final_grade' => $examGrade->exam_enrollment->subject->final_grade,
                     'grade_color' => $gradeColor ?? $grading['color'] ?? null,
                     'grade_name' => $gradeName ?? $grading['name'] ?? null,
-                    'subject_name' => $subject->name,
-                    'teacher_name' => $teacher->name,
                     'student' => $examGrade->student,
                     'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                    'grade_value' => $examGrade->grade,
                 ];
             });
         } else {
@@ -180,23 +203,35 @@ class FullReport extends Component
     
     public function generatePdf()
     {
-        $html = view('admin.pages.reports.print.full-report', [
-            'data' => [
-                'fullRecords' => $this->fullRecords,
-                'gradesRecords' => $this->gradesRecords,
-            ],
-            'title' => __('Full Student Report'),
-            'username' => auth()->user()->name,
-        ])->render();
+        $this->fetchFullRecords();
+        $groupedData = collect($this->fullRecords)->groupBy('studentId');
+
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
             'default_font' => 'dejavusans'
         ]);
-        $mpdf->WriteHTML($html);
+
+        foreach ($groupedData as $studentId => $studentRecords) {
+            $html = view('admin.pages.reports.print.full-report', [
+                'data' => [
+                    'fullRecords' => [$studentId => $studentRecords],
+                    'gradesRecords' => $this->gradesRecords->where('student.id', $studentId),
+                ],
+                'title' => __($this->title),
+                'username' => auth()->user()->name,
+            ])->render();
+
+            $mpdf->WriteHTML($html);
+
+            if ($studentId !== $groupedData->keys()->last()) {
+                $mpdf->AddPage();
+            }
+        }
+
         $pdfContent = $mpdf->Output('', 'S');
         $pdfBase64 = base64_encode($pdfContent);
-        $fileName = __('Full Student Report').'.pdf';
+        $fileName = __($this->title) . '.pdf';
         $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 

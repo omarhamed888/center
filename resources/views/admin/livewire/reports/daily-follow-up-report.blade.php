@@ -32,8 +32,11 @@
         <div class="col-lg-4 mg-t-20 mg-lg-t-0">
             <div class="form-group w-100" wire:ignore>
                 <label class="form-label mb-2">{{__('Students')}}</label>
-                <select class="form-control select2 js-example-basic-single" wire:model="student_id">
-                    <option value="" selected>{{ __('Select') }}</option>
+                <select class="form-control select2-multi" wire:model="student_id" multiple="multiple">
+                    <option value="all" selected>{{ __('All') }}</option>
+                    @foreach($filteredStudents as $student)
+                        <option value="{{ $student->id }}">{{ $student->name }}</option>
+                    @endforeach
                 </select>
             </div>
         </div>
@@ -117,20 +120,26 @@
 @push('js')
     <script type="text/javascript">
         function initSelect2Drop() {
-            $('.js-example-basic-single').select2({
+            $('.select2-multi').select2({
                 language: "{{ app()->getLocale() }}",
-                dir: "{{ session()->get('rtl', 1)?'rtl':'ltr' }}"
+                dir: "{{ session()->get('rtl', 1)?'rtl':'ltr' }}",
+                placeholder: "{{ __('Search...') }}",
+            });
+
+            $('.select2-multi').on('change', function (e) {
+                const studentIds = $(this).val();
+                if (studentIds.includes('all')) {
+                    @this.set('student_id', ['all']);
+                } else {
+                    @this.set('student_id', studentIds);
+                }
+                @this.call('fetchDailyFollowUp');
             });
         }
-        $('.js-example-basic-single').on('change', function (e) {
-            const studentId = e.target.value;
-            @this.set('student_id', studentId);
-            @this.call('fetchDailyFollowUp');
-        });
+
         Livewire.on('updateSelect2Options', (options) => {
-            const $select = $('.js-example-basic-single');
+            const $select = $('.select2-multi');
             $select.empty();
-            $select.append('<option value="" selected>{{__("Select")}}</option>');
             options.forEach((option) => {
                 option.forEach((one) => {
                     const newOption = new Option(one.name+' ('+one.code+')', one.id, false, false);

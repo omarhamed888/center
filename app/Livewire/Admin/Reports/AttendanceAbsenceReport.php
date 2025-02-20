@@ -18,7 +18,7 @@ class AttendanceAbsenceReport extends Component
     public $selectedSessionId;
     public $filteredGroups = [];
     public $filteredStudents = [];
-    public $student_id;
+    public $student_id = [];
     public $attendanceRecords = [];
     public $groupSessions = [];
 
@@ -93,8 +93,8 @@ class AttendanceAbsenceReport extends Component
                     $subQuery->where('academic_year_id', $this->selectedAcademicYearId);
                 });
 
-            if ($this->student_id) {
-                $query->where('student_id', $this->student_id);
+            if ($this->student_id && !in_array('all', $this->student_id)) {
+                $query->whereIn('student_id', $this->student_id);
             }
 
             if ($this->selectedSessionId) {

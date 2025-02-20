@@ -16,7 +16,7 @@ class DailyFollowUpReport extends Component
     public $selectedGroupId;
     public $filteredGroups = [];
     public $filteredStudents = [];
-    public $student_id;
+    public $student_id = [];
     public $dailyFollowUpRecords = [];
 
     public function mount()
@@ -83,8 +83,8 @@ class DailyFollowUpReport extends Component
                     $query->where('academic_year_id', $this->selectedAcademicYearId);
                 });
 
-            if ($this->student_id) {
-                $query->where('student_id', $this->student_id);
+            if ($this->student_id && !in_array('all', $this->student_id)) {
+                $query->whereIn('student_id', $this->student_id);
             }
 
             if ($this->from_date) {

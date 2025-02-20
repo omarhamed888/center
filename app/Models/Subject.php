@@ -61,7 +61,7 @@ class Subject extends Model implements TranslatableContract
         $grading = $gradingSystem->first();
 
         if (!$grading) {
-            return collect(['color' => null, 'name' => __('No suitable grade found or the student did not attend the exam')])->toArray();
+            return collect(['color' => null, 'name' => __('the student did not attend the exam')])->toArray();
         } else {
             return $grading->toArray();
         }

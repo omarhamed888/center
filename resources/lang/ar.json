@@ -451,7 +451,7 @@
     "Exams": "الامتحانات",
     "No Grades Found": "لا يوجد درجات",
     "Exam Name": "اسم الامتحان",
-    "No suitable grade found or the student did not attend the exam": "لم يتم العثور على تقدير مناسب أو الطالب لم يخضع للإمتحان",
+    "the student did not attend the exam": "الطالب لم يخضع للإمتحان",
 
     "Exempt": "المعفي",
     "Jan": "يناير",

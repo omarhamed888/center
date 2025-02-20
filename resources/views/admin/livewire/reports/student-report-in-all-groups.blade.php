@@ -22,8 +22,11 @@
         <div class="col-lg-4 mg-t-20 mg-lg-t-0">
             <div class="form-group w-100" wire:ignore>
                 <label class="form-label mb-2">{{__('Students')}}</label>
-                <select class="form-control select2 js-example-basic-single" wire:change="selectStudent($event.target.value)" wire:model="student_id">
-                    <option value="" selected>{{ __('Select') }}</option>
+                <select class="form-control select2-multi" wire:model="student_id" multiple="multiple">
+                    <option value="all" selected>{{ __('All') }}</option>
+                    @foreach($students as $student)
+                        <option value="{{ $student->id }}">{{ $student->name }}</option>
+                    @endforeach
                 </select>
             </div>
         </div>
@@ -37,134 +40,140 @@
 
     <button class="no-print btn btn-primary" wire:click="generatePdf"><i class="fas fa-print ml-2"></i>{{__('Print PDF')}}</button>
 
-        @foreach($fullRecords as $groupId => $groupData)
-            <div class="col-12 table-responsive mt-2">
-            <table class="table table-bordered mb-3 text-md-nowrap">
-                <tr>
-                    <th width="15%">{{__('Group')}}</th>
-                    <td>{{ $groupData['group']->name }}</td>
-                    <th width="15%">{{__('Study Class')}}</th>
-                    <td>{{ $groupData['group']->study_class->name }}</td>
-                </tr>
-                
-                <tr>
-                    <th width="15%">{{__('Attendance Days')}}</th>
-                    <td>{{ $groupData['attendance_count'] }}</td>
-                    <th width="15%">{{__('Absence Days')}}</th>
-                    <td>{{ $groupData['absence_count'] }}</td>
-                </tr>
-            </table>
-
-            <table class="table table-bordered mb-3 text-md-nowrap">
-                <thead>
-                    <tr>
-                        <th>{{ __('Session Date Time') }}</th>
-                        <th>{{ __('Teacher') }}</th>
-                        <th>{{ __('Subject') }}</th>
-                        <th>{{ __('Name') }}</th>
-                        <th>{{ __('Attendance') }}</th>
-                        <th>{{ __('Homework Status') }}</th>
-                        <th>{{ __('Student Behavior') }}</th>
-                        <th>{{ __('Notes') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (!empty($groupData['sessions']) && isset($groupData['sessions'][0]) && $groupData['sessions'][0]['attendance'] != null)
-                        @foreach ($groupData['sessions'] as $record)
-                            <tr>
-                                <td>{{ $record['session_date']->format('Y-m-d H:i') }}</td>
-                                <td>{{ $record['teacher']->name }}</td>
-                                <td>{{ $record['subject']->name }}</td>
-                                <td>{{ $record['student']->name }}</td>
-                                <td>
-                                    @if ($record['attendance']?->active == 1)
-                                        <span class="text-success">&#10004;</span>
-                                    @else
-                                        <span class="text-danger">&#10006;</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}">
-                                        {{ $record['daily_follow_up']?->homeworkStatus->name ?? '-' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}">
-                                        {{ $record['daily_follow_up']?->studentBehavior->name ?? '-' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    {{ $record['daily_follow_up']?->note ?? '-' }}
-                                </td>
-                            </tr>
-                        @endforeach
-                    @else
+        @foreach($fullRecords as $studentId => $studentData)
+            @foreach($studentData as $groupId => $groupData)
+                <div class="col-12 table-responsive mt-2">
+                    <table class="table table-bordered mb-3 text-md-nowrap">
                         <tr>
-                            <td colspan="8" class="text-center">{{ __('No records to show.') }}</td>
+                            <th width="15%">{{__('Group')}}</th>
+                            <td>{{ $groupData['group']->name }}</td>
+                            <th width="15%">{{__('Study Class')}}</th>
+                            <td>{{ $groupData['group']->study_class->name }}</td>
                         </tr>
+                        
+                        <tr>
+                            <th width="15%">{{__('Attendance Days')}}</th>
+                            <td>{{ $groupData['attendance_count'] }}</td>
+                            <th width="15%">{{__('Absence Days')}}</th>
+                            <td>{{ $groupData['absence_count'] }}</td>
+                        </tr>
+                    </table>
+
+                    <table class="table table-bordered mb-3 text-md-nowrap">
+                        <thead>
+                            <tr>
+                                <th>{{ __('Session Date Time') }}</th>
+                                <th>{{ __('Teacher') }}</th>
+                                <th>{{ __('Subject') }}</th>
+                                <th>{{ __('Name') }}</th>
+                                <th>{{ __('Attendance') }}</th>
+                                <th>{{ __('Homework Status') }}</th>
+                                <th>{{ __('Student Behavior') }}</th>
+                                <th>{{ __('Notes') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!empty($groupData['sessions']) && isset($groupData['sessions'][0]) && $groupData['sessions'][0]['attendance'] != null)
+                                @foreach ($groupData['sessions'] as $record)
+                                    <tr>
+                                        <td>{{ $record['session_date']->format('Y-m-d H:i') }}</td>
+                                        <td>{{ $record['teacher']->name }}</td>
+                                        <td>{{ $record['subject']->name }}</td>
+                                        <td>{{ $record['student']->name }}</td>
+                                        <td>
+                                            @if ($record['attendance']?->active == 1)
+                                                <span class="text-success">&#10004;</span>
+                                            @else
+                                                <span class="text-danger">&#10006;</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}">
+                                                {{ $record['daily_follow_up']?->homeworkStatus->name ?? '-' }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}">
+                                                {{ $record['daily_follow_up']?->studentBehavior->name ?? '-' }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {{ $record['daily_follow_up']?->note ?? '-' }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @else
+                                <tr>
+                                    <td colspan="8" class="text-center">{{ __('No records to show.') }}</td>
+                                </tr>
+                            @endif
+                        </tbody>
+                    </table>
+
+                    @if(isset($gradesRecords[$studentId][$groupId]))
+                        <table class="table table-bordered mb-10 text-md-nowrap">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('Exam Name') }}</th>
+                                    <th>{{ __('Date') }}</th>
+                                    <th>{{ __('Teacher') }}</th>
+                                    <th>{{ __('Subject') }}</th>
+                                    <th>{{ __('Name') }}</th>
+                                    <th>{{ __('Final Grade') }}</th>
+                                    <th>{{ __('Grade') }}</th>
+                                    <th>{{ __('Value') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($gradesRecords[$studentId][$groupId]['grades'] as $record)
+                                
+                                    <tr>
+                                        <td>{{ $record->exam_grade->exam_enrollment->name ?? '-' }}</td>
+                                        <td>{{ $record->exam_date ?? '-' }}</td>
+                                        <td>{{ $record->exam_grade->exam_enrollment->teacher->name ?? '-' }}</td>
+                                        <td>{{ $record->exam_grade->exam_enrollment->subject->name ?? '-' }}</td>
+                                        <td>{{ $record->student->name ?? '-' }}</td>
+                                        <td>{{ $record->final_grade ?? '-' }}</td>
+                                        <td>{{ $record->grade_value ?? '-' }}</td>
+                                        <td>
+                                            <span class="badge-dynamic" style="background-color: {{ $record->grade_color ?? '' }}">
+                                                {{ $record->grade_name ?? '-' }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="8" style="text-align: center;">{{ __('No Grades Found') }}</td>
+                                    </tr>
+                                @endforelse
+                                @if (count($gradesRecords[$studentId][$groupId]['grades']) > 0)
+                                    <tr>
+                                        <td colspan="5" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
+                                        <td style="font-weight: bold;">
+                                            {{ collect($gradesRecords[$studentId][$groupId]['grades'])->sum('final_grade') }}
+                                        </td>
+                                        <td style="font-weight: bold;">
+                                            {{ collect($gradesRecords[$studentId][$groupId]['grades'])->sum('grade_value') }}
+                                        </td>
+                                        <td></td>
+                                    </tr>
+                                @endif
+                            </tbody>
+                        </table>
                     @endif
-                </tbody>
-            </table>
-
-                @if(isset($gradesRecords[$groupId]))
-                <table class="table table-bordered mb-10 text-md-nowrap">
-                    <thead>
-                        <tr>
-                            <th>{{ __('Exam Name') }}</th>
-                            <th>{{ __('Date') }}</th>
-                            <th>{{ __('Teacher') }}</th>
-                            <th>{{ __('Subject') }}</th>
-                            <th>{{ __('Name') }}</th>
-                            <th>{{ __('Final Grade') }}</th>
-                            <th>{{ __('Grade') }}</th>
-                            <th>{{ __('Value') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($gradesRecords[$groupId]['grades'] as $record)
-                            <tr>
-                                <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
-                                <td>{{ $record->exam_date }}</td>
-                                <td>{{ $record->exam_grade->exam_enrollment->teacher->name }}</td>
-                                <td>{{ $record->exam_grade->exam_enrollment->subject->name }}</td>
-                                <td>{{ $record->student->name }}</td>
-                                <td>{{ $record->final_grade }}</td>
-                                <td>{{ $record->exam_grade->grade }}</td>
-                                <td>
-                                    <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
-                                        {{ $record->grade_name }}
-                                    </span>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="8" style="text-align: center;">{{ __('No Grades Found') }}</td>
-                            </tr>
-                        @endforelse
-                        @if (count($gradesRecords[$groupId]['grades']) > 0)
-                            <tr>
-                                <td colspan="5" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
-                                <td style="font-weight: bold;">
-                                    {{ collect($gradesRecords[$groupId]['grades'])->sum('final_grade') }}
-                                </td>
-                                <td style="font-weight: bold;">
-                                    {{ collect($gradesRecords[$groupId]['grades'])->sum('grade_value') }}
-                                </td>
-                                <td></td>
-                            </tr>
-                        @endif
-                    </tbody>
-                </table>
-                @endif
-            </div>
+                </div>
+            @endforeach
         @endforeach
+
         @php
             $totalFinalGrades = 0;
             $totalStudentGrades = 0;
 
-            foreach ($gradesRecords as $groupId => $groupData) {
-                $totalFinalGrades += collect($groupData['grades'])->sum('final_grade');
-                $totalStudentGrades += collect($groupData['grades'])->sum('grade_value');
+            foreach ($gradesRecords as $studentId => $studentData) {
+                foreach ($studentData as $groupId => $groupData) {
+                    $totalFinalGrades += collect($groupData['grades'])->sum('final_grade');
+                    $totalStudentGrades += collect($groupData['grades'])->sum('grade_value');
+                }
             }
         @endphp
 
@@ -241,24 +250,28 @@
 @push('js')
     <script type="text/javascript">
         function initSelect2Drop() {
-            $('.js-example-basic-single').select2({
+            $('.select2-multi').select2({
                 language: "{{ app()->getLocale() }}",
-                dir: "{{ session()->get('rtl', 1)?'rtl':'ltr' }}"
+                dir: "{{ session()->get('rtl', 1)?'rtl':'ltr' }}",
+                placeholder: "{{ __('Search...') }}",
             });
-        }
-        $('.js-example-basic-single').on('change', function (e) {
-            const studentId = e.target.value;
-            if (studentId) {
-                @this.set('student_id', studentId);
+
+            $('.select2-multi').on('change', function (e) {
+                const studentIds = $(this).val();
+                if (studentIds.includes('all')) {
+                    @this.set('student_id', ['all']);
+                } else {
+                    @this.set('student_id', studentIds);
+                }
                 @this.call('fetchFullRecords');
                 @this.call('fetchGrades');
                 @this.call('fetchPaymentRecords');
-            }
-        });
+            });
+        }
+
         Livewire.on('updateSelect2Options', (options) => {
-            const $select = $('.js-example-basic-single');
+            const $select = $('.select2-multi');
             $select.empty();
-            $select.append('<option value="" selected>{{__("Select")}}</option>');
             options.forEach((option) => {
                 option.forEach((one) => {
                     const newOption = new Option(one.name+' ('+one.code+')', one.id, false, false);

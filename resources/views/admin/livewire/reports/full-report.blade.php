@@ -32,15 +32,21 @@
         <div class="col-lg-4 mg-t-20 mg-lg-t-0">
             <div class="form-group w-100" wire:ignore>
                 <label class="form-label mb-2">{{__('Students')}}</label>
-                <select class="form-control select2 js-example-basic-single" wire:model="student_id">
-                    <option value="" selected>{{ __('Select') }}</option>
+                <select class="form-control select2-multi" wire:model="student_id" multiple="multiple">
+                    <option value="all" selected>{{ __('All') }}</option>
+                    @foreach($filteredStudents as $student)
+                        <option value="{{ $student->id }}">{{ $student->name }}</option>
+                    @endforeach
                 </select>
             </div>
         </div>
     </div>
 
     @if ($fullRecords)
-        <button class="no-print btn btn-primary" wire:click="generatePdf"><i class="fas fa-print ml-2"></i>{{__('Print PDF')}}</button>
+        <button class="no-print btn btn-primary" wire:click="generatePdf">
+            <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
+        </button>
+
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
@@ -56,36 +62,42 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @if ($fullRecords['sessions'][0]['attendance'] != null)
-                        @foreach ($fullRecords['sessions'] as $record)
-                            <tr>
-                                <td>{{ $record['session_date']->format('Y-m-d H:i') }}</td>
-                                <td>{{ $record['teacher']->name }}</td>
-                                <td>{{ $record['subject']->name }}</td>
-                                <td>{{ $record['student']->name }}</td>
-                                <td>
-                                    @if ($record['attendance']?->active == 1)
-                                        <span class="text-success">&#10004;</span>
-                                    @else
-                                        <span class="text-danger">&#10006;</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}">
-                                        {{ $record['daily_follow_up']?->homeworkStatus->name ?? '-' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}">
-                                        {{ $record['daily_follow_up']?->studentBehavior->name ?? '-' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    {{ $record['daily_follow_up']?->note ?? '-' }}
-                                </td>
-                            </tr>
-                        @endforeach
-                    @else
+                    @php $hasRecords = false; @endphp
+                    @foreach ($fullRecords as $studentRecords)
+                        @if (!empty($studentRecords['sessions']))
+                            @php $hasRecords = true; @endphp
+                            @foreach ($studentRecords['sessions'] as $record)
+                                <tr>
+                                    <td>{{ $record['session_date']->format('Y-m-d H:i') }}</td>
+                                    <td>{{ $record['teacher']->name }}</td>
+                                    <td>{{ $record['subject']->name }}</td>
+                                    <td>{{ $record['student']->name ?? '-' }}</td>
+                                    <td>
+                                        @if ($record['attendance']?->active == 1)
+                                            <span class="text-success">&#10004;</span>
+                                        @else
+                                            <span class="text-danger">&#10006;</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}">
+                                            {{ $record['daily_follow_up']?->homeworkStatus->name ?? '-' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}">
+                                            {{ $record['daily_follow_up']?->studentBehavior->name ?? '-' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {{ $record['daily_follow_up']?->note ?? '-' }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        @endif
+                    @endforeach
+
+                    @if (!$hasRecords)
                         <tr>
                             <td colspan="8" class="text-center">{{ __('No records to show.') }}</td>
                         </tr>
@@ -94,6 +106,7 @@
             </table>
         </div>
     @endif
+
     @if ($gradesRecords)
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
@@ -114,11 +127,11 @@
                         <tr>
                             <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
                             <td>{{ $record->exam_date }}</td>
-                            <td>{{ $record->teacher_name }}</td>
-                            <td>{{ $record->subject_name }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->teacher->name }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->subject->name }}</td>
                             <td>{{ $record->student->name }}</td>
-                            <td>{{ $record->final_grade }}</td>
-                            <td>{{ $record->exam_grade->grade }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->final_grade}}</td>
+                            <td>{{ $record->exam_grade->grade ?? '-' }}</td>
                             <td>
                                 <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
                                     {{ $record->grade_name }}
@@ -134,7 +147,9 @@
                         <tr>
                             <td colspan="5" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
                             <td style="font-weight: bold;">
-                                {{ collect($gradesRecords)->sum('final_grade') }}
+                                {{ collect($gradesRecords)->sum(function ($record) {
+                                    return is_numeric($record->exam_grade->exam_enrollment->final_grade) ? $record->exam_grade->exam_enrollment->final_grade : 0;
+                                }) }}
                             </td>
                             <td style="font-weight: bold;">
                                 {{ collect($gradesRecords)->sum('grade_value') }}
@@ -151,21 +166,27 @@
 @push('js')
     <script type="text/javascript">
         function initSelect2Drop() {
-            $('.js-example-basic-single').select2({
+            $('.select2-multi').select2({
                 language: "{{ app()->getLocale() }}",
-                dir: "{{ session()->get('rtl', 1)?'rtl':'ltr' }}"
+                dir: "{{ session()->get('rtl', 1)?'rtl':'ltr' }}",
+                placeholder: "{{ __('Search...') }}",
+            });
+
+            $('.select2-multi').on('change', function (e) {
+                const studentIds = $(this).val();
+                if (studentIds.includes('all')) {
+                    @this.set('student_id', ['all']);
+                } else {
+                    @this.set('student_id', studentIds);
+                }
+                @this.call('fetchFullRecords');
+                @this.call('fetchGrades');
             });
         }
-        $('.js-example-basic-single').on('change', function (e) {
-            const studentId = e.target.value;
-            @this.set('student_id', studentId);
-            @this.call('fetchFullRecords');
-            @this.call('fetchGrades');
-        });
+
         Livewire.on('updateSelect2Options', (options) => {
-            const $select = $('.js-example-basic-single');
+            const $select = $('.select2-multi');
             $select.empty();
-            $select.append('<option value="" selected>{{__("Select")}}</option>');
             options.forEach((option) => {
                 option.forEach((one) => {
                     const newOption = new Option(one.name+' ('+one.code+')', one.id, false, false);
