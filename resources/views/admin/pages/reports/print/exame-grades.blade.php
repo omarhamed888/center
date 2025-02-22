@@ -14,9 +14,15 @@
                 <td>{{ $record['student']['name'] }}</td>
                 <td>{{ $record['total_grade'] }}</td>
                 <td>
-                    <span class="badge-dynamic" style="background-color: {{ $record['grade_color'] }};">
-                        {{ $record['grade_name'] }}
-                    </span>
+                    @if ($record['total_grade'] == 0)
+                        <span class="badge-dynamic" style="background-color: #ffffff;">
+                            {{ __('the student did not attend the exam') }}
+                        </span>
+                    @else
+                        <span class="badge-dynamic" style="background-color: {{ $record['grade_color'] }};">
+                            {{ $record['grade_name'] }}
+                        </span>
+                    @endif
                 </td>
             </tr>
         @empty

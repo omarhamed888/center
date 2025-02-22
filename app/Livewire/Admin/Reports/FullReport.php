@@ -24,7 +24,6 @@ class FullReport extends Component
     public $followUpRecords = [];
     public $gradesRecords = [];
     public $studentName;
-    public $title = 'Full Student Report';
 
     public function mount()
     {
@@ -218,7 +217,7 @@ class FullReport extends Component
                     'fullRecords' => [$studentId => $studentRecords],
                     'gradesRecords' => $this->gradesRecords->where('student.id', $studentId),
                 ],
-                'title' => __($this->title),
+                'title' => __('Full Student Report'),
                 'username' => auth()->user()->name,
             ])->render();
 
@@ -231,7 +230,7 @@ class FullReport extends Component
 
         $pdfContent = $mpdf->Output('', 'S');
         $pdfBase64 = base64_encode($pdfContent);
-        $fileName = __($this->title) . '.pdf';
+        $fileName = __('Full Student Report') . '.pdf';
         $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 

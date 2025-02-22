@@ -164,11 +164,13 @@ class StudentReportInAllGroups extends Component
                         $subject = $examGrade->exam_enrollment->subject;
                         $teacher = $examGrade->exam_enrollment->teacher;
 
+                        $gradeValue = $examGrade->grade ?? 0;
+
                         if ($examGrade->grade === null) {
                             return (object)[
                                 'exam_grade' => $examGrade,
-                                'grade_value' => '-', 
-                                'final_grade' => '-',
+                                'grade_value' => 0,
+                                'final_grade' => $examGrade->exam_enrollment->final_grade ?? 0,
                                 'grade_color' => '#ffffff',
                                 'grade_name' => __('the student did not attend the exam'),
                                 'subject_name' => $subject->name,
@@ -178,13 +180,13 @@ class StudentReportInAllGroups extends Component
                             ];
                         }
 
-                        $grading = $subject->calcGrade($examGrade->grade);
+                        $grading = $subject->calcGrade($gradeValue);
                         $gradeName = null;
                         $gradeColor = null;
 
                         if ($examGrade->exam_enrollment->grades) {
                             foreach ($examGrade->exam_enrollment->grades as $grade) {
-                                if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
+                                if ($gradeValue >= $grade->min_value && $gradeValue <= $grade->max_value) {
                                     $gradeName = $grade->grade_settings->translations->first()?->name;
                                     $gradeColor = $grade->grade_settings->color;
                                     break;
@@ -194,8 +196,8 @@ class StudentReportInAllGroups extends Component
 
                         return (object)[
                             'exam_grade' => $examGrade,
-                            'grade_value' => $examGrade->grade ?? 0, 
-                            'final_grade' => $examGrade->exam_enrollment->final_grade,
+                            'grade_value' => $gradeValue, 
+                            'final_grade' => $examGrade->exam_enrollment->final_grade ?? 0,
                             'grade_color' => $gradeColor ?? $grading['color'] ?? null,
                             'grade_name' => $gradeName ?? $grading['name'] ?? null,
                             'subject_name' => $subject->name,
@@ -221,11 +223,15 @@ class StudentReportInAllGroups extends Component
         if ($this->student_id && $this->from_date && $this->to_date) {
             $studentIds = in_array('all', $this->student_id) ? $this->students->pluck('id')->toArray() : $this->student_id;
 
-            $query = StudentTransactionDetail::with(['student', 'payment_status'])
-                ->whereIn('student_id', $studentIds)
-                ->whereBetween('payment_date', [$this->from_date . ' 00:00:00', $this->to_date . ' 23:59:59']);
+            $this->paymentRecords = [];
 
-            $this->paymentRecords = $query->get();
+            foreach ($studentIds as $studentId) {
+                $query = StudentTransactionDetail::with(['student', 'payment_status'])
+                    ->where('student_id', $studentId)
+                    ->whereBetween('payment_date', [$this->from_date . ' 00:00:00', $this->to_date . ' 23:59:59']);
+
+                $this->paymentRecords[$studentId] = $query->get();
+            }
         } else {
             $this->paymentRecords = [];
         }
@@ -247,24 +253,45 @@ class StudentReportInAllGroups extends Component
 
     public function generatePdf()
     {
-        $html = view('admin.pages.reports.print.student-report-in-all-groups', [
-            'data' => [
-                'fullRecords' => $this->fullRecords,
-                'gradesRecords' => $this->gradesRecords,
-                'paymentRecords' => $this->paymentRecords,
-            ],
-            'title' => __('Student Report In All Groups'),
-            'username' => auth()->user()->name,
-        ])->render();
+        $this->fetchFullRecords();
+        $this->fetchGrades();
+        $this->fetchPaymentRecords();
+
+        $groupedData = [];
+        foreach ($this->fullRecords as $studentId => $studentData) {
+            $groupedData[$studentId] = $studentData;
+        }
+
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
             'default_font' => 'dejavusans'
         ]);
-        $mpdf->WriteHTML($html);
+
+        foreach ($groupedData as $studentId => $studentData) {
+            $gradesRecords = $this->gradesRecords[$studentId];
+            $paymentRecords = $this->paymentRecords[$studentId];
+
+            $html = view('admin.pages.reports.print.student-report-in-all-groups', [
+                'data' => [
+                    'fullRecords' => $studentData,
+                    'gradesRecords' => $gradesRecords,
+                    'paymentRecords' => $paymentRecords,
+                ],
+                'title' => __('Student Report In All Groups'),
+                'username' => auth()->user()->name,
+            ])->render();
+
+            $mpdf->WriteHTML($html);
+
+            if ($studentId !== array_key_last($groupedData)) {
+                $mpdf->AddPage();
+            }
+        }
+
         $pdfContent = $mpdf->Output('', 'S');
         $pdfBase64 = base64_encode($pdfContent);
-        $fileName = __('Student Report In All Groups').'.pdf';
+        $fileName = __('Student Report In All Groups') . '.pdf';
         $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 

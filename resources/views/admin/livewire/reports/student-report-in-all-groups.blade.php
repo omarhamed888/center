@@ -31,14 +31,15 @@
             </div>
         </div>
     </div>
+
     <div wire:loading wire:target="fetchFullRecords" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
     </div>
-    @if($from_date && $to_date && $student_id)
 
-    <button class="no-print btn btn-primary" wire:click="generatePdf"><i class="fas fa-print ml-2"></i>{{__('Print PDF')}}</button>
+    @if($from_date && $to_date && $student_id)
+        <button class="no-print btn btn-primary" wire:click="generatePdf"><i class="fas fa-print ml-2"></i>{{__('Print PDF')}}</button>
 
         @foreach($fullRecords as $studentId => $studentData)
             @foreach($studentData as $groupId => $groupData)
@@ -50,7 +51,6 @@
                             <th width="15%">{{__('Study Class')}}</th>
                             <td>{{ $groupData['group']->study_class->name }}</td>
                         </tr>
-                        
                         <tr>
                             <th width="15%">{{__('Attendance Days')}}</th>
                             <td>{{ $groupData['attendance_count'] }}</td>
@@ -126,18 +126,17 @@
                             </thead>
                             <tbody>
                                 @forelse ($gradesRecords[$studentId][$groupId]['grades'] as $record)
-                                
                                     <tr>
-                                        <td>{{ $record->exam_grade->exam_enrollment->name ?? '-' }}</td>
-                                        <td>{{ $record->exam_date ?? '-' }}</td>
-                                        <td>{{ $record->exam_grade->exam_enrollment->teacher->name ?? '-' }}</td>
-                                        <td>{{ $record->exam_grade->exam_enrollment->subject->name ?? '-' }}</td>
-                                        <td>{{ $record->student->name ?? '-' }}</td>
-                                        <td>{{ $record->final_grade ?? '-' }}</td>
-                                        <td>{{ $record->grade_value ?? '-' }}</td>
+                                        <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
+                                        <td>{{ $record->exam_date }}</td>
+                                        <td>{{ $record->exam_grade->exam_enrollment->teacher->name }}</td>
+                                        <td>{{ $record->exam_grade->exam_enrollment->subject->name }}</td>
+                                        <td>{{ $record->student->name }}</td>
+                                        <td>{{ $record->final_grade }}</td>
+                                        <td>{{ $record->grade_value === 0 ? '-' : $record->grade_value }}</td>
                                         <td>
-                                            <span class="badge-dynamic" style="background-color: {{ $record->grade_color ?? '' }}">
-                                                {{ $record->grade_name ?? '-' }}
+                                            <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
+                                                {{ $record->grade_name }}
                                             </span>
                                         </td>
                                     </tr>
@@ -163,87 +162,83 @@
                     @endif
                 </div>
             @endforeach
-        @endforeach
 
-        @php
-            $totalFinalGrades = 0;
-            $totalStudentGrades = 0;
+            @php
+                $totalFinalGrades = 0;
+                $totalStudentGrades = 0;
 
-            foreach ($gradesRecords as $studentId => $studentData) {
-                foreach ($studentData as $groupId => $groupData) {
-                    $totalFinalGrades += collect($groupData['grades'])->sum('final_grade');
-                    $totalStudentGrades += collect($groupData['grades'])->sum('grade_value');
+                if (isset($gradesRecords[$studentId])) {
+                    foreach ($gradesRecords[$studentId] as $groupId => $groupData) {
+                        $totalFinalGrades += collect($groupData['grades'])->sum('final_grade');
+                        $totalStudentGrades += collect($groupData['grades'])->sum('grade_value');
+                    }
                 }
-            }
-        @endphp
+            @endphp
 
-        @if ($gradesRecords)
-            <div class="col-12 table-responsive mt-4">
-                <table class="table table-bordered mb-10 text-md-nowrap mt-4" style="margin-bottom: 30px;">
-                    <thead>
-                        <tr>
-                            <th colspan="4" style="text-align: center;"><h4>{{ __('Total Grades') }}</h4></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <th width="25%">{{ __('Total Final Grades') }}</th>
-                            <td width="25%">{{ $totalFinalGrades }}</td>
-                            <th width="25%">{{ __('Total Student Grades') }}</th>
-                            <td width="25%">{{ $totalStudentGrades }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        @endif
+            @if ($gradesRecords && isset($gradesRecords[$studentId]))
+                <div class="col-12 table-responsive mt-4">
+                    <table class="table table-bordered mb-10 text-md-nowrap mt-4" style="margin-bottom: 30px;">
+                        <thead>
+                            <tr>
+                                <th colspan="4" style="text-align: center;"><h4>{{ __('Total Grades') }}</h4></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th width="25%">{{ __('Total Final Grades') }}</th>
+                                <td width="25%">{{ $totalFinalGrades }}</td>
+                                <th width="25%">{{ __('Total Student Grades') }}</th>
+                                <td width="25%">{{ $totalStudentGrades }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            @endif
 
-        <div class="col-12 table-responsive mt-4">
-            <table class="table table-bordered mg-b-0 text-md-nowrap">
-                <thead>
-                    <tr>
-                        <th>{{ __('Payment Date') }}</th>
-                        <th>{{ __('Student Name') }}</th>
-                        <th>{{ __('Status') }}</th>
-                        <th>{{ __('Amount') }}</th>
-                        <th>{{ __('Discounted') }}</th>
-                        <th>{{ __('Paid') }}</th>
-                        <th>{{ __('Remain') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (isset($paymentRecords) && count($paymentRecords) > 0)
-                        @forelse ($paymentRecords as $record)
+            @if(isset($paymentRecords[$studentId]))
+                <div class="col-12 table-responsive mt-4">
+                    <table class="table table-bordered mb-10 text-md-nowrap">
+                        <thead>
                             <tr>
-                                <td>{{ $record->payment_date->format('Y-m-d') }}</td>
-                                <td>{{ $record->student->name }}</td>
-                                <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>
-                                <td>{{ number_format($record->amount, 2) }}</td>
-                                <td>{{ number_format($record->discounted, 2) }}</td>
-                                <td>{{ number_format($record->paid, 2) }}</td>
-                                <td>{{ number_format($record->remain, 2) }}</td>
+                                <th>{{ __('Payment Date') }}</th>
+                                <th>{{ __('Student Name') }}</th>
+                                <th>{{ __('Status') }}</th>
+                                <th>{{ __('Amount') }}</th>
+                                <th>{{ __('Discounted') }}</th>
+                                <th>{{ __('Paid') }}</th>
+                                <th>{{ __('Remain') }}</th>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="7" class="text-center">{{ __('No records to show.') }}</td>
-                            </tr>
-                        @endforelse
-                        @if($paymentRecords->isNotEmpty())
-                            <tr>
-                                <td colspan="3" class="text-right"><strong>{{ __('Total') }}</strong></td>
-                                <td><strong>{{ number_format($paymentRecords->sum('amount'), 2) }}</strong></td>
-                                <td><strong>{{ number_format($paymentRecords->sum('discounted'), 2) }}</strong></td>
-                                <td><strong>{{ number_format($paymentRecords->sum('paid'), 2) }}</strong></td>
-                                <td><strong>{{ number_format($paymentRecords->sum('remain'), 2) }}</strong></td>
-                            </tr>
-                        @endif
-                    @else
-                        <tr>
-                            <td colspan="7" class="text-center">{{ __('No records to show.') }}</td>
-                        </tr>
-                    @endif
-                </tbody>
-            </table>
-        </div>
+                        </thead>
+                        <tbody>
+                            @forelse ($paymentRecords[$studentId] as $record)
+                                <tr>
+                                    <td>{{ $record->payment_date->format('Y-m-d') }}</td>
+                                    <td>{{ $record->student->name }}</td>
+                                    <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>
+                                    <td>{{ number_format($record->amount, 2) }}</td>
+                                    <td>{{ number_format($record->discounted, 2) }}</td>
+                                    <td>{{ number_format($record->paid, 2) }}</td>
+                                    <td>{{ number_format($record->remain, 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="text-center">{{ __('No records to show.') }}</td>
+                                </tr>
+                            @endforelse
+                            @if(count($paymentRecords[$studentId]) > 0)
+                                <tr>
+                                    <td colspan="3" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
+                                    <td style="font-weight: bold;">{{ number_format(collect($paymentRecords[$studentId])->sum('amount'), 2) }}</td>
+                                    <td style="font-weight: bold;">{{ number_format(collect($paymentRecords[$studentId])->sum('discounted'), 2) }}</td>
+                                    <td style="font-weight: bold;">{{ number_format(collect($paymentRecords[$studentId])->sum('paid'), 2) }}</td>
+                                    <td style="font-weight: bold;">{{ number_format(collect($paymentRecords[$studentId])->sum('remain'), 2) }}</td>
+                                </tr>
+                            @endif
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        @endforeach
     @endif
 </div>
 

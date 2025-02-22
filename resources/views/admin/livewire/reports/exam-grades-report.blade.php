@@ -51,9 +51,15 @@
                             <td>{{ $studentGrade['student']->name }}</td>
                             <td>{{ $studentGrade['total_grade'] }}</td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $studentGrade['grade_color'] }};">
-                                    {{ $studentGrade['grade_name'] }}
-                                </span>
+                                @if ($studentGrade['total_grade'] == 0)
+                                    <span class="badge-dynamic" style="background-color: #ffffff;">
+                                        {{ __('the student did not attend the exam') }}
+                                    </span>
+                                @else
+                                    <span class="badge-dynamic" style="background-color: {{ $studentGrade['grade_color'] }};">
+                                        {{ $studentGrade['grade_name'] }}
+                                    </span>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
