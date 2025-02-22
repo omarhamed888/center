@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\FinancialManagement\GroupTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\StudentTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\TeacherGroupTransactionController;
 use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\SheetsController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -149,6 +150,10 @@ Route::prefix('reports')->group(function () {
     
     //PDF Print
     Route::get('print', [ReportsController::class, 'print'])->name('print');
+});
+
+Route::prefix('sheets-management')->group(function () {
+    Route::get('transaction-sheet', [SheetsController::class, 'transactions'])->name('transaction-sheet');
 });
 
 Route::prefix('users')->group(function () {
