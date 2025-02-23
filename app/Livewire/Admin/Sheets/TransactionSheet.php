@@ -23,6 +23,8 @@ class TransactionSheet extends Component
     public $attendanceRecords = [];
     public $groupSessions = [];
     public $months = [];
+    public $studyClassName;
+    public $groupName;
 
     public function mount()
     {
@@ -46,6 +48,8 @@ class TransactionSheet extends Component
         $this->to_date = null;
         $this->groupSessions = [];
         $this->months = [];
+        $this->studyClassName = null;
+        $this->groupName = null;
 
         $this->filteredGroups = Group::withTranslation()
             ->with(['group_sessions'])
@@ -70,6 +74,12 @@ class TransactionSheet extends Component
     {
         $this->selectedGroupId = $id;
 
+        $group = Group::find($id);
+        if ($group) {
+            $this->groupName = $group->name;
+            $this->studyClassName = $group->study_class->name;
+        }
+
         $this->groupSessions = GroupSession::where([
                 'group_id' => $id,
                 'academic_year_id' => $this->selectedAcademicYearId
@@ -85,15 +95,17 @@ class TransactionSheet extends Component
 
     public function render()
     {
-        $studentsWithMonths = collect($this->filteredStudents)->map(function ($student) {
+        $students = collect($this->filteredStudents)->map(function ($student) {
             return [
                 'id' => $student->id,
                 'name' => $student->name,
                 'months' => $this->months,
+                'group' => $this->groupName,
+                'study_class' => $this->studyClassName,
             ];
         });
 
-        $this->dispatch('updatePrintData', $studentsWithMonths->toArray());
+        $this->dispatch('updatePrintData', $students->toArray());
         return view('admin.livewire.sheets.transaction-sheet');
     }
 }

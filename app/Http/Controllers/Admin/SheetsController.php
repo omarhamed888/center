@@ -23,6 +23,9 @@ class sheetsController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:View Transactions', only: ['Transactions']),
+            new Middleware('permission:View Exam Grades Sheet', only: ['ExamGrades']),
+            new Middleware('permission:View Attendance Sheet', only: ['Attendance']),
+            new Middleware('permission:View Students Sheet', only: ['Students']),
         ];
     }
 
@@ -32,5 +35,25 @@ class sheetsController extends Controller implements HasMiddleware
     public function Transactions(Request $request)
     {
         return view('admin.pages.sheets.transactions');
+    }
+
+    public function ExamGrades(Request $request)
+    {
+        return view('admin.pages.sheets.exam-grades');
+    }
+
+    public function Attendance(Request $request)
+    {
+        return view('admin.pages.sheets.attendance');
+    }
+
+    public function Student(Request $request)
+    {
+        return view('admin.pages.sheets.students');
+    }
+
+    public function LateDues(Request $request)
+    {
+        return view('admin.pages.sheets.late-due');
     }
 }

@@ -30,10 +30,17 @@
                     'id' => $student->id,
                     'name' => $student->name,
                     'months' => $this->months,
+                    'group' => $this->groupName,
+                    'study_class' => $this->studyClassName,
                 ];
             })->toArray()
         ])
-        <div class="table-responsive mt-4">
+        <div class="mt-2 d-flex justify-content-center">
+            <p class="mx-3">{{ __('Study Class') }}: {{ $studyClassName }}</p>
+            <p class="mx-3">{{ __('Group') }}: {{ $groupName }}</p>
+        </div>
+
+        <div class="table-responsive mt-2">
             <table class="table table-bordered">
                 <thead>
                     <tr>

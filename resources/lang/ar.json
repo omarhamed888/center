@@ -199,6 +199,17 @@
     "Add Group": "إضافة مجموعة الدراسية",
     "Edit Group": "تعديل مجموعة الدراسية",
 
+    "Sheets Management" : "ادارة الشيتات",
+    "Transactions Sheet" : "شيت المصروفات",
+    "Exam Grades Sheet" : "شيت درجات الامتحانات",
+    "Attendance Sheet" : "شيت الغياب",
+    "Students Sheet" : "شيت بأسماء الطلاب",
+    
+    "View Transactions Sheet" : "عرض شيت المصروفات",
+    "View Exam Grades Sheet" : "عرض شيت درجات الامتحانات",
+    "View Attendance Sheet" : "عرض شيت الغياب",
+    "View Students Sheet" : "عرض شيت أسماء الطلاب",
+
     "Group Name": "اسم المجموعة",
     "Academic Years": "العام الدراسي",
     "Study Class": "الصف الدراسى",
@@ -574,5 +585,8 @@
     "September" : "سبتمبر",
     "October" : "اكتوبر",
     "November" : "نوفمبر",
-    "December" : "ديسمبر"
+    "December" : "ديسمبر",
+
+    "Sheets" : "الشيتات",
+    "Month" : "اسم الشهر"
 }

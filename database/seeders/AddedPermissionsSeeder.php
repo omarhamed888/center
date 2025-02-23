@@ -181,7 +181,11 @@ class AddedPermissionsSeeder extends Seeder
             "View Exam Grades Report",
 
             //sheets
-            "View Transactions",
+            "View Transactions Sheet",
+            "View Exam Grades Sheet",
+            "View Attendance Sheet",
+            "View Students Sheet",
+            "View Late Dues Sheet",
         ];
 
         $group_id = [
@@ -208,7 +212,7 @@ class AddedPermissionsSeeder extends Seeder
             4, 4, 4, 4, 
             3, 3, 3, 3, 
             5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
-            5
+            6, 6, 6, 6, 6
         ];
 
         if (Features::accessible('track-financials-feature')) {

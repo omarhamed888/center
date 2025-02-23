@@ -39,6 +39,10 @@ class PermissionGroupSeeder extends Seeder
             [
                 'ar' => [ 'group_name' => 'إدارة التقارير'],
                 'en' => [ 'group_name' => 'Report Management'],
+            ],
+            [
+                'ar' => [ 'group_name' => 'إدارة الشيتات'],
+                'en' => [ 'group_name' => 'Sheet Management'],
             ]
         ];
 

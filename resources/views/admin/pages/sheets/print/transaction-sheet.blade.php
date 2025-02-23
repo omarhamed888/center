@@ -1,6 +1,12 @@
 @include('admin.pages.reports.print.header')
 
-<table>
+<div class="mt-2 d-flex justify-content-center align-items-center w-100" style="gap: 50px; text-align: center;">
+    <span>{{ __('Study Class') }}: {{ $data[0]['study_class'] }}</span>
+    <span>&nbsp;&nbsp;&nbsp;&nbsp;</span>
+    <span>{{ __('Group') }}: {{ $data[0]['group'] }}</span>
+</div>
+
+<table class="table" style="margin-top: 20px;">
     <thead>
         <tr>
             <th>{{ __('Student Name') }}</th>
