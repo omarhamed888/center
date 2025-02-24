@@ -14,11 +14,14 @@ use App\Models\Teacher;
 use App\Models\StudyClass;
 use App\Models\Group;
 use App\Models\GroupSchedule;
+use Illuminate\Support\Facades\App;
 use Mpdf\Mpdf;
-use DataTables;
+use Modules\AdminRoleAuthModule\RepositoryInterface\RolesRepositoryInterface;
 
 class sheetsController extends Controller implements HasMiddleware
 {
+    protected $studentRepository;
+
     public static function middleware(): array
     {
         return [
@@ -27,6 +30,11 @@ class sheetsController extends Controller implements HasMiddleware
             new Middleware('permission:View Attendance Sheet', only: ['Attendance']),
             new Middleware('permission:View Students Sheet', only: ['Students']),
         ];
+    }
+
+    public function __construct(RolesRepositoryInterface $roleRepository)
+    {
+        $this->studentRepository = App::make('StudentCrudRepository');
     }
 
     /**
@@ -55,5 +63,11 @@ class sheetsController extends Controller implements HasMiddleware
     public function LateDues(Request $request)
     {
         return view('admin.pages.sheets.late-due');
+    }
+
+    public function StudentsCodes(Request $request)
+    {
+        $students = $this->studentRepository->getAll();
+        return view('admin.pages.sheets.students-codes', compact('students'));
     }
 }

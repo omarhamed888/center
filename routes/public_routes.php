@@ -158,6 +158,7 @@ Route::prefix('sheets-management')->group(function () {
 	Route::get('attendance-sheet', [SheetsController::class, 'attendance'])->name('attendance-sheet');
 	Route::get('student-sheet', [SheetsController::class, 'student'])->name('student-sheet');
 	Route::get('late-due-sheet', [SheetsController::class, 'lateDues'])->name('late-due-sheet');
+	Route::get('students-codes-sheet', [SheetsController::class, 'studentsCodes'])->name('students-codes-sheet');
 });
 
 Route::prefix('users')->group(function () {

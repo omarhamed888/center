@@ -588,5 +588,9 @@
     "December" : "ديسمبر",
 
     "Sheets" : "الشيتات",
-    "Month" : "اسم الشهر"
+    "Month" : "اسم الشهر",
+    "Late Dues Sheet" : "شيت الاستحقاقات المتأخرة",
+    "Late Due Months" : "الشهور المتأخرة",
+    "Total Late Due" : "القيمة الإجمالية المستحقة",
+    "Students Codes Sheet" : "شيت أكواد الطلاب"
 }

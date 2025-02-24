@@ -186,6 +186,7 @@ class AddedPermissionsSeeder extends Seeder
             "View Attendance Sheet",
             "View Students Sheet",
             "View Late Dues Sheet",
+            "View Students Codes Sheet",
         ];
 
         $group_id = [
@@ -212,7 +213,7 @@ class AddedPermissionsSeeder extends Seeder
             4, 4, 4, 4, 
             3, 3, 3, 3, 
             5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
-            6, 6, 6, 6, 6
+            6, 6, 6, 6, 6, 6
         ];
 
         if (Features::accessible('track-financials-feature')) {

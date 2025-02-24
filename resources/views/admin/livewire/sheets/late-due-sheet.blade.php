@@ -22,6 +22,19 @@
     </div>
 
     @if($selectedAcademicYearId && $selectedGroupId)
+        @livewire('admin.reports.print-pdf', [
+            'title' => __('Late Dues Sheet'),
+            'view' => 'admin.pages.sheets.print.late-due-sheet',
+            'data' => collect($filteredStudents)->map(function ($student) {
+                return [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'group' => $this->groupName,
+                    'study_class' => $this->studyClassName,
+                    'studentsWithLateDues' => $this->studentsWithLateDues,
+                ];
+            })->toArray()
+        ])
         <div class="mt-2 d-flex justify-content-center">
             <p class="mx-3">{{ __('Study Class') }}: {{ $studyClassName }}</p>
             <p class="mx-3">{{ __('Group') }}: {{ $groupName }}</p>
@@ -45,7 +58,7 @@
                             <td>
                                 <ul>
                                     @foreach($student['late_due_months'] as $month => $amount)
-                                        <li>{{ $month }}: {{ $amount }}</li>
+                                        <li>{{ __($month) }}</li>
                                     @endforeach
                                 </ul>
                             </td>

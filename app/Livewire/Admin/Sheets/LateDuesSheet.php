@@ -10,6 +10,7 @@ use App\Models\AcademicYear;
 use App\Models\StudyClass;
 use Carbon\Carbon;
 use App\Repositories\DBStudentTransactionRepository;
+use App\Models\StudentGroup;
 
 class LateDuesSheet extends Component
 {
@@ -69,7 +70,7 @@ class LateDuesSheet extends Component
             $endDate = Carbon::parse($academicYear->end_date);
 
             while ($startDate->lte($endDate)) {
-                $this->months[] = $startDate->format('m');
+                $this->months[] = $startDate->format('F');
                 $startDate->addMonth();
             }
         }
@@ -105,27 +106,35 @@ class LateDuesSheet extends Component
         $this->studentsWithLateDues = [];
 
         $group = Group::find($this->selectedGroupId);
-        if (!$group) {
-            return;
-        }
-
         $monthlyPayment = $group->payment_student;
 
         $academicYear = AcademicYear::find($this->selectedAcademicYearId);
-        if (!$academicYear) {
-            return;
-        }
-
-        $startDate = Carbon::parse($academicYear->start_date);
-        $endDate = Carbon::now();
-
-        $allMonths = [];
-        while ($startDate->lte($endDate)) {
-            $allMonths[] = $startDate->format('F Y');
-            $startDate->addMonth();
-        }
+        $academicYearStartDate = Carbon::parse($academicYear->start_date);
+        $academicYearEndDate = Carbon::parse($academicYear->end_date);
+        $currentDate = Carbon::now();
 
         foreach ($this->filteredStudents as $student) {
+            $studentGroup = StudentGroup::where([
+                'student_id' => $student->id,
+                'group_id' => $this->selectedGroupId,
+                'academic_year_id' => $this->selectedAcademicYearId,
+            ])->first();
+
+            $joinDate = Carbon::parse($studentGroup->created_at);
+
+            if ($joinDate->lt($academicYearStartDate)) {
+                $joinDate = $academicYearStartDate;
+            }
+
+            $allMonths = [];
+            $startDate = $joinDate->copy();
+            $endDate = $currentDate->lt($academicYearEndDate) ? $currentDate : $academicYearEndDate;
+
+            while ($startDate->lte($endDate)) {
+                $allMonths[] = $startDate->format('F');
+                $startDate->addMonth();
+            }
+
             $studentTransactions = $this->studentTransactionRepo->getStudentPayments(
                 $this->selectedGroupId,
                 $student->id,
@@ -133,48 +142,44 @@ class LateDuesSheet extends Component
                 false
             );
 
-            if ($studentTransactions->isEmpty()) {
-                $lateDueMonths = [];
-                $totalLateDue = 0;
+            $existingMonths = $studentTransactions->pluck('payment_date')->map(function ($date) {
+                return Carbon::parse($date)->format('F');
+            })->toArray();
 
-                foreach ($allMonths as $month) {
-                    $lateDueMonths[$month] = $monthlyPayment;
-                    $totalLateDue += $monthlyPayment;
-                }
+            $missingMonths = array_diff($allMonths, $existingMonths);
 
+            $lateDueMonths = [];
+            $totalLateDue = 0;
+
+            foreach ($missingMonths as $month) {
+                $lateDueMonths[$month] = $monthlyPayment;
+                $totalLateDue += $monthlyPayment;
+            }
+
+            if (!empty($lateDueMonths)) {
                 $this->studentsWithLateDues[] = [
                     'name' => $student->name,
                     'late_due_months' => $lateDueMonths,
                     'total_late_due' => $totalLateDue,
                 ];
-            } else {
-                $existingMonths = $studentTransactions->pluck('payment_date')->map(function ($date) {
-                    return Carbon::parse($date)->format('F Y');
-                })->toArray();
-
-                $missingMonths = array_diff($allMonths, $existingMonths);
-
-                if (!empty($missingMonths)) {
-                    $lateDueMonths = [];
-                    $totalLateDue = 0;
-
-                    foreach ($missingMonths as $month) {
-                        $lateDueMonths[$month] = $monthlyPayment;
-                        $totalLateDue += $monthlyPayment;
-                    }
-
-                    $this->studentsWithLateDues[] = [
-                        'name' => $student->name,
-                        'late_due_months' => $lateDueMonths,
-                        'total_late_due' => $totalLateDue,
-                    ];
-                }
             }
         }
     }
 
     public function render()
     {
+        $students = collect($this->filteredStudents)->map(function ($student) {
+            return [
+                'id' => $student->id,
+                'name' => $student->name,
+                'group' => $this->groupName,
+                'study_class' => $this->studyClassName,
+                'studentsWithLateDues' => $this->studentsWithLateDues,
+            ];
+        });
+
+        $this->dispatch('updatePrintData', $students->toArray());
+
         return view('admin.livewire.sheets.late-due-sheet');
     }
 }
