@@ -53,7 +53,15 @@
     </div>
 
     <div class="row">
-        
+        <div class="mb-3 col-3">
+            <label>{{ __('Max Grade') }}</label>
+            <input type="number" class="form-control" wire:model.live="maxGrade" />
+        </div>
+
+        <div class="mb-3 col-3">
+            <label>{{ __('Min Grade') }}</label>
+            <input type="number" class="form-control" wire:model.live="minGrade" />
+        </div>
 
         <div class="mb-3 col-3">
             <label>{{ __('From Date') }}</label>

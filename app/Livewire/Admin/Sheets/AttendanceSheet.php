@@ -15,7 +15,7 @@ class AttendanceSheet extends Component
 {
     public $academicYears = [];
     public $selectedAcademicYearId;
-    public $selectedGroupId;
+    public $selectedGroupId = ['all'];
     public $filteredGroups = [];
     public $filteredStudents = [];
     public $months = [];
@@ -37,13 +37,12 @@ class AttendanceSheet extends Component
     {
         $this->selectedAcademicYearId = $id;
 
-        $this->selectedGroupId = null;
+        $this->selectedGroupId = ['all'];
         $this->filteredGroups = [];
         $this->filteredStudents = [];
         $this->months = [];
         $this->studyClassName = null;
         $this->groupName = null;
-
 
         $this->filteredGroups = Group::withTranslation()
             ->with(['group_sessions'])
@@ -51,6 +50,8 @@ class AttendanceSheet extends Component
                 $q->where('academic_year_id', $id);
             })
             ->whereHas('student_group')->get();
+
+        $this->dispatch('updateSelect2Options', $this->filteredGroups);
 
         $academicYear = AcademicYear::find($id);
         if ($academicYear) {
@@ -64,31 +65,35 @@ class AttendanceSheet extends Component
         }
     }
 
-    public function selectGroup($id)
+    public function selectGroup($groupIds)
     {
-        $this->selectedGroupId = $id;
+        $this->selectedGroupId = $groupIds;
 
-        $this->selectedMonth = null;
-        $this->examNames = [];
-        $this->selectedMonthName = null;
-
-        $group = Group::find($id);
-        if ($group) {
-            $this->groupName = $group->name;
-            $this->studyClassName = $group->study_class->name;
+        if (in_array('all', $groupIds)) {
+            $this->filteredStudents = Student::whereHas('student_group', function ($query) {
+                $query->where('academic_year_id', $this->selectedAcademicYearId);
+            })
+            ->orderBy('name', 'asc')
+            ->get();
+        } else {
+            $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($groupIds) {
+                $query->whereIn('group_id', $groupIds);
+                $query->where('academic_year_id', $this->selectedAcademicYearId);
+            })
+            ->orderBy('name', 'asc')
+            ->get();
         }
 
-        $this->groupSessions = GroupSession::where([
-                'group_id' => $id,
-                'academic_year_id' => $this->selectedAcademicYearId
-            ])->get();
-
-        $this->filteredStudents = collect(Student::whereHas('student_group', function ($query) use ($id) {
-            $query->where('group_id', $id);
-            $query->where('academic_year_id', $this->selectedAcademicYearId);
-        })
-        ->orderBy('name', 'asc')
-        ->get());
+        if ($this->selectedGroupId && !in_array('all', $this->selectedGroupId)) {
+            $group = Group::find($this->selectedGroupId[0]);
+            if ($group) {
+                $this->groupName = $group->name;
+                $this->studyClassName = $group->study_class->name;
+            }
+        } else {
+            $this->groupName = null;
+            $this->studyClassName = null;
+        }
     }
 
     public function selectMonth($month)

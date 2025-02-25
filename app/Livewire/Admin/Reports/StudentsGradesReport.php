@@ -22,6 +22,8 @@ class StudentsGradesReport extends Component
     public $filteredExams = [];
     public $student_id;
     public $gradesRecords = [];
+    public $minGrade;
+    public $maxGrade;
 
     public function mount()
     {
@@ -123,6 +125,14 @@ class StudentsGradesReport extends Component
                 });
             }
 
+            if ($this->minGrade !== null && $this->minGrade !== '') {
+                $query->where('grade', '>=', $this->minGrade);
+            }
+
+            if ($this->maxGrade !== null && $this->maxGrade !== '') {
+                $query->where('grade', '<=', $this->maxGrade);
+            }
+
             $this->gradesRecords = $query->get()->map(function ($examGrade) {
                 $subject = $examGrade->exam_enrollment->subject;
 
@@ -163,6 +173,16 @@ class StudentsGradesReport extends Component
         } else {
             $this->gradesRecords = [];
         }
+    }
+
+    public function updatedMinGrade()
+    {
+        $this->fetchGrades();
+    }
+
+    public function updatedMaxGrade()
+    {
+        $this->fetchGrades();
     }
 
     public function updatedFromDate()

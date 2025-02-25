@@ -10,14 +10,16 @@
             </select>
         </div>
 
-        <div class="mb-3 col-4">
-            <label>{{ __('Groups') }}</label>
-            <select class="form-control select2" wire:model="selectedGroupId" wire:change="selectGroup($event.target.value)">
-                <option value="all" selected>{{ __('Select Group') }}</option>
-                @foreach($filteredGroups as $group)
-                    <option value="{{ $group->id }}">{{ $group->name }}</option>
-                @endforeach
-            </select>
+        <div class="col-lg-4 mg-t-20 mg-lg-t-0">
+            <div class="form-group w-100" wire:ignore>
+                <label class="form-label mb-2">{{__('Groups')}}</label>
+                <select class="form-control select2-multi" wire:model="selectedGroupId" multiple="multiple">
+                    <option value="all" selected>{{ __('All') }}</option>
+                    @foreach($filteredGroups as $group)
+                        <option value="{{ $group->id }}">{{ $group->name }}</option>
+                    @endforeach
+                </select>
+            </div>
         </div>
 
         <div class="mb-3 col-4">
@@ -75,3 +77,38 @@
         </div>
     @endif
 </div>
+
+@push('js')
+    <script type="text/javascript">
+        function initSelect2Drop() {
+            $('.select2-multi').select2({
+                language: "{{ app()->getLocale() }}",
+                dir: "{{ session()->get('rtl', 1)?'rtl':'ltr' }}",
+                placeholder: "{{ __('Search...') }}",
+            });
+
+            $('.select2-multi').on('change', function (e) {
+                const groupIds = $(this).val();
+                if (groupIds.includes('all')) {
+                    @this.set('selectedGroupId', ['all']);
+                } else {
+                    @this.set('selectedGroupId', groupIds);
+                }
+                @this.call('selectGroup', groupIds);
+            });
+        }
+
+        Livewire.on('updateSelect2Options', (options) => {
+            const $select = $('.select2-multi');
+            $select.empty();
+            options.forEach((option) => {
+                option.forEach((one) => {
+                    const newOption = new Option(one.name, one.id, false, false);
+                    $select.append(newOption).trigger('change');
+                });
+            });
+            $select.select2('destroy');
+            $select.select2();
+        });
+    </script>
+@endpush

@@ -592,5 +592,7 @@
     "Late Dues Sheet" : "شيت الاستحقاقات المتأخرة",
     "Late Due Months" : "الشهور المتأخرة",
     "Total Late Due" : "القيمة الإجمالية المستحقة",
-    "Students Codes Sheet" : "شيت أكواد الطلاب"
+    "Students Codes Sheet" : "شيت أكواد الطلاب",
+    "Max Grade" : "الحد الأدنى",
+    "Min Grade" : "الحد الأقصى"
 }
