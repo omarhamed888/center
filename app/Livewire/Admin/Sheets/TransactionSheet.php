@@ -15,7 +15,7 @@ class TransactionSheet extends Component
     public $groups, $academicYears = [];
     public $from_date, $to_date;
     public $selectedAcademicYearId;
-    public $selectedGroupId;
+    public $selectedGroupId = [];
     public $selectedSessionId;
     public $filteredGroups = [];
     public $filteredStudents = [];
@@ -25,7 +25,7 @@ class TransactionSheet extends Component
     public $months = [];
     public $studyClassName;
     public $groupName;
-
+    public $loading = false;
     public function mount()
     {
         $this->academicYears = AcademicYear::where('active', 1)
@@ -38,7 +38,7 @@ class TransactionSheet extends Component
     {
         $this->selectedAcademicYearId = $id;
 
-        $this->selectedGroupId = null;
+        $this->selectedGroupId = [];
         $this->student_id = null;
         $this->filteredGroups = [];
         $this->filteredStudents = [];
@@ -51,12 +51,16 @@ class TransactionSheet extends Component
         $this->studyClassName = null;
         $this->groupName = null;
 
+        $this->loading = true;
+
         $this->filteredGroups = Group::withTranslation()
-            ->with(['group_sessions'])
+            ->with(['group_sessions', 'study_class'])
             ->whereHas('group_sessions', function ($q) use ($id) {
                 $q->where('academic_year_id', $id);
             })
             ->whereHas('student_group')->get();
+
+        $this->dispatch('updateSelect2Options', $this->filteredGroups);
 
         $academicYear = AcademicYear::find($id);
         if ($academicYear) {
@@ -68,44 +72,65 @@ class TransactionSheet extends Component
                 $startDate->addMonth();
             }
         }
+
+        $this->loading = false;
     }
 
-    public function selectGroup($id)
+    public function selectGroup($groupIds)
     {
-        $this->selectedGroupId = $id;
+        $this->selectedGroupId = $groupIds;
 
-        $group = Group::find($id);
-        if ($group) {
-            $this->groupName = $group->name;
-            $this->studyClassName = $group->study_class->name;
+        $this->filteredStudents = [];
+
+        if (empty($groupIds)) {
+            $groupIds = $this->filteredGroups->pluck('id')->toArray();
         }
 
-        $this->groupSessions = GroupSession::where([
-                'group_id' => $id,
-                'academic_year_id' => $this->selectedAcademicYearId
-            ])->get();
+        foreach ($groupIds as $groupId) {
+            if ($groupId === 'all') {
+                $this->filteredStudents = collect(Student::whereHas('student_group', function ($query) {
+                    $query->where('academic_year_id', $this->selectedAcademicYearId);
+                })
+                ->orderBy('name', 'asc')
+                ->get());
+                break;
+            } else {
+                $group = Group::find($groupId);
 
-        $this->filteredStudents = collect(Student::whereHas('student_group', function ($query) use ($id) {
-            $query->where('group_id', $id);
-            $query->where('academic_year_id', $this->selectedAcademicYearId);
-        })
-        ->orderBy('name', 'asc')
-        ->get());
+                $this->groupSessions[$groupId] = GroupSession::where([
+                    'group_id' => $groupId,
+                    'academic_year_id' => $this->selectedAcademicYearId
+                ])->get();
+
+                $this->filteredStudents[$groupId] = collect(Student::whereHas('student_group', function ($query) use ($groupId) {
+                    $query->where('group_id', $groupId);
+                    $query->where('academic_year_id', $this->selectedAcademicYearId);
+                })
+                ->orderBy('name', 'asc')
+                ->get());
+            }
+        }
     }
 
     public function render()
     {
-        $students = collect($this->filteredStudents)->map(function ($student) {
-            return [
-                'id' => $student->id,
-                'name' => $student->name,
-                'months' => $this->months,
-                'group' => $this->groupName,
-                'study_class' => $this->studyClassName,
-            ];
-        });
+        $students = [];
+        foreach ($this->filteredStudents as $groupId => $groupStudents) {
+            $group = $this->filteredGroups->firstWhere('id', $groupId);
+            $studyClassName = $group->study_class->name;
 
-        $this->dispatch('updatePrintData', $students->toArray());
+            $students[$groupId] = $groupStudents->map(function ($student) use ($studyClassName) {
+                return [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'months' => $this->months,
+                    'group' => $this->groupName,
+                    'study_class' => $studyClassName,
+                ];
+            });
+        }
+
+        $this->dispatch('updatePrintData', $students);
         return view('admin.livewire.sheets.transaction-sheet');
     }
 }
