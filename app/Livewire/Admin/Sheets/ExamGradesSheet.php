@@ -5,9 +5,7 @@ namespace App\Livewire\Admin\Sheets;
 use Livewire\Component;
 use App\Models\Student;
 use App\Models\Group;
-use App\Models\GroupSession;
 use App\Models\AcademicYear;
-use App\Models\StudyClass;
 use App\Models\ExamEnrollment;
 use Carbon\Carbon;
 
@@ -18,12 +16,12 @@ class ExamGradesSheet extends Component
     public $selectedGroupId;
     public $filteredGroups = [];
     public $filteredStudents = [];
-    public $months = [];
     public $studyClassName;
     public $groupName;
-    public $selectedMonth;
     public $examNames = [];
-    public $selectedMonthName;
+    public $groupExams = [];
+    public $months = [];
+    public $selectedMonth;
 
     public function mount()
     {
@@ -40,23 +38,30 @@ class ExamGradesSheet extends Component
         $this->selectedGroupId = null;
         $this->filteredGroups = [];
         $this->filteredStudents = [];
-        $this->months = [];
         $this->studyClassName = null;
         $this->groupName = null;
-
+        $this->examNames = [];
+        $this->groupExams = [];
+        $this->selectedMonth = null;
 
         $this->filteredGroups = Group::withTranslation()
-            ->with(['group_sessions'])
-            ->whereHas('group_sessions', function ($q) use ($id) {
-                $q->where('academic_year_id', $id);
+            ->whereHas('student_group', function ($query) use ($id) {
+                $query->where('academic_year_id', $id);
             })
-            ->whereHas('student_group')->get();
+            ->get();
 
-        $academicYear = AcademicYear::find($id);
+        $this->calculateMonths($id);
+        $this->dispatch('updateSelect2Options', $this->filteredGroups);
+    }
+
+    public function calculateMonths($academicYearId)
+    {
+        $academicYear = AcademicYear::find($academicYearId);
         if ($academicYear) {
             $startDate = Carbon::parse($academicYear->start_date);
             $endDate = Carbon::parse($academicYear->end_date);
 
+            $this->months = [];
             while ($startDate->lte($endDate)) {
                 $this->months[] = $startDate->format('m');
                 $startDate->addMonth();
@@ -64,62 +69,93 @@ class ExamGradesSheet extends Component
         }
     }
 
-    public function selectGroup($id)
+    public function selectMonth($month)
     {
-        $this->selectedGroupId = $id;
+        $this->selectedMonth = $month;
 
-        $this->selectedMonth = null;
+        $this->filteredStudents = [];
+        $this->selectedGroupId = null;
+        $this->groupExams = [];
+
+        foreach ($this->filteredGroups as $group) {
+            $exams = ExamEnrollment::where('group_id', $group->id)
+                ->where('academic_year_id', $this->selectedAcademicYearId)
+                ->whereMonth('test_date', $month)
+                ->pluck('name')
+                ->unique()
+                ->toArray();
+
+            $this->groupExams[$group->id] = $exams;
+
+            $students = Student::whereHas('student_group', function ($query) use ($group) {
+                $query->where('group_id', $group->id);
+                $query->where('academic_year_id', $this->selectedAcademicYearId);
+            })
+            ->orderBy('name', 'asc')
+            ->get();
+
+            $this->filteredStudents[$group->id] = $students;
+        }
+    }
+
+    public function selectGroup($groupIds)
+    {
+        $this->selectedGroupId = $groupIds;
+        $this->filteredStudents = [];
         $this->examNames = [];
         $this->selectedMonthName = null;
 
-        $group = Group::find($id);
-        if ($group) {
-            $this->groupName = $group->name;
-            $this->studyClassName = $group->study_class->name;
+        if (empty($groupIds)) {
+            $this->filteredGroups = Group::withTranslation()
+                ->whereHas('student_group', function ($query) {
+                    $query->where('academic_year_id', $this->selectedAcademicYearId);
+                })
+                ->get();
+        } else {
+            $this->filteredGroups = Group::withTranslation()
+                ->whereHas('student_group', function ($query) {
+                    $query->where('academic_year_id', $this->selectedAcademicYearId);
+                })
+                ->whereIn('id', $groupIds)
+                ->get();
         }
 
-        $this->groupSessions = GroupSession::where([
-                'group_id' => $id,
-                'academic_year_id' => $this->selectedAcademicYearId
-            ])->get();
+        foreach ($this->filteredGroups as $group) {
+            $students = Student::whereHas('student_group', function ($query) use ($group) {
+                $query->where('group_id', $group->id);
+                $query->where('academic_year_id', $this->selectedAcademicYearId);
+            })
+            ->orderBy('name', 'asc')
+            ->get();
 
-        $this->filteredStudents = collect(Student::whereHas('student_group', function ($query) use ($id) {
-            $query->where('group_id', $id);
-            $query->where('academic_year_id', $this->selectedAcademicYearId);
-        })
-        ->orderBy('name', 'asc')
-        ->get());
-    }
-
-    public function selectMonth($month)
-    {
-        if ($this->selectedGroupId && $month) {
-            $this->examNames = ExamEnrollment::where('group_id', $this->selectedGroupId)
-                ->whereMonth('test_date', $month)
-                ->pluck('name')
-                ->toArray();
-
-            $this->selectedMonthName = Carbon::createFromFormat('m', $month)->format('F');
-        } else {
-            $this->examNames = [];
-            $this->selectedMonthName = null;
+            if ($students->isNotEmpty()) {
+                $this->filteredStudents[$group->id] = $students;
+            }
         }
     }
 
     public function render()
     {
-        $students = collect($this->filteredStudents)->map(function ($student) {
-            return [
-                'id' => $student->id,
-                'name' => $student->name,
-                'exams' => $this->examNames,
-                'group' => $this->groupName,
-                'study_class' => $this->studyClassName,
-                'month' => $this->selectedMonthName,
-            ];
-        });
+        $students = collect($this->filteredStudents)->map(function ($students, $groupId) {
+            return collect($students)->map(function ($student) use ($groupId) {
+                $group = $this->filteredGroups->firstWhere('id', $groupId);
+                $studyClassName = $group->study_class->name;
+                $groupName = $group->name;
+                $monthName = $this->selectedMonth ? Carbon::createFromFormat('m', $this->selectedMonth)->format('F') : null;
 
-        $this->dispatch('updatePrintData', $students->toArray());
+                return [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'exams' => $this->groupExams[$groupId] ?? [],
+                    'group' => $groupName,
+                    'study_class' => $studyClassName,
+                    'month' => $monthName,
+                ];
+            });
+        })->flatten(1)->toArray();
+
+        $this->dispatch('updatePrintData', $students);
+
         return view('admin.livewire.sheets.exam-grades-sheet');
     }
 }

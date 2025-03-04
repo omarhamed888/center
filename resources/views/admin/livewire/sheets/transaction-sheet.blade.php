@@ -14,7 +14,6 @@
             <div class="form-group w-100" wire:ignore>
                 <label class="form-label mb-2">{{__('Groups')}}</label>
                 <select class="form-control select2-multi" wire:model="selectedGroupId" multiple="multiple">
-                    <option value="all" selected>{{ __('All') }}</option>
                     @foreach($filteredGroups as $group)
                         <option value="{{ $group->id }}">{{ $group->name }}</option>
                     @endforeach
@@ -23,36 +22,17 @@
         </div>
     </div>
 
-    <div wire:loading wire:target="selectAcademicYear" class="text-center mg-b-20 mb-4 mt-2 w-100">
+    <div wire:loading wire:target="selectGroup" class="text-center mg-b-20 mb-4 mt-2 w-100">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
     </div>
 
-    @if($selectedAcademicYearId && !$loading)
+    @if($selectedAcademicYearId)
         @php
             $groups = empty($selectedGroupId) ? $filteredGroups : collect($filteredGroups)->whereIn('id', $selectedGroupId);
             $combinedStudents = [];
         @endphp
-
-        @foreach($groups as $group)
-            @php
-                $groupId = $group->id;
-                $groupName = $group->name;
-                $studyClassName = $group->study_class->name;
-                $students = $filteredStudents[$groupId] ?? [];
-
-                foreach ($students as $student) {
-                    $combinedStudents[] = [
-                        'id' => $student->id,
-                        'name' => $student->name,
-                        'months' => $this->months,
-                        'group' => $groupName,
-                        'study_class' => $studyClassName,
-                    ];
-                }
-            @endphp
-        @endforeach
 
         @livewire('admin.sheets.print-pdf', [
             'title' => __('Transactions Sheet'),
@@ -68,33 +48,35 @@
                 $students = $filteredStudents[$groupId] ?? [];
             @endphp
 
-            <div class="mt-2 d-flex justify-content-center">
-                <p class="mx-3">{{ __('Study Class') }}: {{ $studyClassName }}</p>
-                <p class="mx-3">{{ __('Group') }}: {{ $groupName }}</p>
-            </div>
+            @if(!empty($students))
+                <div class="mt-2 d-flex justify-content-center">
+                    <p class="mx-3">{{ __('Study Class') }}: {{ $studyClassName }}</p>
+                    <p class="mx-3">{{ __('Group') }}: {{ $groupName }}</p>
+                </div>
 
-            <div class="table-responsive mt-2">
-                <table class="table table-bordered">
-                    <thead>
-                        <tr>
-                            <th>{{ __('Student Name') }}</th>
-                            @foreach($months as $month)
-                                <th>{{ trans(\Carbon\Carbon::createFromFormat('m', $month)->format('F')) }}</th>
-                            @endforeach
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($students as $student)
+                <div class="table-responsive mt-2">
+                    <table class="table table-bordered">
+                        <thead>
                             <tr>
-                                <td>{{ $student->name }}</td>
+                                <th>{{ __('Student Name') }}</th>
                                 @foreach($months as $month)
-                                    <td></td>
+                                    <th>{{ trans(\Carbon\Carbon::createFromFormat('m', $month)->format('F')) }}</th>
                                 @endforeach
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @foreach($students as $student)
+                                <tr>
+                                    <td>{{ $student->name }}</td>
+                                    @foreach($months as $month)
+                                        <td></td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         @endforeach
     @endif
 </div>

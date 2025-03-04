@@ -27,30 +27,28 @@ class PrintPdf extends Component
     public function generatePdf()
     {
         $groupedData = collect($this->data)->groupBy('group');
-
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
             'default_font' => 'dejavusans'
         ]);
 
-        foreach ($groupedData as $groupId => $records) {
+        foreach ($groupedData as $groupName => $groupData) {
             $html = view($this->view, [
-                'data' => $records,
+                'data' => $groupData,
                 'title' => $this->title,
                 'username' => auth()->user()->name,
             ])->render();
 
             $mpdf->WriteHTML($html);
-
-            if ($groupId !== $groupedData->keys()->last()) {
+            if ($groupName !== $groupedData->keys()->last()) {
                 $mpdf->AddPage();
             }
         }
-
         $pdfContent = $mpdf->Output('', 'S');
         $pdfBase64 = base64_encode($pdfContent);
         $fileName = $this->title . '.pdf';
+
         $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 
