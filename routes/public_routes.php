@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\FinancialManagement\GroupTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\StudentTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\TeacherGroupTransactionController;
 use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\SheetsController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -149,6 +150,15 @@ Route::prefix('reports')->group(function () {
     
     //PDF Print
     Route::get('print', [ReportsController::class, 'print'])->name('print');
+});
+
+Route::prefix('sheets-management')->group(function () {
+    Route::get('transaction-sheet', [SheetsController::class, 'transactions'])->name('transaction-sheet');
+	Route::get('exam-grades-sheet', [SheetsController::class, 'examGrades'])->name('exam-grades-sheet');
+	Route::get('attendance-sheet', [SheetsController::class, 'attendance'])->name('attendance-sheet');
+	Route::get('student-sheet', [SheetsController::class, 'student'])->name('student-sheet');
+	Route::get('late-due-sheet', [SheetsController::class, 'lateDues'])->name('late-due-sheet');
+	Route::get('students-codes-sheet', [SheetsController::class, 'studentsCodes'])->name('students-codes-sheet');
 });
 
 Route::prefix('users')->group(function () {

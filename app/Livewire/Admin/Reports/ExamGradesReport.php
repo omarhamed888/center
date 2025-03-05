@@ -103,6 +103,10 @@ class ExamGradesReport extends Component
                 ];
             }
 
+            usort($this->studentsWithGrades, function ($a, $b) {
+                return $b['total_grade'] <=> $a['total_grade'];
+            });
+
             if (!$hasExams) {
                 $this->exists = true;
                 $this->studentsWithGrades = [];

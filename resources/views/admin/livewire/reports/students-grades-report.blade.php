@@ -9,7 +9,7 @@
 
 <div x-data x-init="$nextTick(() => initSelect2Drop());">
     <div class="row mt-3">
-        <div class="mb-3 col-4">
+        <div class="mb-3 col-3">
             <label>{{ __('Academic Years') }}</label>
             <select class="form-control" wire:model="selectedAcademicYearId" wire:change="selectAcademicYear($event.target.value)">
                 <option value="" selected>{{ __('Select') }}</option>
@@ -19,7 +19,7 @@
             </select>
         </div>
 
-        <div class="mb-3 col-4">
+        <div class="mb-3 col-3">
             <label>{{ __('Groups') }}</label>
             <select class="form-control select2" wire:model="selectedGroupId" wire:change="selectGroup($event.target.value)">
                 <option value="" selected>{{ __('Select') }}</option>
@@ -29,7 +29,7 @@
             </select>
         </div>
 
-        <div class="col-lg-4 mg-t-20 mg-lg-t-0">
+        <div class="col-lg-3 mg-t-20 mg-lg-t-0">
             <div class="form-group w-100" wire:ignore>
                 <label class="form-label mb-2">{{__('Students')}}</label>
                 <select class="form-control select2-multi" wire:model="student_id" multiple="multiple">
@@ -40,10 +40,8 @@
                 </select>
             </div>
         </div>
-    </div>
 
-    <div class="row">
-        <div class="mb-3 col-4">
+        <div class="mb-3 col-3">
             <label>{{ __('Exams') }}</label>
             <select class="form-control" wire:model="selectedExamId" wire:change="selectExam($event.target.value)">
                 <option value="" selected>{{ __('Select') }}</option>
@@ -52,13 +50,25 @@
                 @endforeach
             </select>
         </div>
+    </div>
 
-        <div class="mb-3 col-4">
+    <div class="row">
+        <div class="mb-3 col-3">
+            <label>{{ __('Max Grade') }}</label>
+            <input type="number" class="form-control" wire:model.live="maxGrade" />
+        </div>
+
+        <div class="mb-3 col-3">
+            <label>{{ __('Min Grade') }}</label>
+            <input type="number" class="form-control" wire:model.live="minGrade" />
+        </div>
+
+        <div class="mb-3 col-3">
             <label>{{ __('From Date') }}</label>
             <input type="date" class="form-control" wire:model.live="from_date" />
         </div>
 
-        <div class="mb-3 col-4">
+        <div class="mb-3 col-3">
             <label>{{ __('To Date') }}</label>
             <input type="date" class="form-control" wire:model.live="to_date" />
         </div>
