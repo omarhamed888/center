@@ -13,9 +13,9 @@
         <div class="mb-3 col-4">
             <label>{{ __('Month') }}</label>
             <select class="form-control" wire:model="selectedMonth" wire:change="selectMonth($event.target.value)">
-                <option value="" selected>{{ __('Select Month') }}</option>
+                <option value="" selected>{{ __('Select') }}</option>
                 @foreach($months as $month)
-                    <option value="{{ $month }}">{{ Carbon\Carbon::createFromFormat('m', $month)->format('F') }}</option>
+                    <option value="{{ $month }}">{{ trans(\Carbon\Carbon::createFromFormat('m', $month)->format('F')) }}</option>
                 @endforeach
             </select>
         </div>
