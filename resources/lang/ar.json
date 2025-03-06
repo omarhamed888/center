@@ -595,5 +595,6 @@
     "Students Codes Sheet" : "شيت أكواد الطلاب",
     "Max Grade" : "الحد الأدنى",
     "Min Grade" : "الحد الأقصى",
-    "Attend" : "أدى"
+    "Attend" : "أدى",
+    "If attend is 1 means attend, if attend is 0 and you enter grade the grade will be stored empty" : "إذا كانت قيمة attend = 1 تعني أن الطالب أدى الامتحان, إذا كانت قيمه attend = 0 وتم ادخال درجة لن يتم حفظ هذة الدرجة (تحفظ فارغة)"
 }

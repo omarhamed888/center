@@ -67,6 +67,7 @@
                     </div>
 
                     <input type="file" class="dropify" name="excel_file" id="file" required>
+                    <small class="text-danger"><strong>{{__('Hint: ')}}</strong>{{__('If attend is 1 means attend, if attend is 0 and you enter grade the grade will be stored empty')}}</small>
                 </div>
                 <div class="modal-footer">
                     <input type="hidden" name="action" id="action" value="upload">
