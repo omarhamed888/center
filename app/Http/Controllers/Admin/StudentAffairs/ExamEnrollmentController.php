@@ -278,6 +278,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             $query->where('group_id', $group->id);
         })
         ->select('code', 'name')
+        ->orderBy('name', 'asc')
         ->get();
 
         return Excel::download(new StudentsGradesExport($students, $examId, $exam->name), 'students_Grades.xlsx');

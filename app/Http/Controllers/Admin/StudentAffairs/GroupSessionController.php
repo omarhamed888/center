@@ -67,7 +67,7 @@ class GroupSessionController extends Controller implements HasMiddleware
             toastr()->success(__('Record successfully created.'));
             return redirect()->route(auth()->getDefaultDriver().'.group-sessions.show', $recordId);
         } catch (\Exception $e) {
-            dd($e);
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
@@ -79,8 +79,17 @@ class GroupSessionController extends Controller implements HasMiddleware
     public function show($id)
     {
         $session = $this->groupSessionRepository->findById($id);
-        if ($session)
+
+        if ($session) {
+            $session->load(['student_attendance' => function ($query) {
+                $query->join('students', 'student_attendances.student_id', '=', 'students.id')
+                    ->orderBy('students.name', 'asc')
+                    ->select('student_attendances.*');
+            }]);
+
             return view('admin.pages.student-affairs.group-sessions.show', compact('session'));
+        }
+
         toastr()->error(__('Something went wrong.'));
         return redirect()->route(auth()->getDefaultDriver().'.group-sessions.index');
     }

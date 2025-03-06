@@ -26,6 +26,7 @@ class StudentsGradesExport implements FromCollection, WithHeadings
                 'exam_name' => $this->examName,
                 'student_code' => $student->code,
                 'name' => $student->name,
+                'attend' => 1,
                 'grade' => '',
             ];
         });
@@ -38,6 +39,7 @@ class StudentsGradesExport implements FromCollection, WithHeadings
             'exam_name',
             'student_code',
             'student_name',
+            'attend',
             'grade',
         ];
     }

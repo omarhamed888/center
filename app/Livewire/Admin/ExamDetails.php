@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use Livewire\Component;
 use App\Models\ExamEnrollment;
 use App\Models\StudentGroup;
+use App\Models\ExamGrades;
 use App\Repositories\DBExamGradesRepository;
 use App\Repositories\DBExamEnrollmentRepository;
 
@@ -20,6 +21,7 @@ class ExamDetails extends Component
     public $isUpdated = false;
     public $examData;
     public $final_grade;
+    public $attend = [];
 
     protected $examGradeRepository, $examEnrollmentRepository;
 
@@ -47,29 +49,49 @@ class ExamDetails extends Component
         if ($this->examDetails && $this->examDetails->group) {
             $this->testName = $this->examDetails->name;
 
-            $this->students = StudentGroup::where('group_id', $this->examDetails->group->id)->where('academic_year_id', $this->examDetails->group->academic_year_id)->with('student')->get();
+            $this->students = StudentGroup::where('group_id', $this->examDetails->group->id)
+                ->where('academic_year_id', $this->examDetails->group->academic_year_id)
+                ->join('students', 'student_groups.student_id', '=', 'students.id')
+                ->orderBy('students.name', 'asc')
+                ->select('student_groups.*')
+                ->with('student')
+                ->get();
 
-            $this->student_ids = StudentGroup::where('group_id', $this->examDetails->group->id)->pluck('student_id')->toArray();
+            $this->student_ids = $this->students->pluck('student_id')->toArray();
 
             $this->test_id = $this->examDetails->id;
 
-            $gradesData = $this->examGradeRepository->getGradesForExam($examId);
-            $this->grades = collect($gradesData)->mapWithKeys(function ($grade, $studentId) {
-                return [$studentId => $grade];
-            })->toArray();
+            $examGrades = ExamGrades::where('test_id', $examId)->get();
+            $this->grades = [];
+            $this->attend = [];
+
+            foreach ($examGrades as $examGrade) {
+                $this->grades[$examGrade->student_id] = $examGrade->grade;
+                $this->attend[$examGrade->student_id] = $examGrade->attend;
+            }
+
+            foreach ($this->student_ids as $studentId) {
+                if (!isset($this->attend[$studentId])) {
+                    $this->attend[$studentId] = true;
+                }
+            }
 
             $this->final_grade = $this->examDetails->final_grade;
         }
     }
 
-    public function checkMaxGrade($studentId){
-        if (!is_numeric($this->grades[$studentId])){
-            $this->grades[$studentId] = 0;
-            return $this->alertMessage( __('Grade should be numeric.'), 'error');
+    public function toggleAttendance($studentId)
+    {
+        if (!$this->attend[$studentId]) {
+            $this->grades[$studentId] = null;
         }
-        if($this->grades[$studentId] > $this->final_grade){
+    }
+
+    public function checkMaxGrade($studentId)
+    {
+        if ($this->grades[$studentId] > $this->final_grade) {
             $this->grades[$studentId] = $this->final_grade;
-            return $this->alertMessage( __('Final Grade Is ').$this->final_grade. __(' You Can\'t Exceed This Grade'), 'error');
+            return $this->alertMessage(__('Final Grade Is ') . $this->final_grade . __(' You Can\'t Exceed This Grade'), 'error');
         }
     }
 
@@ -84,16 +106,6 @@ class ExamDetails extends Component
     public function render()
     {
         $exams = ExamEnrollment::doesntHave('student_grade')->get();
-        /*ExamEnrollment::whereDoesntHave('student_grade')
-            ->orWhereHas('group', function ($query) {
-                $query->whereExists(function ($subQuery) {
-                    $subQuery->select(\DB::raw(1))
-                             ->from('exam_grades')
-                             ->join('groups', 'exam_grades.academic_year_id', '=', 'groups.academic_year_id')
-                             ->whereColumn('exam_grades.test_id', 'exam_enrollments.id');
-                });
-            })
-            ->get();*/
 
         return view('admin.livewire.exam-details', [
             'exams' => $exams,

@@ -18,7 +18,8 @@ class ExamGrades extends Model
         'test_id',
         'student_id',
         'grade',
-        "academic_year_id"
+        'academic_year_id',
+        'attend',
     ];
 
     protected static function boot() {

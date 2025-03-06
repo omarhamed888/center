@@ -44,6 +44,7 @@
                 <thead>
                     <tr>
                         <th>{{__('Name')}}</th>
+                        <th>{{__('Attend')}}</th>
                         <th>{{__('Grade')}}</th>
                     </tr>
                 </thead>
@@ -55,15 +56,26 @@
                                 <input type="hidden" name="student_ids[]" value="{{ $studentGroup->student->id }}">
                             </td>
                             <td>
-                            <input
-                                wire:model="grades.{{ $studentGroup->student->id }}"
-                                type="text"
-                                name="grades[]"
-                                class="form-control"
-                                placeholder="{{__('Enter grade')}}"
-                                value="{{ $grades[$studentGroup->student->id] ?? '' }}"
-                                wire:keyup.debounce.250ms="checkMaxGrade({{ $studentGroup->student->id }})"
-                            />
+                                <input
+                                    type="checkbox"
+                                    wire:model="attend.{{ $studentGroup->student->id }}"
+                                    name="attend[{{ $studentGroup->student->id }}]"
+                                    value="1"
+                                    wire:change="toggleAttendance({{ $studentGroup->student->id }})"
+                                    @if($attend[$studentGroup->student->id]) checked @endif
+                                />
+                            </td>
+                            <td>
+                                <input
+                                    wire:model="grades.{{ $studentGroup->student->id }}"
+                                    type="text"
+                                    name="grades[]"
+                                    class="form-control"
+                                    placeholder="{{__('Enter grade')}}"
+                                    value="{{ $grades[$studentGroup->student->id] ?? '' }}"
+                                    wire:keyup.debounce.250ms="checkMaxGrade({{ $studentGroup->student->id }})"
+                                    @if(!$attend[$studentGroup->student->id]) readonly @endif
+                                />
                             </td>
                         </tr>
                     @endforeach

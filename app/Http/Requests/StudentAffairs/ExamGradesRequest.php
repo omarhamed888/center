@@ -29,6 +29,8 @@ class ExamGradesRequest extends FormRequest
                 'student_ids.*' => 'exists:students,id',
                 'grades' => 'nullable|array',
                 'grades.*' => 'nullable|numeric|min:0',
+                'attend' => 'nullable|array',
+                'attend.*' => 'nullable|boolean',
             ];
         } else {
             return [
@@ -38,6 +40,8 @@ class ExamGradesRequest extends FormRequest
                 'student_ids.*' => 'exists:students,id',
                 'grades' => 'nullable|array',
                 'grades.*' => 'nullable|numeric|min:0',
+                'attend' => 'nullable|array',
+                'attend.*' => 'nullable|boolean',
             ];
         }
     }

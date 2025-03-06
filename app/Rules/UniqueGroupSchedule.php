@@ -4,6 +4,7 @@ namespace App\Rules;
 
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class UniqueGroupSchedule implements Rule
 {
@@ -41,9 +42,16 @@ class UniqueGroupSchedule implements Rule
                 ->when($scheduleId, function ($query) use ($scheduleId) {
                     $query->where('group_schedules.id', '!=', $scheduleId);
                 })
-                ->exists();
+                ->first();
 
             if ($classroomConflict) {
+                Log::info('Classroom conflict detected:', [
+                    'conflicting_schedule' => $classroomConflict,
+                    'day_of_week' => $dayOfWeek,
+                    'start_time' => $startTime,
+                    'end_time' => $endTime,
+                ]);
+
                 $this->message = __('classroom_schedule_conflict', [
                     'day_of_week' => __(WEEK_DAYES[$dayOfWeek]),
                     'start_time' => $startTime,
@@ -53,7 +61,10 @@ class UniqueGroupSchedule implements Rule
             }
 
             $teacherConflict = DB::table('group_schedules')
-                ->join('group_teacher_subjects', 'group_teacher_subjects.group_id', '=', 'group_schedules.group_id')
+                ->join('group_teacher_subjects', function ($join) {
+                    $join->on('group_teacher_subjects.group_id', '=', 'group_schedules.group_id')
+                        ->on('group_teacher_subjects.subject_id', '=', 'group_schedules.subject_id');
+                })
                 ->where('group_teacher_subjects.teacher_id', $this->getTeacherId())
                 ->where('group_schedules.day_of_week', $dayOfWeek)
                 ->where('group_teacher_subjects.academic_year_id', $this->getGroupPeriodId())
@@ -68,9 +79,16 @@ class UniqueGroupSchedule implements Rule
                 ->when($scheduleId, function ($query) use ($scheduleId) {
                     $query->where('group_schedules.id', '!=', $scheduleId);
                 })
-                ->exists();
+                ->first();
 
             if ($teacherConflict) {
+                Log::info('Teacher conflict detected:', [
+                    'conflicting_schedule' => $teacherConflict,
+                    'day_of_week' => $dayOfWeek,
+                    'start_time' => $startTime,
+                    'end_time' => $endTime,
+                ]);
+
                 $this->message = __('teacher_schedule_conflict', [
                     'day_of_week' => __(WEEK_DAYES[$dayOfWeek]),
                     'start_time' => $startTime,

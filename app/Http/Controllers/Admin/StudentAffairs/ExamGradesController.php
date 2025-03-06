@@ -122,17 +122,19 @@ class ExamGradesController extends Controller implements HasMiddleware
 
             $students = $request->input('student_ids');
             $grades = $request->input('grades');
+            $attend = $request->input('attend');
 
             foreach ($students as $index => $studentId) {
                 $newGrade = $grades[$index];
                 $oldExamGrade = $this->examGradeRepository->findByStudentIdAndTestId($studentId, $examGrade->test_id);
 
-                if ($oldExamGrade && $newGrade != $oldExamGrade->grade) {
+                if ($oldExamGrade) {
                     $examGradeUpdate = $this->examGradeRepository->updateGrade([
                         'student_id' => $studentId,
                         'grade' => $newGrade,
                         'test_id' => $examGrade->test_id,
                         'academic_year_id' => $examGrade->academic_year_id,
+                        'attend' => $attend[$studentId] ?? 0,
                     ]);
 
                     $examName = $examGrade->exam_enrollment->name;

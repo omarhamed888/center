@@ -20,6 +20,7 @@ class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
         foreach ($rows as $index => $row) { 
             $studentCode = $row['student_code'];
             $grade = $row['grade'];
+            $attend = $row['attend'];
             $testId = $row['test_id'];
 
             $student = Student::where('code', $studentCode)->first();
@@ -34,6 +35,10 @@ class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
                 continue;
             }
 
+            if ($attend == 0) {
+                $grade = null;
+            }
+
             ExamGrades::updateOrCreate(
                 [
                     'test_id' => $testId,
@@ -41,6 +46,7 @@ class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
                 ],
                 [
                     'grade' => $grade,
+                    'attend' => $attend,
                     'academic_year_id' => $examEnrollment->academic_year_id,
                 ]
             );
@@ -51,8 +57,9 @@ class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
     {
         return [
             '*.student_code' => 'required|exists:students,code',
-            '*.grade' => 'required|numeric|min:0',
+            '*.grade' => 'nullable|numeric|min:0',
             '*.test_id' => 'required|exists:exam_enrollments,id',
+            '*.test_id' => 'nullable|boolean',
         ];
     }
 

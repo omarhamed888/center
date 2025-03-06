@@ -21,15 +21,19 @@ class DBExamGradesRepository implements ExamGradesInterface
         $grades = $request['grades'];
         $studentIds = $request['student_ids'];
         $testId = $request['test_id'];
+        $attend = $request['attend'];
 
         $examGrades = [];
 
         foreach ($studentIds as $index => $studentId) {
+            $attendanceStatus = isset($attend[$studentId]) ? 1 : 0;
+
             $examGrades[] = [
                 'test_id' => $testId,
                 'student_id' => $studentId,
-                'grade' => $grades[$index],
-                'academic_year_id' => $request['academic_year_id']
+                'grade' => $grades[$index] ?? null,
+                'academic_year_id' => $request['academic_year_id'],
+                'attend' => $attendanceStatus,
             ];
         }
 
@@ -88,7 +92,10 @@ class DBExamGradesRepository implements ExamGradesInterface
             ->first();
 
         if ($grade) {
-            return $grade->update(['grade' => $data['grade']]);
+            return $grade->update([
+                'grade' => $data['grade'],
+                'attend' => $data['attend'],
+            ]);
         }
         return false;
     }
