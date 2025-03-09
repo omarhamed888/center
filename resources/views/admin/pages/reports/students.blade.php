@@ -17,9 +17,8 @@
                     <table class="table text-md-nowrap" id="example1">
                         <thead>
                             <tr>
-                                <th class="border-bottom-0">{{__('Code')}}</th>
+                                <th class="border-bottom-0">#</th>
                                 <th class="border-bottom-0">{{__('Name')}}</th>
-                                <th class="border-bottom-0">{{__('User Name')}}</th>
                                 <th class="border-bottom-0">{{__('Phone')}}</th>
                                 <th class="border-bottom-0">{{__('WhatsApp No.')}}</th>
                             </tr>
@@ -34,7 +33,7 @@
 @endsection
 
 @push('js')
-<script type="text/javascript">
+    <script type="text/javascript">
         $(function() {
             $('#example1').DataTable({
                 processing: true,
@@ -48,19 +47,18 @@
                 "lengthMenu": [[10, 25, 50], [10, 25, 50]],
                 "pageLength": 10,
                 ajax: {
-			        dataType: "JSON",
-			        type: "GET",
-			        url: '{{ route(auth()->getDefaultDriver().".students") }}',
-			        data: [],
-			        async: true,
-			        error: function (xhr, error, code) {
-			            console.log(xhr, code);
-			        }
-			    },
+                    dataType: "JSON",
+                    type: "GET",
+                    url: '{{ route(auth()->getDefaultDriver().".students") }}',
+                    data: [],
+                    async: true,
+                    error: function (xhr, error, code) {
+                        console.log(xhr, code);
+                    }
+                },
                 columns: [
-                    { data: 'code', name: 'code' },
+                    {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
                     {data: 'name', name: 'name'},
-                    {data: 'user_name', name: 'user_name'},
                     {data: 'phone', name: 'phone'},
                     {data: 'whatsapp', name: 'whatsapp'},
                 ],
@@ -71,7 +69,5 @@
                 order: [],
             });
         });
-
-
     </script>
 @endpush

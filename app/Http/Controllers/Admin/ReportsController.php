@@ -91,6 +91,7 @@ class ReportsController extends Controller implements HasMiddleware
         if ($request->ajax()) {
             $students = Student::where('active', 1)->get();
             return DataTables::of($students)
+                ->addIndexColumn()
                 ->make(true);
         }
         return view('admin.pages.reports.students');
