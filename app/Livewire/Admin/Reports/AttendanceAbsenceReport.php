@@ -115,7 +115,9 @@ class AttendanceAbsenceReport extends Component
                 });
             }
 
-            $this->attendanceRecords = $query->get();
+            $this->attendanceRecords = $query->get()->sortBy(function ($record) {
+                return $record->student->name;
+            });
         } else {
             $this->attendanceRecords = [];
         }

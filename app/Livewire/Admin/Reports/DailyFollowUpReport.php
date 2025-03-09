@@ -76,6 +76,7 @@ class DailyFollowUpReport extends Component
                 'homeworkStatus.translations',
                 'studentBehavior.translations',
                 'groupSession',
+                'student',
             ])
                 ->where('academic_year_id', $this->selectedAcademicYearId)
                 ->whereHas('groupSession', function ($query) {
@@ -103,7 +104,9 @@ class DailyFollowUpReport extends Component
                 });
             }
 
-            $this->dailyFollowUpRecords = $query->get();
+            $this->dailyFollowUpRecords = $query->get()->sortBy(function ($record) {
+                return $record->student->name;
+            });
         } else {
             $this->dailyFollowUpRecords = [];
         }

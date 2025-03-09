@@ -43,23 +43,28 @@ class TeachersPaymentsReport extends Component
             $start_date = Carbon::parse($this->start_date);
             $end_date = Carbon::parse($this->end_date);
             if ($end_date->lt($start_date)) {
-                $this->alertMessage( __('The "To Date" must be a day after the "From Date".'), 'error');
+                $this->alertMessage(__('The "To Date" must be a day after the "From Date".'), 'error');
                 $this->records = [];
                 $this->start_date = $this->end_date = null;
             } else {
                 $query = TeacherTransactionDetail::with(['transaction', 'teacher', 'payment_status', 'group', 'subject'])
-                    ->whereBetween('payment_date', [$this->start_date. ' 00:00:00', $this->end_date. ' 23:59:59']);
+                    ->whereBetween('payment_date', [$this->start_date . ' 00:00:00', $this->end_date . ' 23:59:59']);
 
-                if ($this->payment_status_id && $this->payment_status_id != 'all') 
+                if ($this->payment_status_id && $this->payment_status_id != 'all') {
                     $query->where('payment_status_id', $this->payment_status_id);
+                }
 
-                if ($this->name)
+                if ($this->name) {
                     $query->whereHas('teacher', function ($q) {
                         $q->where('name', 'like', '%' . $this->name . '%')
                             ->orWhere('code', 'like', '%' . $this->name . '%');
                     });
+                }
 
-                $this->records = $query->get();
+                $this->records = $query->get()
+                    ->sortBy(function ($record) {
+                        return $record->teacher->name;
+                    });
             }
         }
     }

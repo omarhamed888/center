@@ -28,6 +28,12 @@ class PrintPdf extends Component
     {
         $groupedData = collect($this->data)->groupBy('student.id');
 
+        if ($groupedData->isNotEmpty() && isset($groupedData->first()->first()['student'])) {
+            $groupedData = $groupedData->sortBy(function ($records) {
+                return $records->first()['student']['name'];
+            });
+        }
+
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
