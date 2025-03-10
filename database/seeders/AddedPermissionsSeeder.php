@@ -96,8 +96,8 @@ class AddedPermissionsSeeder extends Seeder
             'Delete Expenses Types',
 
             // Payment Status
-            /*'View Payment Status',
-            'Create Payment Status',
+            'View Payment Status',
+            /*'Create Payment Status',
             'Edit Payment Status',
             'Delete Payment Status',*/
 
@@ -202,7 +202,8 @@ class AddedPermissionsSeeder extends Seeder
             2, 2, 2, 2,
             3, 3, 3, 3, 
             3, 3, 3, 3, 
-            2, 2, 2, 2, 
+            2, 2, 2, 2,
+            2, 
             2, 2, 2, 2, 
             3, 3, 3, 3,
             4, 4, 4, 4, 

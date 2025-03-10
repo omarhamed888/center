@@ -41,14 +41,14 @@
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="javascript:void(0);" data-toggle="modal" data-target="#modal-add" class="btn btn-success mg-b-20">{{__('Add Payment Status')}} <i class="typcn typcn-plus"></i></a>
+							{{-- <a href="javascript:void(0);" data-toggle="modal" data-target="#modal-add" class="btn btn-success mg-b-20">{{__('Add Payment Status')}} <i class="typcn typcn-plus"></i></a> --}}
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
                                         <th class="border-bottom-0">{{__('Name')}}</th>
 										<th class="border-bottom-0">{{__('Active')}}</th>
-										<th class="border-bottom-0">{{__('Actions')}}</th>
+										{{-- <th class="border-bottom-0">{{__('Actions')}}</th> --}}
 									</tr>
 								</thead>
 								<tbody></tbody>
@@ -100,10 +100,10 @@
 			        }
 			    },
                 columns: [
-                	{ data: 'id', name: 'id', visible: false },
+                	{ data: 'id', name: 'id', visible: true },
                     { data: 'colored_name', name: 'colored_name' },
                     { data: 'active', name: 'active', orderable: false, searchable: false },
-                    { data: 'actions', name: 'actions', orderable: false, searchable: false }
+                    // { data: 'actions', name: 'actions', orderable: false, searchable: false }
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',
 		        buttons: [
