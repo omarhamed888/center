@@ -8,6 +8,6 @@ use Illuminate\Support\Facades\Schedule;
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote')->hourly();*/
 
-Schedule::command('app:create-sessions')->everyMinute();//everyFifteenMinutes();
-Schedule::command('app:create-teacher-payments')->monthlyOn(1, '00:00');
-Schedule::command('app:create-student-payments')->monthlyOn(1, '00:00');
+Schedule::command('app:create-sessions --force')->everyMinute();//everyFifteenMinutes();
+// Schedule::command('app:create-teacher-payments')->monthlyOn(1, '00:00');
+// Schedule::command('app:create-student-payments')->monthlyOn(1, '00:00');
