@@ -48,58 +48,58 @@ class CreateSessions extends Command
 
         $schedulesByTime = $schedules->groupBy('start_time');
 
-        foreach ($schedulesByTime as $time => $schedules) {
-            foreach ($schedules as $schedule) {
-                $exists = GroupSession::where([
-                    'group_id' => $schedule->group_id,
-                    'teacher_id' => $schedule->teacher->id,
-                    'subject_id' => $schedule->subject_id,
-                    'session_date' => $currentDateTime,
-                    'academic_year_id' => $schedule->academic_year->id
-                ])->exists();
+        // foreach ($schedulesByTime as $time => $schedules) {
+        //     foreach ($schedules as $schedule) {
+        //         $exists = GroupSession::where([
+        //             'group_id' => $schedule->group_id,
+        //             'teacher_id' => $schedule->teacher->id,
+        //             'subject_id' => $schedule->subject_id,
+        //             'session_date' => $currentDateTime,
+        //             'academic_year_id' => $schedule->academic_year->id
+        //         ])->exists();
 
-                if (!$exists) {
-                    $session = GroupSession::create([
-                        'group_id' => $schedule->group_id,
-                        'teacher_id' => $schedule->teacher->id,
-                        'subject_id' => $schedule->subject_id,
-                        'academic_year_id' => $schedule->academic_year->id,
-                        'session_date' => $currentDateTime,
-                    ]);
+        //         if (!$exists) {
+        //             $session = GroupSession::create([
+        //                 'group_id' => $schedule->group_id,
+        //                 'teacher_id' => $schedule->teacher->id,
+        //                 'subject_id' => $schedule->subject_id,
+        //                 'academic_year_id' => $schedule->academic_year->id,
+        //                 'session_date' => $currentDateTime,
+        //             ]);
 
-                    $studentIds = $schedule->group->student_group()
-                        ->where('student_groups.academic_year_id', $schedule->group->academic_year_id)
-                        ->pluck('student_id')
-                        ->toArray();
+        //             $studentIds = $schedule->group->student_group()
+        //                 ->where('student_groups.academic_year_id', $schedule->group->academic_year_id)
+        //                 ->pluck('student_id')
+        //                 ->toArray();
 
-                    $data = array_map(function ($studentId) use ($session) {
-                            return [
-                                'group_session_id' => $session->id,
-                                'student_id' => $studentId,
-                                'active' => 1,
-                            ];
-                        }, $studentIds);
+        //             $data = array_map(function ($studentId) use ($session) {
+        //                     return [
+        //                         'group_session_id' => $session->id,
+        //                         'student_id' => $studentId,
+        //                         'active' => 1,
+        //                     ];
+        //                 }, $studentIds);
 
-                    StudentAttendance::insert($data);
+        //             StudentAttendance::insert($data);
 
-                    $data = array_map(function ($studentId) use ($session) {
-                        return [
-                            'group_session_id' => $session->id,
-                            'student_id' => $studentId,
-                            'homework_status_id' => 1,
-                            'student_behavior_id' => 1,
-                            'academic_year_id' => $session->academic_year_id,
-                        ];
-                    }, $studentIds);
+        //             $data = array_map(function ($studentId) use ($session) {
+        //                 return [
+        //                     'group_session_id' => $session->id,
+        //                     'student_id' => $studentId,
+        //                     'homework_status_id' => 1,
+        //                     'student_behavior_id' => 1,
+        //                     'academic_year_id' => $session->academic_year_id,
+        //                 ];
+        //             }, $studentIds);
 
-                    DailyFollowUp::insert($data);
+        //             DailyFollowUp::insert($data);
 
-                    $this->info("Session created for group {$schedule->group_id} at {$time}.");
-                } else {
-                    $this->info("Session already exists for group {$schedule->group_id} at {$time}.");
-                }
-            }
-        }
+        //             $this->info("Session created for group {$schedule->group_id} at {$time}.");
+        //         } else {
+        //             $this->info("Session already exists for group {$schedule->group_id} at {$time}.");
+        //         }
+        //     }
+        // }
 
         $this->info('Sessions check completed at '.$currentDateTime);
     }
