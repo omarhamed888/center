@@ -9,6 +9,7 @@ use App\Models\StudentAttendance;
 use App\Models\GroupSchedule;
 use Carbon\Carbon;
 use App\Models\DailyFollowUp;
+use App\Models\GroupTeacherSubject;
 
 class CreateSessions extends Command
 {
@@ -51,20 +52,30 @@ class CreateSessions extends Command
             ->get();
 
         foreach ($schedules as $schedule) {
+            $groupTeacherSubject = GroupTeacherSubject::where([
+                'group_id' => $schedule->group_id,
+                'subject_id' => $schedule->subject_id,
+            ])
+            ->whereHas('academicYear', function ($query) use ($now) {
+                $query->where('start_date', '<=', $now)
+                      ->where('end_date', '>=', $now);
+            })
+            ->first();
+
             $exists = GroupSession::where([
                 'group_id' => $schedule->group_id,
-                'teacher_id' => $schedule->teacher->id,
+                'teacher_id' => $groupTeacherSubject->teacher_id,
                 'subject_id' => $schedule->subject_id,
                 'session_date' => $currentDateTime,
-                'academic_year_id' => $schedule->academic_year->id
+                'academic_year_id' => $schedule->group->academic_year_id
             ])->exists();
 
             if (!$exists) {
                 $session = GroupSession::create([
                     'group_id' => $schedule->group_id,
-                    'teacher_id' => $schedule->teacher->id,
+                    'teacher_id' => $groupTeacherSubject->teacher_id,
                     'subject_id' => $schedule->subject_id,
-                    'academic_year_id' => $schedule->academic_year->id,
+                    'academic_year_id' => $schedule->group->academic_year_id,
                     'session_date' => $currentDateTime,
                 ]);
 
@@ -95,7 +106,7 @@ class CreateSessions extends Command
 
                 DailyFollowUp::insert($data);
 
-                $this->info("Session created for group {$schedule->group_id}.");
+                $this->info("Session created for group {$schedule->group_id} with teacher {$groupTeacherSubject->teacher_id}.");
             } else {
                 $this->info("Session already exists for group {$schedule->group_id}.");
             }
@@ -103,5 +114,4 @@ class CreateSessions extends Command
 
         $this->info('Sessions check completed at '.$currentDateTime);
     }
-
 }

@@ -58,7 +58,7 @@
                 <div class="col-12">
                     <div class="form-group">
                         <label>{{__('Image')}}</label>
-                        <input type="file" name="image" class="dropify" data-default-file="">
+                        <input type="file" name="image" class="dropify" data-default-file="{{ $existingImage }}" data-show-remove="false">
                     </div>
                 </div>
             </div>

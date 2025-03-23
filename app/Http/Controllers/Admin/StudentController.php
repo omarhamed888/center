@@ -202,29 +202,32 @@ class StudentController extends Controller implements HasMiddleware
     }
 
     public function importExcel(Request $request)
-{
-    try {
-        session()->forget('import_errors');
-        $record = Excel::import(new StudentImport, $request->file('excel_file'));
+    {
+        try {
+            $request->validate([
+                'excel_file' => 'required|mimes:xls,xlsx',
+            ]);
 
-        if ($record) {
-            toastr()->success(__('Records successfully imported.'));
-        }
-    } catch (ValidationException $e) {
-        $failures = $e->failures();
-        $errors = [];
+            session()->forget('import_errors');
+            $record = Excel::import(new StudentImport, $request->file('excel_file'));
 
-        foreach ($failures as $failure) {
-            $errors[] = [
-                'row' => $failure->row(),
-                'error' => $failure->errors()[0],
-            ];
-        }
-        session()->flash('import_errors', $errors);
+            if ($record) {
+                toastr()->success(__('Records successfully imported.'));
+            }
+        } catch (ValidationException $e) {
+            $failures = $e->failures();
+            $errors = [];
 
+            foreach ($failures as $failure) {
+                $errors[] = [
+                    'row' => $failure->row(),
+                    'error' => $failure->errors()[0],
+                ];
+            }
+            session()->flash('import_errors', $errors);
+            return redirect()->route('admin.students.index');
+        } 
         return redirect()->route('admin.students.index');
     }
-    return redirect()->route('admin.students.index');
-}
 
 }

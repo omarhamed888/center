@@ -75,7 +75,7 @@
 </div>
 
 <div class="modal" id="errorModal" data-backdrop="static" data-keyboard="false" tabindex="-1" aria-labelledby="errorModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
         <div class="modal-content modal-content-demo">
             <div class="modal-header">
                 <h4 class="modal-title" id="errorModalLabel">{{ __("Import Errors") }}</h4>
@@ -101,7 +101,7 @@
                 </table>
             </div>
             <div class="modal-footer">
-            <button type="button" class="btn ripple btn-danger" data-dismiss="modal">{{ __('Close') }}</button>
+                <button type="button" class="btn ripple btn-danger" data-dismiss="modal">{{ __('Close') }}</button>
             </div>
         </div>
     </div>

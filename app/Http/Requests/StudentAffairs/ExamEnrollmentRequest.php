@@ -24,7 +24,7 @@ class ExamEnrollmentRequest extends FormRequest
         if ($this->getMethod() == 'POST') {
             return [
                 'name'              => 'required|string',
-                'image'             => 'nullable|max:2048',
+                'image'              => 'nullable|file|mimes:jpeg,png,jpg,pdf,doc,docx',
                 'test_date'         => 'nullable|date_format:Y-m-d',
                 'group_id'          => 'required|exists:groups,id',
                 'subject_id'        => 'required|exists:subjects,id',
@@ -32,7 +32,7 @@ class ExamEnrollmentRequest extends FormRequest
         } else {
             return [
                 'name'              => 'required|string',
-                'image'             => 'nullable|max:2048',
+                'image'              => 'nullable|file|mimes:jpeg,png,jpg,pdf,doc,docx',
                 'test_date'         => 'nullable|date_format:Y-m-d',
                 'group_id'          => 'required|exists:groups,id',
                 'subject_id'        => 'required|exists:subjects,id',

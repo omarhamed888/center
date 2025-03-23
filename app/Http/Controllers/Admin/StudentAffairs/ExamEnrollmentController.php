@@ -287,6 +287,10 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     public function uploadExamGrades(Request $request)
     {
         try {
+            $request->validate([
+                'excel_file' => 'required|mimes:xls,xlsx',
+            ]);
+            
             session()->forget('import_errors');
             $file = $request->file('excel_file');
 
