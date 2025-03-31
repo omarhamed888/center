@@ -36,7 +36,7 @@ class StudentImport implements ToCollection, WithHeadingRow, WithValidation, Wit
                     'phone'       => $row['phone'],
                     'whatsapp'    => $row['whatsapp'],
                     'national_id' => $row['national_id'] ?? null,
-                    'password'    => Hash::make('123456789'),
+                    'password'    => '$2y$12$jZZ5wfDUVZYaXZIw/djlxePyoNbAg6wuEcYi790yUDH0PlVBsr96C',//Hash::make('123456789'),
                     'image'       => $row['image'] ?? null,
                     'address'     => $row['address'] ?? null,
                     'notes'       => $row['notes'] ?? null,
