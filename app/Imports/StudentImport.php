@@ -14,9 +14,15 @@ use App\Models\StudentGroup;
 use App\Models\Group;
 use App\Rules\EachExists;
 use App\Rules\UniqueStudentSchedule;
+use Maatwebsite\Excel\Concerns\WithChunkReading;
 
-class StudentImport implements ToCollection, WithHeadingRow, WithValidation
+class StudentImport implements ToCollection, WithHeadingRow, WithValidation, WithChunkReading
 {
+    public function chunkSize(): int
+    {
+        return 30; 
+    }
+
     public function collection(Collection $rows)
     {
         $errors = [];
