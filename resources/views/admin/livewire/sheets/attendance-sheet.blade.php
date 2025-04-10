@@ -32,8 +32,14 @@
         </div>
     </div>
 
+    <div wire:loading wire:target="selectMonth, selectGroup" class="text-center mg-b-20 mb-4 mt-2 w-100">
+        <div class="spinner-border" role="status">
+            <span class="sr-only">{{__('Loading...')}}</span>
+        </div>
+    </div>
+
     @if($selectedAcademicYearId && $selectedMonth)
-        @livewire('admin.reports.print-pdf', [
+        @livewire('admin.sheets.print-pdf', [
             'title' => __('Attendance Sheet'),
             'view' => 'admin.pages.sheets.print.attendance-sheet',
             'data' => collect($filteredStudents)->map(function ($students, $groupId) {
@@ -65,6 +71,7 @@
                         <table class="table table-bordered">
                             <thead>
                                 <tr>
+                                    <th>#</th>
                                     <th>{{ __('Student Name') }}</th>
                                     @for($i = 1; $i <= 24; $i++)
                                         <th></th>
@@ -73,8 +80,9 @@
                             </thead>
                             <tbody>
                                 @if(isset($filteredStudents[$group->id]) && $filteredStudents[$group->id]->count() > 0)
-                                    @foreach($filteredStudents[$group->id] as $student)
+                                    @foreach($filteredStudents[$group->id] as $index => $student)
                                         <tr>
+                                            <td>{{ $index + 1 }}</td>
                                             <td>{{ $student->name }}</td>
                                             @for($i = 1; $i <= 24; $i++)
                                                 <td></td>

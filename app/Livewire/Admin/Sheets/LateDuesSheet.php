@@ -185,23 +185,27 @@ class LateDuesSheet extends Component
 
     public function render()
     {
-        $students = [];
-        foreach ($this->filteredStudents as $groupId => $groupStudents) {
+        $printData = [];
+        foreach ($this->studentsWithLateDues as $groupId => $lateDues) {
             $group = $this->filteredGroups->firstWhere('id', $groupId);
             $studyClassName = $group->study_class->name;
+            $groupName = $group->name;
 
-            foreach ($groupStudents as $student) {
-                $students[] = [
-                    'id' => $student->id,
-                    'name' => $student->name,
-                    'group' => $group->name,
+            foreach ($lateDues as $student) {
+                $printData[] = [
+                    'student' => [
+                        'name' => $student['name'],
+                    ],
+                    'group' => $groupName,
                     'study_class' => $studyClassName,
-                    'studentsWithLateDues' => $this->studentsWithLateDues[$groupId] ?? [],
+                    'late_due_months' => $student['late_due_months'],
+                    'total_late_due' => $student['total_late_due'],
                 ];
             }
         }
 
-        $this->dispatch('updatePrintData', $students);
+        $this->dispatch('updatePrintData', $printData);
+        
         return view('admin.livewire.sheets.late-due-sheet');
     }
 }

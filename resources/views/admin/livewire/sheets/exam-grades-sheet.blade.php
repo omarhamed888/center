@@ -32,6 +32,12 @@
         </div>
     </div>
 
+    <div wire:loading wire:target="selectMonth, selectGroup" class="text-center mg-b-20 mb-4 mt-2 w-100">
+        <div class="spinner-border" role="status">
+            <span class="sr-only">{{__('Loading...')}}</span>
+        </div>
+    </div>
+
     @if($selectedAcademicYearId && $selectedMonth)
         @livewire('admin.reports.print-pdf', [
             'title' => __('Exam Grades Sheet'),
@@ -67,6 +73,7 @@
                         <table class="table table-bordered">
                             <thead>
                                 <tr>
+                                    <th>#</th>
                                     <th>{{ __('Student Name') }}</th>
                                     @foreach($groupExams[$group->id] as $examName)
                                         <th>{{ $examName }}</th>
@@ -75,8 +82,9 @@
                             </thead>
                             <tbody>
                                 @if(isset($filteredStudents[$group->id]) && $filteredStudents[$group->id]->count() > 0)
-                                    @foreach($filteredStudents[$group->id] as $student)
+                                    @foreach($filteredStudents[$group->id] as $index => $student)
                                         <tr>
+                                            <td>{{ $index + 1 }}</td>
                                             <td>{{ $student->name }}</td>
                                             @foreach($groupExams[$group->id] as $examName)
                                                 <td></td>

@@ -10,6 +10,7 @@
     <table class="table" style="margin-top: 20px;">
         <thead>
             <tr>
+                <th>#</th>
                 <th>{{ __('Student Name') }}</th>
                 @foreach($groupData->first()['months'] as $month)
                     <th>{{ trans(\Carbon\Carbon::createFromFormat('m', $month)->format('F')) }}</th>
@@ -17,8 +18,9 @@
             </tr>
         </thead>
         <tbody>
-            @foreach($groupData as $student)
+            @foreach($groupData as $index => $student)
                 <tr>
+                    <td>{{ $index + 1 }}</td>
                     <td>{{ $student['name'] }}</td>
                     @foreach($student['months'] as $month)
                         <td></td>

@@ -58,6 +58,7 @@
                     <table class="table table-bordered">
                         <thead>
                             <tr>
+                            <th>#</th>
                                 <th>{{ __('Student Name') }}</th>
                                 @foreach($months as $month)
                                     <th>{{ trans(\Carbon\Carbon::createFromFormat('m', $month)->format('F')) }}</th>
@@ -65,8 +66,9 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($students as $student)
+                            @foreach($students as $index => $student)
                                 <tr>
+                                    <td>{{ $index + 1 }}</td>
                                     <td>{{ $student->name }}</td>
                                     @foreach($months as $month)
                                         <td></td>

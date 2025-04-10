@@ -12,6 +12,7 @@
     <table class="table" style="margin-top: 20px;">
         <thead>
             <tr>
+                <th>#</th>
                 <th>{{ __('Student Name') }}</th>
                 @for($i = 1; $i <= 24; $i++)
                     <th></th>
@@ -19,8 +20,9 @@
             </tr>
         </thead>
         <tbody>
-            @foreach($groupData as $student)
+            @foreach($groupData as $index => $student)
                 <tr>
+                    <td>{{ $index + 1 }}</td>
                     <td>{{ $student['name'] }}</td>
                     @for($i = 1; $i <= 24; $i++)
                         <td></td>
