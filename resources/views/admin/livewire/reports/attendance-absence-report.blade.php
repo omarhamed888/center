@@ -55,6 +55,12 @@
         </div>
     </div>
 
+    <div wire:loading wire:target="selectAcademicYear, selectGroup, selectSession" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+        <div class="spinner-border" role="status">
+            <span class="sr-only">{{__('Loading...')}}</span>
+        </div>
+    </div>
+
     @if ($groups)
         <div class="col-12 table-responsive">
             <table class="table table-bordered mg-b-0 text-md-nowrap">

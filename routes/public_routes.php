@@ -147,6 +147,7 @@ Route::prefix('reports')->group(function () {
     Route::get('detailes-student-report', [ReportsController::class, 'detailesStudentReport'])->name('detailes-student-report');
 	Route::get('student-report-in-all-groups', [ReportsController::class, 'stidentReportInAllGroups'])->name('student-in-all-groups');
 	Route::get('exam-grades', [ReportsController::class, 'examGradesReport'])->name('exam-grades');
+	Route::get('monthly-student-report', [ReportsController::class, 'monthlyStudentReport'])->name('monthly-student-report');
     
     //PDF Print
     Route::get('print', [ReportsController::class, 'print'])->name('print');

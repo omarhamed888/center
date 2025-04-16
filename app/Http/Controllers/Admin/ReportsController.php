@@ -36,6 +36,7 @@ class ReportsController extends Controller implements HasMiddleware
             new Middleware('permission:View Statistics Report', only: ['statistics']),
             new Middleware('permission:View Track Financials Report', only: ['trackFinancials']),
             new Middleware('permission:View Full Report', only: ['detailesStudentReport']),
+            new Middleware('permission:View Monthly Student Report', only: ['monthlyStudentReport']),
         ];
     }
 
@@ -244,6 +245,11 @@ class ReportsController extends Controller implements HasMiddleware
     public function examGradesReport(): View
     {
         return view('admin.pages.reports.exam-grades-report');
+    }
+
+    public function monthlyStudentReport(): View
+    {
+        return view('admin.pages.reports.monthly-student-report');
     }
   
     public function print()

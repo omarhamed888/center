@@ -42,6 +42,12 @@
         </div>
     </div>
 
+    <div wire:loading wire:target="fetchGrades" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+        <div class="spinner-border" role="status">
+            <span class="sr-only">{{__('Loading...')}}</span>
+        </div>
+    </div>
+
     @if ($fullRecords)
         <button class="no-print btn btn-primary" wire:click="generatePdf">
             <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
