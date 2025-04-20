@@ -277,13 +277,13 @@
                                 <div>
                                     <input class="w-full p-2 border border-gray-300 rounded input" 
                                         type="text" 
-                                        value="{{ $gradeRecord->exam_grade->exam_enrollment->final_grade ?? 'N/A' }}" 
+                                        value="{{ $gradeRecord->grade_value == null ? '-' : ($gradeRecord->grade_value ?? 'N/A') }}"
                                         readonly />
                                 </div>
                                 <div>
                                     <input class="w-full p-2 border border-gray-300 rounded input" 
                                         type="text" 
-                                        value="{{ $gradeRecord->grade_value == null ? '-' : ($gradeRecord->grade_value ?? 'N/A') }}"
+                                        value="{{ $gradeRecord->exam_grade->exam_enrollment->final_grade ?? 'N/A' }}" 
                                         readonly />
                                 </div>
                                 <div>
@@ -301,15 +301,15 @@
                                 <div class="w-1/4">
                                     <input class="w-full p-4 border border-gray-300 rounded input text-lg" 
                                         type="text" 
-                                        value="{{ $gradesRecords->where('student.id', $studentId)->sum('exam_grade.exam_enrollment.final_grade') ?? 'N/A' }}" 
-                                        placeholder="درجة الامتحان" 
+                                        value="{{ $gradesRecords->where('student.id', $studentId)->sum('grade_value') ?? 'N/A' }}" 
+                                        placeholder="درجة الطالب" 
                                         readonly />
                                 </div>
                                 <div class="w-1/4">
                                     <input class="w-full p-4 border border-gray-300 rounded input text-lg" 
                                         type="text" 
-                                        value="{{ $gradesRecords->where('student.id', $studentId)->sum('grade_value') ?? 'N/A' }}" 
-                                        placeholder="درجة الطالب" 
+                                        value="{{ $gradesRecords->where('student.id', $studentId)->sum('exam_grade.exam_enrollment.final_grade') ?? 'N/A' }}" 
+                                        placeholder="درجة الامتحان" 
                                         readonly />
                                 </div>
                                 <div class="w-1/4">
@@ -327,7 +327,7 @@
                         المتابعة اليومية
                     </h3>
                     <div class="relative bg-red-500 p-4 rounded-lg shadow-lg w-full">
-                        <div class="bg-white p-4 rounded-lg mb-4">
+                        <div class="bg-white p-4 rounded-lg mb-4 pb-16"> <!-- Added pb-16 for padding at bottom -->
                             <table class="w-full text-center">
                                 <thead>
                                     <tr>
@@ -341,19 +341,19 @@
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td class="p-2 border border-gray-300">
+                                        <td class="p-2 border border-gray-300" style="font-size: 20px">
                                             عدد أيام الغياب
                                         </td>
-                                        <td class="p-2 border border-gray-300">
+                                        <td class="p-2 border border-gray-300" style="font-size: 20px">
                                             {{ $studentReports[$studentId]['absentDays'] ?? 0 }} أيام
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td class="p-2 border border-gray-300"> 
+                                        <td class="p-2 border border-gray-300" style="font-size: 20px"> 
                                             الواجبات اليومية خلال الشهر
                                         </td>
-                                        <td class="p-2 border border-gray-300">
-                                            {{ $studentReports[$studentId]['missingHomework'] ?? 0 }} لم يؤدى
+                                        <td class="p-2 border border-gray-300" style="font-size: 20px">
+                                            {{ $studentReports[$studentId]['missingHomework'] ?? '-' }}
                                         </td>
                                     </tr>
                                     <tr>
@@ -383,8 +383,9 @@
                                 </tbody>
                             </table>
                         </div>
-                        <img alt="شعار " class="absolute bottom-0 left-0 w-32 h-32 rounded-full border-2 border-white"
-                            src="{{url('assets/logo.jpg')}}" />
+                        <img alt="شعار" 
+    class="absolute bottom-4 left-4 w-24 h-24 rounded-full border-2 border-white z-10" 
+    src="{{url('assets/logo.jpg')}}" />
                         <img alt="أوراق درجات" class="absolute bottom-1 right-2 w-48 h-48"
                             style="border-radius: 20px;margin: 10px" src="{{url('assets/a.jpg')}}" />
                     </div>

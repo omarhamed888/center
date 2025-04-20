@@ -198,9 +198,9 @@ class MonthlyStudentReport extends Component
                 $studentReports[$student->id] = [
                     'absentDays' => $absentDays,
                     'presentDays' => $presentDays,
-                    'missingHomework' => $missingHomework,
-                    'homeworkRating' => $this->getAttendanceRating($presentDays),
-                    'behaviorRating' => $this->getAttendanceRating($presentDays),
+                    'missingHomework' => $this->getHomeworkRating($absentDays),
+                    'homeworkRating' => $this->getAttendanceRating($absentDays),
+                    'behaviorRating' => $this->getAttendanceRating($absentDays),
                     'paymentStatus' => $paymentStatus
                 ];
     
@@ -221,16 +221,25 @@ class MonthlyStudentReport extends Component
         }
     }
 
-    protected function getAttendanceRating($presentDays)
+    protected function getAttendanceRating($absentDays)
     {
-        if ($presentDays >= 23) {
+        if ($absentDays >= 0 && $absentDays <= 4) {
             return 'ممتاز';
-        } elseif ($presentDays >= 20) {
+        } elseif ($absentDays > 4 && $absentDays <= 7) {
             return 'جيد جدا';
-        } elseif ($presentDays >= 15) {
+        } elseif ($absentDays > 7 && $absentDays <= 12) {
             return 'جيد';
         } else {
             return 'ضعيف';
+        }
+    }
+
+    protected function getHomeworkRating($absentDays)
+    {
+        if ($absentDays >= 0 && $absentDays <= 13) {
+            return 'أدى';
+        } else {
+            return 'لم يؤدى';
         }
     }
 

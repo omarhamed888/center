@@ -127,15 +127,15 @@
             @foreach($gradesRecords as $gradeRecord)
             <tr>
                 <td>{{ $gradeRecord->grade_name ?? 'N/A' }}</td>
-                <td>{{ $gradeRecord->grade_value == null ? '-' : ($gradeRecord->grade_value ?? 'N/A') }}</td>
                 <td>{{ $gradeRecord->exam_grade->exam_enrollment->final_grade ?? 'N/A' }}</td>
+                <td>{{ $gradeRecord->grade_value == null ? '-' : ($gradeRecord->grade_value ?? 'N/A') }}</td>
                 <td>{{ $gradeRecord->exam_grade->exam_enrollment->name ?? 'N/A' }}</td>
             </tr>
             @endforeach
             <tr style="font-weight: bold;">
                 <td>{{ $mostFrequentGrade }}</td>
-                <td>{{ $gradesRecords->sum('grade_value') ?? 'N/A' }}</td>
                 <td>{{ $gradesRecords->sum('exam_grade.exam_enrollment.final_grade') ?? 'N/A' }}</td>
+                <td>{{ $gradesRecords->sum('grade_value') ?? 'N/A' }}</td>
                 <td>المجموع الكلي</td>
             </tr>
         </tbody>
@@ -155,7 +155,7 @@
                 <td>عدد أيام الغياب</td>
             </tr>
             <tr>
-                <td>{{ $studentReports['missingHomework'] ?? 0 }} لم يؤدى</td>
+                <td>{{ $studentReports['missingHomework'] ?? "-" }}</td>
                 <td>الواجبات اليومية خلال الشهر</td>
             </tr>
             <tr>
