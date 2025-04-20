@@ -42,7 +42,7 @@ class GroupSchedule extends Model
 
     public function getAcademicYearAttribute()
     {
-        return $this->group->academic_year;
+        return $this->group?->academic_year;
     }
 
     public function getDayNameAttribute()

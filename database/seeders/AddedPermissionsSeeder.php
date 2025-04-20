@@ -179,6 +179,7 @@ class AddedPermissionsSeeder extends Seeder
             "View Full Report",
             "View Student In All Groups Report",
             "View Exam Grades Report",
+            "View Monthly Student Report",
 
             //sheets
             "View Transactions Sheet",
@@ -213,7 +214,7 @@ class AddedPermissionsSeeder extends Seeder
             4, 4, 4, 4, 
             4, 4, 4, 4, 
             3, 3, 3, 3, 
-            5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+            5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
             6, 6, 6, 6, 6, 6
         ];
 

@@ -80,7 +80,7 @@ class StudentRequest extends FormRequest
                 'address'     => 'nullable|string',
                 'notes'       => 'nullable|string',
                 'group_ids'     => 'required|array',
-                'group_ids.*'   => 'exists:subjects,id',
+                'group_ids.*'   => 'exists:groups,id',
                 'payment_status_id' => 'required|exists:payment_statuses,id|in:1,2,3'
             ];
         } else {
@@ -142,7 +142,7 @@ class StudentRequest extends FormRequest
                 'address'     => 'nullable|string',
                 'notes'       => 'nullable|string',
                 'group_ids'     => 'required|array',
-                'group_ids.*'   => 'exists:subjects,id',
+                'group_ids.*'   => 'exists:groups,id',
                 'payment_status_id' => 'required|exists:payment_statuses,id',
             ];
         }

@@ -30,6 +30,12 @@
         </div>
     </div>
 
+    <div wire:loading wire:target="selectStudyClass" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+        <div class="spinner-border" role="status">
+            <span class="sr-only">{{__('Loading...')}}</span>
+        </div>
+    </div>
+
     @if ($exists)
         <div class="alert alert-info text-center">
             <h5><i class="fa fa-info-circle"></i> {{ __('No Exams Found') }}</h5>

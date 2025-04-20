@@ -1,0 +1,395 @@
+<?php
+
+namespace App\Livewire\Admin\Reports;
+
+use Livewire\Component;
+use App\Models\Student;
+use App\Models\ExamGrades;
+use App\Models\Group;
+use App\Models\GroupSession;
+use App\Models\AcademicYear;
+use Mpdf\Mpdf;
+use Carbon\Carbon;
+use App\Models\StudentTransactionDetail;
+
+class MonthlyStudentReport extends Component
+{
+    public $groups, $academicYears = [];
+    public $from_date, $to_date;
+    public $selectedAcademicYearId;
+    public $selectedGroupId;
+    public $selectedSessionId;
+    public $filteredGroups = [];
+    public $filteredStudents = [];
+    public $student_id = [];
+    public $fullRecords = [];
+    public $followUpRecords = [];
+    public $gradesRecords = [];
+    public $studentName;
+    public $studentReports = [];
+    public $absentDays = [];
+    public $missingHomework = [];
+    public $homeworkRatings = [];
+    public $behaviorRatings = [];
+    public $paymentStatuses = [];
+    public $billingMonths = [];
+    public $selectedMonth;
+
+    public function mount()
+    {
+        $this->academicYears = AcademicYear::where('active', 1)->withTranslation()->get();
+    }
+
+    public function selectAcademicYear($id)
+    {
+        $this->selectedAcademicYearId = $id;
+        $this->selectedGroupId = null;
+        $this->student_id = null;
+        $this->filteredGroups = [];
+        $this->filteredStudents = [];
+        $this->fullRecords = [];
+        $this->gradesRecords = [];
+        $this->groups = null;
+        $this->from_date = null;
+        $this->to_date = null;
+        $this->selectedMonth = null;
+
+        $academicYear = AcademicYear::find($id);
+        if ($academicYear) {
+            $this->setMonthsBetween($academicYear->start_date, $academicYear->end_date);
+        }
+
+        $this->filteredGroups = Group::withTranslation()
+            ->with(['group_sessions'])
+            ->whereHas('group_sessions', function ($q) use ($id) {
+                $q->where('academic_year_id', $id);
+            })->where('academic_year_id', $id)->get();
+        $this->dispatch('updateSelect2Options', $this->filteredStudents);
+    }
+
+    protected function setMonthsBetween($startDate, $endDate)
+    {
+        $start = Carbon::parse($startDate)->startOfMonth();
+        $end = Carbon::parse($endDate)->endOfMonth();
+        $this->billingMonths = [];
+
+        while ($start <= $end) {
+            $monthKey = $start->format('Y-m');
+            $monthNumber = $start->format('m');
+            $monthName = $this->getMonthName($monthNumber);
+            $this->billingMonths[$monthKey] = $monthName;
+            $start->addMonth();
+        }
+    }
+
+    protected function getMonthName($monthNumber)
+    {   
+        return $monthNames = YEAR_MONTHS[$monthNumber - 1];
+    }
+
+    public function selectGroup($id)
+    {
+        $this->selectedGroupId = $id;
+
+        $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
+            $query->where('group_id', $id);
+            $query->where('academic_year_id', $this->selectedAcademicYearId);
+        })->get();
+
+        $this->dispatch('updateSelect2Options', $this->filteredStudents);
+    }
+
+    public function fetchFullRecords()
+    {
+        if ($this->selectedGroupId) {
+            $group = Group::with(['study_class'])
+                ->find($this->selectedGroupId);
+            if (!$group) {
+                $this->fullRecords = [];
+                $this->studentReports = [];
+                return;
+            }
+
+            $studentsQuery = Student::whereHas('student_group', function ($query) {
+                $query->where('group_id', $this->selectedGroupId);
+                $query->where('academic_year_id', $this->selectedAcademicYearId);
+            });
+
+            if ($this->student_id && !in_array('all', $this->student_id)) {
+                $studentsQuery->whereIn('id', $this->student_id);
+            }
+
+            $students = $studentsQuery->get()->sortBy('name');
+
+            $fullRecords = [];
+            $studentReports = [];
+
+            foreach ($students as $student) {
+                $session = GroupSession::with([
+                        'students',
+                        'student_attendance' => function ($q) use ($student) {
+                            $q->where('student_id', $student->id);
+                        },
+                        'daily_follow_up' => function ($q) use ($student) {
+                            $q->where('student_id', $student->id);
+                        },
+                        'teacher',
+                        'subject'
+                    ])
+                    ->where('academic_year_id', $this->selectedAcademicYearId)
+                    ->where('group_id', $this->selectedGroupId);
+
+                if ($this->selectedMonth) {
+                    $startDate = Carbon::parse($this->selectedMonth)->startOfMonth();
+                    $endDate = Carbon::parse($this->selectedMonth)->endOfMonth();
+                    $session->whereBetween('session_date', [$startDate, $endDate]);
+                }
+
+                if ($this->student_id && !in_array('all', $this->student_id)) {
+                    $session->whereHas('students', function ($q) {
+                        $q->whereIn('student_id', $this->student_id);
+                    });
+                }
+
+                $sessions = $session->get();
+
+                $filteredSessions = $sessions->map(function ($session) use ($student) {
+                    return [
+                        'session_date' => $session->session_date,
+                        'teacher' => $session->teacher,
+                        'subject' => $session->subject,
+                        'student' => $student,
+                        'attendance' => $session->student_attendance->first(),
+                        'daily_follow_up' => $session->daily_follow_up->first(),
+                    ];
+                });
+
+                $absentDays = $filteredSessions->filter(function($session) {
+                    return $session['attendance'] && $session['attendance']->active == 0;
+                })->count();
+                
+                $presentDays = $filteredSessions->filter(function($session) {
+                    return $session['attendance'] && $session['attendance']->active == 1;
+                })->count();
+
+                $missingHomework = $filteredSessions->filter(function($session) {
+                    return $session['daily_follow_up'] && $session['daily_follow_up']->homework_status_id == 2;
+                })->count();
+
+                $homeworkStatuses = $filteredSessions->filter(function($session) {
+                    return $session['daily_follow_up'] && $session['daily_follow_up']->homework_status_id;
+                })->pluck('daily_follow_up.homework_status_id');
+
+                $paymentStatus = 'لم يتم الدفع';
+                if ($this->selectedMonth) {
+                    $transaction = StudentTransactionDetail::where('student_id', $student->id)
+                        ->whereHas('transaction', function($query) {
+                            $query->where('group_id', $this->selectedGroupId)
+                                  ->where('academic_year_id', $this->selectedAcademicYearId)
+                                  ->where('billing_month', $this->selectedMonth);
+                        })
+                        ->first();
+    
+                    if ($transaction) {
+                        $paymentStatus = $transaction->remain == 0 ? 'تم الدفع' : 'لم يتم الدفع';
+                    }
+                }
+
+                $studentReports[$student->id] = [
+                    'absentDays' => $absentDays,
+                    'presentDays' => $presentDays,
+                    'missingHomework' => $missingHomework,
+                    'homeworkRating' => $this->getAttendanceRating($presentDays),
+                    'behaviorRating' => $this->getAttendanceRating($presentDays),
+                    'paymentStatus' => $paymentStatus
+                ];
+    
+
+                $fullRecords[$student->id] = [
+                    'sessions' => $filteredSessions,
+                    'studentName' => $student->name,
+                    'studentId' => $student->id,
+                    'group' => $group,
+                ];
+            }
+
+            $this->fullRecords = $fullRecords;
+            $this->studentReports = $studentReports;
+        } else {
+            $this->fullRecords = [];
+            $this->studentReports = [];
+        }
+    }
+
+    protected function getAttendanceRating($presentDays)
+    {
+        if ($presentDays >= 23) {
+            return 'ممتاز';
+        } elseif ($presentDays >= 20) {
+            return 'جيد جدا';
+        } elseif ($presentDays >= 15) {
+            return 'جيد';
+        } else {
+            return 'ضعيف';
+        }
+    }
+
+    public function fetchGrades()
+    {
+        if ($this->selectedGroupId) {
+            $query = ExamGrades::with([
+                    'exam_enrollment.group',
+                    'exam_enrollment.subject.grades',
+                    'exam_enrollment.teacher',
+                    'exam_enrollment.subject',
+                    'exam_enrollment.grades.grade_settings',
+                    'student',
+                ])
+                ->whereHas('exam_enrollment', function ($query) {
+                    $query->where('group_id', $this->selectedGroupId);
+                    $query->where('academic_year_id', $this->selectedAcademicYearId);
+
+                    if ($this->selectedMonth) {
+                        $startDate = Carbon::parse($this->selectedMonth)->startOfMonth();
+                        $endDate = Carbon::parse($this->selectedMonth)->endOfMonth();
+                        $query->whereBetween('test_date', [$startDate, $endDate]);
+                    }
+                })
+                ->where('academic_year_id', $this->selectedAcademicYearId);
+
+            if ($this->student_id && !in_array('all', $this->student_id)) {
+                $query->whereIn('student_id', $this->student_id);
+            }
+
+            $this->gradesRecords = $query->get()
+                ->map(function ($examGrade) {
+                    $subject = $examGrade->exam_enrollment->subject;
+
+                    if ($examGrade->grade === null) {
+                        return (object)[
+                            'exam_grade' => $examGrade,
+                            'grade_color' => '#ffffff',
+                            'grade_name' => __('the student did not attend the exam'),
+                            'student' => $examGrade->student,
+                            'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                            'grade_value' => 0,
+                        ];
+                    }
+
+                    $grading = $subject->calcGrade($examGrade->grade);
+                    $gradeName = null;
+                    $gradeColor = null;
+
+                    if ($examGrade->exam_enrollment->grades) {
+                        foreach ($examGrade->exam_enrollment->grades as $grade) {
+                            if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
+                                $gradeName = $grade->grade_settings->translations->first()?->name;
+                                $gradeColor = $grade->grade_settings->color;
+                                break;
+                            }
+                        }
+                    }
+
+                    return (object)[
+                        'exam_grade' => $examGrade,
+                        'grade_color' => $gradeColor ?? $grading['color'] ?? null,
+                        'grade_name' => $gradeName ?? $grading['name'] ?? null,
+                        'student' => $examGrade->student,
+                        'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                        'grade_value' => $examGrade->grade,
+                    ];
+                })
+                ->sortBy(function ($record) {
+                    return $record->student->name;
+                });
+        } else {
+            $this->gradesRecords = [];
+        }
+    }
+
+    public static function getMostFrequentGrade($grades)
+    {
+        if ($grades->isEmpty()) {
+            return 'N/A';
+        }
+
+        $gradeCounts = [];
+        foreach ($grades as $grade) {
+            $gradeName = $grade->grade_name;
+            if (isset($gradeCounts[$gradeName])) {
+                $gradeCounts[$gradeName]++;
+            } else {
+                $gradeCounts[$gradeName] = 1;
+            }
+        }
+
+        $maxCount = max($gradeCounts);
+        $mostFrequentGrades = array_keys($gradeCounts, $maxCount);
+
+        return $mostFrequentGrades[0] ?? 'N/A';
+    }
+
+    public function monthChanged($month)
+    {
+        $this->selectedMonth = $month;
+        $this->selectedGroupId = null;
+        $this->student_id = [];
+        $this->fullRecords = [];
+        $this->gradesRecords = [];
+        $this->studentReports = [];
+        $this->filteredStudents = [];
+    }
+
+
+    public function generatePdf()
+    {
+        $this->fetchFullRecords();
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+            'margin_top' => 20,
+            'margin_right' => 15,
+            'margin_left' => 15,
+            'margin_bottom' => 20,
+        ]);
+
+        foreach ($this->fullRecords as $studentId => $record) {
+            $firstSession = $record['sessions']->first();
+            $student = $firstSession['student'] ?? null;
+            $group = $record['group'] ?? null;
+            $studyClass = $group->study_class ?? null;
+            
+            $gradesForStudent = $this->gradesRecords->where('student.id', $studentId);
+            $mostFrequentGrade = self::getMostFrequentGrade($gradesForStudent);
+            
+            $html = view('admin.pages.reports.print.monthly-report', [
+                'student' => $student,
+                'group' => $group,
+                'studyClass' => $studyClass,
+                'selectedMonth' => $this->selectedMonth,
+                'billingMonths' => $this->billingMonths,
+                'gradesRecords' => $gradesForStudent,
+                'mostFrequentGrade' => $mostFrequentGrade,
+                'studentReports' => $this->studentReports[$studentId] ?? [],
+                'title' => __('Monthly Student Report'),
+            ])->render();
+
+            $mpdf->WriteHTML($html);
+
+            if ($studentId !== array_key_last($this->fullRecords)) {
+                $mpdf->AddPage();
+            }
+        }
+
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Monthly Student Report') . '.pdf';
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
+    }
+
+    public function render()
+    {
+        return view('admin.livewire.reports.monthly-student-report');
+    }
+}

@@ -190,7 +190,8 @@
                 auth()->user()->can('View Statistics Report') ||
                 auth()->user()->can('View Full Report') ||
                 auth()->user()->can('View Student In All Groups Report')||
-                auth()->user()->can('View Exam Grades Report'))
+                auth()->user()->can('View Exam Grades Report')||
+                auth()->user()->can('View Monthly Student Report') )
             <li class="slide {{request()->segment(2) == 'reports'?'is-expanded':''}}">
                 <a class="side-menu__item" data-toggle="slide" href="javascript:void(0)">
                     <svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill=""><rect width="5" height="18" x="16" y="3" rx="2"/><rect width="5" height="12" x="9.5" y="9" rx="2"/><rect width="5" height="5" x="3" y="16" rx="2"/></g></svg><span class="side-menu__label">{{__('Reports')}}</span><i class="angle fe fe-chevron-down"></i></a>
@@ -242,6 +243,9 @@
                     @endcan
 					@can('View Exam Grades Report')
                         <li><a class="slide-item {{request()->segment(3) == 'exam-grades-report'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.exam-grades') }}">{{__('Exam Grades Report')}}</a></li>
+                    @endcan
+					@can('View Monthly Student Report')
+                        <li><a class="slide-item {{request()->segment(3) == 'monthly-student-report'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.monthly-student-report') }}">{{__('Monthly Student Report')}}</a></li>
                     @endcan
                 </ul>
             </li>
