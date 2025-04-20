@@ -167,6 +167,10 @@ class MonthlyStudentReport extends Component
                 $absentDays = $filteredSessions->filter(function($session) {
                     return $session['attendance'] && $session['attendance']->active == 0;
                 })->count();
+                
+                $presentDays = $filteredSessions->filter(function($session) {
+                    return $session['attendance'] && $session['attendance']->active == 1;
+                })->count();
 
                 $missingHomework = $filteredSessions->filter(function($session) {
                     return $session['daily_follow_up'] && $session['daily_follow_up']->homework_status_id == 2;
@@ -175,16 +179,6 @@ class MonthlyStudentReport extends Component
                 $homeworkStatuses = $filteredSessions->filter(function($session) {
                     return $session['daily_follow_up'] && $session['daily_follow_up']->homework_status_id;
                 })->pluck('daily_follow_up.homework_status_id');
-                
-                $averageHomeworkStatus = $homeworkStatuses->avg();
-                $homeworkRating = $this->getRatingText($averageHomeworkStatus);
-
-                $behaviorStatuses = $filteredSessions->filter(function($session) {
-                    return $session['daily_follow_up'] && $session['daily_follow_up']->student_behavior_id;
-                })->pluck('daily_follow_up.student_behavior_id');
-                
-                $averageBehaviorStatus = $behaviorStatuses->avg();
-                $behaviorRating = $this->getRatingText($averageBehaviorStatus);
 
                 $paymentStatus = 'لم يتم الدفع';
                 if ($this->selectedMonth) {
@@ -203,9 +197,10 @@ class MonthlyStudentReport extends Component
 
                 $studentReports[$student->id] = [
                     'absentDays' => $absentDays,
+                    'presentDays' => $presentDays,
                     'missingHomework' => $missingHomework,
-                    'homeworkRating' => $homeworkRating,
-                    'behaviorRating' => $behaviorRating,
+                    'homeworkRating' => $this->getAttendanceRating($presentDays),
+                    'behaviorRating' => $this->getAttendanceRating($presentDays),
                     'paymentStatus' => $paymentStatus
                 ];
     
@@ -226,14 +221,17 @@ class MonthlyStudentReport extends Component
         }
     }
 
-    protected function getRatingText($averageScore)
+    protected function getAttendanceRating($presentDays)
     {
-        return match(true) {
-            $averageScore >= 4 => 'ممتاز',
-            $averageScore >= 3 => 'جيد جداً',
-            $averageScore >= 2 => 'جيد',
-            default => 'ضعيف'
-        };
+        if ($presentDays >= 23) {
+            return 'ممتاز';
+        } elseif ($presentDays >= 20) {
+            return 'جيد جدا';
+        } elseif ($presentDays >= 15) {
+            return 'جيد';
+        } else {
+            return 'ضعيف';
+        }
     }
 
     public function fetchGrades()
@@ -308,38 +306,85 @@ class MonthlyStudentReport extends Component
             $this->gradesRecords = [];
         }
     }
-    
+
+    public static function getMostFrequentGrade($grades)
+    {
+        if ($grades->isEmpty()) {
+            return 'N/A';
+        }
+
+        $gradeCounts = [];
+        foreach ($grades as $grade) {
+            $gradeName = $grade->grade_name;
+            if (isset($gradeCounts[$gradeName])) {
+                $gradeCounts[$gradeName]++;
+            } else {
+                $gradeCounts[$gradeName] = 1;
+            }
+        }
+
+        $maxCount = max($gradeCounts);
+        $mostFrequentGrades = array_keys($gradeCounts, $maxCount);
+
+        return $mostFrequentGrades[0] ?? 'N/A';
+    }
+
+    public function monthChanged($month)
+    {
+        $this->selectedMonth = $month;
+        $this->selectedGroupId = null;
+        $this->student_id = [];
+        $this->fullRecords = [];
+        $this->gradesRecords = [];
+        $this->studentReports = [];
+        $this->filteredStudents = [];
+    }
+
+
     public function generatePdf()
     {
         $this->fetchFullRecords();
-        $groupedData = collect($this->fullRecords)->groupBy('studentId');
-
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
-            'default_font' => 'dejavusans'
+            'default_font' => 'dejavusans',
+            'margin_top' => 20,
+            'margin_right' => 15,
+            'margin_left' => 15,
+            'margin_bottom' => 20,
         ]);
 
-        foreach ($groupedData as $studentId => $studentRecords) {
-            $html = view('admin.pages.reports.print.full-report', [
-                'data' => [
-                    'fullRecords' => [$studentId => $studentRecords],
-                    'gradesRecords' => $this->gradesRecords->where('student.id', $studentId),
-                ],
-                'title' => __('Full Student Report'),
-                'username' => auth()->user()->name,
+        foreach ($this->fullRecords as $studentId => $record) {
+            $firstSession = $record['sessions']->first();
+            $student = $firstSession['student'] ?? null;
+            $group = $record['group'] ?? null;
+            $studyClass = $group->study_class ?? null;
+            
+            $gradesForStudent = $this->gradesRecords->where('student.id', $studentId);
+            $mostFrequentGrade = self::getMostFrequentGrade($gradesForStudent);
+            
+            $html = view('admin.pages.reports.print.monthly-report', [
+                'student' => $student,
+                'group' => $group,
+                'studyClass' => $studyClass,
+                'selectedMonth' => $this->selectedMonth,
+                'billingMonths' => $this->billingMonths,
+                'gradesRecords' => $gradesForStudent,
+                'mostFrequentGrade' => $mostFrequentGrade,
+                'studentReports' => $this->studentReports[$studentId] ?? [],
+                'title' => __('Monthly Student Report'),
             ])->render();
 
             $mpdf->WriteHTML($html);
 
-            if ($studentId !== $groupedData->keys()->last()) {
+            if ($studentId !== array_key_last($this->fullRecords)) {
                 $mpdf->AddPage();
             }
         }
 
         $pdfContent = $mpdf->Output('', 'S');
         $pdfBase64 = base64_encode($pdfContent);
-        $fileName = __('Full Student Report') . '.pdf';
+        $fileName = __('Monthly Student Report') . '.pdf';
         $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 

@@ -7,6 +7,118 @@
         .student-report-card {
             margin-bottom: 2rem;
         }
+        .group {
+            display: flex;
+            line-height: 28px;
+            align-items: center;
+            position: relative;
+            max-width: 190px;
+        }
+
+        .input {
+            font-family: "Montserrat", sans-serif;
+            width: 100%;
+            height: 45px;
+            padding-left: 2.5rem;
+            box-shadow: 0 0 0 1.5px #000000FF, 0 0 25px -17px #000;
+            border: 0;
+            border-radius: 12px;
+            background-color: #f9fafc;
+            outline: none;
+            color: #080808FF;
+            transition: all 0.25s cubic-bezier(0.19, 1, 0.22, 1);
+            cursor: text;
+            z-index: 0;
+        }
+
+        .input::placeholder {
+            color: #000000FF;
+        }
+
+        .input:hover {
+            box-shadow: 0 0 0 2.5px #2f303d, 0px 0px 25px -15px #000;
+        }
+
+        .input:active {
+            transform: scale(0.95);
+        }
+
+        .input:focus {
+            box-shadow: 0 0 0 2.5px #2f303d;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            fill: #bdbecb;
+            width: 1rem;
+            height: 1rem;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        body {
+            font-family: 'Amiri', serif;
+
+            background-color: white;
+        }
+
+        /* From Uiverse.io by akshat-patel28 */
+        .card {
+            width: auto;
+            height: 150px;
+            background: white;
+            border-radius: 200px;
+            box-shadow: white, white -5px 0px 250px;
+            display: flex;
+            color: white;
+            justify-content: center;
+            position: relative;
+            flex-direction: column;
+            background: linear-gradient(to right, white, white);
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            box-shadow: rgb(0, 0, 0) 5px 10px 50px, rgb(0, 0, 0) -5px 0px 250px;
+        }
+
+        .time-text {
+            font-size: 70px;
+            margin-top: 0px;
+            margin-left: 15px;
+            font-weight: 600;
+            font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+        }
+
+        .time-sub-text {
+            font-size: 15px;
+            margin-left: 5px;
+        }
+
+        .day-text {
+            font-size: 25px;
+            margin-top: 0px;
+            margin-left: 15px;
+            font-weight: 500;
+            font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+        }
+
+
+
+        .moon {
+            font-size: 30px;
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .card:hover>.moon {
+            font-size: 30px;
+        }
     </style>
 @endpush
 
@@ -24,7 +136,7 @@
 
         <div class="mb-3 col-3">
             <label>{{ __('Month') }}</label>
-            <select class="form-control" wire:model="selectedMonth" wire:change="fetchFullRecords">
+            <select class="form-control" wire:model="selectedMonth" wire:change="monthChanged($event.target.value)">
                 <option value="" selected>{{ __('Select') }}</option>
                 @foreach($billingMonths as $key => $month)
                     <option value="{{ $key }}">{{ __($month) }}</option>
@@ -55,14 +167,14 @@
         </div>
     </div>
 
-    <div wire:loading wire:target="fetchGrades" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+    <div wire:loading wire:target="fetchGrades, fetchFullRecords, monthChanged" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
     </div>
 
     @if ($fullRecords)
-        <button class="no-print btn btn-primary" wire:click="generatePdf">
+        <button class="no-print btn btn-primary mb-4" wire:click="generatePdf">
             <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
         </button>
 
@@ -75,8 +187,8 @@
                 $academicYear = $group->academic_year ?? null;
             @endphp
 
-            <div class="w-full max-w-4xl  shadow-lg rounded-lg p-6 relative">
-                <img alt="خلفية مزخرفة" class="absolute inset-0 w-full h-full object-cover  z-0" src="assets/bg.jpg" />
+            <div class="w-full max-w-4xl mb-4 shadow-lg rounded-lg p-6 relative">
+                <img alt="خلفية مزخرفة" class="absolute inset-0 w-full h-full object-cover  z-0" src="{{url('assets/bg.jpg')}}" />
                 <div class="relative z-10">
                     {{-- <div
                         class="bg-white rounded-full border-4 border-blue-900 p-4 flex items-center space-x-6 rtl:space-x-reverse justify-center mx-auto">
@@ -97,7 +209,7 @@
                         <p class="day-text" style="color: rgb(47, 47, 97)">
                             مجموعات التفوق ... الأستاذ قطب عبد الله
                         </p>
-                        <img src="assets/logo.jpg" alt="صورة" class="moon rounded-full w-32 h-32" />
+                        <img src="{{url('assets/logo.jpg')}}" alt="صورة" class="moon rounded-full w-32 h-32" />
                     </div>
 
                     <div class="bg-yellow-200 p-4 rounded-lg mb-4">
@@ -149,13 +261,13 @@
                                 اسم الامتحان
                             </div>
                             <div class="font-bold">
-                                درجة الامتحان
-                            </div>
-                            <div class="font-bold">
                                 درجة الطالب
                             </div>
                             <div class="font-bold">
-                                الدرجة النهائية
+                                الدرجة النهائية 
+                            </div>
+                            <div class="font-bold">
+                                التقدير
                             </div>
                             
                             @foreach($gradesRecords->where('student.id', $studentId) as $gradeRecord)
@@ -203,8 +315,8 @@
                                 <div class="w-1/4">
                                     <input class="w-full p-4 border border-gray-300 rounded input text-lg" 
                                         type="text" 
-                                        value="{{ $gradesRecords->where('student.id', $studentId)->avg('grade_value') ?? 'N/A' }}" 
-                                        placeholder="المعدل" 
+                                        value="{{ $this->getMostFrequentGrade($gradesRecords->where('student.id', $studentId)) }}" 
+                                        placeholder="التقدير" 
                                         readonly />
                                 </div>
                             </div>
@@ -237,11 +349,11 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td class="p-2 border border-gray-300">
-                                            عدد الواجبات لم يتم تسليمها
+                                        <td class="p-2 border border-gray-300"> 
+                                            الواجبات اليومية خلال الشهر
                                         </td>
                                         <td class="p-2 border border-gray-300">
-                                            {{ $studentReports[$studentId]['missingHomework'] ?? 0 }} واجبات
+                                            {{ $studentReports[$studentId]['missingHomework'] ?? 0 }} لم يؤدى
                                         </td>
                                     </tr>
                                     <tr>
@@ -257,7 +369,7 @@
                                             السلوك العام خلال الشهر
                                         </td>
                                         <td class="p-2 border border-gray-300" style="font-size: 20px">
-                                            {{ $studentReports[$studentId]['behaviorRating'] ?? 'جيد جدا' }}
+                                            {{ $studentReports[$studentId]['behaviorRating'] ?? '-' }}
                                         </td>
                                     </tr>
                                     <tr>
@@ -272,9 +384,9 @@
                             </table>
                         </div>
                         <img alt="شعار " class="absolute bottom-0 left-0 w-32 h-32 rounded-full border-2 border-white"
-                            src="assets/logo.jpg" />
+                            src="{{url('assets/logo.jpg')}}" />
                         <img alt="أوراق درجات" class="absolute bottom-1 right-2 w-48 h-48"
-                            style="border-radius: 20px;margin: 10px" src="assets/a.jpg" />
+                            style="border-radius: 20px;margin: 10px" src="{{url('assets/a.jpg')}}" />
                     </div>
                     
                     <div class="flex justify-center items-center mt-4">
