@@ -327,7 +327,7 @@
                         المتابعة اليومية
                     </h3>
                     <div class="relative bg-red-500 p-4 rounded-lg shadow-lg w-full">
-                        <div class="bg-white p-4 rounded-lg mb-4 pb-16"> <!-- Added pb-16 for padding at bottom -->
+                        <div class="bg-white p-4 rounded-lg mb-4 pb-16">
                             <table class="w-full text-center">
                                 <thead>
                                     <tr>
