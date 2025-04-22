@@ -361,7 +361,7 @@
                                             المذاكرة اليومية خلال الشهر
                                         </td>
                                         <td class="p-2 border border-gray-300" style="font-size: 20px">
-                                            {{ $studentReports[$studentId]['homeworkRating'] ?? 'جيد جدا' }}
+                                            {{ $studentReports[$studentId]['homeworkRating'] ?? '-' }}
                                         </td>
                                     </tr>
                                     <tr>
@@ -384,8 +384,8 @@
                             </table>
                         </div>
                         <img alt="شعار" 
-    class="absolute bottom-4 left-4 w-24 h-24 rounded-full border-2 border-white z-10" 
-    src="{{url('assets/logo.jpg')}}" />
+                            class="absolute bottom-4 left-4 w-24 h-24 rounded-full border-2 border-white z-10" 
+                            src="{{url('assets/logo.jpg')}}" />
                         <img alt="أوراق درجات" class="absolute bottom-1 right-2 w-48 h-48"
                             style="border-radius: 20px;margin: 10px" src="{{url('assets/a.jpg')}}" />
                     </div>

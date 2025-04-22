@@ -67,7 +67,7 @@ class MonthlyStudentReport extends Component
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
 
-    protected function setMonthsBetween($startDate, $endDate)
+    public function setMonthsBetween($startDate, $endDate)
     {
         $start = Carbon::parse($startDate)->startOfMonth();
         $end = Carbon::parse($endDate)->endOfMonth();
@@ -82,7 +82,7 @@ class MonthlyStudentReport extends Component
         }
     }
 
-    protected function getMonthName($monthNumber)
+    public function getMonthName($monthNumber)
     {   
         return $monthNames = YEAR_MONTHS[$monthNumber - 1];
     }
@@ -198,7 +198,7 @@ class MonthlyStudentReport extends Component
                 $studentReports[$student->id] = [
                     'absentDays' => $absentDays,
                     'presentDays' => $presentDays,
-                    'missingHomework' => $this->getHomeworkRating($absentDays),
+                    'missingHomework' => $this->getAttendanceRating($absentDays),
                     'homeworkRating' => $this->getAttendanceRating($absentDays),
                     'behaviorRating' => $this->getAttendanceRating($absentDays),
                     'paymentStatus' => $paymentStatus
@@ -221,7 +221,7 @@ class MonthlyStudentReport extends Component
         }
     }
 
-    protected function getAttendanceRating($absentDays)
+    public function getAttendanceRating($absentDays)
     {
         if ($absentDays >= 0 && $absentDays <= 4) {
             return 'ممتاز';
@@ -234,14 +234,6 @@ class MonthlyStudentReport extends Component
         }
     }
 
-    protected function getHomeworkRating($absentDays)
-    {
-        if ($absentDays >= 0 && $absentDays <= 13) {
-            return 'أدى';
-        } else {
-            return 'لم يؤدى';
-        }
-    }
 
     public function fetchGrades()
     {
