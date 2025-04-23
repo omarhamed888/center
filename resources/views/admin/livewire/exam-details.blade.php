@@ -50,34 +50,36 @@
                 </thead>
                 <tbody>
                     @foreach($students as $studentGroup)
-                        <tr>
-                            <td>
-                                {{ $studentGroup->student->name }}
-                                <input type="hidden" name="student_ids[]" value="{{ $studentGroup->student->id }}">
-                            </td>
-                            <td>
-                                <input
-                                    type="checkbox"
-                                    wire:model="attend.{{ $studentGroup->student->id }}"
-                                    name="attend[{{ $studentGroup->student->id }}]"
-                                    value="1"
-                                    wire:change="toggleAttendance({{ $studentGroup->student->id }})"
-                                    @if($attend[$studentGroup->student->id]) checked @endif
-                                />
-                            </td>
-                            <td>
-                                <input
-                                    wire:model="grades.{{ $studentGroup->student->id }}"
-                                    type="text"
-                                    name="grades[]"
-                                    class="form-control"
-                                    placeholder="{{__('Enter grade')}}"
-                                    value="{{ $grades[$studentGroup->student->id] ?? '' }}"
-                                    wire:keyup.debounce.250ms="checkMaxGrade({{ $studentGroup->student->id }})"
-                                    @if(!$attend[$studentGroup->student->id]) readonly @endif
-                                />
-                            </td>
-                        </tr>
+                        @if($studentGroup->student)
+                            <tr>
+                                <td>
+                                    {{ $studentGroup->student?->name ?? 'N/A' }}
+                                    <input type="hidden" name="student_ids[]" value="{{ $studentGroup->student?->id ?? '' }}">
+                                </td>
+                                <td>
+                                    <input
+                                        type="checkbox"
+                                        wire:model="attend.{{ $studentGroup->student?->id }}"
+                                        name="attend[{{ $studentGroup->student?->id }}]"
+                                        value="1"
+                                        wire:change="toggleAttendance({{ $studentGroup->student?->id }})"
+                                        @if(isset($attend[$studentGroup->student?->id]) && $attend[$studentGroup->student?->id]) checked @endif
+                                    />
+                                </td>
+                                <td>
+                                    <input
+                                        wire:model="grades.{{ $studentGroup->student?->id }}"
+                                        type="text"
+                                        name="grades[]"
+                                        class="form-control"
+                                        placeholder="{{__('Enter grade')}}"
+                                        value="{{ $grades[$studentGroup->student?->id] ?? '' }}"
+                                        wire:keyup.debounce.250ms="checkMaxGrade({{ $studentGroup->student?->id }})"
+                                        @if(!isset($attend[$studentGroup->student?->id]) || !$attend[$studentGroup->student?->id]) readonly @endif
+                                    />
+                                </td>
+                            </tr>
+                        @endif
                     @endforeach
                 </tbody>
             </table>
