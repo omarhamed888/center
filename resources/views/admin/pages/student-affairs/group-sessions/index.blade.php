@@ -97,13 +97,9 @@
 			        url: '{{ route(auth()->getDefaultDriver().'.group-sessions.index') }}',
 			        data: [],
 			        async: true,
-			        error: function(xhr, error, thrown) {
-						console.log('AJAX Error:', xhr.responseText);
-						$('#example1').DataTable().clear().draw();
-						$('#example1').DataTable().$('tbody').html(
-							'<tr><td colspan="6" class="text-center text-danger">Error loading data</td></tr>'
-						);
-					}
+			        error: function (xhr, error, code) {
+			            console.log(xhr, code);
+			        }
 			    },
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
