@@ -198,26 +198,26 @@
             <table class="table table-bordered">
                 <tr style="height: 400px!important">
                     <td dir="rtl">
-                        <label>اسم الطالب</label><br />
-                        <input type="text" value="{{ $student->name ?? 'N/A' }}" readonly
+                        <label>التليفون</label><br />
+                        <input type="text" value="{{ $student->phone ?? 'N/A' }}" readonly
                             style="width: 50%;font-size: 20px; padding: 5px;  border-radius: 4px;">
                     </td>
                     <td dir="rtl">
-                        <label>التليفون</label><br />
-                        <input type="text" value="{{ $student->phone ?? 'N/A' }}" readonly
+                        <label>اسم الطالب</label><br />
+                        <input type="text" value="{{ $student->name ?? 'N/A' }}" readonly
                             style="width: 50%;font-size: 20px; padding: 5px;  border-radius: 4px;">
                     </td>
                 </tr>
                 <tr>
                     <td dir="rtl">
-                        <label>الصف الدراسي</label><br />
-                        <input type="text" value="{{ $studyClass->name ?? 'N/A' }}" readonly
-                            style="width: 50%;font-size: 20px; padding: 5px;  border-radius: 4px;">
-                    </td>
-                    <td dir="rtl">
                         <label>الشهر</label><br />
                         <input type="text"
                             value="{{ $selectedMonth ? __($billingMonths[$selectedMonth] ?? 'N/A') : 'N/A' }}" readonly
+                            style="width: 50%;font-size: 20px; padding: 5px;  border-radius: 4px;">
+                    </td>
+                    <td dir="rtl">
+                        <label>الصف الدراسي</label><br />
+                        <input type="text" value="{{ $studyClass->name ?? 'N/A' }}" readonly
                             style="width: 50%;font-size: 20px; padding: 5px;  border-radius: 4px;">
                     </td>
                 </tr>

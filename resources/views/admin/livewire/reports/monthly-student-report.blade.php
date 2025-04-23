@@ -404,6 +404,11 @@
                 </div>
             </div>
         @endforeach
+        <div class="mt-4">
+            @if($this->selectedGroupId)
+                {{ $this->paginationLinks }}
+            @endif
+        </div>
     @endif
 </div>
 
