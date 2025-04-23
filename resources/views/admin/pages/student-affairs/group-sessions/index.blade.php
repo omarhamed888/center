@@ -39,6 +39,7 @@
 										<th class="border-bottom-0">{{__('Group')}}</th>
 										<th class="border-bottom-0">{{__('Teacher')}}</th>
                                         <th class="border-bottom-0">{{__('Subject')}}</th>
+										<th class="border-bottom-0">{{__('Actions')}}</th>
 									</tr>
 								</thead>
 								<tbody></tbody>
@@ -106,6 +107,7 @@
                     { data: 'group.name', name: 'group.name' },
                     { data: 'teacher.name', name: 'teacher.name' },
                     { data: 'subject.name', name: 'subject.name' },
+                    { data: 'actions', name: 'actions', orderable: false, searchable: false }
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',
 		        buttons: [

@@ -49,6 +49,8 @@ class GroupSessionController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $sessions = $this->groupSessionRepository->getAll();
             return DataTables::of($sessions)
+                ->addColumn('actions', 'admin.pages.student-affairs.group-sessions.partials.actions')
+                ->rawColumns(['actions'])
                 ->make(true);
         }
         $groups = $this->groupSessionRepository->getGroupsWithStudents();
