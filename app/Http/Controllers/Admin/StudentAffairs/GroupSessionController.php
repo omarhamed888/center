@@ -46,15 +46,20 @@ class GroupSessionController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        if( $request->ajax() ) {
-            $sessions = $this->groupSessionRepository->getAll();
-            return DataTables::of($sessions)
-                ->addColumn('actions', 'admin.pages.student-affairs.group-sessions.partials.actions')
-                ->rawColumns(['actions'])
-                ->make(true);
+        try {
+            if( $request->ajax() ) {
+                $sessions = $this->groupSessionRepository->getAll();
+                return DataTables::of($sessions)
+                    ->addColumn('actions', 'admin.pages.student-affairs.group-sessions.partials.actions')
+                    ->rawColumns(['actions'])
+                    ->make(true);
+            }
+            $groups = $this->groupSessionRepository->getGroupsWithStudents();
+            return view('admin.pages.student-affairs.group-sessions.index', compact('groups'));
+        } catch (\Exception $e) {
+            \Log::error('Form error: '.$e->getMessage());
+            return response()->json(['error' => $e->getMessage()], 500);
         }
-        $groups = $this->groupSessionRepository->getGroupsWithStudents();
-        return view('admin.pages.student-affairs.group-sessions.index', compact('groups'));
     }
 
     /**
