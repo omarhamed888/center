@@ -9,6 +9,7 @@ use App\Models\Subject;
 use App\Models\DailyFollowUp;
 use App\Models\StudentAttendance;
 use Carbon\Carbon;
+use DataTables;
 
 class DBGroupSessionRepository implements GroupSessionInterface
 {
@@ -172,5 +173,61 @@ class DBGroupSessionRepository implements GroupSessionInterface
             );
         }
         return true;
+    }
+
+    public function getDataTableData(\Illuminate\Http\Request $request)
+    {
+        $query = GroupSession::query()
+            ->whereHas('group', function ($query) {
+                $query->whereColumn('group_sessions.academic_year_id', 'groups.academic_year_id');
+            })
+            ->with([
+                'group' => function ($query) {
+                    $query->withTranslation();
+                },
+                'teacher',
+                'subject',
+                'daily_follow_up',
+                'students',
+                'student_attendance',
+                'academic_year' => function ($query) {
+                    $query->withTranslation();
+                },
+            ]);
+
+        return DataTables::eloquent($query)
+            ->addColumn('session_date', function ($session) {
+                return $session->session_date ? Carbon::parse($session->session_date)->format('Y-m-d H:i') : 'N/A';
+            })
+            ->addColumn('group_name', function ($session) {
+                return $session->group->name ?? 'N/A';
+            })
+            ->addColumn('teacher_name', function ($session) {
+                return $session->teacher->name ?? 'N/A';
+            })
+            ->addColumn('subject_name', function ($session) {
+                return $session->subject->name ?? 'N/A';
+            })
+            ->addColumn('actions', function ($session) {
+                return view('admin.pages.student-affairs.group-sessions.partials.actions', compact('session'))->render();
+            })
+            ->filter(function ($query) use ($request) {
+                if ($request->has('search') && !empty($request->search['value'])) {
+                    $search = $request->search['value'];
+                    $query->where(function ($q) use ($search) {
+                        $q->whereHas('group', function ($q) use ($search) {
+                            $q->whereTranslationLike('name', "%{$search}%");
+                        })
+                        ->orWhereHas('teacher', function ($q) use ($search) {
+                            $q->where('name', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('subject', function ($q) use ($search) {
+                            $q->where('name', 'like', "%{$search}%");
+                        });
+                    });
+                }
+            })
+            ->rawColumns(['actions'])
+            ->toJson();
     }
 }

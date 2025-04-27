@@ -26,6 +26,7 @@ class GradeSettingsRequest extends FormRequest
             return [
                 'name'    => 'required|string|unique:grade_setting_translations,name',
                 'color'    => 'required|string|unique:grade_settings,color',
+                'value'    => 'required|numeric|min:0',
             ];
         } else {
             return [
@@ -45,7 +46,12 @@ class GradeSettingsRequest extends FormRequest
                     'required',
                     'string',
                     Rule::unique('grade_settings')->ignore($this->grade_settings),
-                ]
+                ],
+                'value'   => [
+                    'required',
+                    'numeric',
+                    Rule::unique('grade_settings')->ignore($this->grade_settings),
+                ],
             ];
         }
     }

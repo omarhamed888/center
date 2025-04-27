@@ -16,7 +16,8 @@
         background-image: url('assets/bg.jpg');
         height: 100%;
         object-fit: cover;
-        max-height: 2000px
+        max-height: 1500px;
+        /* reduced from 2000px */
     }
 
     .report-header {
@@ -121,7 +122,10 @@
 
     .footer {
         text-align: center;
-        margin-top: 30px;
+        margin-top: 10px;
+        /* reduced from 30px */
+        font-size: 18px;
+        /* reduced font size */
     }
 
     .logo {
@@ -180,13 +184,14 @@
         <div class="card items-center ">
             <div class="row">
 
-                <p class="time-text " style="margin-left: 15%;margin-bottom: -5px;color: rgb(47, 47, 97)">
+                <p class="time-text "
+                    style="margin-left: 25%;margin-bottom: -5px;color: rgb(47, 47, 97); font-size: 35px;">
                     <span><img src="assets/no-removebg-preview.png" class="moon border-radius border"
-                            style="height: 120px;width: 120px; margin-left: 390px;background-color: transparent;border-radius: 30% !important;border:100px;  margin-right: 10px; margin-bottom: -100px;" />
+                            style="height: 100px;width: 100px; float: right; background-color: transparent;border-radius: 30% !important;border:100px;  margin-right: 10px; margin-bottom: -50px;" />
                         تقرير الطالب الشهري </span>
 
                 </p>
-                <p class="day-text" style="margin-top: -100px;margin-left: 15%;color: rgb(47, 47, 97)">
+                <p class="day-text" style="margin-top: -70px;margin-left: 20%;color: rgb(47, 47, 97); font-size: 25px;">
                     مجموعات التفوق ... الأستاذ قطب عبد الله
                 </p>
 
@@ -196,7 +201,7 @@
 
         <div class="student-info" style="margin-right:20px ;margin-left:20px ;">
             <table class="table table-bordered">
-                <tr style="height: 400px!important">
+                <tr style="height: 200px!important"> <!-- reduced height from 400px -->
                     <td dir="rtl">
                         <label>التليفون</label><br />
                         <input type="text" value="{{ $student->phone ?? 'N/A' }}" readonly
@@ -224,9 +229,10 @@
             </table>
         </div>
 
-        <h3 style="text-align: center; color: #1d4ed8; margin-bottom: 15px;">درجات الامتحانات الشهرية</h3>
+        <h3 style="text-align: center; color: #1d4ed8; margin-bottom: 10px; font-size: 18px;">درجات الامتحانات الشهرية
+        </h3>
         <div class="container "
-            style="border-radius: 35px ;margin-right:20px ;margin-left:20px ;height: 250px;place-items: center;background-color:#d1ebc6 ">
+            style="border-radius: 35px ;margin-right:20px ;margin-left:20px ;height: 150px;place-items: center;background-color:#d1ebc6 ">
             <table class="grades-table" style="margin: 20px;">
                 <thead class="thead" style="border: #d1ebc6;border-radius: 35px ;">
                     <tr style="border: #d1ebc6;border-radius: 35px ;">
@@ -261,9 +267,9 @@
                 </tbody>
             </table>
         </div>
-        <h3 style="text-align: center; color: #1d4ed8; margin-bottom: 15px; font-size: 20px;">المتابعة اليومية</h3>
+        <h3 style="text-align: center; color: #1d4ed8; margin-bottom: 10px; font-size: 16px;">المتابعة اليومية</h3>
         <div class="container"
-            style="background-color: #f15942;height: 90px;margin-right:20px ;margin-left:20px ;border-radius: 35px ;height: 250px;place-items: center;padding-top:20px;padding-left:20px;padding-right:20px;">
+            style="background-color: #f15942;height: 90px;margin-right:20px ;margin-left:20px ;border-radius: 35px ;height: 150px;place-items: center;padding-top:10px;padding-left:10px;padding-right:10px;">
             <table class="follow-up-table" style="background-color: white;">
                 <thead>
                     <tr>
@@ -303,6 +309,5 @@
         <div class="footer" style="margin-top: -2;font-size: 22px">
             <span>الأستاذ قطب عبد الله<span> - 01098393633</span>
             </span>
-
         </div>
     </div>

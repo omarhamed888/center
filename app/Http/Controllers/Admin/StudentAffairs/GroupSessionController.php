@@ -46,13 +46,10 @@ class GroupSessionController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        if( $request->ajax() ) {
-            $sessions = $this->groupSessionRepository->getAll();
-            return DataTables::of($sessions)
-                ->addColumn('actions', 'admin.pages.student-affairs.group-sessions.partials.actions')
-                ->rawColumns(['actions'])
-                ->make(true);
+        if ($request->ajax()) {
+            return $this->groupSessionRepository->getDataTableData($request);
         }
+        
         $groups = $this->groupSessionRepository->getGroupsWithStudents();
         return view('admin.pages.student-affairs.group-sessions.index', compact('groups'));
     }
@@ -164,4 +161,5 @@ class GroupSessionController extends Controller implements HasMiddleware
             return redirect()->route(auth()->getDefaultDriver().'.group-sessions.index');
         return redirect()->route('admin.group-sessions.dailyFollowUp', $session_id);
     }
+    
 }

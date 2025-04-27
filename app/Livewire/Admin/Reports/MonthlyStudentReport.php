@@ -12,6 +12,7 @@ use Mpdf\Mpdf;
 use Carbon\Carbon;
 use App\Models\StudentTransactionDetail;
 use Livewire\WithPagination;
+use App\Models\GradeSettings;
 
 class MonthlyStudentReport extends Component
 {
@@ -328,23 +329,52 @@ class MonthlyStudentReport extends Component
     public static function getMostFrequentGrade($grades)
     {
         if ($grades->isEmpty()) {
-            return 'N/A';
+            return '-';
         }
-
-        $gradeCounts = [];
+    
+        $gradeSettings = GradeSettings::with('translations')->get();
+        
+        $gradeNameToValue = [];
+        foreach ($gradeSettings as $setting) {
+            $name = $setting->translate(app()->getLocale())->name ?? $setting->name;
+            $gradeNameToValue[$name] = $setting->value;
+        }
+        
+        $gradeValues = [];
+        
         foreach ($grades as $grade) {
-            $gradeName = $grade->grade_name;
-            if (isset($gradeCounts[$gradeName])) {
-                $gradeCounts[$gradeName]++;
+            if (empty($grade->grade_name) || $grade->grade_name === '-' || $grade->grade_name === __('the student did not attend the exam')) {
+                $gradeValues[] = 0;
+            } elseif (isset($gradeNameToValue[$grade->grade_name])) {
+                $gradeValues[] = $gradeNameToValue[$grade->grade_name];
             } else {
-                $gradeCounts[$gradeName] = 1;
+                $gradeValues[] = 0;
             }
         }
-
-        $maxCount = max($gradeCounts);
-        $mostFrequentGrades = array_keys($gradeCounts, $maxCount);
-
-        return $mostFrequentGrades[0] ?? 'N/A';
+        
+        if (empty($gradeValues)) {
+            return '-';
+        }
+        
+        $averageValue = array_sum($gradeValues) / count($gradeValues);
+        
+        $closestGrade = null;
+        $smallestDiff = null;
+        
+        foreach ($gradeSettings as $setting) {
+            $diff = abs($setting->value - $averageValue);
+            if ($smallestDiff === null || $diff < $smallestDiff) {
+                $smallestDiff = $diff;
+                $closestGrade = $setting;
+            }
+        }
+        
+        if ($averageValue == 0) {
+            $lowestGrade = $gradeSettings->sortBy('value')->first();
+            return $lowestGrade ? ($lowestGrade->translate(app()->getLocale())->name ?? $lowestGrade->name) : 'Fail';
+        }
+        
+        return $closestGrade ? ($closestGrade->translate(app()->getLocale())->name ?? $closestGrade->name) : '-';
     }
 
     public function monthChanged($month)

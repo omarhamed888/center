@@ -8,13 +8,19 @@
 				@csrf
 				<div class="modal-body">
                     <div class="row m-2">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="form-group">
                                 <label for="name">{{__('Name')}} <small class="text-info"> ({{getDefaultLanguageCode()}})</small></label>
                                 <input type="text" name="name" id="name" class="form-control" required>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="name">{{__('Value')}}</label>
+                                <input type="number" name="value" id="value" step=".5" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
                             <div class="form-group">
                                 <label for="color">{{__('Color')}}</label>
                                 <input class="form-control colorpicker" id="color" type="text" name="color" value="#000000" required>

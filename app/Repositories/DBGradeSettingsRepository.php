@@ -9,7 +9,7 @@ class DBGradeSettingsRepository implements CrudRepositoryInterface
     public function getAll()
     {
         return GradeSettings::withTranslation()
-            ->select(['id', 'active', 'color'])
+            ->select(['id', 'active', 'color', 'value'])
             ->get();
     }
 
@@ -18,6 +18,7 @@ class DBGradeSettingsRepository implements CrudRepositoryInterface
         $locale = getDefaultLanguageCode();
         $data = [
             'color' => $request['color'],
+            'value' => $request['value'],
             $locale => [
                 'name' => $request['name']
             ]
@@ -35,6 +36,7 @@ class DBGradeSettingsRepository implements CrudRepositoryInterface
         $data = $this->findById($id, $request['locale']);
         $data->translateOrNew($request['locale'])->name = $request['name'];
         $data->color = $request['color'];
+        $data->value = $request['value'];
         return $data->save();
     }
 

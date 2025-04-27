@@ -57,6 +57,7 @@ class GradeSettingController extends Controller implements HasMiddleware
             toastr()->success(__('Record successfully created.'));
 
         } catch (\Exception $e) {
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();

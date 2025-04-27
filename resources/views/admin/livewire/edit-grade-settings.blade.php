@@ -13,13 +13,19 @@
             @method('PUT')
             <div class="modal-body">
                 <div class="row m-2">
-                    <div class="col-6">
+                    <div class="col-4">
                         <div class="form-group">
                             <label>{{__('Name')}} <small class="text-info"> ({{$languageCode}})</small> </label>
                             <input type="text" name="name" wire:model="name" class="form-control" value="" required>
                         </div>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-4">
+                        <div class="form-group">
+                            <label>{{__('Value')}}</label>
+                            <input type="number" name="value" wire:model="value" class="form-control" step=".5" value="" required>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
                         <div class="form-group">
                             <label for="color">{{__('Color')}}</label>
                             <input class="form-control colorpicker" id="color" type="text" name="color" wire:model="color" value="" required>

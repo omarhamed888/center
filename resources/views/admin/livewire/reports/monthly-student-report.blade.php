@@ -220,7 +220,7 @@
                                 </label>
                                 <input class="w-full p-2 border border-gray-300 rounded input" 
                                     type="text" 
-                                    value="{{ $student->name ?? 'N/A' }}" 
+                                    value="{{ $student->name ?? '-' }}" 
                                     readonly />
                             </div>
                             <div>
@@ -229,7 +229,7 @@
                                 </label>
                                 <input class="w-full p-2 border border-gray-300 rounded input" 
                                     type="text" 
-                                    value="{{ $student->phone ?? 'N/A' }}" 
+                                    value="{{ $student->phone ?? '-' }}" 
                                     readonly />
                             </div>
                             <div>
@@ -238,7 +238,7 @@
                                 </label>
                                 <input class="w-full p-2 border border-gray-300 rounded input" 
                                     type="text" 
-                                    value="{{ $studyClass->name ?? 'N/A' }}" 
+                                    value="{{ $studyClass->name ?? '-' }}" 
                                     readonly />
                             </div>
                             <div>
@@ -247,7 +247,7 @@
                                 </label>
                                 <input class="w-full p-2 border border-gray-300 rounded input" 
                                     type="text" 
-                                    value="{{ $selectedMonth ? __($billingMonths[$selectedMonth] ?? 'N/A') : 'N/A' }}" 
+                                    value="{{ $selectedMonth ? __($billingMonths[$selectedMonth] ?? '-') : '-' }}" 
                                     readonly />
                             </div>
                         </div>
@@ -272,24 +272,24 @@
                             
                             @foreach($gradesRecords->where('student.id', $studentId) as $gradeRecord)
                                 <div>
-                                    {{ $gradeRecord->exam_grade->exam_enrollment->name ?? 'N/A' }}
+                                    {{ $gradeRecord->exam_grade->exam_enrollment->name ?? '-' }}
                                 </div>
                                 <div>
                                     <input class="w-full p-2 border border-gray-300 rounded input" 
                                         type="text" 
-                                        value="{{ $gradeRecord->grade_value == null ? '-' : ($gradeRecord->grade_value ?? 'N/A') }}"
+                                        value="{{ $gradeRecord->grade_value == null ? '-' : ($gradeRecord->grade_value ?? '-') }}"
                                         readonly />
                                 </div>
                                 <div>
                                     <input class="w-full p-2 border border-gray-300 rounded input" 
                                         type="text" 
-                                        value="{{ $gradeRecord->exam_grade->exam_enrollment->final_grade ?? 'N/A' }}" 
+                                        value="{{ $gradeRecord->exam_grade->exam_enrollment->final_grade ?? '-' }}" 
                                         readonly />
                                 </div>
                                 <div>
                                     <input class="w-full p-2 border border-gray-300 rounded input" 
                                         type="text" 
-                                        value="{{ $gradeRecord->grade_name ?? 'N/A' }}" 
+                                        value="{{ $gradeRecord->grade_name ?? '-' }}" 
                                         readonly />
                                 </div>
                             @endforeach
@@ -301,14 +301,14 @@
                                 <div class="w-1/4">
                                     <input class="w-full p-4 border border-gray-300 rounded input text-lg" 
                                         type="text" 
-                                        value="{{ $gradesRecords->where('student.id', $studentId)->sum('grade_value') ?? 'N/A' }}" 
+                                        value="{{ $gradesRecords->where('student.id', $studentId)->sum('grade_value') ?? '-' }}" 
                                         placeholder="درجة الطالب" 
                                         readonly />
                                 </div>
                                 <div class="w-1/4">
                                     <input class="w-full p-4 border border-gray-300 rounded input text-lg" 
                                         type="text" 
-                                        value="{{ $gradesRecords->where('student.id', $studentId)->sum('exam_grade.exam_enrollment.final_grade') ?? 'N/A' }}" 
+                                        value="{{ $gradesRecords->where('student.id', $studentId)->sum('exam_grade.exam_enrollment.final_grade') ?? '-' }}" 
                                         placeholder="درجة الامتحان" 
                                         readonly />
                                 </div>
