@@ -1,10 +1,14 @@
 @push('css')
     <style type="text/css">
-		.badge-dynamic {
+        .badge-dynamic {
             padding: 3px 8px;
             border-radius: 3px;
         }
-	</style>
+        .dataTables_wrapper .dataTables_paginate .paginate_button {
+            padding: 0;
+            margin: 0;
+        }
+    </style>
 @endpush
 
 <div x-data x-init="$nextTick(() => initSelect2Drop());">
@@ -52,9 +56,14 @@
             <label>{{ __('To Date') }}</label>
             <input type="date" class="form-control" wire:model.live="to_date" />
         </div>
+        
+        <div class="mb-3 col-4">
+            <label>{{ __('Search') }}</label>
+            <input type="text" class="form-control" wire:model.live="search" placeholder="{{ __('Search by student name...') }}" />
+        </div>
     </div>
 
-    <div wire:loading wire:target="selectAcademicYear, selectGroup" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+    <div wire:loading wire:target="selectAcademicYear, selectGroup, from_date, to_date, student_id, search" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
@@ -82,6 +91,7 @@
 
     @if ($dailyFollowUpRecords)
         @livewire('admin.reports.print-pdf', ['title' => __('Daily Follow-Up Report'), 'view' => 'admin.pages.reports.print.daily-follow-up', 'data' => $dailyFollowUpRecords->toArray()])
+        
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
@@ -98,9 +108,9 @@
                     @forelse ($dailyFollowUpRecords as $record)
                         <tr>
                             <td>{{ $record->groupSession->session_date->format('Y-m-d H:i') }}</td>
+                            <td>{{ $record->student->name }}</td>
                             <td>{{ $record->groupSession->teacher->name }}</td>
                             <td>{{ $record->groupSession->subject->name }}</td>
-                            <td>{{ $record->student->name }}</td>
                             <td>
                                 <span class="badge-dynamic" style="background-color: {{ $record->homeworkStatus->color }}">
                                     {{ $record->homeworkStatus->name }}
@@ -119,6 +129,10 @@
                     @endforelse
                 </tbody>
             </table>
+            
+            <div class="mt-3">
+                {{ $dailyFollowUpRecords->links() }}
+            </div>
         </div>
     @endif
 </div>
@@ -134,21 +148,21 @@
 
             $('.select2-multi').on('change', function (e) {
                 const studentIds = $(this).val();
-                if (studentIds.includes('all')) {
+                if (studentIds && studentIds.includes('all')) {
                     @this.set('student_id', ['all']);
                 } else {
-                    @this.set('student_id', studentIds);
+                    @this.set('student_id', studentIds || []);
                 }
-                @this.call('fetchDailyFollowUp');
             });
         }
 
         Livewire.on('updateSelect2Options', (options) => {
             const $select = $('.select2-multi');
             $select.empty();
+            $select.append('<option value="all" selected>{{ __("All") }}</option>');
             options.forEach((option) => {
                 option.forEach((one) => {
-                    const newOption = new Option(one.name+' ('+one.code+')', one.id, false, false);
+                    const newOption = new Option(one.name, one.id, false, false);
                     $select.append(newOption).trigger('change');
                 });
             });
