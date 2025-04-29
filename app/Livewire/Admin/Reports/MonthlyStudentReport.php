@@ -282,45 +282,51 @@ class MonthlyStudentReport extends Component
 
             $this->gradesRecords = $query->get()
                 ->map(function ($examGrade) {
-                    $subject = $examGrade->exam_enrollment->subject;
+                $subject = $examGrade->exam_enrollment->subject ?? null;
 
-                    if ($examGrade->grade === null) {
-                        return (object)[
-                            'exam_grade' => $examGrade,
-                            'grade_color' => '#ffffff',
-                            'grade_name' => __('the student did not attend the exam'),
-                            'student' => $examGrade->student,
-                            'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
-                            'grade_value' => 0,
-                        ];
-                    }
+                if ($examGrade->grade === null) {
+                    return (object)[
+                        'exam_grade' => $examGrade,
+                        'grade_color' => '#ffffff',
+                        'grade_name' => __('the student did not attend the exam'),
+                        'student' => $examGrade->student,
+                        'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                        'grade_value' => 0,
+                    ];
+                }
 
-                    $grading = $subject->calcGrade($examGrade->grade);
-                    $gradeName = null;
-                    $gradeColor = null;
+                $grading = $subject ? $subject->calcGrade($examGrade->grade) : ['color' => null, 'name' => null];
+                $gradeName = null;
+                $gradeColor = null;
 
-                    if ($examGrade->exam_enrollment->grades) {
-                        foreach ($examGrade->exam_enrollment->grades as $grade) {
-                            if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
-                                $gradeName = optional($grade->grade_settings->translations->firstWhere('locale', app()->getLocale()))->name ?? $grade->grade_settings->name;
-                                $gradeColor = $grade->grade_settings->color;
+                if (optional($examGrade->exam_enrollment)->grades) {
+                    foreach ($examGrade->exam_enrollment->grades as $grade) {
+                        if ($grade && $examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
+                            try {
+                                $gradeName = optional(optional($grade->grade_settings)->translations)
+                                    ->firstWhere('locale', app()->getLocale())->name 
+                                    ?? optional($grade->grade_settings)->name;
+                                $gradeColor = optional($grade->grade_settings)->color;
                                 break;
+                            } catch (\Exception $e) {
+                                continue;
                             }
                         }
                     }
+                }
 
-                    return (object)[
-                        'exam_grade' => $examGrade,
-                        'grade_color' => $gradeColor ?? $grading['color'] ?? null,
-                        'grade_name' => $gradeName ?? $grading['name'] ?? null,
-                        'student' => $examGrade->student,
-                        'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
-                        'grade_value' => $examGrade->grade,
-                    ];
-                })
-                ->sortBy(function ($record) {
-                    return $record->student->name;
-                });
+                return (object)[
+                    'exam_grade' => $examGrade,
+                    'grade_color' => $gradeColor ?? optional($grading)['color'] ?? null,
+                    'grade_name' => $gradeName ?? optional($grading)['name'] ?? null,
+                    'student' => $examGrade->student,
+                    'exam_date' => optional($examGrade->exam_enrollment)->test_date ?? null,
+                    'grade_value' => $examGrade->grade,
+                ];
+            })
+            ->sortBy(function ($record) {
+                return optional($record->student)->name;
+            });
         } else {
             $this->gradesRecords = [];
         }
@@ -336,9 +342,13 @@ class MonthlyStudentReport extends Component
         
         $gradeNameToValue = [];
         foreach ($gradeSettings as $setting) {
-            $translation = $setting->translations->firstWhere('locale', app()->getLocale());
-            $name = $translation ? $translation->name : $setting->name;
-            $gradeNameToValue[$name] = $setting->value;
+            try {
+                $translation = optional($setting->translations)->firstWhere('locale', app()->getLocale());
+                $name = $translation ? $translation->name : ($setting->name ?? 'N/A');
+                $gradeNameToValue[$name] = $setting->value;
+            } catch (\Exception $e) {
+                continue;
+            }
         }
         
         $gradeValues = [];
@@ -372,12 +382,23 @@ class MonthlyStudentReport extends Component
         
         if ($averageValue == 0) {
             $lowestGrade = $gradeSettings->sortBy('value')->first();
-            return $lowestGrade ? ($lowestGrade->translate(app()->getLocale())->name ?? $lowestGrade->name) : 'Fail';
+            if ($lowestGrade) {
+                try {
+                    return optional($lowestGrade->translate(app()->getLocale()))->name ?? optional($lowestGrade)->name ?? 'Fail';
+                } catch (\Exception $e) {
+                    return 'Fail';
+                }
+            }
+            return 'Fail';
         }
         
         if ($closestGrade) {
-            $translation = $closestGrade->translations->firstWhere('locale', app()->getLocale());
-            return $translation ? $translation->name : $closestGrade->name;
+            try {
+                $translation = optional($closestGrade->translations)->firstWhere('locale', app()->getLocale());
+                return $translation ? $translation->name : ($closestGrade->name ?? '-');
+            } catch (\Exception $e) {
+                return '-';
+            }
         }
         
         return '-';
