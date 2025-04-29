@@ -589,16 +589,16 @@ class MonthlyStudentReport extends Component
             $group = $record['group'] ?? null;
             $studyClass = $group->study_class ?? null;
             
-            $gradesForStudent = $gradesRecords->where('student.id', $studentId);
-            $mostFrequentGrade = self::getMostFrequentGrade($gradesForStudent);
-            
+            $gradesForStudent = $gradesRecords ? $gradesRecords->where('student.id', $studentId) : collect();
+            $mostFrequentGrade = $gradesForStudent ? self::getMostFrequentGrade($gradesForStudent) : '-';
+
             $html = view('admin.pages.reports.print.monthly-report', [
                 'student' => $student,
                 'group' => $group,
                 'studyClass' => $studyClass,
                 'selectedMonth' => $this->selectedMonth,
-                'billingMonths' => $this->billingMonths,
-                'gradesRecords' => $gradesForStudent,
+                'billingMonths' => $this->billingMonths ?? [],
+                'gradesRecords' => $gradesForStudent ?? collect(),
                 'mostFrequentGrade' => $mostFrequentGrade,
                 'studentReports' => $studentReports[$studentId] ?? [],
                 'title' => __('Monthly Student Report'),
