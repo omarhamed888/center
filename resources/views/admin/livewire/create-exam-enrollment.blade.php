@@ -111,16 +111,17 @@
                                             </div>
                                         </div>
                                         <div class="col-3">
-                                            <input placeholder ="{{__('Enter Grade Min Value')}}" wire:model.defer="inputs.{{$key}}.min_value" type="number" step="0.5" class="form-control" name="min_value[]" id="min_value_{{$key}}_input" required>
+                                            <input placeholder="{{__('Enter Grade Min Value')}}" wire:model.defer="inputs.{{$key}}.min_value" type="number" step="0.5" class="form-control" name="min_value[]" id="min_value_{{$key}}_input" required>
                                         </div>
                                         <div class="col-3">
-                                            <input placeholder ="{{__('Enter Grade Max Value')}}" wire:model.defer="inputs.{{$key}}.max_value" type="number" step="0.5" class="form-control" name="max_value[]" id="max_value_{{$key}}_input" required>
+                                            <input placeholder="{{__('Enter Grade Max Value')}}" wire:model.defer="inputs.{{$key}}.max_value" type="number" step="0.5" class="form-control" name="max_value[]" id="max_value_{{$key}}_input" required>
                                         </div>
                                         @if(count($inputs) > 1)
                                             <div class="col-1">
                                                 <a wire:click="removeInput({{$key}})" class="remove-from-cart modal-effect mt-2" href="javascript:void(0);"><i class="fa fa-trash"></i></a>
                                             </div>
                                         @endif
+                                        <input type="hidden" wire:model.defer="inputs.{{$key}}.color" value="{{ $input['color'] ?? '#008000' }}">
                                     </div>
                                 </div>
                             </div>

@@ -63,14 +63,13 @@ class CreateExamEnrollment extends Component
                     'grade_id'  => $grade->grade_settings_id,
                     'min_value' => $grade->min_value,
                     'max_value' => $grade->max_value,
-                    'color'     => $grade->grade_settings->color,
+                    'color'     => optional($grade->grade_settings)->color ?? '#008000',
                 ];
             }
         } else {
             $this->inputs[] = ['grade_id' => '', 'min_value' => '', 'max_value' => '', 'color' => '#008000'];
         }
     }
-
 
     public function fetchSubjects($value)
     {
@@ -101,7 +100,12 @@ class CreateExamEnrollment extends Component
 
     public function addInput()
     {
-        $this->inputs[] = ['grade_id' => '', 'min_value' => '', 'max_value' => '', 'color' => '#008000'];
+        $this->inputs[] = [
+            'grade_id' => '', 
+            'min_value' => '', 
+            'max_value' => '', 
+            'color' => '#008000'
+        ];
     }
 
     public function removeInput($key)
