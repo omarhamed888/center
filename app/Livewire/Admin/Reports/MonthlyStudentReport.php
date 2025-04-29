@@ -555,8 +555,14 @@ class MonthlyStudentReport extends Component
 
                     if ($examGrade->exam_enrollment->grades) {
                         foreach ($examGrade->exam_enrollment->grades as $grade) {
-                            if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
-                                $gradeName = optional($grade->grade_settings->translations->firstWhere('locale', app()->getLocale()))->name ?? $grade->grade_settings->name;
+                            if ($grade && $grade->grade_settings && 
+                                $examGrade->grade >= $grade->min_value && 
+                                $examGrade->grade <= $grade->max_value) {
+                                
+                                $gradeName = $grade->grade_settings->translations 
+                                    ? optional($grade->grade_settings->translations->firstWhere('locale', app()->getLocale()))->name 
+                                    : $grade->grade_settings->name;
+                                    
                                 $gradeColor = $grade->grade_settings->color;
                                 break;
                             }
