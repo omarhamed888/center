@@ -302,7 +302,7 @@ class MonthlyStudentReport extends Component
                     if ($examGrade->exam_enrollment->grades) {
                         foreach ($examGrade->exam_enrollment->grades as $grade) {
                             if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
-                                $gradeName = $grade->grade_settings->translations->first()?->name;
+                                $gradeName = optional($grade->grade_settings->translations->firstWhere('locale', app()->getLocale()))->name ?? $grade->grade_settings->name;
                                 $gradeColor = $grade->grade_settings->color;
                                 break;
                             }
@@ -331,12 +331,13 @@ class MonthlyStudentReport extends Component
         if ($grades->isEmpty()) {
             return '-';
         }
-    
+        
         $gradeSettings = GradeSettings::with('translations')->get();
         
         $gradeNameToValue = [];
         foreach ($gradeSettings as $setting) {
-            $name = $setting->translate(app()->getLocale())->name ?? $setting->name;
+            $translation = $setting->translations->firstWhere('locale', app()->getLocale());
+            $name = $translation ? $translation->name : $setting->name;
             $gradeNameToValue[$name] = $setting->value;
         }
         
@@ -374,7 +375,12 @@ class MonthlyStudentReport extends Component
             return $lowestGrade ? ($lowestGrade->translate(app()->getLocale())->name ?? $lowestGrade->name) : 'Fail';
         }
         
-        return $closestGrade ? ($closestGrade->translate(app()->getLocale())->name ?? $closestGrade->name) : '-';
+        if ($closestGrade) {
+            $translation = $closestGrade->translations->firstWhere('locale', app()->getLocale());
+            return $translation ? $translation->name : $closestGrade->name;
+        }
+        
+        return '-';
     }
 
     public function monthChanged($month)
@@ -529,7 +535,7 @@ class MonthlyStudentReport extends Component
                     if ($examGrade->exam_enrollment->grades) {
                         foreach ($examGrade->exam_enrollment->grades as $grade) {
                             if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
-                                $gradeName = $grade->grade_settings->translations->first()?->name;
+                                $gradeName = optional($grade->grade_settings->translations->firstWhere('locale', app()->getLocale()))->name ?? $grade->grade_settings->name;
                                 $gradeColor = $grade->grade_settings->color;
                                 break;
                             }
