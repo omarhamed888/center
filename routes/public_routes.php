@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\FinancialManagement\StudentTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\TeacherGroupTransactionController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\SheetsController;
+use App\Http\Controllers\Admin\Settings\DailyStudyController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -51,6 +52,10 @@ Route::prefix('settings')->group(function () {
     // Student Behaviors Settings
     Route::resource('student-behaviors', StudentBehaviorController::class)->except(['create', 'edit', 'show']);
 	Route::post('student-behaviors/changeActive', [StudentBehaviorController::class, 'changeActive'])->name('student-behavior-active');
+
+	// Daily Studys Settings
+	Route::resource('daily-studies', DailyStudyController::class)->except(['create', 'edit', 'show']);
+	Route::post('daily-studies/changeActive', [DailyStudyController::class, 'changeActive'])->name('daily-study-active');
 
 	//Types Settings
     Route::resource('types', TypeController::class)->except(['create', 'edit', 'show']);

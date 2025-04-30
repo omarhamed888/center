@@ -27,6 +27,8 @@ class DailyFollowUpRequest extends FormRequest
             'homework_status_ids.*'  => 'exists:homework_statuses,id',
             'student_behavior_ids'   => 'required|array',
             'student_behavior_ids.*' => 'exists:student_behaviors,id',
+            'daily_study_ids'        => 'required|array',
+            'daily_study_ids.*'      => 'exists:daily_studys,id',
             'notes'                  => 'nullable|array',
             'notes.*'                => 'nullable|string',
         ];

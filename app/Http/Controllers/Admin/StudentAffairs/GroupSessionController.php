@@ -19,7 +19,7 @@ use DataTables;
 
 class GroupSessionController extends Controller implements HasMiddleware
 {
-    protected $groupSessionRepository, $homeworkStatusRepository, $studentBehaviourRepository, $academicYearRepository;
+    protected $groupSessionRepository, $homeworkStatusRepository, $studentBehaviourRepository, $academicYearRepository, $dailyStudysRepository;
 
     public static function middleware(): array
     {
@@ -39,6 +39,7 @@ class GroupSessionController extends Controller implements HasMiddleware
         $this->homeworkStatusRepository = App::make('HomeworkStatusCrudRepository');
         $this->studentBehaviourRepository = App::make('StudentBehaviorsCrudRepository');
         $this->academicYearRepository = App::make('AcademicYearCrudRepository');
+        $this->dailyStudysRepository = App::make('DailyStudysCrudRepository');
     }
 
     /**
@@ -139,9 +140,10 @@ class GroupSessionController extends Controller implements HasMiddleware
         $session = $this->groupSessionRepository->findById($id);
         $homeworkStatus = $this->homeworkStatusRepository->getActiveRecords();
         $studentBehaviours = $this->studentBehaviourRepository->getActiveRecords();
+        $dailyStudies = $this->dailyStudysRepository->getActiveRecords();
 
         if ($session) {
-            return view('admin.pages.student-affairs.group-sessions.daily-follow-up', compact('session', 'homeworkStatus', 'studentBehaviours'));
+            return view('admin.pages.student-affairs.group-sessions.daily-follow-up', compact('session', 'homeworkStatus', 'studentBehaviours', 'dailyStudies'));
         } else {
             toastr()->error(__('Something went wrong.'));
             return redirect()->route('admin.group-sessions.index');

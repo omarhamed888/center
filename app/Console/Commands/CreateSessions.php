@@ -100,6 +100,7 @@ class CreateSessions extends Command
                         'student_id' => $studentId,
                         'homework_status_id' => 1,
                         'student_behavior_id' => 1,
+                        'daily_study_id' => 1,
                         'academic_year_id' => $session->academic_year_id,
                     ];
                 }, $studentIds);
