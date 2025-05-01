@@ -8,20 +8,21 @@ use App\Models\Group;
 use App\Models\AcademicYear;
 use App\Models\DailyFollowUp;
 use Livewire\WithPagination;
+use Carbon\Carbon;
 
 class DailyFollowUpReport extends Component
 {
     use WithPagination;
 
     public $groups, $academicYears = [];
-    public $from_date, $to_date;
+    public $selectedMonth;
     public $selectedAcademicYearId;
     public $selectedGroupId;
     public $filteredGroups = [];
     public $filteredStudents = [];
     public $student_id = [];
     public $perPage = 10;
-    public $search = '';
+    public $billingMonths = [];
 
     protected $paginationTheme = 'bootstrap';
 
@@ -38,12 +39,11 @@ class DailyFollowUpReport extends Component
         $this->selectedAcademicYearId = $id;
         $this->selectedGroupId = null;
         $this->student_id = [];
-        $this->filteredGroups = [];
-        $this->filteredStudents = [];
-        $this->groups = null;
-        $this->from_date = null;
-        $this->to_date = null;
+        $this->selectedMonth = null;
         $this->resetPage();
+
+        $academicYear = AcademicYear::find($id);
+        $this->generateBillingMonths($academicYear);
 
         $this->filteredGroups = Group::withTranslation()
             ->with(['group_sessions'])
@@ -52,62 +52,86 @@ class DailyFollowUpReport extends Component
             })
             ->whereHas('student_group')
             ->get();
+
+        $this->filteredStudents = [];
     }
 
     public function selectGroup($id)
     {
         $this->selectedGroupId = $id;
+        $this->student_id = [];
         $this->resetPage();
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id)
                 ->where('academic_year_id', $this->selectedAcademicYearId);
         })->get();
+
+        $this->dispatch('updateSelect2Options', $this->filteredStudents);
+    }
+
+    public function selectMonth($month)
+    {
+        $this->selectedMonth = $month;
+        $this->resetPage();
+    }
+
+    protected function generateBillingMonths($academicYear)
+    {
+        $this->billingMonths = [];
+        
+        if (!$academicYear) return;
+
+        $start = Carbon::parse($academicYear->start_date)->startOfMonth();
+        $end = Carbon::parse($academicYear->end_date)->endOfMonth();
+
+        while ($start <= $end) {
+            $monthKey = $start->format('Y-m');
+            $monthNumber = $start->format('m');
+            $monthName = YEAR_MONTHS[(int)$monthNumber - 1] ?? $start->format('F');
+            
+            $this->billingMonths[$monthKey] = $monthName;
+            $start->addMonth();
+        }
+    }
+
+    public function getMonthName($monthKey)
+    {
+        if (!$monthKey) return '';
+        
+        $monthNumber = (int) Carbon::parse($monthKey)->format('m');
+        return YEAR_MONTHS[$monthNumber - 1] ?? Carbon::parse($monthKey)->format('F');
     }
 
     public function getDailyFollowUpRecordsProperty()
     {
-        if (!$this->selectedGroupId) {
-            return DailyFollowUp::query()->paginate($this->perPage); // Return empty paginator
-        }
-
-        if ($this->from_date && $this->to_date && $this->to_date < $this->from_date) {
-            toastr()->error(__('The "To Date" must be a day after the "From Date".'));
-            return DailyFollowUp::query()->paginate($this->perPage); // Return empty paginator
-        }
-
         $query = DailyFollowUp::with([
-                'homeworkStatus.translations',
-                'studentBehavior.translations',
-                'groupSession',
-                'student',
-            ])
-            ->where('academic_year_id', $this->selectedAcademicYearId)
-            ->whereHas('groupSession', function ($query) {
+            'homeworkStatus',
+            'studentBehavior',
+            'dailyStudy',
+            'groupSession',
+            'student',
+        ]);
+
+        if ($this->selectedAcademicYearId) {
+            $query->where('academic_year_id', $this->selectedAcademicYearId);
+        }
+
+        if ($this->selectedGroupId) {
+            $query->whereHas('groupSession', function ($query) {
                 $query->where('group_id', $this->selectedGroupId);
-                $query->where('academic_year_id', $this->selectedAcademicYearId);
             });
+        }
+
+        if ($this->selectedMonth) {
+            $query->whereHas('groupSession', function ($query) {
+                $query->whereYear('session_date', Carbon::parse($this->selectedMonth)->year)
+                      ->whereMonth('session_date', Carbon::parse($this->selectedMonth)->month);
+            });
+        }
 
         if ($this->student_id && !in_array('all', $this->student_id)) {
             $query->whereIn('student_id', $this->student_id);
-        }
-
-        if ($this->from_date) {
-            $query->whereHas('groupSession', function ($subQuery) {
-                $subQuery->whereDate('session_date', '>=', $this->from_date);
-            });
-        }
-
-        if ($this->to_date) {
-            $query->whereHas('groupSession', function ($subQuery) {
-                $subQuery->whereDate('session_date', '<=', $this->to_date);
-            });
-        }
-
-        if ($this->search) {
-            $query->whereHas('student', function($q) {
-                $q->where('name', 'like', '%'.$this->search.'%');
-            });
         }
 
         return $query->paginate($this->perPage);
@@ -117,7 +141,6 @@ class DailyFollowUpReport extends Component
     {
         $dailyFollowUpRecords = $this->dailyFollowUpRecords;
         
-        // Only dispatch if we have records
         if ($dailyFollowUpRecords->isNotEmpty()) {
             $this->dispatch('updatePrintData', $dailyFollowUpRecords->toArray());
         }

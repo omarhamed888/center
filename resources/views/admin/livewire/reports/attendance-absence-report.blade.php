@@ -20,6 +20,18 @@
             </select>
         </div>
 
+        <div class="mb-3 col-md-4">
+            <label>{{ __('Month') }}</label>
+            <select class="form-control" wire:model="selectedMonth" wire:change="selectMonth($event.target.value)">
+                <option value="">{{__('Select')}}</option>
+                @foreach ($billingMonths as $key => $monthName)
+                    <option value="{{ $key }}">{{ __($monthName) }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
+    <div class="row">
         <div class="mb-3 col-4">
             <label>{{ __('Group Session') }}</label>
             <select class="form-control select2" wire:model="selectedSessionId" wire:change="selectSession($event.target.value)">
@@ -29,9 +41,7 @@
                 @endforeach
             </select>
         </div>
-    </div>
 
-    <div class="row">
         <div class="col-lg-4 mg-t-20 mg-lg-t-0">
             <div class="form-group w-100" wire:ignore>
                 <label class="form-label mb-2">{{__('Students')}}</label>
@@ -43,19 +53,9 @@
                 </select>
             </div>
         </div>
-
-        <div class="mb-3 col-4">
-            <label>{{ __('From Date') }}</label>
-            <input type="date" class="form-control" wire:model.live="from_date" />
-        </div>
-
-        <div class="mb-3 col-4">
-            <label>{{ __('To Date') }}</label>
-            <input type="date" class="form-control" wire:model.live="to_date" />
-        </div>
     </div>
 
-    <div wire:loading wire:target="selectAcademicYear, selectGroup, selectSession" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+    <div wire:loading wire:target="selectAcademicYear, selectGroup, selectSession, selectMonth, student_id" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
@@ -118,6 +118,9 @@
                     @endforelse
                 </tbody>
             </table>
+            <div class="mt-3">
+                {{ $attendanceRecords->links() }}
+            </div>
         </div>
     @endif
 </div>
@@ -138,7 +141,7 @@
                 } else {
                     @this.set('student_id', studentIds);
                 }
-                @this.call('fetchAttendance');
+                @this.call('getAttendanceRecordsProperty');
             });
         }
 
