@@ -141,9 +141,39 @@ class DailyFollowUpReport extends Component
     {
         $dailyFollowUpRecords = $this->dailyFollowUpRecords;
         
-        if ($dailyFollowUpRecords->isNotEmpty()) {
-            $this->dispatch('updatePrintData', $dailyFollowUpRecords->toArray());
-        }
+        $printData = $dailyFollowUpRecords->getCollection()->map(function ($record) {
+            return [
+                'id' => $record->id,
+                'student' => [
+                    'id' => $record->student->id,
+                    'name' => $record->student->name,
+                ],
+                'group_session' => [
+                    'id' => $record->groupSession->id,
+                    'session_date' => $record->groupSession->session_date,
+                    'teacher' => [
+                        'name' => $record->groupSession->teacher->name,
+                    ],
+                    'subject' => [
+                        'name' => $record->groupSession->subject->name,
+                    ],
+                ],
+                'homework_status' => [
+                    'name' => $record->homeworkStatus->name,
+                    'color' => $record->homeworkStatus->color,
+                ],
+                'student_behavior' => [
+                    'name' => $record->studentBehavior->name,
+                    'color' => $record->studentBehavior->color,
+                ],
+                'daily_study' => $record->dailyStudy ? [
+                    'name' => $record->dailyStudy->name,
+                    'color' => $record->dailyStudy->color,
+                ] : null,
+            ];
+        })->toArray();
+
+        $this->dispatch('updatePrintData', $printData);
         
         return view('admin.livewire.reports.daily-follow-up-report', [
             'dailyFollowUpRecords' => $dailyFollowUpRecords

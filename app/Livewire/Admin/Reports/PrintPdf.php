@@ -9,7 +9,7 @@ use Mpdf\Mpdf;
 
 class PrintPdf extends Component
 {
-    public $title, $view, $data;
+    public $title, $view, $data = [];
 
     public function mount($title, $view)
     {
@@ -20,17 +20,20 @@ class PrintPdf extends Component
     #[On('updatePrintData')]
     public function updatePrintData($data)
     {
-        $this->resetComponentData();
-        $this->data = $data;
+        $this->data = is_array($data) ? $data : $data->toArray();
     }
 
     public function generatePdf()
     {
-        $groupedData = collect($this->data)->groupBy('student.id');
+        $records = collect($this->data);
+        
+        $groupedData = $records->groupBy(function ($item) {
+            return $item['student']['id'] ?? null;
+        })->filter();
 
-        if ($groupedData->isNotEmpty() && isset($groupedData->first()->first()['student'])) {
+        if ($groupedData->isNotEmpty()) {
             $groupedData = $groupedData->sortBy(function ($records) {
-                return $records->first()['student']['name'];
+                return $records->first()['student']['name'] ?? '';
             });
         }
 
@@ -58,11 +61,6 @@ class PrintPdf extends Component
         $pdfBase64 = base64_encode($pdfContent);
         $fileName = $this->title . '.pdf';
         $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
-    }
-
-    public function resetComponentData()
-    {
-        $this->reset(['data']);
     }
 
     public function render(): View

@@ -132,6 +132,11 @@
     "Edit Grade Setting" : "تحرير اعدادات الدرجات",
     "Delete Grade Setting" : "حذف اعدادات الدرجات",
 
+    "View Daily Studys" : "عرض اعدادات المذاكرة اليومية",
+    "Create Daily Studys" : "انشاء مذاكرة يومية",
+    "Edit Daily Studys" : "تحرير مذاكرة يومية",
+    "Delete Daily Studys" : "حذف مذاكرة يومية",
+
     "View Student In All Groups Report": "عرض تقرير الطالب فى كل المجموعات",
 
     "Teachers": "المدرسين",
@@ -601,5 +606,12 @@
     "View Monthly Student Report" : "عرض تقرير الطالب الشهرى",
     "View Late Dues Sheet" : "عرض شيت الاستحقاقات المتأخرة",
     "View Students Codes Sheet" : "عرض شيت أكواد الطلاب",
-    "Fail" : "راسب"
+    "Fail" : "راسب",
+    "Daily Studies Settings" : "اعدادات المذاكرة اليومية",
+    "Daily Studies Table" : "جدول المذاكرة اليومية",
+    "Add Daily Study" : "اضافة مذاكرة يومية",
+    "Edit Daily Study" : "تعديل مذاكرة يومية",
+    "Daily Study" : "المذاكرة اليومية",
+    "" : "",
+    "" : ""
 }

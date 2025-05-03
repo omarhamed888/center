@@ -177,7 +177,29 @@ class AttendanceAbsenceReport extends Component
     public function render()
     {
         $attendanceRecords = $this->attendanceRecords;
-        $this->dispatch('updatePrintData', $attendanceRecords->toArray());
+        
+        $printData = $attendanceRecords->getCollection()->map(function ($record) {
+            return [
+                'id' => $record->id,
+                'active' => $record->active,
+                'student' => [
+                    'id' => $record->student->id,
+                    'name' => $record->student->name,
+                ],
+                'session' => [
+                    'id' => $record->session->id,
+                    'session_date' => $record->session->session_date,
+                    'teacher' => [
+                        'name' => $record->session->teacher->name,
+                    ],
+                    'subject' => [
+                        'name' => $record->session->subject->name,
+                    ],
+                ],
+            ];
+        })->toArray();
+
+        $this->dispatch('updatePrintData', $printData);
         
         return view('admin.livewire.reports.attendance-absence-report', [
             'attendanceRecords' => $attendanceRecords

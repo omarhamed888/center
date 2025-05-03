@@ -82,7 +82,10 @@
     @endif
 
     @if ($attendanceRecords)
-        @livewire('admin.reports.print-pdf', ['title' => __('Student Attendance Report'), 'view' => 'admin.pages.reports.print.attendance-absence', 'data' => $attendanceRecords->toArray()])
+        @livewire('admin.reports.print-pdf', [
+            'title' => __('Student Attendance Report'), 
+            'view' => 'admin.pages.reports.print.attendance-absence'
+        ])
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>

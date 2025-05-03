@@ -83,8 +83,10 @@
     @endif
 
     @if ($dailyFollowUpRecords)
-        @livewire('admin.reports.print-pdf', ['title' => __('Daily Follow-Up Report'), 'view' => 'admin.pages.reports.print.daily-follow-up', 'data' => $dailyFollowUpRecords->toArray()])
-        
+        @livewire('admin.reports.print-pdf', [
+            'title' => __('Daily Follow-Up Report'), 
+            'view' => 'admin.pages.reports.print.daily-follow-up'
+        ])
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
