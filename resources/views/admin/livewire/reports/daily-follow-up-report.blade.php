@@ -13,7 +13,7 @@
 
 <div x-data x-init="$nextTick(() => initSelect2Drop());">
     <div class="row mt-3">
-        <div class="mb-3 col-4">
+        <div class="mb-3 col-3">
             <label>{{ __('Academic Years') }}</label>
             <select class="form-control" wire:model="selectedAcademicYearId" wire:change="selectAcademicYear($event.target.value)">
                 <option value="" selected>{{ __('Select Academic Year') }}</option>
@@ -23,7 +23,7 @@
             </select>
         </div>
 
-        <div class="mb-3 col-4">
+        <div class="mb-3 col-3">
             <label>{{ __('Groups') }}</label>
             <select class="form-control select2" wire:model="selectedGroupId" wire:change="selectGroup($event.target.value)">
                 <option value="" selected>{{ __('Select Group') }}</option>
@@ -33,7 +33,17 @@
             </select>
         </div>
 
-        <div class="col-lg-4 mg-t-20 mg-lg-t-0">
+        <div class="mb-3 col-md-3">
+            <label>{{ __('Month') }}</label>
+            <select class="form-control" wire:model="selectedMonth" wire:change="selectMonth($event.target.value)">
+                <option value="">{{__('Select')}}</option>
+                @foreach ($billingMonths as $key => $monthName)
+                    <option value="{{ $key }}">{{ __($monthName) }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="col-lg-3 mg-t-20 mg-lg-t-0">
             <div class="form-group w-100" wire:ignore>
                 <label class="form-label mb-2">{{__('Students')}}</label>
                 <select class="form-control select2-multi" wire:model="student_id" multiple="multiple">
@@ -46,24 +56,7 @@
         </div>
     </div>
 
-    <div class="row">
-        <div class="mb-3 col-4">
-            <label>{{ __('From Date') }}</label>
-            <input type="date" class="form-control" wire:model.live="from_date" />
-        </div>
-
-        <div class="mb-3 col-4">
-            <label>{{ __('To Date') }}</label>
-            <input type="date" class="form-control" wire:model.live="to_date" />
-        </div>
-        
-        <div class="mb-3 col-4">
-            <label>{{ __('Search') }}</label>
-            <input type="text" class="form-control" wire:model.live="search" placeholder="{{ __('Search by student name...') }}" />
-        </div>
-    </div>
-
-    <div wire:loading wire:target="selectAcademicYear, selectGroup, from_date, to_date, student_id, search" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+    <div wire:loading wire:target="selectAcademicYear, selectGroup, selectedMonth, student_id, search" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
@@ -90,8 +83,10 @@
     @endif
 
     @if ($dailyFollowUpRecords)
-        @livewire('admin.reports.print-pdf', ['title' => __('Daily Follow-Up Report'), 'view' => 'admin.pages.reports.print.daily-follow-up', 'data' => $dailyFollowUpRecords->toArray()])
-        
+        @livewire('admin.reports.print-pdf', [
+            'title' => __('Daily Follow-Up Report'), 
+            'view' => 'admin.pages.reports.print.daily-follow-up'
+        ])
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
@@ -102,6 +97,7 @@
                         <th>{{ __('Subject') }}</th>
                         <th>{{ __('Homework Status') }}</th>
                         <th>{{ __('Student Behavior') }}</th>
+                        <th>{{ __('Daily Study') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -121,10 +117,15 @@
                                     {{ $record->studentBehavior->name }}
                                 </span>
                             </td>
+                            <td>
+                                <span class="badge-dynamic" style="background-color: {{ $record->dailyStudy->color ?? '' }}">
+                                    {{ $record->dailyStudy->name ?? '-' }}
+                                </span>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center">{{ __('No Daily Follow-Up Found') }}</td>
+                            <td colspan="7" class="text-center">{{ __('No Daily Follow-Up Found') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -159,10 +160,9 @@
         Livewire.on('updateSelect2Options', (options) => {
             const $select = $('.select2-multi');
             $select.empty();
-            $select.append('<option value="all" selected>{{ __("All") }}</option>');
             options.forEach((option) => {
                 option.forEach((one) => {
-                    const newOption = new Option(one.name, one.id, false, false);
+                    const newOption = new Option(one.name+' ('+one.code+')', one.id, false, false);
                     $select.append(newOption).trigger('change');
                 });
             });

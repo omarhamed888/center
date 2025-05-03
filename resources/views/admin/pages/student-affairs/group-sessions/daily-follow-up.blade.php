@@ -40,6 +40,7 @@
                                         <th>{{__('Name')}}</th>
                                         <th>{{__('Homework Status')}}</th>
                                         <th>{{__('Student Behavior')}}</th>
+                                        <th>{{__('Daily Study')}}</th>
                                         <th>{{__('Note')}}</th>
                                     </tr>
                                 </thead>
@@ -64,6 +65,15 @@
                                                     @foreach($studentBehaviours as $studentBehaviour)
                                                         <option value="{{ $studentBehaviour->id }}" {{ $student->daily_follow_up($session->id)? ($student->daily_follow_up($session->id)->student_behavior_id == $studentBehaviour->id ? 'selected' : '') :'' }}>
                                                             {{ $studentBehaviour->name }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <select name="daily_study_ids[{{ $student->id }}]" class="form-control" required>
+                                                    @foreach($dailyStudies as $dailyStudy)
+                                                        <option value="{{ $dailyStudy->id }}" {{ $student->daily_follow_up($session->id)? ($student->daily_follow_up($session->id)->daily_study_id == $dailyStudy->id ? 'selected' : '') :'' }}>
+                                                            {{ $dailyStudy->name }}
                                                         </option>
                                                     @endforeach
                                                 </select>

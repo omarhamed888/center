@@ -17,6 +17,7 @@ class DailyFollowUp extends Model
         'student_id',
         'homework_status_id',
         'student_behavior_id',
+        'daily_study_id',
         'academic_year_id',
         'note',
     ];
@@ -39,6 +40,11 @@ class DailyFollowUp extends Model
     public function studentBehavior()
     {
         return $this->belongsTo(StudentBehavior::class, 'student_behavior_id');
+    }
+
+    public function dailyStudy()
+    {
+        return $this->belongsTo(DailyStudy::class, 'daily_study_id');
     }
 
     public function academic_year()

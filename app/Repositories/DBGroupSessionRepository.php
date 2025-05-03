@@ -97,6 +97,7 @@ class DBGroupSessionRepository implements GroupSessionInterface
                 'student_id' => $studentId,
                 'homework_status_id' => 1,
                 'student_behavior_id' => 1,
+                'daily_study_id' => 1,
                 'academic_year_id' => $session->academic_year_id,
             ];
         }, $studentIds);
@@ -167,6 +168,7 @@ class DBGroupSessionRepository implements GroupSessionInterface
                 [
                     'homework_status_id' => $request['homework_status_ids'][$studentId] ?? null,
                     'student_behavior_id' => $request['student_behavior_ids'][$studentId] ?? null,
+                    'daily_study_id' => $request['daily_study_ids'][$studentId] ?? null,
                     'academic_year_id' => $academic_year_id,
                     'note' => $request['notes'][$studentId] ?? null,
                 ]

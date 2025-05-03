@@ -59,6 +59,12 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Student Behaviors',
             'Delete Student Behaviors',
 
+            // Daily Studies
+            'View Daily Studys',
+            'Create Daily Studys',
+            'Edit Daily Studys',
+            'Delete Daily Studys',
+
             // Types
             'View Types',
             'Create Types',
@@ -197,7 +203,8 @@ class AddedPermissionsSeeder extends Seeder
             2, 2, 2, 2, 
             2, 2, 2, 2, 
             2, 2, 2, 2, 
-            2, 2, 2, 2, 
+            2, 2, 2, 2,
+            2, 2, 2, 2,
             2, 2, 2, 2, 
             2, 2, 2, 2, 
             2, 2, 2, 2,

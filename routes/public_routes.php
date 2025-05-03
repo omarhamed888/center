@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\FinancialManagement\StudentTransactionController;
 use App\Http\Controllers\Admin\FinancialManagement\TeacherGroupTransactionController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\SheetsController;
+use App\Http\Controllers\Admin\Settings\DailyStudyController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -51,6 +52,10 @@ Route::prefix('settings')->group(function () {
     // Student Behaviors Settings
     Route::resource('student-behaviors', StudentBehaviorController::class)->except(['create', 'edit', 'show']);
 	Route::post('student-behaviors/changeActive', [StudentBehaviorController::class, 'changeActive'])->name('student-behavior-active');
+
+	// Daily Studys Settings
+	Route::resource('daily-studies', DailyStudyController::class)->except(['create', 'edit', 'show']);
+	Route::post('daily-studies/changeActive', [DailyStudyController::class, 'changeActive'])->name('daily-study-active');
 
 	//Types Settings
     Route::resource('types', TypeController::class)->except(['create', 'edit', 'show']);
@@ -143,7 +148,7 @@ Route::prefix('reports')->group(function () {
     Route::get('teachers', [ReportsController::class, 'teachersReport'])->name('teachers');
     Route::get('statistics', [ReportsController::class, 'statistics'])->name('statistics');
     Route::get('schedules', [ReportsController::class, 'schedules'])->name('schedules');
-    Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('feature:track-financials-feature');
+    Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('permission:View Track Financials Report');
     Route::get('detailes-student-report', [ReportsController::class, 'detailesStudentReport'])->name('detailes-student-report');
 	Route::get('student-report-in-all-groups', [ReportsController::class, 'stidentReportInAllGroups'])->name('student-in-all-groups');
 	Route::get('exam-grades', [ReportsController::class, 'examGradesReport'])->name('exam-grades');
