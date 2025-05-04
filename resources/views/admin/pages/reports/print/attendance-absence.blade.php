@@ -11,14 +11,14 @@
         </tr>
     </thead>
     <tbody>
-        @forelse($data as $record)
+        @forelse($records as $record)
             <tr>
                 <td>
                     {{ \Carbon\Carbon::parse($record['session']['session_date'])->format('Y-m-d') }}
                 </td>
-                <td>{{ $record['session']['teacher']['name'] }}</td>
-                <td>{{ $record['session']['subject']['name'] }}</td>
-                <td>{{ $record['student']['name'] }}</td>
+                <td>{{ $record['session']['teacher'] }}</td>
+                <td>{{ $record['session']['subject'] }}</td>
+                <td>{{ $student->name }}</td>
                 <td>
                     @if ($record['active'] == 1)
                         <span class="text-success">&#10004;</span>

@@ -9,6 +9,7 @@ use App\Models\AcademicYear;
 use App\Models\DailyFollowUp;
 use Livewire\WithPagination;
 use Carbon\Carbon;
+use Mpdf\Mpdf;
 
 class DailyFollowUpReport extends Component
 {
@@ -105,11 +106,17 @@ class DailyFollowUpReport extends Component
 
     public function getDailyFollowUpRecordsProperty()
     {
+        return $this->getFilteredFollowUps()->paginate($this->perPage);
+    }
+
+    protected function getFilteredFollowUps()
+    {
         $query = DailyFollowUp::with([
             'homeworkStatus',
             'studentBehavior',
             'dailyStudy',
-            'groupSession',
+            'groupSession.teacher',
+            'groupSession.subject',
             'student',
         ]);
 
@@ -134,46 +141,80 @@ class DailyFollowUpReport extends Component
             $query->whereIn('student_id', $this->student_id);
         }
 
-        return $query->paginate($this->perPage);
+        return $query;
+    }
+
+    public function generatePdf()
+    {
+        $followUps = $this->getFilteredFollowUps()->get();
+
+        $groupedData = $followUps->groupBy('student_id')->map(function($studentRecords) {
+            $student = $studentRecords->first()->student;
+            
+            return [
+                'student' => [
+                    'id' => $student->id ?? '-',
+                    'name' => $student->name ?? '-',
+                ],
+                'records' => $studentRecords->map(function($record) {
+                    return [
+                        'group_session' => $record->groupSession ? [
+                            'session_date' => $record->groupSession->session_date,
+                            'teacher' => $record->groupSession->teacher->name ?? '-',
+                            'subject' => $record->groupSession->subject->name ?? '-',
+                        ] : null,
+                        'homework_status' => [
+                            'name' => $record->homeworkStatus->name ?? '-',
+                            'color' => $record->homeworkStatus->color ?? '#ffffff',
+                        ],
+                        'student_behavior' => [
+                            'name' => $record->studentBehavior->name ?? '-',
+                            'color' => $record->studentBehavior->color ?? '#ffffff',
+                        ],
+                        'daily_study' => $record->dailyStudy ? [
+                            'name' => $record->dailyStudy->name ?? '-',
+                            'color' => $record->dailyStudy->color ?? '#ffffff',
+                        ] : null,
+                    ];
+                })->filter(function($record) {
+                    return $record['group_session'] !== null;
+                })->sortBy('group_session.session_date')->values()
+            ];
+        })->sortBy('student.name')->values();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+            'tempDir' => storage_path('tmp'),
+        ]);
+
+        foreach ($groupedData as $index => $studentData) {
+            if ($index > 0) {
+                $mpdf->AddPage();
+            }
+
+            $html = view('admin.pages.reports.print.daily-follow-up', [
+                'student' => (object)$studentData['student'],
+                'records' => $studentData['records'],
+                'selectedMonth' => $this->selectedMonth,
+                'billingMonths' => $this->billingMonths,
+                'title' => __('Daily Follow-Up Report'),
+                'username' => auth()->user()->name,
+            ])->render();
+
+            $mpdf->WriteHTML($html);
+        }
+
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Daily Follow-Up Report') . '.pdf';
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 
     public function render()
     {
         $dailyFollowUpRecords = $this->dailyFollowUpRecords;
-        
-        $printData = $dailyFollowUpRecords->getCollection()->map(function ($record) {
-            return [
-                'id' => $record->id,
-                'student' => [
-                    'id' => $record->student->id,
-                    'name' => $record->student->name,
-                ],
-                'group_session' => [
-                    'id' => $record->groupSession->id,
-                    'session_date' => $record->groupSession->session_date,
-                    'teacher' => [
-                        'name' => $record->groupSession->teacher->name,
-                    ],
-                    'subject' => [
-                        'name' => $record->groupSession->subject->name,
-                    ],
-                ],
-                'homework_status' => [
-                    'name' => $record->homeworkStatus->name,
-                    'color' => $record->homeworkStatus->color,
-                ],
-                'student_behavior' => [
-                    'name' => $record->studentBehavior->name,
-                    'color' => $record->studentBehavior->color,
-                ],
-                'daily_study' => $record->dailyStudy ? [
-                    'name' => $record->dailyStudy->name,
-                    'color' => $record->dailyStudy->color,
-                ] : null,
-            ];
-        })->toArray();
-
-        $this->dispatch('updatePrintData', $printData);
         
         return view('admin.livewire.reports.daily-follow-up-report', [
             'dailyFollowUpRecords' => $dailyFollowUpRecords

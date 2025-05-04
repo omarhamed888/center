@@ -9,31 +9,37 @@
             <th>{{ __('Name') }}</th>
             <th>{{ __('Homework Status') }}</th>
             <th>{{ __('Student Behavior') }}</th>
+            <th>{{ __('Daily Study') }}</th>
         </tr>
     </thead>
     <tbody>
-        @forelse($data as $record)
+        @forelse($records as $record)
             <tr>
                 <td>
                     {{ \Carbon\Carbon::parse($record['group_session']['session_date'])->format('Y-m-d') }}
                 </td>
-                <td>{{ $record['group_session']['teacher']['name'] }}</td>
-                <td>{{ $record['group_session']['subject']['name'] }}</td>
-                <td>{{ $record['student']['name'] }}</td>
+                <td>{{ $record['group_session']['teacher'] }}</td>
+                <td>{{ $record['group_session']['subject'] }}</td>
+                <td>{{ $student->name }}</td>
                 <td>
-                    <span class="badge-dynamic" style="background-color: {{ $record['homework_status']['color'] }}">
-                        {{ $record['homework_status']['name'] }}
+                    <span class="badge-dynamic" style="background-color: {{ $record['homework_status']['color'] ?? '#ffffff' }}">
+                        {{ $record['homework_status']['name'] ?? '-' }}
                     </span>
                 </td>
                 <td>
-                    <span class="badge-dynamic" style="background-color: {{ $record['student_behavior']['color'] }}">
-                        {{ $record['student_behavior']['name'] }}
+                    <span class="badge-dynamic" style="background-color: {{ $record['student_behavior']['color'] ?? '#ffffff' }}">
+                        {{ $record['student_behavior']['name'] ?? '-' }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge-dynamic" style="background-color: {{ $record['daily_study']['color'] ?? '#ffffff' }}">
+                        {{ $record['daily_study']['name'] ?? '-' }}
                     </span>
                 </td>
             </tr>
         @empty
             <tr>
-                <td colspan="6" class="text-center">{{ __('No Daily Follow-Up Found') }}</td>
+                <td colspan="7" class="text-center">{{ __('No Daily Follow-Up Found') }}</td>
             </tr>
         @endforelse
     </tbody>
