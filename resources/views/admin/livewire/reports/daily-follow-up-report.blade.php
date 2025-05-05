@@ -83,7 +83,7 @@
     @endif
 
     @if ($dailyFollowUpRecords)
-        @if($this->selectedGroupId && $this->selectedMonth)
+        @if($this->selectedGroupId)
             <button class="no-print btn btn-primary mb-4" wire:click="generatePdf">
                 <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
             </button>
