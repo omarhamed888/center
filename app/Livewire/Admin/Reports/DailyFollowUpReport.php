@@ -140,7 +140,6 @@ class DailyFollowUpReport extends Component
         if ($this->student_id && !in_array('all', $this->student_id)) {
             $query->whereIn('student_id', $this->student_id);
         }
-
         return $query;
     }
 
