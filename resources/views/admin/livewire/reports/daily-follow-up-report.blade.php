@@ -83,10 +83,11 @@
     @endif
 
     @if ($dailyFollowUpRecords)
-        @livewire('admin.reports.print-pdf', [
-            'title' => __('Daily Follow-Up Report'), 
-            'view' => 'admin.pages.reports.print.daily-follow-up'
-        ])
+        @if($this->selectedGroupId && $this->selectedMonth)
+            <button class="no-print btn btn-primary mb-4" wire:click="generatePdf">
+                <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
+            </button>
+        @endif
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>

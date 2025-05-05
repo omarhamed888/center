@@ -82,10 +82,11 @@
     @endif
 
     @if ($attendanceRecords)
-        @livewire('admin.reports.print-pdf', [
-            'title' => __('Student Attendance Report'), 
-            'view' => 'admin.pages.reports.print.attendance-absence'
-        ])
+        @if($this->selectedGroupId)
+            <button class="no-print btn btn-primary mb-4" wire:click="generatePdf">
+                <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
+            </button>
+        @endif
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
@@ -144,7 +145,6 @@
                 } else {
                     @this.set('student_id', studentIds);
                 }
-                @this.call('getAttendanceRecordsProperty');
             });
         }
 

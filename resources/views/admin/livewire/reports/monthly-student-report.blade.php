@@ -167,7 +167,7 @@
         </div>
     </div>
 
-    <div wire:loading wire:target="fetchGrades, fetchFullRecords, monthChanged" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+    <div wire:loading wire:target="fetchGrades, fetchFullRecords, monthChanged, selectAcademicYear" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
@@ -404,11 +404,11 @@
                 </div>
             </div>
         @endforeach
-        <div class="mt-4">
-            @if($this->selectedGroupId)
+        @if($this->shouldPaginate())
+            <div class="mt-4">
                 {{ $this->paginationLinks }}
-            @endif
-        </div>
+            </div>
+        @endif
     @endif
 </div>
 
@@ -422,26 +422,35 @@
             });
 
             $('.select2-multi').on('change', function (e) {
-                const studentIds = $(this).val();
-                if (studentIds.includes('all')) {
-                    @this.set('student_id', ['all']);
-                } else {
-                    @this.set('student_id', studentIds);
+                let studentIds = $(this).val();
+                
+                if (studentIds && studentIds.includes('all') && studentIds.length > 1) {
+                    studentIds = ['all'];
+                    $(this).val(['all']).trigger('change');
                 }
-                @this.call('fetchFullRecords');
-                @this.call('fetchGrades');
+                
+                @this.set('student_id', studentIds || [], true);
+                @this.call('fetchFullRecords', true);
             });
         }
 
         Livewire.on('updateSelect2Options', (options) => {
             const $select = $('.select2-multi');
             $select.empty();
+            
             options.forEach((option) => {
                 option.forEach((one) => {
-                    const newOption = new Option(one.name+' ('+one.code+')', one.id, false, false);
-                    $select.append(newOption).trigger('change');
+                    const newOption = new Option(one.name, one.id, false, false);
+                    $select.append(newOption);
                 });
             });
+            
+            if (!@this.student_id || @this.student_id.includes('all')) {
+                $select.val(['all']).trigger('change');
+            } else {
+                $select.val(@this.student_id).trigger('change');
+            }
+            
             $select.select2('destroy');
             $select.select2();
         });

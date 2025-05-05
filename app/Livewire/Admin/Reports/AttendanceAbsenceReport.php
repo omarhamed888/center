@@ -10,6 +10,7 @@ use App\Models\GroupSession;
 use App\Models\AcademicYear;
 use Livewire\WithPagination;
 use Carbon\Carbon;
+use Mpdf\Mpdf;
 
 class AttendanceAbsenceReport extends Component
 {
@@ -138,7 +139,12 @@ class AttendanceAbsenceReport extends Component
 
     public function getAttendanceRecordsProperty()
     {
-        $query = StudentAttendance::with(['session', 'student'])
+        return $this->getFilteredAttendances()->paginate($this->perPage);
+    }
+
+    protected function getFilteredAttendances()
+    {
+        $query = StudentAttendance::with(['session.teacher', 'session.subject', 'student'])
             ->when($this->selectedAcademicYearId, function($query) {
                 $query->whereHas('session', function($subQuery) {
                     $subQuery->where('academic_year_id', $this->selectedAcademicYearId);
@@ -169,37 +175,69 @@ class AttendanceAbsenceReport extends Component
             });
         }
 
-        return $query->paginate($this->perPage);
+        return $query;
     }
 
-        
+    public function generatePdf()
+    {
+        $attendances = $this->getFilteredAttendances()->get();
+
+        $groupedData = $attendances->groupBy('student_id')->map(function($studentRecords) {
+            $student = $studentRecords->first()->student;
+            
+            return [
+                'student' => [
+                    'id' => $student->id ?? '-',
+                    'name' => $student->name ?? '-',
+                ],
+                'records' => $studentRecords->map(function($record) {
+                    return [
+                        'session' => $record->session ? [
+                            'session_date' => $record->session->session_date,
+                            'teacher' => $record->session->teacher->name ?? '-',
+                            'subject' => $record->session->subject->name ?? '-',
+                        ] : null,
+                        'active' => $record->active ,
+                    ];
+                })->filter(function($record) {
+                    return $record['session'] !== null;
+                })->sortBy('session.session_date')->values()
+            ];
+        })->sortBy('student.name')->values();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+            'tempDir' => storage_path('tmp'),
+        ]);
+
+        foreach ($groupedData as $index => $studentData) {
+            if ($index > 0) {
+                $mpdf->AddPage();
+            }
+
+            $html = view('admin.pages.reports.print.attendance-absence', [
+                'student' => (object)$studentData['student'],
+                'records' => $studentData['records'],
+                'selectedMonth' => $this->selectedMonth,
+                'billingMonths' => $this->billingMonths,
+                'title' => __('Student Attendance Report'),
+                'username' => auth()->user()->name,
+            ])->render();
+
+            $mpdf->WriteHTML($html);
+        }
+
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Student Attendance Report') . '.pdf';
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
+    }
 
     public function render()
     {
         $attendanceRecords = $this->attendanceRecords;
-        
-        $printData = $attendanceRecords->getCollection()->map(function ($record) {
-            return [
-                'id' => $record->id,
-                'active' => $record->active,
-                'student' => [
-                    'id' => $record->student->id,
-                    'name' => $record->student->name,
-                ],
-                'session' => [
-                    'id' => $record->session->id,
-                    'session_date' => $record->session->session_date,
-                    'teacher' => [
-                        'name' => $record->session->teacher->name,
-                    ],
-                    'subject' => [
-                        'name' => $record->session->subject->name,
-                    ],
-                ],
-            ];
-        })->toArray();
-
-        $this->dispatch('updatePrintData', $printData);
         
         return view('admin.livewire.reports.attendance-absence-report', [
             'attendanceRecords' => $attendanceRecords
