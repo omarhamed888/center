@@ -43,7 +43,6 @@ class MonthlyStudentReport extends Component
     public function mount()
     {
         $this->academicYears = AcademicYear::where('active', 1)->withTranslation()->get();
-        session()->reflash();
     }
 
     public function selectAcademicYear($id)
