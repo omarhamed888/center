@@ -21,7 +21,7 @@
             <tr>
                 <td>{{ \Carbon\Carbon::parse($record['payment_date'])->format('Y-m-d') }}</td>
                 <td>{{ $record['transaction']['billing_month'] }}</td>
-                <td>{{ $record['teacher']['name'] }}</td>
+                <td>{{ $teacher->name }}</td>
                 <td>{{ __($record['payment_type']) }}</td>
                 <td>{{ $record['group']['name']??'' }} / {{ $record['subject']['name']??'' }}</td>
                 <td><span class="badge" style="background-color: {{ $record['payment_status']['color'] }}">{{ $record['payment_status']['name'] }}</span></td>

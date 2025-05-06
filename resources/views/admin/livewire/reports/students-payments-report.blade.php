@@ -1,5 +1,4 @@
 <div data-parsley-validate x-data x-init="$nextTick(() => initializeDatePicker());">
-    <!-- Filters section remains the same -->
     <div class="row m-2">
         <div class="col-md-4">
             <label>{{ __('Academic Years') }}</label>

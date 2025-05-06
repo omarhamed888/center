@@ -24,7 +24,7 @@
         </div>
         <div class="col-md-3">
             <label for="name">{{__('Status')}} </label>
-        	<select class="form-control" wire:model='payment_status_id' wire:change="getRecords">
+        	<select class="form-control" wire:model='payment_status_id' wire:change="getTeacherPaymentsProperty">
         		<option value="all">{{__('All')}}</option>
         		@foreach ($statuses as $status)
         			<option value="{{$status->id}}">{{$status->name}}</option>
@@ -37,7 +37,7 @@
 	            class="form-control"
 	            placeholder="{{__('Search by name or code ...')}}"
 	            wire:model="name"
-	            wire:keyup="getRecords"
+	            wire:keyup="getTeacherPaymentsProperty"
 	        />
         </div>
     </div>
@@ -50,7 +50,11 @@
 	    </div>
         
 	    @if($records && $records->isNotEmpty())
-			@livewire('admin.reports.print-pdf', ['title' => __('Teacher Payment Report'), 'view' => 'admin.pages.reports.print.teachers-payments', 'data' => $records->toArray()])
+			@if($this->start_date && $this->end_date)
+                <button class="no-print btn btn-primary mb-4" wire:click="generatePdf">
+                    <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
+                </button>
+            @endif
 	        <div class="mt-3">
 	            <table class="table table-bordered">
 	                <thead>
@@ -94,6 +98,9 @@
 	                    </tr>
 	                </tbody>
 	            </table>
+				<div class="mt-3">
+                    {{ $records->links() }}
+                </div>
 	        </div>
 	    @else
 	    	<div class="alert alert-info text-center"><h5><i class="fa fa-info-circle"></i> {{__('No records to show.')}}</h5></div>

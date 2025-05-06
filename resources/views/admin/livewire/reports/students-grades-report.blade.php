@@ -1,10 +1,14 @@
 @push('css')
     <style type="text/css">
-		.badge-dynamic {
+        .badge-dynamic {
             padding: 3px 8px;
             border-radius: 3px;
         }
-	</style>
+        .dataTables_wrapper .dataTables_paginate .paginate_button {
+            padding: 0;
+            margin: 0;
+        }
+    </style>
 @endpush
 
 <div x-data x-init="$nextTick(() => initSelect2Drop());">
@@ -29,16 +33,14 @@
             </select>
         </div>
 
-        <div class="col-lg-3 mg-t-20 mg-lg-t-0">
-            <div class="form-group w-100" wire:ignore>
-                <label class="form-label mb-2">{{__('Students')}}</label>
-                <select class="form-control select2-multi" wire:model="student_id" multiple="multiple">
-                    <option value="all" selected>{{ __('All') }}</option>
-                    @foreach($filteredStudents as $student)
-                        <option value="{{ $student->id }}">{{ $student->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+        <div class="mb-3 col-3">
+            <label>{{ __('Month') }}</label>
+            <select class="form-control" wire:model="selectedMonth" wire:change="selectMonth($event.target.value)">
+                <option value="">{{__('Select')}}</option>
+                @foreach ($billingMonths as $key => $monthName)
+                    <option value="{{ $key }}">{{ __($monthName) }}</option>
+                @endforeach
+            </select>
         </div>
 
         <div class="mb-3 col-3">
@@ -53,6 +55,18 @@
     </div>
 
     <div class="row">
+        <div class="col-lg-3 mg-t-20 mg-lg-t-0">
+            <div class="form-group w-100" wire:ignore>
+                <label class="form-label mb-2">{{__('Students')}}</label>
+                <select class="form-control select2-multi" wire:model="student_id" multiple="multiple">
+                    <option value="all" selected>{{ __('All') }}</option>
+                    @foreach($filteredStudents as $student)
+                        <option value="{{ $student->id }}">{{ $student->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+
         <div class="mb-3 col-3">
             <label>{{ __('Max Grade') }}</label>
             <input type="number" class="form-control" wire:model.live="maxGrade" />
@@ -62,41 +76,13 @@
             <label>{{ __('Min Grade') }}</label>
             <input type="number" class="form-control" wire:model.live="minGrade" />
         </div>
-
-        <div class="mb-3 col-3">
-            <label>{{ __('From Date') }}</label>
-            <input type="date" class="form-control" wire:model.live="from_date" />
-        </div>
-
-        <div class="mb-3 col-3">
-            <label>{{ __('To Date') }}</label>
-            <input type="date" class="form-control" wire:model.live="to_date" />
-        </div>
     </div>
 
-    <div wire:loading wire:target="selectAcademicYear, selectGroup, selectExam" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+    <div wire:loading wire:target="selectAcademicYear, selectGroup, selectExam, selectMonth, student_id, maxGrade, minGrade" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
     </div>
-
-    @if ($groups && auth()->getDefaultDriver() == 'admin')
-        <div class="col-12 table-responsive">
-            <table class="table table-bordered mg-b-12 text-md-nowrap">
-                <tr>
-                    <th width="15%">{{__('Study Class')}}</th><td>{{$groups->study_class->name}}</td>
-                    <th width="15%">{{__('Classroom')}}</th><td>{{$groups->classroom->name}}</td>
-                </tr>
-                <tr>
-                    <th width="15%">{{__('Student Number')}}</th><td>{{$groups->student_number-$groups->remain}}</td>
-                    <th width="15%">{{__('Student Remain Number')}}</th><td>{{$groups->remain}}</td>
-                </tr>
-                <tr>
-                    <th width="15%">{{__('Academic Year')}}</th><td>{{$groups->academic_year->name}}</td>
-                </tr>
-            </table>
-        </div>
-    @endif
 
     @if ($gradesRecords)
         @livewire('admin.reports.print-pdf', ['title' => __('Students Grades Report'), 'view' => 'admin.pages.reports.print.students-grades', 'data' => $gradesRecords->toArray()])
@@ -114,7 +100,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($gradesRecords as $record)
+                    @forelse ($paginatedGradesRecords as $record)
                         <tr>
                             <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
                             <td>{{ $record->exam_date }}</td>
@@ -135,6 +121,12 @@
                     @endforelse
                 </tbody>
             </table>
+            
+            <div class="mt-3">
+                @if($paginatedGradesRecords instanceof \Illuminate\Pagination\LengthAwarePaginator)
+                    {{ $paginatedGradesRecords->links() }}
+                @endif
+            </div>
         </div>
     @endif
 </div>
@@ -155,7 +147,7 @@
                 } else {
                     @this.set('student_id', studentIds);
                 }
-                @this.call('fetchGrades');
+                @this.call('selectGroup', @this.selectedGroupId);
             });
         }
 
