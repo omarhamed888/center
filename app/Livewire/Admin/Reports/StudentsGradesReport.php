@@ -3,7 +3,6 @@
 namespace App\Livewire\Admin\Reports;
 
 use Livewire\Component;
-use Livewire\WithPagination;
 use App\Models\Student;
 use App\Models\ExamGrades;
 use App\Models\Group;
@@ -11,6 +10,7 @@ use App\Models\AcademicYear;
 use App\Models\ExamEnrollment;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Livewire\WithPagination;
 
 class StudentsGradesReport extends Component
 {
@@ -25,6 +25,7 @@ class StudentsGradesReport extends Component
     public $filteredStudents = [];
     public $filteredExams = [];
     public $student_id = [];
+    public $gradesRecords = [];
     public $minGrade;
     public $maxGrade;
     public $billingMonths = [];
@@ -38,6 +39,41 @@ class StudentsGradesReport extends Component
             ->withTranslation()
             ->whereHas('groups')
             ->get();
+
+        $this->gradesRecords = ExamGrades::with([
+                'exam_enrollment.group',
+                'exam_enrollment.subject.grades',
+                'exam_enrollment.teacher',
+                'exam_enrollment.subject',
+                'exam_enrollment.grades.grade_settings',
+                'student',
+            ])
+            ->whereHas('exam_enrollment')
+            ->whereHas('student')
+            ->get()
+            ->map(function ($examGrade) {
+                return $this->formatGradeRecord($examGrade);
+            })
+            ->sortBy(function ($record) {
+                return $record->student->name ?? '';
+            });
+
+        $this->loadInitialData();
+    }
+
+    protected function loadInitialData()
+    {
+        $this->filteredExams = ExamEnrollment::with(['group', 'subject', 'teacher'])
+            ->orderBy('test_date', 'desc')
+            ->get();
+
+        $this->filteredGroups = Group::withTranslation()
+            ->with(['exam_enrollment'])
+            ->whereHas('exam_enrollment')
+            ->whereHas('student_group')
+            ->get();
+
+        $this->fetchGrades();
     }
 
     public function selectAcademicYear($id)
@@ -47,6 +83,7 @@ class StudentsGradesReport extends Component
         $this->student_id = [];
         $this->filteredGroups = [];
         $this->filteredStudents = [];
+        $this->gradesRecords = [];
         $this->groups = null;
         $this->selectedMonth = null;
         $this->filteredExams = [];
@@ -112,21 +149,81 @@ class StudentsGradesReport extends Component
             ->get();
 
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
+        $this->fetchGrades();
     }
 
     public function selectExam($examId)
     {
         $this->selectedExamId = $examId;
         $this->resetPage();
+        $this->fetchGrades();
     }
 
     public function selectMonth($month)
     {
         $this->selectedMonth = $month;
         $this->resetPage();
+        $this->fetchGrades();
     }
 
-    public function getQuery()
+    public function getPaginatedGradesRecordsProperty()
+    {
+        $query = ExamGrades::with([
+            'exam_enrollment.group',
+            'exam_enrollment.subject.grades',
+            'exam_enrollment.teacher',
+            'exam_enrollment.subject',
+            'exam_enrollment.grades.grade_settings',
+            'student',
+        ])
+        ->whereHas('exam_enrollment') 
+        ->whereHas('student');
+
+        if ($this->selectedAcademicYearId) {
+            $query->whereHas('exam_enrollment', function ($query) {
+                $query->where('academic_year_id', $this->selectedAcademicYearId);
+            })
+            ->where('academic_year_id', $this->selectedAcademicYearId);
+        }
+
+        if ($this->selectedGroupId) {
+            $query->whereHas('exam_enrollment', function ($query) {
+                $query->where('group_id', $this->selectedGroupId);
+            });
+        }
+
+        if ($this->student_id && !in_array('all', $this->student_id)) {
+            $query->whereIn('student_id', $this->student_id);
+        }
+
+        if ($this->selectedExamId) {
+            $query->whereHas('exam_enrollment', function ($query) {
+                $query->where('id', $this->selectedExamId);
+            });
+        }
+
+        if ($this->selectedMonth) {
+            $query->whereHas('exam_enrollment', function ($query) {
+                $query->whereYear('test_date', Carbon::parse($this->selectedMonth)->year)
+                    ->whereMonth('test_date', Carbon::parse($this->selectedMonth)->month);
+            });
+        }
+
+        if ($this->minGrade !== null && $this->minGrade !== '') {
+            $query->where('grade', '>=', $this->minGrade);
+        }
+
+        if ($this->maxGrade !== null && $this->maxGrade !== '') {
+            $query->where('grade', '<=', $this->maxGrade);
+        }
+
+        return $query->paginate($this->perPage)
+            ->through(function ($examGrade) {
+                return $this->formatGradeRecord($examGrade);
+            });
+    }
+
+    public function fetchGrades()
     {
         $query = ExamGrades::with([
                 'exam_enrollment.group',
@@ -167,16 +264,7 @@ class StudentsGradesReport extends Component
             $query->where('grade', '<=', $this->maxGrade);
         }
 
-        return $query;
-    }
-
-    public function getGradesRecordsProperty()
-    {
-        if (!$this->selectedGroupId) {
-            return collect();
-        }
-
-        return $this->getQuery()->get()
+        $this->gradesRecords = $query->get()
             ->map(function ($examGrade) {
                 $subject = $examGrade->exam_enrollment->subject;
 
@@ -219,76 +307,76 @@ class StudentsGradesReport extends Component
             });
     }
 
-    public function getPaginatedGradesRecordsProperty()
-    {
-        if (!$this->selectedGroupId) {
-            return collect();
-        }
-
-        // Get the base query
-        $query = $this->getQuery();
-        
-        // Paginate the query before transforming the results
-        $paginated = $query->paginate($this->perPage);
-        
-        // Transform the paginated items
-        $paginated->getCollection()->transform(function ($examGrade) {
-            $subject = $examGrade->exam_enrollment->subject;
-
-            if ($examGrade->grade === null) {
-                return (object)[
-                    'exam_grade' => $examGrade,
-                    'grade_color' => '#ffffff',
-                    'grade_name' => __('the student did not attend the exam'),
-                    'student' => $examGrade->student,
-                    'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
-                    'grade_value' => '-',
-                ];
-            }
-
-            $grading = $subject->calcGrade($examGrade->grade);
-            $gradeName = null;
-            $gradeColor = null;
-
-            if ($examGrade->exam_enrollment->grades) {
-                foreach ($examGrade->exam_enrollment->grades as $grade) {
-                    if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
-                        $gradeName = $grade->grade_settings->translations->first()?->name;
-                        $gradeColor = $grade->grade_settings->color;
-                        break;
-                    }
-                }
-            }
-
-            return (object)[
-                'exam_grade' => $examGrade,
-                'grade_color' => $gradeColor ?? $grading['color'] ?? null,
-                'grade_name' => $gradeName ?? $grading['name'] ?? null,
-                'student' => $examGrade->student,
-                'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
-                'grade_value' => $examGrade->grade,
-            ];
-        });
-
-        return $paginated;
-    }
-
     public function updatedMinGrade()
     {
         $this->resetPage();
+        $this->fetchGrades();
     }
 
     public function updatedMaxGrade()
     {
         $this->resetPage();
+        $this->fetchGrades();
+    }
+
+    protected function formatGradeRecord($examGrade)
+    {
+        if (!$examGrade->exam_enrollment) {
+            return (object)[
+                'exam_grade' => $examGrade,
+                'grade_color' => '#ffffff',
+                'grade_name' => __('Exam enrollment not found'),
+                'student' => $examGrade->student ?? null,
+                'exam_date' => null,
+                'grade_value' => '-',
+            ];
+        }
+
+        $subject = $examGrade->exam_enrollment->subject ?? null;
+
+        if ($examGrade->grade === null) {
+            return (object)[
+                'exam_grade' => $examGrade,
+                'grade_color' => '#ffffff',
+                'grade_name' => __('the student did not attend the exam'),
+                'student' => $examGrade->student ?? null,
+                'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                'grade_value' => '-',
+            ];
+        }
+
+        $grading = $subject ? $subject->calcGrade($examGrade->grade) : ['color' => null, 'name' => null];
+        
+        $gradeName = null;
+        $gradeColor = null;
+
+        if ($examGrade->exam_enrollment->grades ?? false) {
+            foreach ($examGrade->exam_enrollment->grades as $grade) {
+                if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
+                    $gradeName = $grade->grade_settings->translations->first()?->name;
+                    $gradeColor = $grade->grade_settings->color;
+                    break;
+                }
+            }
+        }
+
+        return (object)[
+            'exam_grade' => $examGrade,
+            'grade_color' => $gradeColor ?? $grading['color'] ?? null,
+            'grade_name' => $gradeName ?? $grading['name'] ?? null,
+            'student' => $examGrade->student ?? null,
+            'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+            'grade_value' => $examGrade->grade,
+        ];
     }
 
     public function render()
     {
-        $this->dispatch('updatePrintData', $this->gradesRecords->toArray());
+        $paginatedGradesRecords = $this->paginatedGradesRecords;
+        $this->dispatch('updatePrintData', $this->gradesRecords);
+        
         return view('admin.livewire.reports.students-grades-report', [
-            'paginatedGradesRecords' => $this->paginatedGradesRecords,
-            'gradesRecords' => $this->gradesRecords,
+            'paginatedGradesRecords' => $paginatedGradesRecords
         ]);
     }
 }

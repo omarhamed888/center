@@ -1,14 +1,10 @@
 @push('css')
     <style type="text/css">
-        .badge-dynamic {
+		.badge-dynamic {
             padding: 3px 8px;
             border-radius: 3px;
         }
-        .dataTables_wrapper .dataTables_paginate .paginate_button {
-            padding: 0;
-            margin: 0;
-        }
-    </style>
+	</style>
 @endpush
 
 <div x-data x-init="$nextTick(() => initSelect2Drop());">
@@ -78,13 +74,13 @@
         </div>
     </div>
 
-    <div wire:loading wire:target="selectAcademicYear, selectGroup, selectExam, selectMonth, student_id, maxGrade, minGrade" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+    <div wire:loading wire:target="selectAcademicYear, selectGroup, selectExam, selectMonth, fetchGrades, maxGrade, minGrade" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
     </div>
 
-    @if ($gradesRecords)
+    @if (count($gradesRecords) > 0)
         @livewire('admin.reports.print-pdf', ['title' => __('Students Grades Report'), 'view' => 'admin.pages.reports.print.students-grades', 'data' => $gradesRecords->toArray()])
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
@@ -102,15 +98,15 @@
                 <tbody>
                     @forelse ($paginatedGradesRecords as $record)
                         <tr>
-                            <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
-                            <td>{{ $record->exam_date }}</td>
-                            <td>{{ $record->exam_grade->exam_enrollment->teacher->name }}</td>
-                            <td>{{ $record->exam_grade->exam_enrollment->subject->name }}</td>
-                            <td>{{ $record->student->name }}</td>
-                            <td>{{ $record->grade_value }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->name ?? '-' }}</td>
+                            <td>{{ $record->exam_date ?? '-' }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->teacher->name ?? '-' }}</td>
+                            <td>{{ $record->exam_grade->exam_enrollment->subject->name ?? '-' }}</td>
+                            <td>{{ $record->student->name ?? '-' }}</td>
+                            <td>{{ $record->grade_value ?? '-' }}</td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
-                                    {{ $record->grade_name }}
+                                <span class="badge-dynamic" style="background-color: {{ $record->grade_color ?? '#ffffff' }}">
+                                    {{ $record->grade_name ?? '-' }}
                                 </span>
                             </td>
                         </tr>
@@ -121,11 +117,8 @@
                     @endforelse
                 </tbody>
             </table>
-            
             <div class="mt-3">
-                @if($paginatedGradesRecords instanceof \Illuminate\Pagination\LengthAwarePaginator)
-                    {{ $paginatedGradesRecords->links() }}
-                @endif
+                {{ $paginatedGradesRecords->links() }}
             </div>
         </div>
     @endif
@@ -147,7 +140,6 @@
                 } else {
                     @this.set('student_id', studentIds);
                 }
-                @this.call('selectGroup', @this.selectedGroupId);
             });
         }
 
