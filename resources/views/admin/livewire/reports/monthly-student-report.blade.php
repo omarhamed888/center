@@ -454,5 +454,18 @@
             $select.select2('destroy');
             $select.select2();
         });
+
+        document.addEventListener('livewire:load', function () {
+            Livewire.on('reinitializeSelect2', () => {
+                initSelect2Drop();
+            });
+            
+            Livewire.hook('message.sent', (message, component) => {
+                if (!message.updateQueue) return;
+                message.updateQueue.forEach(item => {
+                    item.payload.csrf = '{{ csrf_token() }}';
+                });
+            });
+        });
     </script>
 @endpush
