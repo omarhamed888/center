@@ -42,18 +42,19 @@
         </div>
     </div>
 
-    <div wire:loading wire:target="fetchGrades" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+    <div wire:loading wire:target="selectAcademicYear, selectGroup, student_id" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
     </div>
 
-    @if ($fullRecords)
+    @if ($paginatedRecords->isNotEmpty())
         <button class="no-print btn btn-primary" wire:click="generatePdf">
             <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
         </button>
 
         <div class="col-12 table-responsive mt-4">
+            <h4>{{ __('Group Sessions') }}</h4>
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
                     <tr>
@@ -68,53 +69,45 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @php $hasRecords = false; @endphp
-                    @foreach ($fullRecords as $studentRecords)
-                        @if (!empty($studentRecords['sessions']))
-                            @php $hasRecords = true; @endphp
-                            @foreach ($studentRecords['sessions'] as $record)
-                                <tr>
-                                    <td>{{ $record['session_date']->format('Y-m-d H:i') }}</td>
-                                    <td>{{ $record['teacher']->name }}</td>
-                                    <td>{{ $record['subject']->name }}</td>
-                                    <td>{{ $record['student']->name ?? '-' }}</td>
-                                    <td>
-                                        @if ($record['attendance']?->active == 1)
-                                            <span class="text-success">&#10004;</span>
-                                        @else
-                                            <span class="text-danger">&#10006;</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}">
-                                            {{ $record['daily_follow_up']?->homeworkStatus->name ?? '-' }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}">
-                                            {{ $record['daily_follow_up']?->studentBehavior->name ?? '-' }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        {{ $record['daily_follow_up']?->note ?? '-' }}
-                                    </td>
-                                </tr>
-                            @endforeach
-                        @endif
-                    @endforeach
-
-                    @if (!$hasRecords)
+                    @foreach ($paginatedRecords as $record)
                         <tr>
-                            <td colspan="8" class="text-center">{{ __('No records to show.') }}</td>
+                            <td>{{ $record['session_date']->format('Y-m-d H:i') }}</td>
+                            <td>{{ $record['teacher']->name }}</td>
+                            <td>{{ $record['subject']->name }}</td>
+                            <td>{{ $record['student']->name ?? '-' }}</td>
+                            <td>
+                                @if ($record['attendance']?->active == 1)
+                                    <span class="text-success">&#10004;</span>
+                                @else
+                                    <span class="text-danger">&#10006;</span>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}">
+                                    {{ $record['daily_follow_up']?->homeworkStatus->name ?? '-' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}">
+                                    {{ $record['daily_follow_up']?->studentBehavior->name ?? '-' }}
+                                </span>
+                            </td>
+                            <td>
+                                {{ $record['daily_follow_up']?->note ?? '-' }}
+                            </td>
                         </tr>
-                    @endif
+                    @endforeach
                 </tbody>
             </table>
+            <div class="mt-3">
+                {{ $paginatedRecords->links() }}
+            </div>
         </div>
     @endif
 
-    @if ($gradesRecords)
+    @if ($gradesRecords->isNotEmpty())
         <div class="col-12 table-responsive mt-4">
+            <h4>{{ __('Exam Grades') }}</h4>
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
                     <tr>
@@ -129,7 +122,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($gradesRecords as $record)
+                    @foreach ($gradesRecords as $record)
                         <tr>
                             <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
                             <td>{{ $record->exam_date }}</td>
@@ -144,27 +137,26 @@
                                 </span>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="8" style="text-align: center;">{{ __('No Grades Found') }}</td>
-                        </tr>
-                    @endforelse
-                    @if (count($gradesRecords) > 0)
+                    @endforeach
+                    @if ($gradesRecords->isNotEmpty())
                         <tr>
                             <td colspan="5" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
                             <td style="font-weight: bold;">
-                                {{ collect($gradesRecords)->sum(function ($record) {
+                                {{ $gradesRecords->sum(function ($record) {
                                     return is_numeric($record->exam_grade->exam_enrollment->final_grade) ? $record->exam_grade->exam_enrollment->final_grade : 0;
                                 }) }}
                             </td>
                             <td style="font-weight: bold;">
-                                {{ collect($gradesRecords)->sum('grade_value') }}
+                                {{ $gradesRecords->sum('grade_value') }}
                             </td>
                             <td></td>
                         </tr>
                     @endif
                 </tbody>
             </table>
+            <div class="mt-3">
+                {{ $gradesRecords->links() }}
+            </div>
         </div>
     @endif
 </div>
@@ -185,8 +177,6 @@
                 } else {
                     @this.set('student_id', studentIds);
                 }
-                @this.call('fetchFullRecords');
-                @this.call('fetchGrades');
             });
         }
 
