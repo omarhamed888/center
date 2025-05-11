@@ -38,6 +38,7 @@ use App\RepositoryInterface\ExamEnrollmentInterface;
 use App\Repositories\DBTeacherGroupTransactionRepository;
 use App\RepositoryInterface\TeacherGroupTransactionInterface;
 use App\Repositories\DBDailyStudysRepository;
+use App\Repositories\DBTotalGradesRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -116,6 +117,10 @@ class RepositoryServiceProvider extends ServiceProvider
 
         $this->app->bind('DailyStudysCrudRepository', function($app) {
             return new DBDailyStudysRepository();
+        });
+
+        $this->app->bind('TotalGradesCrudRepository', function($app) {
+            return new DBTotalGradesRepository();
         });
 
         $this->app->bind(ExamEnrollmentInterface::class, DBExamEnrollmentRepository::class);

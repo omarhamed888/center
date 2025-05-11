@@ -41,6 +41,12 @@ class AddedPermissionsSeeder extends Seeder
             'Edit Study Classes',
             'Delete Study Classes',
 
+            // Total Grades
+            'View Total Grades',
+            'Create Total Grades',
+            'Edit Total Grades',
+            'Delete Total Grades',
+
             // Subjects
             'View Subjects',
             'Create Subjects',
@@ -200,6 +206,7 @@ class AddedPermissionsSeeder extends Seeder
             2, 2, 2, 2, 
             1, 1, 1, 1, 
             1, 1, 1, 1,
+            2, 2, 2, 2,
             2, 2, 2, 2, 
             2, 2, 2, 2, 
             2, 2, 2, 2, 
