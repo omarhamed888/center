@@ -76,12 +76,6 @@ class FullReport extends Component
             return new LengthAwarePaginator([], 0, $this->perPage);
         }
 
-        $group = Group::with(['study_class'])
-            ->find($this->selectedGroupId);
-        if (!$group) {
-            return new LengthAwarePaginator([], 0, $this->perPage);
-        }
-
         $studentsQuery = Student::whereHas('student_group', function ($query) {
             $query->where('group_id', $this->selectedGroupId);
             $query->where('academic_year_id', $this->selectedAcademicYearId);
@@ -92,11 +86,10 @@ class FullReport extends Component
         }
 
         $students = $studentsQuery->get()->sortBy('name');
-
         $allSessions = [];
 
         foreach ($students as $student) {
-            $session = GroupSession::with([
+            $sessions = GroupSession::with([
                     'students' => function ($q) use ($student) {
                         $q->where('student_id', $student->id);
                     },
@@ -110,18 +103,12 @@ class FullReport extends Component
                     'subject'
                 ])
                 ->where('academic_year_id', $this->selectedAcademicYearId)
-                ->where('group_id', $this->selectedGroupId);
+                ->where('group_id', $this->selectedGroupId)
+                ->orderBy('session_date', 'desc')
+                ->get();
 
-            if ($this->student_id && !in_array('all', $this->student_id)) {
-                $session->whereHas('students', function ($q) {
-                    $q->whereIn('student_id', $this->student_id);
-                });
-            }
-
-            $sessions = $session->get();
-
-            $filteredSessions = $sessions->map(function ($session) use ($student) {
-                return [
+            foreach ($sessions as $session) {
+                $allSessions[] = [
                     'session_date' => $session->session_date,
                     'teacher' => $session->teacher,
                     'subject' => $session->subject,
@@ -129,11 +116,7 @@ class FullReport extends Component
                     'attendance' => $session->student_attendance->first(),
                     'daily_follow_up' => $session->daily_follow_up->first(),
                 ];
-            });
-            
-            $limitedSessions = $filteredSessions->take($this->perPage);
-
-            $allSessions = array_merge($allSessions, $limitedSessions->all());
+            }
         }
 
         $currentPage = LengthAwarePaginator::resolveCurrentPage();
