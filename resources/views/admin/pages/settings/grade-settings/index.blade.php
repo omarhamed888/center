@@ -47,7 +47,6 @@
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
                                         <th class="border-bottom-0">{{__('Name')}}</th>
-                                        <th class="border-bottom-0">{{__('Value')}}</th>
 										<th class="border-bottom-0">{{__('Active')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>
 									</tr>
@@ -103,7 +102,6 @@
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
                     { data: 'colored_name', name: 'colored_name' },
-					{ data: 'value', name: 'value' },
 					{ data: 'active', name: 'active', orderable: false, searchable: false },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }
                 ],

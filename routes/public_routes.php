@@ -29,6 +29,7 @@ use App\Http\Controllers\Admin\FinancialManagement\TeacherGroupTransactionContro
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\SheetsController;
 use App\Http\Controllers\Admin\Settings\DailyStudyController;
+use App\Http\Controllers\Admin\Settings\TotalGradeController;
 
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
@@ -82,6 +83,10 @@ Route::prefix('settings')->group(function () {
 
 	Route::resource('grade-settings', GradeSettingController::class)->except(['create', 'edit', 'show']);
 	Route::post('grade-settings/changeActive', [GradeSettingController::class, 'changeActive'])->name('grade-settings-active');
+
+	// Total Grades Settings
+    Route::resource('total-grades', TotalGradeController::class);
+	Route::post('total-grades/changeActive', [TotalGradeController::class, 'changeActive'])->name('total-grades-active');
 });
 
 Route::prefix('student-affairs')->group(function () {

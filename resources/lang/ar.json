@@ -132,10 +132,15 @@
     "Edit Grade Setting" : "تحرير اعدادات الدرجات",
     "Delete Grade Setting" : "حذف اعدادات الدرجات",
 
-    "View Daily Studys" : "عرض اعدادات المذاكرة اليومية",
-    "Create Daily Studys" : "انشاء مذاكرة يومية",
-    "Edit Daily Studys" : "تحرير مذاكرة يومية",
-    "Delete Daily Studys" : "حذف مذاكرة يومية",
+    "View Daily Studys" : "عرض اعدادات تقديرات المجموع الكلى",
+    "Create Daily Studys" : "انشاء تقدير المجموع الكلى",
+    "Edit Daily Studys" : "تحرير تقدير المجموع الكلى",
+    "Delete Daily Studys" : "حذف تقدير المجموع الكلى",
+
+    "View Total Grades" : "عرض اعدادات المذاكرة اليومية",
+    "Create Total Grades" : "انشاء مذاكرة يومية",
+    "Edit Total Grades" : "تحرير مذاكرة يومية",
+    "Delete Total Grades" : "حذف مذاكرة يومية",
 
     "View Student In All Groups Report": "عرض تقرير الطالب فى كل المجموعات",
 
@@ -612,6 +617,14 @@
     "Add Daily Study" : "اضافة مذاكرة يومية",
     "Edit Daily Study" : "تعديل مذاكرة يومية",
     "Daily Study" : "المذاكرة اليومية",
+    "Total Grades Settings" : "اعدادات تقديرات المجموع الكلى",
+    "Total Grades Table" : "جدول المجموع الكلى",
+    "Add Total Grade Ratting" : "اضافة تقدير المجموع الكلى",
+    "Edit Total Grade Ratting" : "تعديل تقدير المجموع الكلى",
+    "" : "",
+    "" : "",
+    "" : "",
+    "" : "",
     "" : "",
     "" : ""
 }

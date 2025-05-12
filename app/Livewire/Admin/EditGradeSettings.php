@@ -13,7 +13,6 @@ class EditGradeSettings extends Component
     public $modalData = null;
     public $name = '';
     public $color = '';
-    public $value = '';
 
     public function resetModalData()
     {
@@ -37,7 +36,6 @@ class EditGradeSettings extends Component
             $this->languageCode = app()->getLocale();
         $this->name = $this->modalData->translateOrNew($this->languageCode)->name;
         $this->color = $this->modalData->color;
-        $this->value = $this->modalData->value;
         $this->dispatch('modalShow');
     }
 
