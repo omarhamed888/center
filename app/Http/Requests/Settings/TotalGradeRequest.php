@@ -24,7 +24,7 @@ class TotalGradeRequest extends FormRequest
     {
         if ($this->getMethod() == 'POST') {
             return [
-                'final_grade'       => 'required|integer',
+                'final_grade'       => 'required|integer|unique:total_grades,final_grade',
                 'grading_type'      => ['required', 'string', Rule::in(['percentage', 'absolute'])],
                 'grade_ids'         => 'required|array',
                 'grade_ids.*'       => 'required|numeric|exists:grade_settings,id',
@@ -35,7 +35,7 @@ class TotalGradeRequest extends FormRequest
             ];
         } else {
             return [
-                'final_grade'      => 'required|integer',
+                'final_grade'      => 'required|integer|unique:total_grades,final_grade',
                 'grading_type'     => ['required', 'string', Rule::in(['percentage', 'absolute'])],
                 'grade_ids'         => 'required|array',
                 'grade_ids.*'       => 'required|numeric|exists:grade_settings,id',

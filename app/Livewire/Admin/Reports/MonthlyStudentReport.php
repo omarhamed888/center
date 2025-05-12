@@ -8,6 +8,7 @@ use App\Models\ExamGrades;
 use App\Models\Group;
 use App\Models\GroupSession;
 use App\Models\AcademicYear;
+use App\Models\TotalGradeRating;
 use Mpdf\Mpdf;
 use Carbon\Carbon;
 use App\Models\StudentTransactionDetail;
@@ -361,64 +362,29 @@ class MonthlyStudentReport extends Component
             return '-';
         }
         
-        $gradeSettings = GradeSettings::with('translations')->get();
+        $totalGradeValue = $grades->sum('grade_value');
         
-        $gradeNameToValue = [];
-        foreach ($gradeSettings as $setting) {
-            try {
-                $translation = optional($setting->translations)->firstWhere('locale', app()->getLocale());
-                $name = $translation ? $translation->name : ($setting->name ?? 'N/A');
-                $gradeNameToValue[$name] = $setting->value;
-            } catch (\Exception $e) {
-                continue;
-            }
-        }
+        $totalPossibleGrade = $grades->sum(function($grade) {
+            return $grade->exam_grade->exam_enrollment->final_grade ?? 0;
+        });
         
-        $gradeValues = [];
-        
-        foreach ($grades as $grade) {
-            if (empty($grade->grade_name) || $grade->grade_name === '-' || $grade->grade_name === __('the student did not attend the exam')) {
-                $gradeValues[] = 0;
-            } elseif (isset($gradeNameToValue[$grade->grade_name])) {
-                $gradeValues[] = $gradeNameToValue[$grade->grade_name];
-            } else {
-                $gradeValues[] = 0;
-            }
-        }
-        
-        if (empty($gradeValues)) {
+        if ($totalPossibleGrade <= 0) {
             return '-';
         }
         
-        $averageValue = array_sum($gradeValues) / count($gradeValues);
+        $gradeSetting = TotalGradeRating::with('grade_settings')
+            ->whereHas('total_grades', function($query) use ($totalPossibleGrade) {
+                $query->where('final_grade', $totalPossibleGrade);
+            })
+            ->where('min_value', '<=', $totalGradeValue)
+            ->where('max_value', '>=', $totalGradeValue)
+            ->first();
         
-        $closestGrade = null;
-        $smallestDiff = null;
-        
-        foreach ($gradeSettings as $setting) {
-            $diff = abs($setting->value - $averageValue);
-            if ($smallestDiff === null || $diff < $smallestDiff) {
-                $smallestDiff = $diff;
-                $closestGrade = $setting;
-            }
-        }
-        
-        if ($averageValue == 0) {
-            $lowestGrade = $gradeSettings->sortBy('value')->first();
-            if ($lowestGrade) {
-                try {
-                    return optional($lowestGrade->translate(app()->getLocale()))->name ?? optional($lowestGrade)->name ?? 'Fail';
-                } catch (\Exception $e) {
-                    return 'Fail';
-                }
-            }
-            return 'Fail';
-        }
-        
-        if ($closestGrade) {
+        if ($gradeSetting && $gradeSetting->grade_settings) {
             try {
-                $translation = optional($closestGrade->translations)->firstWhere('locale', app()->getLocale());
-                return $translation ? $translation->name : ($closestGrade->name ?? '-');
+                $translation = optional($gradeSetting->grade_settings->translations)
+                    ->firstWhere('locale', app()->getLocale());
+                return $translation ? $translation->name : ($gradeSetting->grade_settings->name ?? '-');
             } catch (\Exception $e) {
                 return '-';
             }

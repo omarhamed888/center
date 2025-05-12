@@ -39,6 +39,9 @@ class TotalGradeController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $total_grades = $this->totalGradeRepository->getAll();
             return DataTables::of($total_grades)
+                ->addColumn('grading_type', function($grade) {
+                    return __($grade->grading_type);
+                })
                 ->addColumn('actions', 'admin.pages.settings.total-grades.partials.actions')
                 ->rawColumns(['actions'])
                 ->make(true);
@@ -57,13 +60,18 @@ class TotalGradeController extends Controller implements HasMiddleware
     public function store(TotalGradeRequest $request): RedirectResponse
     {
         try {
-            $this->totalGradeRepository->create($request->validated());
+            $grade = $this->totalGradeRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
             dd($e);
             toastr()->error(__('Something went wrong.'));
         }
-        return redirect()->back();
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.total-grades.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver() . '.total-grades.index');
+        }
+        return redirect()->route(auth()->getDefaultDriver().'.total-grades.edit', $grade->id);
     }
 
     public function edit($gradeId)
@@ -83,6 +91,12 @@ class TotalGradeController extends Controller implements HasMiddleware
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
         }
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver() . '.total-grades.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver() . '.total-grades.index');
+        }
+
         return redirect()->back();
     }
 

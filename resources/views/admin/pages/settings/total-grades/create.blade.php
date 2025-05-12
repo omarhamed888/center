@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
-@section('page_title', __('New Exam Enrollment'))
+@section('page_title', __("Add Total Grade Ratting"))
 @section('breadcrumb')
-    @include('admin.partials.breadcrumb', ['breads' => [__('Exam Enrollments'), __('New Exam Enrollment')]])
+	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Add Total Grade Ratting')]])
 @endsection
 
 @section('content')

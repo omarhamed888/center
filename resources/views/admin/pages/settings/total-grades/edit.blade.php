@@ -1,7 +1,7 @@
 @extends('admin.layouts.master')
-@section('page_title', __('Edit Total Grade'))
+@section('page_title', __("Edit Total Grade Ratting"))
 @section('breadcrumb')
-    @include('admin.partials.breadcrumb', ['breads' => [__('Total Grades'), __('Edit Total Grade')]])
+	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Edit Total Grade Ratting')]])
 @endsection
 
 @section('content')

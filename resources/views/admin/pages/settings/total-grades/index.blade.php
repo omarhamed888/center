@@ -1,16 +1,8 @@
 @extends('admin.layouts.master')
-@section('page_title', __("Academic Years Settings"))
+@section('page_title', __("Total Grades Settings"))
 @section('breadcrumb')
-	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Academic Years Settings')]])
+	@include('admin.partials.breadcrumb', ['breads' => [__('Settings'), __('Total Grades Settings')]])
 @endsection
-
-@push('css')
-	<style type="text/css">
-		#ui-datepicker-div {
-			z-index: 999999 !important;
-		}
-	</style>
-@endpush
 
 @include('admin.partials.datatable-plugins')
 
@@ -20,19 +12,19 @@
 				<div class="card mg-b-20">
 					<div class="card-header pb-0">
 						<div class="d-flex justify-content-between">
-							<h4 class="card-title mg-b-0">{{__('Academic Years Table')}}</h4>
+							<h4 class="card-title mg-b-0">{{__('Total Grades Table')}}</h4>
 							<i class="mdi mdi-dots-horizontal text-gray"></i>
 						</div>
 					</div>
 					<div class="card-body">
 						<div class="table-responsive">
-							<a href="{{route(auth()->getDefaultDriver().'.total-grades.create')}}" class="btn btn-success mg-b-20">{{__('Add Exame')}} <i class="typcn typcn-plus"></i></a>
+							<a href="{{route(auth()->getDefaultDriver().'.total-grades.create')}}" class="btn btn-success mg-b-20">{{__('Add Gradeing')}} <i class="typcn typcn-plus"></i></a>
 							<table class="table text-md-nowrap" id="example1">
 								<thead>
 									<tr>
 										<th class="border-bottom-0">{{__('ID')}}</th>
-										<th class="border-bottom-0">{{__('final grade')}}</th>
-										<th class="border-bottom-0">{{__('grade type')}}</th>
+										<th class="border-bottom-0">{{__('Final Grade')}}</th>
+										<th class="border-bottom-0">{{__('Grading Type')}}</th>
 										<th class="border-bottom-0">{{__('Actions')}}</th>
 									</tr>
 								</thead>
@@ -50,17 +42,6 @@
 @endsection
 
 @push('js')
-	<script src="{{asset('assets/admin')}}/plugins/jquery-ui/ui/widgets/datepicker.js"></script>
-
-	<script type="text/javascript">
-		$('.fc-datepicker').datepicker({
-			showOtherMonths: true,
-			selectOtherMonths: true,
-			dateFormat: "yy-mm-dd",
-			autoclose: true
-		});
-	</script>
-
 	<script type="text/javascript">
 		$(function() {
             $('#example1').DataTable({

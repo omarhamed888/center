@@ -18,5 +18,5 @@ class GradeSettings extends Model implements TranslatableContract
 
     public $translatedAttributes = ['name'];
 
-    public $fillable = ['active', 'color', 'value'];
+    public $fillable = ['active', 'color'];
 }
