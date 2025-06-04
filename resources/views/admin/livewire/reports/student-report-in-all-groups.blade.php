@@ -3,6 +3,7 @@
         .badge-dynamic {
             padding: 3px 8px;
             border-radius: 3px;
+            font-weight: bold;
         }
     </style>
 @endpush
@@ -88,17 +89,19 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}">
+                                            <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}; font-weight: bold;">
                                                 {{ $record['daily_follow_up']?->homeworkStatus->name ?? '-' }}
                                             </span>
                                         </td>
                                         <td>
-                                            <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}">
+                                            <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}; font-weight: bold;">
                                                 {{ $record['daily_follow_up']?->studentBehavior->name ?? '-' }}
                                             </span>
                                         </td>
                                         <td>
-                                            {{ $record['daily_follow_up']?->note ?? '-' }}
+                                            <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->dailyStudy->color ?? '' }}; font-weight: bold;">
+                                                {{ $record['daily_follow_up']?->dailyStudy->name ?? '-' }}
+                                            </span>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -135,7 +138,7 @@
                                         <td>{{ $record->final_grade }}</td>
                                         <td>{{ $record->grade_value === 0 ? '-' : $record->grade_value }}</td>
                                         <td>
-                                            <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
+                                            <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}; font-weight: bold;">
                                                 {{ $record->grade_name }}
                                             </span>
                                         </td>
@@ -214,7 +217,7 @@
                                 <tr>
                                     <td>{{ $record->payment_date->format('Y-m-d') }}</td>
                                     <td>{{ $record->student->name }}</td>
-                                    <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>
+                                    <td><span class="badge" style="background-color: {{$record->payment_status->color}}; font-weight: bold;">{{ $record->payment_status->name }}</span></td>
                                     <td>{{ number_format($record->amount, 2) }}</td>
                                     <td>{{ number_format($record->discounted, 2) }}</td>
                                     <td>{{ number_format($record->paid, 2) }}</td>

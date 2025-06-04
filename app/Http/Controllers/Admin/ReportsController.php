@@ -181,19 +181,8 @@ class ReportsController extends Controller implements HasMiddleware
         return view('admin.pages.reports.statistics', compact('data'));
     }
 
-    public function schedules(Request $request)
+    public function schedules()
     {
-        if ($request->ajax()) {
-            $schedules = GroupSchedule::with(['group.classroom'])->get();
-            return DataTables::of($schedules)
-                ->addColumn('day', function ($schedule) {
-                    return __(WEEK_DAYES[$schedule->day_of_week]);
-                })
-                ->addColumn('classroom', function ($schedule) {
-                    return $schedule->group->classroom->name;
-                })
-                ->make(true);
-        }
         return view('admin.pages.reports.schedules');
     }
 

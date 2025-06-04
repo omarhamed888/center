@@ -27,6 +27,7 @@ class AttendanceAbsenceReport extends Component
     public $groupSessions = [];
     public $billingMonths = [];
     public $perPage = 10;
+    public $attendanceStatus = 'all';
 
     protected $paginationTheme = 'bootstrap';
 
@@ -142,9 +143,16 @@ class AttendanceAbsenceReport extends Component
         return $this->getFilteredAttendances()->paginate($this->perPage);
     }
 
+    public function selectAttendanceStatus($status)
+    {
+        $this->attendanceStatus = $status;
+        $this->resetPage();
+    }
+
     protected function getFilteredAttendances()
     {
         $query = StudentAttendance::with(['session.teacher', 'session.subject', 'student'])
+            ->select('student_attendances.*')
             ->when($this->selectedAcademicYearId, function($query) {
                 $query->whereHas('session', function($subQuery) {
                     $subQuery->where('academic_year_id', $this->selectedAcademicYearId);
@@ -175,6 +183,10 @@ class AttendanceAbsenceReport extends Component
             });
         }
 
+        if ($this->attendanceStatus !== 'all') {
+            $query->where('student_attendances.active', $this->attendanceStatus === 'present' ? 1 : 0);
+        }
+
         return $query;
     }
 
@@ -197,7 +209,7 @@ class AttendanceAbsenceReport extends Component
                             'teacher' => $record->session->teacher->name ?? '-',
                             'subject' => $record->session->subject->name ?? '-',
                         ] : null,
-                        'active' => $record->active ,
+                        'active' => $record->active,
                     ];
                 })->filter(function($record) {
                     return $record['session'] !== null;
