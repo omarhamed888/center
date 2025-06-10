@@ -27,40 +27,50 @@
         </div>
     </div>
 
-    <div class="table-responsive mt-4">
-        <table class="table table-bordered">
-            <thead>
-                <tr>
-                    <th>{{ __('Group') }}</th>
-                    <th>{{ __('Classroom') }}</th>
-                    <th>{{ __('Subject') }}</th>
-                    <th>{{ __('Day') }}</th>
-                    <th>{{ __('From') }}</th>
-                    <th>{{ __('To') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($schedules as $schedule)
-                    <tr>
-                        <td>{{ $schedule->group->name }}</td>
-                        <td>{{ $schedule->group->classroom->name ?? '-' }}</td>
-                        <td>{{ $schedule->subject->name ?? '-' }}</td>
-                        <td>{{ __(WEEK_DAYES[$schedule->day_of_week] ?? 'Unknown') }}</td>
-                        <td>{{ $schedule->start_time }}</td>
-                        <td>{{ $schedule->end_time }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6" class="text-center">{{ __('No schedules found') }}</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+    @if($selectedAcademicYearId)
+        @if(!empty($schedulesData))
+            @livewire('admin.reports.print-group-pdf', [
+                'title' => __('Schedules Report'), 
+                'view' => 'admin.pages.reports.print.schedules',
+                'data' => $schedulesData
+            ])
+        @endif
 
-    @if($schedules->hasPages())
-        <div class="mt-3">
-            {{ $schedules->links() }}
+        <div class="table-responsive mt-4">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>{{ __('Group') }}</th>
+                        <th>{{ __('Classroom') }}</th>
+                        <th>{{ __('Subject') }}</th>
+                        <th>{{ __('Day') }}</th>
+                        <th>{{ __('From') }}</th>
+                        <th>{{ __('To') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($schedules as $schedule)
+                        <tr>
+                            <td>{{ $schedule->group->name }}</td>
+                            <td>{{ $schedule->group->classroom->name ?? '-' }}</td>
+                            <td>{{ $schedule->subject->name ?? '-' }}</td>
+                            <td>{{ __(WEEK_DAYES[$schedule->day_of_week] ?? 'Unknown') }}</td>
+                            <td>{{ $schedule->start_time }}</td>
+                            <td>{{ $schedule->end_time }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center">{{ __('No schedules found') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
+
+        @if($schedules->hasPages())
+            <div class="mt-3">
+                {{ $schedules->links() }}
+            </div>
+        @endif
     @endif
 </div>

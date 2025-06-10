@@ -61,17 +61,7 @@
             <h5><i class="fa fa-info-circle"></i> {{ __('No Exams Found') }}</h5>
         </div>
     @elseif (!empty($studentsWithGrades))
-        @livewire('admin.reports.print-pdf', [
-            'title' => __('Exam Grades Report'), 
-            'view' => 'admin.pages.reports.print.exame-grades', 
-            'data' => [
-                'students' => $studentsWithGrades,
-                'month' => $this->selectedMonth,
-                'academicYear' => $this->academicYears->firstWhere('id', $this->selectedAcademicYearId),
-                'studyClass' => $this->studyClasses->firstWhere('id', $this->selectedStudyClassId),
-                'group' => $this->groups->firstWhere('id', $this->selectedGroupId),
-            ]
-        ])
+        @livewire('admin.reports.print-group-pdf', ['title' => __('Exam Grades Report'), 'view' => 'admin.pages.reports.print.exame-grades', 'data' => $studentsWithGrades])
         
         <div class="table-responsive mt-3">
             <table class="table table-bordered mg-b-0 text-md-nowrap">

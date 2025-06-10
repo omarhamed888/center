@@ -17,6 +17,7 @@ class SchedulesReport extends Component
     public $filteredGroups = [];
     public $selectedGroupId;
     public $perPage = 10;
+    public $schedulesData = [];
 
     protected $paginationTheme = 'bootstrap';
 
@@ -33,7 +34,6 @@ class SchedulesReport extends Component
         $this->selectedAcademicYearId = $id;
         $this->selectedGroupId = null;
         $this->resetPage();
-
         $this->filteredGroups = Group::withTranslation()
             ->where('academic_year_id', $id)
             ->get();
@@ -45,7 +45,12 @@ class SchedulesReport extends Component
         $this->resetPage();
     }
 
-    public function getSchedulesProperty()
+    public function updatedSelectedGroupId()
+    {
+        $this->preparePrintData();
+    }
+
+    public function preparePrintData()
     {
         $query = GroupSchedule::with([
                 'group.classroom',
@@ -63,7 +68,47 @@ class SchedulesReport extends Component
             ->orderBy('day_of_week')
             ->orderBy('start_time');
 
-        return $query->paginate($this->perPage);
+        $this->schedulesData = $query->get()->map(function($schedule) {
+            return [
+                'group_name' => $schedule->group->name,
+                'group' => [
+                    'name' => $schedule->group->name,
+                    'classroom' => [
+                        'name' => $schedule->group->classroom->name ?? null
+                    ]
+                ],
+                'subject' => [
+                    'name' => $schedule->subject->name ?? null
+                ],
+                'day_of_week' => $schedule->day_of_week,
+                'start_time' => $schedule->start_time,
+                'end_time' => $schedule->end_time
+            ];
+        })->toArray();
+
+        $this->dispatch('updatePrintData', $this->schedulesData);
+    }
+
+    public function getSchedulesProperty()
+    {
+        $this->preparePrintData();
+        
+        return GroupSchedule::with([
+                'group.classroom',
+                'group.academic_year',
+                'subject'
+            ])
+            ->when($this->selectedAcademicYearId, function($query) {
+                $query->whereHas('group', function($q) {
+                    $q->where('academic_year_id', $this->selectedAcademicYearId);
+                });
+            })
+            ->when($this->selectedGroupId, function($query) {
+                $query->where('group_id', $this->selectedGroupId);
+            })
+            ->orderBy('day_of_week')
+            ->orderBy('start_time')
+            ->paginate($this->perPage);
     }
 
     public function render()

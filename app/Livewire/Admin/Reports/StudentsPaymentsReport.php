@@ -79,7 +79,12 @@ class StudentsPaymentsReport extends Component
 
     public function getStudentPaymentsProperty()
     {
-        $query = StudentTransactionDetail::with(['student', 'payment_status', 'transaction']);
+        $query = StudentTransactionDetail::with([
+            'student', 
+            'payment_status', 
+            'transaction',
+            'student.student_group.group'
+        ]);
 
         if ($this->start_date && $this->end_date) {
             $start_date = Carbon::parse($this->start_date)->startOfDay();
@@ -124,6 +129,7 @@ class StudentsPaymentsReport extends Component
                     $monthName = YEAR_MONTHS[(int)$monthNumber - 1] ?? null;
                 }
                 $record->billing_month_name = $monthName ?? null;
+                $record->group_name = $record->student->student_group->first()->group->name ?? null;
                 return $record;
             })
             ->sortBy(function ($record) {
@@ -143,32 +149,8 @@ class StudentsPaymentsReport extends Component
     {
         $payments = $this->studentPayments;
         
-        $groupedPayments = $payments->groupBy('student_id')->map(function($studentPayments) {
-            $student = $studentPayments->first()->student;
-            
-            return [
-                'student' => [
-                    'id' => $student->id,
-                    'name' => $student->name,
-                    'code' => $student->code,
-                ],
-                'payments' => $studentPayments->map(function($payment) {
-                    return [
-                        'billing_month_name' => $payment->billing_month_name,
-                        'payment_date' => $payment->payment_date,
-                        'payment_status' => [
-                            'name' => $payment->payment_status->name,
-                            'color' => $payment->payment_status->color,
-                        ],
-                        'amount' => $payment->amount,
-                        'discounted' => $payment->discounted,
-                        'paid' => $payment->paid,
-                        'remain' => $payment->remain,
-                    ];
-                })->sortBy('payment_date')->values()
-            ];
-        })->sortBy('student.name')->values();
-
+        $groupedPayments = $payments->groupBy('group_name');
+        
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
@@ -176,24 +158,61 @@ class StudentsPaymentsReport extends Component
             'tempDir' => storage_path('tmp'),
         ]);
 
-        foreach ($groupedPayments as $index => $studentData) {
-            if ($index > 0) {
-                $mpdf->AddPage();
-            }
+        foreach ($groupedPayments as $groupName => $groupPayments) {
+            // Prepare data for the group
+            $studentsData = $groupPayments->groupBy('student_id')->map(function($studentPayments) {
+                $student = $studentPayments->first()->student;
+                
+                return [
+                    'student' => [
+                        'id' => $student->id,
+                        'name' => $student->name,
+                        'code' => $student->code,
+                    ],
+                    'payments' => $studentPayments->map(function($payment) {
+                        return [
+                            'billing_month_name' => $payment->billing_month_name,
+                            'payment_date' => $payment->payment_date,
+                            'payment_status' => [
+                                'name' => $payment->payment_status->name,
+                                'color' => $payment->payment_status->color,
+                            ],
+                            'amount' => $payment->amount,
+                            'discounted' => $payment->discounted,
+                            'paid' => $payment->paid,
+                            'remain' => $payment->remain,
+                        ];
+                    })->sortBy('payment_date')->values()
+                ];
+            })->sortBy('student.name')->values();
 
+            // Calculate group totals
+            $groupTotals = [
+                'amount' => $groupPayments->sum('amount'),
+                'discounted' => $groupPayments->sum('discounted'),
+                'paid' => $groupPayments->sum('paid'),
+                'remain' => $groupPayments->sum('remain'),
+            ];
+
+            // Render the group view
             $html = view('admin.pages.reports.print.students-payments', [
-                'student' => (object)$studentData['student'],
-                'payments' => $studentData['payments'],
+                'groupName' => $groupName,
                 'title' => __('Student Payment Report'),
                 'username' => auth()->user()->name,
                 'start_date' => $this->start_date,
                 'end_date' => $this->end_date,
                 'selectedAcademicYear' => $this->selectedAcademicYearId ? AcademicYear::find($this->selectedAcademicYearId) : null,
-                'selectedGroup' => $this->selectedGroupId ? Group::find($this->selectedGroupId) : null,
+                'studentsData' => $studentsData,
+                'groupTotals' => $groupTotals,
                 'isSinglePage' => false
             ])->render();
 
             $mpdf->WriteHTML($html);
+
+            // Add page break if not the last group
+            if ($groupName !== $groupedPayments->keys()->last()) {
+                $mpdf->AddPage();
+            }
         }
 
         $pdfContent = $mpdf->Output('', 'S');
