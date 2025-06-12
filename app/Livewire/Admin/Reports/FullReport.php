@@ -11,6 +11,7 @@ use App\Models\AcademicYear;
 use Mpdf\Mpdf;
 use Livewire\WithPagination;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Carbon\Carbon;
 
 class FullReport extends Component
 {
@@ -28,6 +29,8 @@ class FullReport extends Component
     public $studentName;
     public $perPage = 10;
     public $gradesPerPage = 10;
+    public $selectedMonth;
+    public $billingMonths = [];
 
     protected $paginationTheme = 'bootstrap';
 
@@ -48,6 +51,10 @@ class FullReport extends Component
         $this->groups = null;
         $this->from_date = null;
         $this->to_date = null;
+        $this->selectedMonth = null;
+
+        $academicYear = AcademicYear::find($id);
+        $this->generateBillingMonths($academicYear);
 
         $this->filteredGroups = Group::withTranslation()
             ->with(['group_sessions'])
@@ -89,7 +96,7 @@ class FullReport extends Component
         $allSessions = [];
 
         foreach ($students as $student) {
-            $sessions = GroupSession::with([
+            $sessionsQuery = GroupSession::with([
                     'students' => function ($q) use ($student) {
                         $q->where('student_id', $student->id);
                     },
@@ -103,9 +110,14 @@ class FullReport extends Component
                     'subject'
                 ])
                 ->where('academic_year_id', $this->selectedAcademicYearId)
-                ->where('group_id', $this->selectedGroupId)
-                ->orderBy('session_date', 'desc')
-                ->get();
+                ->where('group_id', $this->selectedGroupId);
+
+            if ($this->selectedMonth) {
+                $sessionsQuery->whereYear('session_date', Carbon::parse($this->selectedMonth)->year)
+                            ->whereMonth('session_date', Carbon::parse($this->selectedMonth)->month);
+            }
+
+            $sessions = $sessionsQuery->orderBy('session_date', 'desc')->get();
 
             foreach ($sessions as $session) {
                 $allSessions[] = [
@@ -131,6 +143,39 @@ class FullReport extends Component
         );
     }
 
+    protected function generateBillingMonths($academicYear)
+    {
+        $this->billingMonths = [];
+        
+        if (!$academicYear) return;
+
+        $start = Carbon::parse($academicYear->start_date)->startOfMonth();
+        $end = Carbon::parse($academicYear->end_date)->endOfMonth();
+
+        while ($start <= $end) {
+            $monthKey = $start->format('Y-m');
+            $monthNumber = $start->format('m');
+            $monthName = YEAR_MONTHS[(int)$monthNumber - 1] ?? $start->format('F');
+            
+            $this->billingMonths[$monthKey] = $monthName;
+            $start->addMonth();
+        }
+    }
+
+    public function getMonthName($monthKey)
+    {
+        if (!$monthKey) return '';
+        
+        $monthNumber = (int) Carbon::parse($monthKey)->format('m');
+        return YEAR_MONTHS[$monthNumber - 1] ?? Carbon::parse($monthKey)->format('F');
+    }
+
+    public function selectMonth($month)
+    {
+        $this->selectedMonth = $month;
+        $this->resetPage();
+    }
+
     public function getGradesRecordsProperty()
     {
         if (!$this->selectedGroupId) {
@@ -148,6 +193,11 @@ class FullReport extends Component
             ->whereHas('exam_enrollment', function ($query) {
                 $query->where('group_id', $this->selectedGroupId);
                 $query->where('academic_year_id', $this->selectedAcademicYearId);
+                
+                if ($this->selectedMonth) {
+                    $query->whereYear('test_date', Carbon::parse($this->selectedMonth)->year)
+                        ->whereMonth('test_date', Carbon::parse($this->selectedMonth)->month);
+                }
             })
             ->where('academic_year_id', $this->selectedAcademicYearId);
 
@@ -242,6 +292,11 @@ class FullReport extends Component
             ->whereHas('exam_enrollment', function ($query) {
                 $query->where('group_id', $this->selectedGroupId);
                 $query->where('academic_year_id', $this->selectedAcademicYearId);
+                
+                if ($this->selectedMonth) {
+                    $query->whereYear('test_date', Carbon::parse($this->selectedMonth)->year)
+                        ->whereMonth('test_date', Carbon::parse($this->selectedMonth)->month);
+                }
             })
             ->where('academic_year_id', $this->selectedAcademicYearId);
 
@@ -288,65 +343,72 @@ class FullReport extends Component
                 ];
             });
 
-            $mpdf = new Mpdf([
-                'mode' => 'utf-8',
-                'format' => 'A4',
-                'default_font' => 'dejavusans',
-                'tempDir' => storage_path('temp/mpdf'),
-            ]);
-        
-            foreach ($students as $student) {
-                $sessions = GroupSession::with([
-                        'students' => function ($q) use ($student) {
-                            $q->where('student_id', $student->id);
-                        },
-                        'student_attendance' => function ($q) use ($student) {
-                            $q->where('student_id', $student->id);
-                        },
-                        'daily_follow_up' => function ($q) use ($student) {
-                            $q->where('student_id', $student->id);
-                        },
-                        'teacher',
-                        'subject'
-                    ])
-                    ->where('academic_year_id', $this->selectedAcademicYearId)
-                    ->where('group_id', $this->selectedGroupId)
-                    ->get();
-        
-                $filteredSessions = $sessions->map(function ($session) use ($student) {
-                    return [
-                        'session_date' => $session->session_date,
-                        'teacher' => $session->teacher,
-                        'subject' => $session->subject,
-                        'student' => $student,
-                        'attendance' => $session->student_attendance->first(),
-                        'daily_follow_up' => $session->daily_follow_up->first(),
-                    ];
-                });
-        
-                $studentGrades = $gradesRecords->where('student.id', $student->id);
-        
-                $html = view('admin.pages.reports.print.full-report', [
-                    'student' => $student,
-                    'sessions' => $filteredSessions,
-                    'grades' => $studentGrades,
-                    'group' => $group,
-                    'title' => __('Full Student Report'),
-                    'username' => auth()->user()->name,
-                ])->render();
-        
-                $mpdf->WriteHTML($html);
-        
-                if ($student !== $students->last()) {
-                    $mpdf->AddPage();
-                }
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+            'tempDir' => storage_path('temp/mpdf'),
+        ]);
+
+        foreach ($students as $student) {
+            $sessionsQuery = GroupSession::with([
+                    'students' => function ($q) use ($student) {
+                        $q->where('student_id', $student->id);
+                    },
+                    'student_attendance' => function ($q) use ($student) {
+                        $q->where('student_id', $student->id);
+                    },
+                    'daily_follow_up' => function ($q) use ($student) {
+                        $q->where('student_id', $student->id);
+                    },
+                    'teacher',
+                    'subject'
+                ])
+                ->where('academic_year_id', $this->selectedAcademicYearId)
+                ->where('group_id', $this->selectedGroupId);
+
+            if ($this->selectedMonth) {
+                $sessionsQuery->whereYear('session_date', Carbon::parse($this->selectedMonth)->year)
+                            ->whereMonth('session_date', Carbon::parse($this->selectedMonth)->month);
             }
-        
-            $pdfContent = $mpdf->Output('', 'S');
-            $pdfBase64 = base64_encode($pdfContent);
-            $fileName = __('Full Student Report') . '.pdf';
-            $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
+
+            $sessions = $sessionsQuery->get();
+
+            $filteredSessions = $sessions->map(function ($session) use ($student) {
+                return [
+                    'session_date' => $session->session_date,
+                    'teacher' => $session->teacher,
+                    'subject' => $session->subject,
+                    'student' => $student,
+                    'attendance' => $session->student_attendance->first(),
+                    'daily_follow_up' => $session->daily_follow_up->first(),
+                ];
+            });
+
+            $studentGrades = $gradesRecords->where('student.id', $student->id);
+
+            $html = view('admin.pages.reports.print.full-report', [
+                'student' => $student,
+                'sessions' => $filteredSessions,
+                'grades' => $studentGrades,
+                'group' => $group,
+                'title' => __('Full Student Report'),
+                'username' => auth()->user()->name,
+                'selectedMonth' => $this->selectedMonth ? $this->getMonthName($this->selectedMonth) : null,
+            ])->render();
+
+            $mpdf->WriteHTML($html);
+
+            if ($student !== $students->last()) {
+                $mpdf->AddPage();
+            }
         }
+
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Full Student Report') . ($this->selectedMonth ? ' - ' . $this->getMonthName($this->selectedMonth) : '') . '.pdf';
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
+    }
 
     public function render()
     {

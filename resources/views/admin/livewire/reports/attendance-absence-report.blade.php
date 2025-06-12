@@ -53,6 +53,15 @@
                 </select>
             </div>
         </div>
+
+        <div class="mb-3 col-4">
+            <label>{{ __('Status') }}</label>
+            <select class="form-control" wire:model="attendanceStatus" wire:change="selectAttendanceStatus($event.target.value)">
+                <option value="all">{{ __('All') }}</option>
+                <option value="present">{{ __('Present') }}</option>
+                <option value="absent">{{ __('Absent') }}</option>
+            </select>
+        </div>
     </div>
 
     <div wire:loading wire:target="selectAcademicYear, selectGroup, selectSession, selectMonth, student_id" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">

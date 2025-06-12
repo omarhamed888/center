@@ -4,6 +4,7 @@
     <thead>
         <tr>
             <th>{{ __('Student Name') }}</th>
+            <th>{{ __('Group') }}</th>
             <th>{{ __('Total') }}</th>
             <th>{{ __('Value') }}</th>
         </tr>
@@ -12,6 +13,7 @@
         @forelse($data as $record)
             <tr>
                 <td>{{ $record['student']['name'] }}</td>
+                <td>{{ $record['group_name'] }}</td>
                 <td>{{ $record['total_grade'] }}</td>
                 <td>
                     @if ($record['total_grade'] == 0)
@@ -27,7 +29,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="3" class="text-center">{{ __('No records found') }}</td>
+                <td colspan="4" class="text-center">{{ __('No records found') }}</td>
             </tr>
         @endforelse
     </tbody>

@@ -9,7 +9,7 @@
 
 <div x-data x-init="$nextTick(() => initSelect2Drop());">
     <div class="row mt-3">
-        <div class="mb-3 col-4">
+        <div class="mb-3 col-3">
             <label>{{ __('Academic Years') }}</label>
             <select class="form-control" wire:model="selectedAcademicYearId" wire:change="selectAcademicYear($event.target.value)">
                 <option value="" selected>{{ __('Select Academic Year') }}</option>
@@ -19,7 +19,7 @@
             </select>
         </div>
 
-        <div class="mb-3 col-4">
+        <div class="mb-3 col-3">
             <label>{{ __('Groups') }}</label>
             <select class="form-control select2" wire:model="selectedGroupId" wire:change="selectGroup($event.target.value)">
                 <option value="" selected>{{ __('Select Group') }}</option>
@@ -29,7 +29,17 @@
             </select>
         </div>
 
-        <div class="col-lg-4 mg-t-20 mg-lg-t-0">
+        <div class="mb-3 col-md-3">
+            <label>{{ __('Month') }}</label>
+            <select class="form-control" wire:model="selectedMonth" wire:change="selectMonth($event.target.value)">
+                <option value="">{{__('Select')}}</option>
+                @foreach ($billingMonths as $key => $monthName)
+                    <option value="{{ $key }}">{{ __($monthName) }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="col-lg-3 mg-t-20 mg-lg-t-0">
             <div class="form-group w-100" wire:ignore>
                 <label class="form-label mb-2">{{__('Students')}}</label>
                 <select class="form-control select2-multi" wire:model="student_id" multiple="multiple">
@@ -42,7 +52,7 @@
         </div>
     </div>
 
-    <div wire:loading wire:target="selectAcademicYear, selectGroup, student_id" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
+    <div wire:loading wire:target="selectAcademicYear, selectGroup, selectMonth, student_id" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
             <span class="sr-only">{{__('Loading...')}}</span>
         </div>
@@ -83,17 +93,19 @@
                                 @endif
                             </td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}">
+                                <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->homeworkStatus->color ?? '' }}; font-weight: bold;">
                                     {{ $record['daily_follow_up']?->homeworkStatus->name ?? '-' }}
                                 </span>
                             </td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}">
+                                <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->studentBehavior->color ?? '' }}; font-weight: bold;">
                                     {{ $record['daily_follow_up']?->studentBehavior->name ?? '-' }}
                                 </span>
                             </td>
                             <td>
-                                {{ $record['daily_follow_up']?->note ?? '-' }}
+                                <span class="badge-dynamic" style="background-color: {{ $record['daily_follow_up']?->dailyStudy->color ?? '' }}; font-weight: bold;">
+                                    {{ $record['daily_follow_up']?->dailyStudy->name ?? '-' }}
+                                </span>
                             </td>
                         </tr>
                     @endforeach
@@ -132,7 +144,7 @@
                             <td>{{ $record->exam_grade->exam_enrollment->final_grade}}</td>
                             <td>{{ $record->exam_grade->grade ?? '-' }}</td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
+                                <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}; font-weight: bold;">
                                     {{ $record->grade_name }}
                                 </span>
                             </td>

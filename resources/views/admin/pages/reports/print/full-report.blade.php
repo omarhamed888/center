@@ -30,17 +30,19 @@
                         @endif
                     </td>
                     <td>
-                        <span class="badge-dynamic" style="background-color: {{ $session['daily_follow_up']?->homeworkStatus->color ?? '' }}">
+                        <span class="badge-dynamic" style="background-color: {{ $session['daily_follow_up']?->homeworkStatus->color ?? '' }}; font-weight: bold;">
                             {{ $session['daily_follow_up']?->homeworkStatus->name ?? '-' }}
                         </span>
                     </td>
                     <td>
-                        <span class="badge-dynamic" style="background-color: {{ $session['daily_follow_up']?->studentBehavior->color ?? '' }}">
+                        <span class="badge-dynamic" style="background-color: {{ $session['daily_follow_up']?->studentBehavior->color ?? '' }}; font-weight: bold;">
                             {{ $session['daily_follow_up']?->studentBehavior->name ?? '-' }}
                         </span>
                     </td>
                     <td>
-                        {{ $session['daily_follow_up']?->note ?? '-' }}
+                        <span class="badge-dynamic" style="background-color: {{ $session['daily_follow_up']?->dailyStudy->color ?? '' }}; font-weight: bold;">
+                            {{ $session['daily_follow_up']?->dailyStudy->name ?? '-' }}
+                        </span>
                     </td>
                 </tr>
             @endforeach
@@ -74,7 +76,7 @@
                     <td>{{ $record->exam_grade->exam_enrollment->final_grade }}</td>
                     <td>{{ $record->exam_grade->grade ?? '-'}}</td>
                     <td>
-                        <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}">
+                        <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}; font-weight: bold;">
                             {{ $record->grade_name }}
                         </span>
                     </td>

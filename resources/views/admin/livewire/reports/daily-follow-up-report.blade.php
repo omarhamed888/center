@@ -109,17 +109,17 @@
                             <td>{{ $record->groupSession->teacher->name }}</td>
                             <td>{{ $record->groupSession->subject->name }}</td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->homeworkStatus->color }}">
+                                <span class="badge-dynamic" style="background-color: {{ $record->homeworkStatus->color }}; font-weight: bold;">
                                     {{ $record->homeworkStatus->name }}
                                 </span>
                             </td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->studentBehavior->color }}">
+                                <span class="badge-dynamic" style="background-color: {{ $record->studentBehavior->color }}; font-weight: bold;">
                                     {{ $record->studentBehavior->name }}
                                 </span>
                             </td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->dailyStudy->color ?? '' }}">
+                                <span class="badge-dynamic" style="background-color: {{ $record->dailyStudy->color ?? '' }}; font-weight: bold;">
                                     {{ $record->dailyStudy->name ?? '-' }}
                                 </span>
                             </td>

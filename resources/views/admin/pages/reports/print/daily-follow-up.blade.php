@@ -22,17 +22,17 @@
                 <td>{{ $record['group_session']['subject'] }}</td>
                 <td>{{ $student->name }}</td>
                 <td>
-                    <span class="badge-dynamic" style="background-color: {{ $record['homework_status']['color'] ?? '#ffffff' }}">
+                    <span class="badge-dynamic" style="background-color: {{ $record['homework_status']['color'] ?? '#ffffff' }}; font-weight: bold;">
                         {{ $record['homework_status']['name'] ?? '-' }}
                     </span>
                 </td>
                 <td>
-                    <span class="badge-dynamic" style="background-color: {{ $record['student_behavior']['color'] ?? '#ffffff' }}">
+                    <span class="badge-dynamic" style="background-color: {{ $record['student_behavior']['color'] ?? '#ffffff' }}; font-weight: bold;">
                         {{ $record['student_behavior']['name'] ?? '-' }}
                     </span>
                 </td>
                 <td>
-                    <span class="badge-dynamic" style="background-color: {{ $record['daily_study']['color'] ?? '#ffffff' }}">
+                    <span class="badge-dynamic" style="background-color: {{ $record['daily_study']['color'] ?? '#ffffff' }}; font-weight: bold;">
                         {{ $record['daily_study']['name'] ?? '-' }}
                     </span>
                 </td>
