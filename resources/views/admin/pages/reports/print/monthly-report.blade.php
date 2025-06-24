@@ -15,7 +15,7 @@
         max-width: 1600px;
         height: 100%;
         position: relative;
-        background-image: url('assets/bg.jpg');
+        background-image: url('assets/bg.png');
         height: 100%;
         object-fit: cover;
         max-height: 1500px;

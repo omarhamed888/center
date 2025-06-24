@@ -188,7 +188,7 @@
             @endphp
 
             <div class="w-full max-w-4xl mb-4 shadow-lg rounded-lg p-6 relative">
-                <img alt="خلفية مزخرفة" class="absolute inset-0 w-full h-full object-cover  z-0" src="{{url('assets/bg.jpg')}}" />
+                <img alt="خلفية مزخرفة" class="absolute inset-0 w-full h-full object-cover  z-0" src="{{url('assets/bg.png')}}" />
                 <div class="relative z-10">
                     {{-- <div
                         class="bg-white rounded-full border-4 border-blue-900 p-4 flex items-center space-x-6 rtl:space-x-reverse justify-center mx-auto">
