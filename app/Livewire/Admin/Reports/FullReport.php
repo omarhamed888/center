@@ -36,7 +36,10 @@ class FullReport extends Component
 
     public function mount()
     {
-        $this->academicYears = AcademicYear::where('active', 1)->withTranslation()->get();
+        $this->academicYears = AcademicYear::where('active', 1)
+            ->withTranslation()
+            ->whereHas('groups')
+            ->get();
     }
 
     public function selectAcademicYear($id)

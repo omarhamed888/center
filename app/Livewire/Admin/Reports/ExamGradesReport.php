@@ -31,6 +31,7 @@ class ExamGradesReport extends Component
     {
         $this->academicYears = AcademicYear::where('active', 1)
             ->withTranslation()
+            ->whereHas('groups')
             ->get();
             
         $this->studyClasses = StudyClass::where('active', 1)
