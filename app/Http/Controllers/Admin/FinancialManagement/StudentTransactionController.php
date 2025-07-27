@@ -124,6 +124,63 @@ class StudentTransactionController extends Controller implements HasMiddleware
         return redirect()->back();
     }
 
+    /**
+     * Print PDF for a specific student transaction.
+     */
+    public function print($group_id, $student_id)
+    {
+        try {
+            $student = Student::find($student_id);
+            $group = Group::find($group_id);
+            
+            // Get all transactions for this student in this group
+            $allTransactions = $this->transactionsRepository->getStudentTransactions($group_id, $student_id);
+            
+            // Group transactions by billing month
+            $transactionsByMonth = $allTransactions->groupBy('billing_month');
+            
+            $mpdf = new Mpdf([
+                'mode' => 'utf-8',
+                'format' => 'A4',
+                'default_font' => 'dejavusans',
+            ]);
+
+            $count = count($transactionsByMonth);
+            $index = 0;
+
+            foreach ($transactionsByMonth as $billingMonth => $transactions) {
+                $index++;
+
+                $data = [
+                    'studentName' => $student->name,
+                    'groupName' => $group->name,
+                    'transactions' => $transactions,
+                ];
+
+                $html = view('admin.livewire.transaction-system.print-student-payment-bill', [
+                    'data' => $data,
+                    'title' => __('Payment Bill'),
+                    'username' => auth()->user()->name,
+                ])->render();
+
+                $mpdf->WriteHTML($html);
+
+                if ($index < $count) {
+                    $mpdf->AddPage();
+                }
+            }
+
+            $pdfContent = $mpdf->Output('', 'S');
+            
+            return response($pdfContent)
+                ->header('Content-Type', 'application/pdf')
+                ->header('Content-Disposition', 'inline; filename="student_transaction_' . $student_id . '_' . $group_id . '.pdf"');
+            
+        } catch (\Exception $e) {
+            abort(500, __('Something went wrong while generating PDF.'));
+        }
+    }
+
     public function generateAndPrintPdfCreate($data)
     {
         $group = Group::find($data[0]);

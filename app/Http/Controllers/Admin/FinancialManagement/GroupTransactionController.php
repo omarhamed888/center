@@ -130,6 +130,67 @@ class GroupTransactionController extends Controller implements HasMiddleware
         return redirect()->back();
     }
 
+    /**
+     * Print PDF for a specific transaction.
+     */
+    public function print($id)
+    {
+        try {
+            $transaction = $this->transactionsRepository->findById($id);
+            $group = $transaction->group;
+            $billingMonth = $transaction->billing_month;
+            
+            $paidStudents = [];
+            foreach ($transaction->transactions as $transactionDetail) {
+                $paidStudents[$transactionDetail->student_id] = $transactionDetail->paid;
+            }
+
+            $mpdf = new Mpdf([
+                'mode' => 'utf-8',
+                'format' => 'A4',
+                'default_font' => 'dejavusans',
+            ]);
+
+            $count = count($paidStudents);
+            $index = 0;
+
+            foreach ($paidStudents as $studentId => $amount) {
+                $index++;
+
+                $student = Student::find($studentId);
+                $transactions = $this->transactionsRepository->getStudentTransactions($group->id, $studentId)
+                    ->where('billing_month', $billingMonth);
+
+                $data = [
+                    'studentName' => $student->name,
+                    'groupName' => $group->name,
+                    'transactions' => $transactions,
+                ];
+
+                $html = view('admin.livewire.transaction-system.print-student-payment-bill', [
+                    'data' => $data,
+                    'title' => __('Payment Bill'),
+                    'username' => auth()->user()->name,
+                ])->render();
+
+                $mpdf->WriteHTML($html);
+
+                if ($index < $count) {
+                    $mpdf->AddPage();
+                }
+            }
+
+            $pdfContent = $mpdf->Output('', 'S');
+            
+            return response($pdfContent)
+                ->header('Content-Type', 'application/pdf')
+                ->header('Content-Disposition', 'inline; filename="group_transaction_' . $id . '.pdf"');
+            
+        } catch (\Exception $e) {
+            abort(500, __('Something went wrong while generating PDF.'));
+        }
+    }
+
     public function generateAndPrintPdf($groupId, $paidStudents)
     {
         $group = Group::find($groupId);
@@ -167,18 +228,15 @@ class GroupTransactionController extends Controller implements HasMiddleware
             }
         }
 
-        // Ensure the temp directory exists
         $tempDirectory = storage_path('app/public/temp');
         if (!file_exists($tempDirectory)) {
             Storage::disk('public')->makeDirectory('temp');
         }
 
-        // Save the PDF to a temporary file
         $pdfFileName = 'bill_' . time() . '.pdf';
         $pdfPath = storage_path('app/public/temp/' . $pdfFileName);
         $mpdf->Output($pdfPath, 'F');
 
-        // Return the URL to the PDF file
         $pdfUrl = Storage::disk('public')->url('temp/'.$pdfFileName);
         session()->flash('invoice_url', $pdfUrl);
     }

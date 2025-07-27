@@ -52585,6 +52585,13 @@ input:checked+.slider:before {
   color:#E4a11b;
 }
 
+.btn-print{
+  font-size: 18px;
+  padding: 0px 5px;
+  line-height: 1;
+  color:#007bff;
+}
+
 #modal-edit .modal-header{
   display:block;
 }
