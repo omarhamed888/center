@@ -2,6 +2,60 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700&display=swap" rel="stylesheet">
     <style>
+        /* Base styles - Mobile First Approach (for screens >= 360px) */
+        :root {
+            --container-padding: 15px;
+            --border-width: 20px;
+            --diamond-size: 60px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            background-image: url("{{ asset('assets/bg.png') }}");
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            background-color: #f0f0f0;
+            font-size: 13px; /* Slightly smaller base font size for very small screens */
+        }
+
+        /* Background layer */
+        body {
+            background-image: url("{{ asset('assets/bg.png') }}");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            position: relative;
+        }
+
+        /* Overlay to ensure content is readable */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            z-index: 0;
+        }
+
+        /* Content wrapper */
+        .page-wrapper {
+            position: relative;
+            min-height: 100vh;
+            z-index: 1;
+            padding: 0;
+            margin: 0 auto;
+            max-width: 1400px;
+            width: 100%;
+        }
+
         body, input, select, textarea, button, .time-text, .day-text, p, h1, h2, h3, h4, h5, h6, th, td, label, span, div {
             font-family: 'Almarai', sans-serif !important;
             font-weight: 400 !important;
@@ -10,126 +64,366 @@
         /* --- Custom Border Styles --- */
         .report-container {
             position: relative;
-            padding: 30px; /* Adjust padding as needed to prevent content from touching the border */
-            overflow: hidden; /* Ensures pseudo-elements are clipped if they overflow */
-            min-height: 100vh; /* Ensures the container takes at least the full viewport height */
-            box-sizing: border-box; /* Include padding in the element's total width and height */
-            background-color: #ffffff; /* Or whatever background color your content has */
+            padding: 15px 10px; /* Reduced padding for mobile, adjusted top/bottom */
+            overflow-x: hidden; /* Only horizontal overflow */
+            min-height: 100vh;
+            box-sizing: border-box;
+            background-color: rgba(255, 255, 255, 0.95);
+            margin: 0;
+            width: 100%;
         }
 
-        /* Left Border */
+        /* Left Border - Hidden on small screens */
         .report-container::before {
             content: '';
             position: absolute;
             top: 0;
             left: 0;
-            width: 40px; /* Width of the blue bar */
+            width: 0; /* Hidden on mobile */
             height: 100%;
-            background-color: #1a2a6b; /* Dark blue color */
+            background-color: #1a2a6b;
             z-index: 0;
+            transition: width 0.3s ease;
         }
 
-        /* Right Border */
+        /* Right Border - Hidden on small screens */
         .report-container::after {
             content: '';
             position: absolute;
             top: 0;
             right: 0;
-            width: 40px; /* Width of the blue bar */
+            width: 0; /* Hidden on mobile */
             height: 100%;
-            background-color: #1a2a6b; /* Dark blue color */
+            background-color: #1a2a6b;
             z-index: 0;
+            transition: width 0.3s ease;
         }
 
-        /* Top-left diamond */
-        .report-container .top-left-diamond {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 80px; /* Adjust size of diamond */
-            height: 80px; /* Adjust size of diamond */
-            background-color: #f8b32a; /* Yellow/Orange color */
-            transform: rotate(45deg);
-            transform-origin: top left;
-            left: -40px; /* Adjust to position the diamond correctly */
-            top: 40px; /* Adjust to position the diamond correctly */
-            z-index: 1;
-        }
-        /* Top-left diamond 2 */
-        .report-container .top-left-diamond-2 {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 50px; /* Adjust size of diamond */
-            height: 50px; /* Adjust size of diamond */
-            background-color: #f8b32a; /* Yellow/Orange color */
-            transform: rotate(45deg);
-            transform-origin: top left;
-            left: -25px; /* Adjust to position the diamond correctly */
-            top: 90px; /* Adjust to position the diamond correctly */
-            z-index: 1;
-        }
-
-
-        /* Bottom-right diamond */
-        .report-container .bottom-right-diamond {
-            position: absolute;
-            bottom: 0;
-            right: 0;
-            width: 80px; /* Adjust size of diamond */
-            height: 80px; /* Adjust size of diamond */
-            background-color: #f8b32a; /* Yellow/Orange color */
-            transform: rotate(45deg);
-            transform-origin: bottom right;
-            right: -40px; /* Adjust to position the diamond correctly */
-            bottom: 40px; /* Adjust to position the diamond correctly */
-            z-index: 1;
-        }
-        /* Bottom-right diamond 2 */
+        /* Diamonds - Adjusted for mobile, smaller or potentially hidden */
+        .report-container .top-left-diamond,
+        .report-container .top-left-diamond-2,
+        .report-container .bottom-right-diamond,
         .report-container .bottom-right-diamond-2 {
-            position: absolute;
-            bottom: 0;
-            right: 0;
-            width: 50px; /* Adjust size of diamond */
-            height: 50px; /* Adjust size of diamond */
-            background-color: #f8b32a; /* Yellow/Orange color */
-            transform: rotate(45deg);
-            transform-origin: bottom right;
-            right: -25px; /* Adjust to position the diamond correctly */
-            bottom: 90px; /* Adjust to position the diamond correctly */
-            z-index: 1;
+            display: none; /* Hide diamonds by default on small screens */
         }
-        /* Ensuring content stays within the visual bounds and doesn't overlap the fixed elements */
+
+
+        /* Content area */
         .report-content {
             position: relative;
-            z-index: 2; /* Place content above the border elements */
-            padding-left: 50px; /* Space for left border */
-            padding-right: 50px; /* Space for right border */
+            z-index: 2;
+            padding: 0 5px; /* Very small padding for content on mobile */
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
         }
 
-        /* Adjustments for print to ensure borders are included */
+        /* Specific adjustments for report elements */
+        .report-content .mb-4.text-center img {
+            width: 100px; /* Smaller image on mobile */
+            height: 100px;
+            margin-bottom: 10px;
+        }
+
+        .report-content .mb-4.text-center p {
+            font-size: 24px; /* Smaller main heading */
+            margin: 10px 0;
+        }
+
+        .report-content .mb-4.text-center p:last-of-type {
+            font-size: 20px; /* Smaller subheading */
+        }
+
+        /* Input/Select boxes for filters */
+        .report-content .row.mt-3 .col-3 {
+            flex: 0 0 100%; /* Make each column full width on mobile */
+            max-width: 100%;
+            margin-bottom: 15px; /* Add margin between stacked inputs */
+        }
+
+        .report-content .row.mt-3 .col-lg-3 { /* Ensure this also stacks */
+            flex: 0 0 100%;
+            max-width: 100%;
+            margin-bottom: 15px;
+            margin-top: 0 !important; /* Override mg-t-20 for mobile */
+        }
+
+        /* Student Info Grid */
+        .report-content > div[style*="display: grid"] {
+            grid-template-columns: 1fr; /* Single column on mobile */
+            gap: 10px; /* Smaller gap */
+            padding: 15px; /* Smaller padding */
+        }
+
+        .report-content > div[style*="display: grid"] input {
+            font-size: 14px !important; /* Smaller font in inputs */
+            padding: 8px 10px !important;
+        }
+
+        /* Monthly Exam Grades and Daily Follow-up Headings */
+        .report-content h3 {
+            font-size: 24px !important; /* Smaller headings */
+            margin: 20px 0 !important;
+        }
+
+        /* Tables */
+        .report-content table {
+            font-size: 13px; /* Smaller font in tables */
+        }
+
+        .report-content table th,
+        .report-content table td {
+            padding: 8px !important; /* Smaller padding in table cells */
+        }
+
+        .report-content table input {
+            padding: 8px !important; /* Smaller padding in table inputs */
+            font-size: 13px !important;
+        }
+
+        /* Teacher Info Box */
+        .report-content > div[style*="justify-content: center"] > div[style*="background-color: #f8f9fa"] {
+            padding: 15px; /* Smaller padding */
+            max-width: 300px; /* Limit width */
+        }
+
+        .report-content > div[style*="justify-content: space-between"] {
+            flex-direction: column; /* Stack teacher info vertically */
+            gap: 10px; /* Gap between stacked items */
+        }
+
+        .report-content > div[style*="justify-content: space-between"] .fas {
+            font-size: 20px !important; /* Adjust icon size */
+            margin-bottom: 0 !important;
+        }
+
+        .report-content > div[style*="justify-content: space-between"] p {
+            font-size: 14px !important; /* Adjust text size */
+        }
+
+
+        /* Responsive Breakpoints */
+        /* Small devices (landscape phones, 576px and up) */
+        @media (min-width: 576px) {
+            html, body {
+                font-size: 14px;
+            }
+            :root {
+                --container-padding: 20px;
+                --border-width: 20px; /* Keep small on this size */
+                --diamond-size: 50px;
+            }
+
+            .report-container {
+                padding: var(--container-padding) 15px; /* Wider side padding */
+            }
+
+            .report-content {
+                padding: 0 15px;
+            }
+
+            .report-content .mb-4.text-center img {
+                width: 120px; /* Slightly larger image */
+                height: 120px;
+            }
+
+            .report-content .mb-4.text-center p {
+                font-size: 28px;
+            }
+
+            .report-content .mb-4.text-center p:last-of-type {
+                font-size: 24px;
+            }
+
+            /* Student Info Grid - keep single column or adjust if desired */
+            .report-content > div[style*="display: grid"] {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); /* Allow two columns if space allows */
+                gap: 15px;
+                padding: 20px;
+            }
+
+            .report-content > div[style*="justify-content: space-between"] {
+                flex-direction: row; /* Go back to row layout for teacher info */
+                gap: 5px;
+            }
+
+            /* Show smaller diamonds */
+            .report-container .top-left-diamond,
+            .report-container .bottom-right-diamond {
+                display: block;
+                width: var(--diamond-size);
+                height: var(--diamond-size);
+                left: calc(-1 * var(--diamond-size) / 2);
+                top: calc(var(--diamond-size) / 2); /* Adjust top position for visibility */
+                bottom: calc(var(--diamond-size) / 2); /* Adjust bottom position */
+                right: calc(-1 * var(--diamond-size) / 2);
+            }
+            .report-container .top-left-diamond-2,
+            .report-container .bottom-right-diamond-2 {
+                display: block;
+                width: calc(var(--diamond-size) * 0.7);
+                height: calc(var(--diamond-size) * 0.7);
+                left: calc(-1 * var(--diamond-size) * 0.35);
+                top: calc(var(--diamond-size) * 1); /* Adjust position */
+                bottom: calc(var(--diamond-size) * 1);
+                right: calc(-1 * var(--diamond-size) * 0.35);
+            }
+        }
+
+        /* Medium devices (tablets, 768px and up) */
+        @media (min-width: 768px) {
+            html, body {
+                font-size: 15px;
+            }
+            :root {
+                --container-padding: 30px;
+                --border-width: 30px; /* Medium border width */
+                --diamond-size: 70px; /* Medium diamond size */
+            }
+
+            .report-container {
+                padding: var(--container-padding) 20px;
+            }
+
+            .report-content {
+                padding: 0 20px;
+            }
+
+            /* Show side borders on tablets and up */
+            .report-container::before,
+            .report-container::after {
+                width: var(--border-width);
+            }
+
+            .report-content .mb-4.text-center img {
+                width: 150px;
+                height: 150px;
+            }
+
+            .report-content .mb-4.text-center p {
+                font-size: 32px;
+            }
+
+            .report-content .mb-4.text-center p:last-of-type {
+                font-size: 28px;
+            }
+
+            /* Adjust diamond sizes and positions */
+            .report-container .top-left-diamond,
+            .report-container .bottom-right-diamond {
+                width: var(--diamond-size);
+                height: var(--diamond-size);
+                left: calc(-1 * var(--diamond-size) / 2);
+                top: calc(var(--diamond-size) / 2);
+                bottom: calc(var(--diamond-size) / 2);
+                right: calc(-1 * var(--diamond-size) / 2);
+            }
+
+            .report-container .top-left-diamond-2,
+            .report-container .bottom-right-diamond-2 {
+                width: calc(var(--diamond-size) * 0.7);
+                height: calc(var(--diamond-size) * 0.7);
+                left: calc(-1 * var(--diamond-size) * 0.35);
+                top: calc(var(--diamond-size) * 1);
+                bottom: calc(var(--diamond-size) * 1);
+                right: calc(-1 * var(--diamond-size) * 0.35);
+            }
+
+            /* Inputs go back to 3 per row where applicable */
+            .report-content .row.mt-3 .col-3,
+            .report-content .row.mt-3 .col-lg-3 {
+                flex: 0 0 33.3333%;
+                max-width: 33.3333%;
+                margin-bottom: 0;
+                margin-top: 0;
+            }
+
+            .report-content > div[style*="display: grid"] {
+                grid-template-columns: repeat(2, 1fr); /* Two columns for student info */
+                gap: 20px;
+            }
+        }
+
+        /* Large devices (desktops, 992px and up) */
+        @media (min-width: 992px) {
+            html, body {
+                font-size: 16px;
+            }
+            :root {
+                --container-padding: 40px;
+                --border-width: 40px; /* Original border width */
+                --diamond-size: 80px; /* Original diamond size */
+            }
+
+            .report-container {
+                padding: var(--container-padding) 30px; /* Increased side padding */
+            }
+
+            .report-content {
+                padding: 0 30px;
+            }
+
+            .report-content .mb-4.text-center img {
+                width: 160px;
+                height: 160px;
+            }
+
+            .report-content .mb-4.text-center p {
+                font-size: 38px;
+            }
+
+            .report-content .mb-4.text-center p:last-of-type {
+                font-size: 32px;
+            }
+        }
+
+        /* Extra large devices (large desktops, 1200px and up) */
+        @media (min-width: 1200px) {
+            .report-content {
+                padding: 0 50px; /* Original padding */
+            }
+        }
+
+        /* Print styles */
         @media print {
             body {
                 margin: 0;
                 padding: 0;
+                background-image: url("{{ asset('assets/bg.png') }}") !important;
+                background-size: cover !important;
+                background-repeat: no-repeat !important;
+                background-position: center center !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
+
             .report-container {
                 position: relative;
-                width: 100%;
-                height: auto; /* Allow height to adjust to content */
-                padding: 30px; /* Match screen padding */
-                box-shadow: none; /* Remove shadow for print */
-                background-color: #ffffff;
-                -webkit-print-color-adjust: exact; /* Crucial for printing background colors and images */
+                width: 100% !important;
+                height: auto;
+                padding: 30px !important;
+                margin: 0 !important;
+                box-shadow: none;
+                background-color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
                 color-adjust: exact;
             }
 
             .report-container::before,
-            .report-container::after,
+            .report-container::after {
+                width: 40px !important; /* Ensure borders are visible in print */
+            }
+
+            .report-content {
+                padding: 0 50px !important; /* Ensure original print padding */
+            }
+
+            /* Ensure diamonds are visible in print */
             .report-container .top-left-diamond,
             .report-container .top-left-diamond-2,
             .report-container .bottom-right-diamond,
             .report-container .bottom-right-diamond-2 {
+                display: block !important; /* Force display for print */
                 -webkit-print-color-adjust: exact;
                 color-adjust: exact;
             }
@@ -139,6 +433,7 @@
 @endpush
 
 {{-- The single root element for Livewire --}}
+<div class="page-wrapper">
 <div class="report-container" x-data x-init="$nextTick(() => initSelect2Drop());">
     <div class="top-left-diamond"></div>
     <div class="top-left-diamond-2"></div>
@@ -234,8 +529,8 @@
                             <input
                                 style="width: 100%; padding: 10px 15px;  border-radius: 6px; background-color: {{ $inputBg }}; font-size: 15px; color: #000;"
                                 type="text"
-                                placeholder="اسم الطالب"
-                                value="{{ $student->name ?? '-' }}"
+                                placeholder="/اسم الطالب"
+    value="اسم الطالب / {{ $student->name ?? '-' }}"
                                 readonly />
                         </div>
 
@@ -244,7 +539,7 @@
                                 style="width: 100%; padding: 10px 15px;  border-radius: 6px; background-color: {{ $inputBg }}; font-size: 15px; color: #000;"
                                 type="text"
                                 placeholder="التليفون"
-                                value="{{ $student->phone ?? '-' }}"
+                                value="رقم الهاتف /{{ $student->phone ?? '-' }}"
                                 readonly />
                         </div>
 
@@ -253,7 +548,7 @@
                                 style="width: 100%; padding: 10px 15px;  border-radius: 6px; background-color: {{ $inputBg }}; font-size: 15px; color: #000;"
                                 type="text"
                                 placeholder="الصف الدراسي"
-                                value="{{ $studyClass->name ?? '-' }}"
+                                value=" الصف الدراسي / {{ $studyClass->name ?? '-' }}"
                                 readonly />
                         </div>
 
@@ -262,7 +557,7 @@
                                 style="width: 100%; padding: 10px 15px;  border-radius: 6px; background-color: {{ $inputBg }}; font-size: 15px; color: #000;"
                                 type="text"
                                 placeholder="الشهر"
-                                value="{{ $month ?? '-' }}"
+                                  value="الشهر / {{ $month ?? '-' }}"
                                 readonly />
                         </div>
                     </div>
@@ -349,7 +644,7 @@
                                         البند
                                     </th>
                                     <th style="background-color: #d2dbff; color: rgb(0, 0, 0); font-size: 18px; font-weight: 600; padding: 15px; text-align: center;">
-                                        القيمة
+                                        التقدير
                                     </th>
                                 </tr>
                             </thead>
@@ -430,6 +725,7 @@
             @endif
         @endif
     </div>
+</div>
 </div>
 
 @push('js')
