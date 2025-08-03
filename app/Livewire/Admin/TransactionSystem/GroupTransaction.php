@@ -298,6 +298,58 @@ class GroupTransaction extends Component
         $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
     }
 
+    public function generateGroupPdf()
+    {
+        $studentsData = [];
+        
+        foreach ($this->students as $student) {
+            if (isset($this->paid[$student->id])) {
+                $studentsData[] = [
+                    'studentName' => $student->name,
+                    'studentCode' => $student->code,
+                    'groupName' => $this->selectedGroup['name'],
+                    'transactions' => collect([
+                        (object) [
+                            'billing_month' => $this->getMonthName($this->billingMonth),
+                            'payment_date' => $this->payment_date[$student->id] ?? '',
+                            'amount' => $this->selectedGroup['payment_student'],
+                            'paid' => $this->paid[$student->id] ?? 0,
+                            'status' => (object) ['name' => $this->getStatusName($this->status[$student->id] ?? 1)]
+                        ]
+                    ])
+                ];
+            }
+        }
+
+        $html = view('admin.livewire.transaction-system.print-multiple-students-bill', [
+            'studentsData' => $studentsData,
+            'title' => __('Group Payment Bill'),
+            'username' => auth()->user()->name,
+        ])->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+            'margin_left' => 10,
+            'margin_right' => 10,
+            'margin_top' => 15,
+            'margin_bottom' => 15,
+        ]);
+        $mpdf->WriteHTML($html);
+        $pdfContent = $mpdf->Output('', 'S');
+        $pdfBase64 = base64_encode($pdfContent);
+        $fileName = __('Group Payment Bill') . '_' . $this->selectedGroup['name'] . '.pdf';
+
+        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
+    }
+
+    private function getStatusName($statusId)
+    {
+        $status = $this->statuses->firstWhere('id', $statusId);
+        return $status ? $status->name : '';
+    }
+
     public function render(): View
     {
         if ($this->group_id && !$this->editMode)

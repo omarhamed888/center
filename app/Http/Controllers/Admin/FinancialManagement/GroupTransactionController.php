@@ -149,37 +149,33 @@ class GroupTransactionController extends Controller implements HasMiddleware
                 'mode' => 'utf-8',
                 'format' => 'A4',
                 'default_font' => 'dejavusans',
+                'margin_left' => 10,
+                'margin_right' => 10,
+                'margin_top' => 15,
+                'margin_bottom' => 15,
             ]);
 
-            $count = count($paidStudents);
-            $index = 0;
-
+            $studentsData = [];
             foreach ($paidStudents as $studentId => $amount) {
-                $index++;
-
                 $student = Student::find($studentId);
                 $transactions = $this->transactionsRepository->getStudentTransactions($group->id, $studentId)
                     ->where('billing_month', $billingMonth);
 
-                $data = [
+                $studentsData[] = [
                     'studentName' => $student->name,
+                    'studentCode' => $student->code,
                     'groupName' => $group->name,
                     'transactions' => $transactions,
                 ];
-
-                $html = view('admin.livewire.transaction-system.print-student-payment-bill', [
-                    'data' => $data,
-                    'title' => __('Payment Bill'),
-                    'username' => auth()->user()->name,
-                ])->render();
-
-                $mpdf->WriteHTML($html);
-
-                if ($index < $count) {
-                    $mpdf->AddPage();
-                }
             }
 
+            $html = view('admin.livewire.transaction-system.print-multiple-students-bill', [
+                'studentsData' => $studentsData,
+                'title' => __('Payment Bill'),
+                'username' => auth()->user()->name,
+            ])->render();
+
+            $mpdf->WriteHTML($html);
             $pdfContent = $mpdf->Output('', 'S');
             
             return response($pdfContent)
@@ -198,35 +194,32 @@ class GroupTransactionController extends Controller implements HasMiddleware
             'mode' => 'utf-8',
             'format' => 'A4',
             'default_font' => 'dejavusans',
+            'margin_left' => 10,
+            'margin_right' => 10,
+            'margin_top' => 15,
+            'margin_bottom' => 15,
         ]);
 
-        $count = count($paidStudents);
-        $index = 0;
-
+        $studentsData = [];
         foreach ($paidStudents as $studentId => $amount) {
-            $index++;
-
             $student = Student::find($studentId);
             $transactions = $this->transactionsRepository->getStudentTransactions($groupId, $studentId);
 
-            $data = [
+            $studentsData[] = [
                 'studentName' => $student->name,
+                'studentCode' => $student->code,
                 'groupName' => $group->name,
                 'transactions' => $transactions,
             ];
-
-            $html = view('admin.livewire.transaction-system.print-student-payment-bill', [
-                'data' => $data,
-                'title' => __('Payment Bill'),
-                'username' => auth()->user()->name,
-            ])->render();
-
-            $mpdf->WriteHTML($html);
-
-            if ($index < $count) {
-                $mpdf->AddPage();
-            }
         }
+
+        $html = view('admin.livewire.transaction-system.print-multiple-students-bill', [
+            'studentsData' => $studentsData,
+            'title' => __('Group Payment Bill'),
+            'username' => auth()->user()->name,
+        ])->render();
+
+        $mpdf->WriteHTML($html);
 
         $tempDirectory = storage_path('app/public/temp');
         if (!file_exists($tempDirectory)) {
