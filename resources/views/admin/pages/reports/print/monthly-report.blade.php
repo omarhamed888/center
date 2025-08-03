@@ -189,7 +189,7 @@
                         {{ $gradesRecords->sum('grade_value') ?? 'N/A' }}
                     </td>
                     <td
-                        style="padding: 5px; text-align: center; vertical-align: middle; font-weight: bold; background-color: #e2f0fd;">
+                        style="padding: 5px; text-align: center; vertical-align: middle; font-weight: bold; background-color: #d2dbff;">
                         المجموع الكلي
                     </td>
                 </tr>
@@ -202,7 +202,7 @@
         <table class="follow-up-table" style="background-color: #d2dbff; margin: 0 auto; width: 90%;">
             <thead>
                 <tr>
-                    <th style="font-size: 18px; text-align: center;">القيمة</th>
+                    <th style="font-size: 18px; text-align: center;">التقدير</th>
                     <th style="font-size: 18px; text-align: center;">البند</th>
                 </tr>
             </thead>
