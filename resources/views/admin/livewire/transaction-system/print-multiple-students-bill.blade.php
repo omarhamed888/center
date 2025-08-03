@@ -2,7 +2,7 @@
 
 <style>
     .student-section {
-        margin-bottom: 35px;
+        margin-bottom: 80px;
         page-break-inside: avoid;
     }
     
@@ -25,7 +25,7 @@
 </style>
 
 @foreach ($studentsData as $index => $studentData)
-    @if ($index > 0 && $index % 5 == 0)
+    @if ($index > 0 && $index % 4 == 0)
         <div class="page-break"></div>
     @endif
     
