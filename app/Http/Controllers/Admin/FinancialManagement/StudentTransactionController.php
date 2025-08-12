@@ -68,7 +68,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
             $dataReturn = $this->transactionsRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
 
-            $this->generateAndPrintPdfCreate($dataReturn);
+            // $this->generateAndPrintPdfCreate($dataReturn);
         } catch (\Exception $e) {
             // dd($e);
             toastr()->error(__('Something went wrong.'));
@@ -95,7 +95,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
             $this->transactionsRepository->update($request->validated());
             toastr()->success(__('Record successfully updated.'));
 
-            $this->generateAndPrintPdfUpdate(['group_id' => $group_id, 'student_id' => $student_id]);
+            // $this->generateAndPrintPdfUpdate(['group_id' => $group_id, 'student_id' => $student_id]);
         } catch (\Exception $e) {
             dd($e);
             toastr()->error(__('Something went wrong.'));
@@ -133,11 +133,11 @@ class StudentTransactionController extends Controller implements HasMiddleware
             $student = Student::find($student_id);
             $group = Group::find($group_id);
             
-            // Get all transactions for this student in this group
-            $allTransactions = $this->transactionsRepository->getStudentTransactions($group_id, $student_id);
-            
-            // Group transactions by billing month
-            $transactionsByMonth = $allTransactions->groupBy('billing_month');
+            $transactions = $this->transactionsRepository->getStudentTransactions($group_id, $student_id)
+                ->groupBy('billing_month')
+                ->map(function ($monthTransactions) {
+                    return $monthTransactions->sortByDesc('created_at')->first();
+                });
             
             $mpdf = new Mpdf([
                 'mode' => 'utf-8',
@@ -145,31 +145,19 @@ class StudentTransactionController extends Controller implements HasMiddleware
                 'default_font' => 'dejavusans',
             ]);
 
-            $count = count($transactionsByMonth);
-            $index = 0;
+            $data = [
+                'studentName' => $student->name,
+                'groupName' => $group->name,
+                'transactions' => $transactions,
+            ];
 
-            foreach ($transactionsByMonth as $billingMonth => $transactions) {
-                $index++;
+            $html = view('admin.livewire.transaction-system.print-student-payment-bill', [
+                'data' => $data,
+                'title' => __('Payment Bill'),
+                'username' => auth()->user()->name,
+            ])->render();
 
-                $data = [
-                    'studentName' => $student->name,
-                    'groupName' => $group->name,
-                    'transactions' => $transactions,
-                ];
-
-                $html = view('admin.livewire.transaction-system.print-student-payment-bill', [
-                    'data' => $data,
-                    'title' => __('Payment Bill'),
-                    'username' => auth()->user()->name,
-                ])->render();
-
-                $mpdf->WriteHTML($html);
-
-                if ($index < $count) {
-                    $mpdf->AddPage();
-                }
-            }
-
+            $mpdf->WriteHTML($html);
             $pdfContent = $mpdf->Output('', 'S');
             
             return response($pdfContent)

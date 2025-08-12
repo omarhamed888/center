@@ -62,6 +62,7 @@ class TeacherGroupTransactionController extends Controller implements HasMiddlew
             $recordId = $this->teacherTransactionRepository->create($request->validated());
             toastr()->success(__('Record successfully created.'));
         } catch (\Exception $e) {
+            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {

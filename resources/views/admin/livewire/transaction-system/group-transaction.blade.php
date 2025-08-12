@@ -54,7 +54,6 @@
 							<th width="10%">{{__('Remain')}}</th>
 							<th width="10%">{{__('Discounted')}}</th>
 							<th>{{__('Status')}}</th>
-							<th width="8%">{{__('Actions')}}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -114,11 +113,6 @@
 										@endforeach
 									</select>
 								</td>
-								<td>
-									<button type="button" class="btn btn-sm btn-outline-primary" wire:click="generatePdf({{$student->id}})" title="{{ __('Print Bill') }}">
-										<i class="fas fa-print"></i>
-									</button>
-								</td>
 							</tr>
 						@endforeach
 					</tbody>
@@ -128,17 +122,7 @@
 		<div class="mt-5">
 			<input type="hidden" name="academic_year_id" value="{{$transaction?$transaction->academic_year_id:$selectedGroup['academic_year_id']}}">
 			<input type="hidden" name="amount" value="{{$selectedGroup['payment_student']}}">
-			
-			<div class="row">
-				<div class="col-md-6">
-					@include('adminroleauthmodule::includes.save-buttons')
-				</div>
-				<div class="col-md-6 text-right">
-					<button type="button" class="btn btn-info" wire:click="generateGroupPdf">
-						<i class="fas fa-print"></i> {{ __('Print Group Bill') }}
-					</button>
-				</div>
-			</div>
+			@include('adminroleauthmodule::includes.save-buttons')
 		</div>
 	@endif
 </div>

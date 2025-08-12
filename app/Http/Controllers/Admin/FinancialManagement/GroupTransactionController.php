@@ -69,7 +69,7 @@ class GroupTransactionController extends Controller implements HasMiddleware
         $groupId = $request->input('group_id');
         $paidStudents = $request->input('paid');
 
-        $this->generateAndPrintPdf($groupId, $paidStudents);
+        // $this->generateAndPrintPdf($groupId, $paidStudents);
 
     } catch (\Exception $e) {
         // dd($e);
@@ -102,7 +102,7 @@ class GroupTransactionController extends Controller implements HasMiddleware
             $groupId = $request->input('group_id');
             $paidStudents = $request->input('paid');
 
-            $this->generateAndPrintPdf($groupId, $paidStudents);
+            // $this->generateAndPrintPdf($groupId, $paidStudents);
 
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
