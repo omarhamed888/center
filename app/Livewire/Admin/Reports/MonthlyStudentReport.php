@@ -92,7 +92,7 @@ class MonthlyStudentReport extends Component
     }
 
     public function getMonthName($monthNumber)
-    {   
+    {
         return $monthNames = YEAR_MONTHS[$monthNumber - 1];
     }
 
@@ -102,8 +102,8 @@ class MonthlyStudentReport extends Component
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id);
-            $query->where('academic_year_id', $this->selectedAcademicYearId);
-        })->get();
+                $query->where('academic_year_id', $this->selectedAcademicYearId);
+            })->get();
 
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
@@ -121,7 +121,7 @@ class MonthlyStudentReport extends Component
                 $this->studentReports = [];
                 return;
             }
-            
+
             $query = Student::whereHas('student_group', function ($query) {
                 $query->where('group_id', $this->selectedGroupId)
                     ->where('academic_year_id', $this->selectedAcademicYearId);
@@ -132,7 +132,7 @@ class MonthlyStudentReport extends Component
                 $query->whereIn('id', $this->student_id);
             }
 
-            $students = $this->shouldPaginate() 
+            $students = $this->shouldPaginate()
                 ? $query->paginate($this->perPage)
                 : $query->get();
 
@@ -177,7 +177,7 @@ class MonthlyStudentReport extends Component
                 $absentDays = $filteredSessions->filter(function($session) {
                     return $session['attendance'] && $session['attendance']->active == 0;
                 })->count();
-                
+
                 $missingHomework = $filteredSessions->filter(function($session) {
                     return $session['daily_follow_up'] && $session['daily_follow_up']->homework_status_id == 2;
                 })->count();
@@ -191,7 +191,7 @@ class MonthlyStudentReport extends Component
                                   ->where('billing_month', $this->selectedMonth);
                         })
                         ->first();
-    
+
                     if ($transaction) {
                         $paymentStatus = $transaction->remain == 0 ? 'تم الدفع' : 'لم يتم الدفع';
                     }
@@ -216,7 +216,7 @@ class MonthlyStudentReport extends Component
 
             $this->fullRecords = $fullRecords;
             $this->studentReports = $studentReports;
-            
+
             $this->fetchGrades($students->pluck('id')->toArray());
         } else {
             $this->fullRecords = [];
@@ -249,7 +249,7 @@ class MonthlyStudentReport extends Component
                     'student',
                 ])
                 ->whereHas('exam_enrollment', function ($query) {
-                    $query->where('group_id', $this->selectedGroupId);
+            $query->where('group_id', $this->selectedGroupId);
                     $query->where('academic_year_id', $this->selectedAcademicYearId);
 
                     if ($this->selectedMonth) {
@@ -263,8 +263,8 @@ class MonthlyStudentReport extends Component
             if (!empty($studentIds)) {
                 $query->whereIn('student_id', $studentIds);
             } elseif ($this->student_id && !in_array('all', $this->student_id)) {
-                $query->whereIn('student_id', $this->student_id);
-            }
+            $query->whereIn('student_id', $this->student_id);
+        }
 
             $grades = $query->get();
 
@@ -291,7 +291,7 @@ class MonthlyStudentReport extends Component
                         if ($grade && $examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
                             try {
                                 $gradeName = optional(optional($grade->grade_settings)->translations)
-                                    ->firstWhere('locale', app()->getLocale())->name 
+                                    ->firstWhere('locale', app()->getLocale())->name
                                     ?? optional($grade->grade_settings)->name;
                                 $gradeColor = optional($grade->grade_settings)->color;
                                 break;
@@ -364,17 +364,17 @@ class MonthlyStudentReport extends Component
         if ($grades->isEmpty()) {
             return '-';
         }
-        
+
         $totalGradeValue = $grades->sum('grade_value');
-        
+
         $totalPossibleGrade = $grades->sum(function($grade) {
             return $grade->exam_grade->exam_enrollment->final_grade ?? 0;
         });
-        
+
         if ($totalPossibleGrade <= 0) {
             return '-';
         }
-        
+
         $gradeSetting = TotalGradeRating::with('grade_settings')
             ->whereHas('total_grades', function($query) use ($totalPossibleGrade) {
                 $query->where('final_grade', $totalPossibleGrade);
@@ -382,7 +382,7 @@ class MonthlyStudentReport extends Component
             ->where('min_value', '<=', $totalGradeValue)
             ->where('max_value', '>=', $totalGradeValue)
             ->first();
-        
+
         if ($gradeSetting && $gradeSetting->grade_settings) {
             try {
                 $translation = optional($gradeSetting->grade_settings->translations)
@@ -392,7 +392,7 @@ class MonthlyStudentReport extends Component
                 return '-';
             }
         }
-        
+
         return '-';
     }
 
@@ -421,7 +421,7 @@ class MonthlyStudentReport extends Component
 
         $fullRecords = [];
         $studentReports = [];
-        
+
         foreach ($students as $student) {
             $session = GroupSession::with([
                     'students',
@@ -459,7 +459,7 @@ class MonthlyStudentReport extends Component
             $absentDays = $filteredSessions->filter(function($session) {
                 return $session['attendance'] && $session['attendance']->active == 0;
             })->count();
-            
+
             $missingHomework = $filteredSessions->filter(function($session) {
                 return $session['daily_follow_up'] && $session['daily_follow_up']->homework_status_id == 2;
             })->count();
@@ -542,14 +542,14 @@ class MonthlyStudentReport extends Component
 
                 if ($examGrade->exam_enrollment->grades) {
                     foreach ($examGrade->exam_enrollment->grades as $grade) {
-                        if ($grade && $grade->grade_settings && 
-                            $examGrade->grade >= $grade->min_value && 
+                        if ($grade && $grade->grade_settings &&
+                            $examGrade->grade >= $grade->min_value &&
                             $examGrade->grade <= $grade->max_value) {
-                            
-                            $gradeName = $grade->grade_settings->translations 
-                                ? optional($grade->grade_settings->translations->firstWhere('locale', app()->getLocale()))->name 
+
+                            $gradeName = $grade->grade_settings->translations
+                                ? optional($grade->grade_settings->translations->firstWhere('locale', app()->getLocale()))->name
                                 : $grade->grade_settings->name;
-                                
+
                             $gradeColor = $grade->grade_settings->color;
                             break;
                         }
@@ -580,7 +580,7 @@ class MonthlyStudentReport extends Component
             $student = $firstSession['student'] ?? null;
             $group = $record['group'] ?? null;
             $studyClass = $group->study_class ?? null;
-            
+
             $gradesForStudent = $gradesRecords ? $gradesRecords->where('student.id', $studentId) : collect();
             $mostFrequentGrade = $gradesForStudent ? self::getMostFrequentGrade($gradesForStudent) : '-';
 
