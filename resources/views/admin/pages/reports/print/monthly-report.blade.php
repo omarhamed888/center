@@ -1,337 +1,269 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
-
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تقرير شهري</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700&display=swap" rel="stylesheet" />
-    <style type="text/css" media="all">
-        @page {
-            size: A4;
-            margin: 0;
-        }
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title ?? __('Monthly Student Report') }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&display=swap" rel="stylesheet">
+    <style type="text/css">
         body {
-            font-family: 'Almarai', sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: transparent;
             margin: 0;
-            padding: 20px;
-            background: #f5f5f5;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
+            padding: 0;
+            direction: rtl;
         }
 
-        .report-container {
+        .monthly-report-container {
+            background: transparent;
+            min-height: 100vh;
             position: relative;
-            max-width: 1000px;
-            margin: 0 auto;
+            padding: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .monthly-report-content {
             background: white;
+            border-radius: 15px;
             padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-attachment: scroll;
-
-        }
-
-        .top-left-diamond,
-        .top-left-diamond-2,
-        .bottom-right-diamond,
-        .bottom-right-diamond-2 {
-            position: absolute;
-            transform: rotate(45deg);
-            z-index: 0;
-        }
-
-        .top-left-diamond {
-            top: -100px;
-            left: -100px;
-            width: 200px;
-            height: 200px;
-            background: rgba(0, 123, 255, 0.1);
-        }
-
-        .top-left-diamond-2 {
-            top: -50px;
-            left: -50px;
-            width: 100px;
-            height: 100px;
-            background: rgba(0, 123, 255, 0.15);
-        }
-
-        .bottom-right-diamond {
-            bottom: -100px;
-            right: -100px;
-            width: 200px;
-            height: 200px;
-            background: rgba(0, 123, 255, 0.1);
-        }
-
-        .bottom-right-diamond-2 {
-            bottom: -50px;
-            right: -50px;
-            width: 100px;
-            height: 100px;
-            background: rgba(0, 123, 255, 0.15);
-        }
-
-        .report-content-wrapper {
+            margin: 0 auto;
+            max-width: 90%;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             position: relative;
-            z-index: 1;
         }
 
-        body,
-        body * {
-            font-family: 'Almarai', sans-serif !important;
-            box-sizing: border-box;
+        .report-header {
+            text-align: center;
+            margin-bottom: 30px;
+            font-family: 'Amiri', serif;
         }
 
-        .select2-container {
-            width: 100% !important;
+        .report-title {
+            color: #2e12bb;
+            font-size: 30px;
+            margin: 10px 0;
         }
 
-        table {
+        .report-subtitle {
+            color: #c58c20;
+            font-size: 20px;
+            margin: 10px 0;
+        }
+
+        .student-info {
+            margin: 20px;
+        }
+
+        .student-info table {
             width: 100%;
             border-collapse: collapse;
-            page-break-inside: avoid;
+            margin: 15px 0;
         }
 
-        th,
-        td {
-            border: 1px solid #000;
+        .student-info td {
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+
+        .student-info input {
+            width: 100%;
+            font-size: 20px;
+            padding: 5px;
+            border-radius: 4px;
+            background-color: #d2dbff !important;
+            border: 1px solid #d2dbff !important;
+            text-align: right;
+        }
+
+        .grades-section, .follow-up-section {
+            margin: 20px;
+            background-color: #d2dbff;
+            border-radius: 35px;
+            padding: 15px;
+        }
+
+        .section-title {
+            text-align: center;
+            color: #000000;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .grades-table, .follow-up-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px auto;
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .grades-table th, .grades-table td,
+        .follow-up-table th, .follow-up-table td {
+            border: 1px solid #d2dbff;
             padding: 8px;
             text-align: center;
-            font-size: 16px;
+            vertical-align: middle;
         }
 
-        .container {
-            background-color: #f1f1f1 !important;
-            page-break-inside: avoid;
+        .grades-table thead,
+        .follow-up-table thead {
+            background-color: #d2dbff;
         }
 
-        input[type="text"] {
-            border: 1px solid #000 !important;
-            background-color: #fff !important;
-            color: #000 !important;
+        .grades-table tbody tr:nth-child(even),
+        .follow-up-table tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
         }
 
-        img {
-            max-width: 100px;
-            max-height: 100px;
+        .grades-table tbody tr:last-child {
+            font-weight: bold;
+            background-color: #f1f8ff;
         }
 
-        /* Print styles */
+        .grades-table tbody tr:last-child td:last-child {
+            background-color: #d2dbff;
+            font-weight: bold;
+        }
+
+        .teacher-signature {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 18px;
+            width: 100%;
+        }
+
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+
         @media print {
             body {
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
-                margin: 0;
-                padding: 0;
+                background: white;
             }
 
-            .report-container {
-                box-shadow: none !important;
-                padding: 0;
-                margin: 0 auto;
-                background-image: none !important;
-            }
-
-            input[type="text"] {
-                border: none !important;
-                background-color: transparent !important;
-            }
-
-            .shadow-lg,
-            .rounded-lg,
-            .p-6,
-            .max-w-4xl {
-                all: unset;
-            }
-
-            .container {
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-
-            .no-print {
-                display: none !important;
-            }
-
-            th {
-                background-color: #ddd !important;
+            .monthly-report-content {
+                box-shadow: none;
+                border: 1px solid #ddd;
+                max-width: 100%;
+                padding: 20px;
             }
         }
     </style>
-    @endpush
+</head>
+<body>
+    <div class="monthly-report-container">
+        <div class="monthly-report-content">
+            <div class="report-header">
+                <div class="report-title">تقرير الطالب الشهري</div>
+                <div class="report-subtitle">مجموعات التفوق ... الأستاذ قطب عبد الله</div>
+            </div>
+            
+            <div class="student-info">
+                <table>
+                    <tr style="height: 80px">
+                        <td>
+                            <input type="text" value="الهاتف /{{ $student->phone ?? 'رقم الهاتف' }}" readonly>
+                        </td>
+                        <td>
+                            <input type="text" value="اسم الطالب / {{ $student->name ?? 'اسم الطالب' }}" readonly>
+                        </td>
+                    </tr>
+                    <tr style="height: 80px">
+                        <td>
+                            @php
+                                $monthName = $selectedMonth && isset($billingMonths[$selectedMonth]) 
+                                    ? $billingMonths[$selectedMonth] 
+                                    : 'الشهر';
+                            @endphp
+                            <input type="text" value="الشهر / {{ $monthName }}" readonly>
+                        </td>
+                        <td>
+                            <input type="text" value="الصف الدراسي / {{ $studyClass->name ?? 'الصف الدراسي' }}" readonly>
+                        </td>
+                    </tr>
+                </table>
+            </div>
 
+            <h3 class="section-title">درجات الامتحانات الشهرية</h3>
+            <div class="grades-section">
+                <table class="grades-table">
+                    <thead>
+                        <tr>
+                            <th>التقدير</th>
+                            <th>الدرجة النهائية</th>
+                            <th>درجة الطالب</th>
+                            <th>اسم الامتحان</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($gradesRecords ?? [] as $gradeRecord)
+                            <tr>
+                                <td>{{ $gradeRecord->grade_name ?? 'N/A' }}</td>
+                                <td>{{ $gradeRecord->exam_grade->exam_enrollment->final_grade ?? 'N/A' }}</td>
+                                <td>{{ $gradeRecord->grade_value == null ? '-' : $gradeRecord->grade_value ?? 'N/A' }}</td>
+                                <td>{{ $gradeRecord->exam_grade->exam_enrollment->name ?? 'N/A' }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" style="text-align: center;">لا توجد درجات متاحة</td>
+                            </tr>
+                        @endforelse
 
-    <div class="report-container">
-        <div class="top-left-diamond"></div>
-        <div class="top-left-diamond-2"></div>
-        <div class="bottom-right-diamond"></div>
-        <div class="bottom-right-diamond-2"></div>
-        <div class="report-content-wrapper">
-            <div class="w-full max-w-4xl mb-4 shadow-lg rounded-lg p-6 relative"
-                style="max-width: 1200px; background: white;">
-                <div class="card items-center" style="margin-top: 40px!important; margin-bottom: 10px;">
-                    <div class="card items-center" style="margin-top: 40px!important; margin-bottom: 10px;">
-                        <div class="row"
-                            style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 0;">
-                            <div style="margin: 10px 0;">
-                                <img src="assets/logo.jpg" class="moon mx-auto"
-                                    style="width: 100px; height: 100px; object-fit: contain; margin-bottom: 15px;" />
-                            </div>
+                        @if(isset($gradesRecords) && $gradesRecords->isNotEmpty())
+                            <tr>
+                                <td>{{ $mostFrequentGrade ?? '-' }}</td>
+                                <td>{{ $gradesRecords->sum('exam_grade.exam_enrollment.final_grade') ?? 'N/A' }}</td>
+                                <td>{{ $gradesRecords->sum('grade_value') ?? 'N/A' }}</td>
+                                <td>المجموع الكلي</td>
+                            </tr>
+                        @endif
+                    </tbody>
+                </table>
+            </div>
 
-                            <div style="margin: 10px 0;">
-                                <p class="day-text" style="color: #2e12bb; font-size: 30px; margin: 10px 0;">
-                                    تقرير الطالب الشهري
-                                </p>
-                            </div>
-
-                            <div style="margin: 10px 0;">
-                                <p class="day-text" style="color: #c58c20; font-size: 20px; margin: 10px 0;">
-                                    مجموعات التفوق ... الأستاذ قطب عبد الله
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="student-info" style="margin-right:20px ;margin-left:20px ;">
-                    <table class="table table-bordered">
-                        <tr style="height: 160px!important">
-                            <td dir="rtl">
-                                <input type="text" value="الهاتف /{{ $student->phone ?? 'رقم الهاتف' }}" readonly
-                                    style="width: 50%; font-size: 20px; padding: 5px; border-radius: 4px; background-color: #d2dbff !important; border: 1px solid #d2dbff !important;">
-                            </td>
-                            <td dir="rtl">
-                                <input type="text" value="اسم الطالب / {{ $student->name ?? 'اسم الطالب' }}"
-                                    placeholder="/اسم الطالب"
-                                    style="width: 50%; font-size: 20px; padding: 5px; border-radius: 4px; background-color: #d2dbff !important; border: 1px solid #d2dbff !important;">
-                            </td>
+            <h3 class="section-title">المتابعة اليومية</h3>
+            <div class="follow-up-section">
+                <table class="follow-up-table">
+                    <thead>
+                        <tr>
+                            <th>التقدير</th>
+                            <th>البند</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>{{ $studentReports['absentDays'] ?? 0 }} أيام</td>
+                            <td>عدد أيام الغياب</td>
                         </tr>
                         <tr>
-                            <td dir="rtl">
-                                <input type="text"
-                                    value="الشهر / {{ $selectedMonth ? __($billingMonths[$selectedMonth] ?? 'الشهر/') : ' الشهر' }}"
-                                    placeholder="/الشهر"
-                                    style="width: 50%; font-size: 20px; padding: 5px; border-radius: 4px; background-color: #d2dbff !important; border: 1px solid #d2dbff !important;">
-                            </td>
-                            <td dir="rtl">
-                                <input type="text" value=" الصف الدراسي / {{ $studyClass->name ?? 'الصف الدراسي' }}"
-                                    placeholder="/الصف الدراسي"
-                                    style="width: 50%; font-size: 20px; padding: 5px; border-radius: 4px; background-color: #d2dbff !important; border: 1px solid #d2dbff !important;">
-                            </td>
+                            <td>{{ $studentReports['missingHomework'] ?? '-' }}</td>
+                            <td>الواجبات اليومية خلال الشهر</td>
                         </tr>
-                    </table>
-                </div>
-
-                <h3 style="text-align: center; color: #000000; margin-bottom: 10px; font-size: 18px;">درجات الامتحانات
-                    الشهرية
-                </h3>
-                <div class="container "
-                    style="border-radius: 35px ;margin-right:20px ;margin-left:20px ;height: 150px;place-items: center;background-color:#d2dbff ">
-                    <table class="grades-table"
-                        style="margin: 10px auto; width: 95%; border-collapse: collapse; font-size: 13px;">
-                        <thead class="thead" style="background-color: #d2dbff;">
-                            <tr>
-                                <th style="border: 1px solid #d2dbff; padding: 5px; text-align: center;">التقدير</th>
-                                <th style="border: 1px solid #d2dbff; padding: 5px; text-align: center;">الدرجة النهائية
-                                </th>
-                                <th style="border: 1px solid #d2dbff; padding: 5px; text-align: center;">درجة الطالب
-                                </th>
-                                <th style="border: 1px solid #d2dbff; padding: 5px; text-align: center;">اسم الامتحان
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody class="tbody">
-                            @foreach ($gradesRecords as $gradeRecord)
-                                <tr>
-                                    <td
-                                        style="border: 1px solid #d2dbff; padding: 5px; text-align: center; vertical-align: middle;">
-                                        {{ $gradeRecord->grade_name ?? 'N/A' }}
-                                    </td>
-                                    <td
-                                        style="border: 1px solid #d2dbff; padding: 5px; text-align: center; vertical-align: middle;">
-                                        {{ $gradeRecord->exam_grade->exam_enrollment->final_grade ?? 'N/A' }}
-                                    </td>
-                                    <td
-                                        style="border: 1px solid #d2dbff; padding: 5px; text-align: center; vertical-align: middle;">
-                                        {{ $gradeRecord->grade_value == null ? '-' : $gradeRecord->grade_value ?? 'N/A' }}
-                                    </td>
-                                    <td
-                                        style="border: 1px solid #d2dbff; padding: 5px; text-align: center; vertical-align: middle; background-color: #f8f9fa;">
-                                        {{ $gradeRecord->exam_grade->exam_enrollment->name ?? 'N/A' }}
-                                    </td>
-                                </tr>
-                            @endforeach
-
-                            <tr style="font-weight: bold; background-color: #f1f8ff;">
-                                <td
-                                    style="border: 1px solid #d2dbff; padding: 5px; text-align: center; vertical-align: middle;">
-                                    {{ $mostFrequentGrade ?? '-' }}
-                                </td>
-                                <td
-                                    style="border: 1px solid #d2dbff; padding: 5px; text-align: center; vertical-align: middle;">
-                                    {{ $gradesRecords->sum('exam_grade.exam_enrollment.final_grade') ?? 'N/A' }}
-                                </td>
-                                <td
-                                    style="border: 1px solid #d2dbff; padding: 5px; text-align: center; vertical-align: middle;">
-                                    {{ $gradesRecords->sum('grade_value') ?? 'N/A' }}
-                                </td>
-                                <td
-                                    style="padding: 5px; text-align: center; vertical-align: middle; font-weight: bold; background-color: #d2dbff;">
-                                    المجموع الكلي
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <h3 style="text-align: center; color: #000000; margin-bottom: 10px; font-size: 18px;">المتابعة اليومية
-                </h3>
-                <div class="container"
-                    style="background-color: #ffffff;height: 90px;border-radius: 35px ;height: 120px;place-items: center;padding: 15px;margin-left:20px;margin-right:20px">
-                    <table class="follow-up-table" style="background-color: #d2dbff; margin: 0 auto; width: 90%;">
-                        <thead>
-                            <tr>
-                                <th style="font-size: 18px; text-align: center;">التقدير</th>
-                                <th style="font-size: 18px; text-align: center;">البند</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td style="text-align: center;">{{ $studentReports['absentDays'] ?? 0 }} أيام</td>
-                                <td style="text-align: center;">عدد أيام الغياب</td>
-                            </tr>
-                            <tr>
-                                <td style="text-align: center;">{{ $studentReports['missingHomework'] ?? '-' }}</td>
-                                <td style="text-align: center;">الواجبات اليومية خلال الشهر</td>
-                            </tr>
-                            <tr>
-                                <td style="font-size: 18px; text-align: center;">
-                                    {{ $studentReports['homeworkRating'] ?? 'جيد جدا' }}
-                                </td>
-                                <td style="font-size: 18px; text-align: center;">المذاكرة اليومية خلال الشهر</td>
-                            </tr>
-                            <tr>
-                                <td style="font-size: 18px; text-align: center;">
-                                    {{ $studentReports['behaviorRating'] ?? '-' }}
-                                </td>
-                                <td style="font-size: 18px; text-align: center;">السلوك العام خلال الشهر</td>
-                            </tr>
-                            <tr>
-                                <td style="font-size: 18px; text-align: center;">
-                                    {{ $studentReports['paymentStatus'] ?? 'N/A' }}
-                                </td>
-                                <td style="font-size: 18px; text-align: center;">حالة دفع المصروفات</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <div style="text-align: center; margin-top: 20px; font-size: 18px; width: 100%;">
-                        الأستاذ قطب عبد الله - 01098393633
-                    </div>
+                        <tr>
+                            <td>{{ $studentReports['homeworkRating'] ?? 'جيد جدا' }}</td>
+                            <td>المذاكرة اليومية خلال الشهر</td>
+                        </tr>
+                        <tr>
+                            <td>{{ $studentReports['behaviorRating'] ?? '-' }}</td>
+                            <td>السلوك العام خلال الشهر</td>
+                        </tr>
+                        <tr>
+                            <td>{{ $studentReports['paymentStatus'] ?? 'N/A' }}</td>
+                            <td>حالة دفع المصروفات</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="teacher-signature">
+                    الأستاذ قطب عبد الله - 01098393633
                 </div>
             </div>
+        </div>
+    </div>
+</body>
+</html>
