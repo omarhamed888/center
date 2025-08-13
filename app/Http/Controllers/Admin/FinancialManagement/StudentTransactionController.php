@@ -44,8 +44,15 @@ class StudentTransactionController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $data = $this->transactionsRepository->getAll();
             return DataTables::of($data)
+                ->addColumn('student_name', function ($row) {
+                    return $row->student->name ?? '-';
+                })
                 ->addColumn('actions', function ($row) {
-                    return view('admin.pages.financial-management.student-transactions.partials.actions', ['student_id' => $row->student_id, 'group_id' => $row->group_id, 'academic_year_id' => $row->academic_year_id]);
+                    return view('admin.pages.financial-management.student-transactions.partials.actions', [
+                        'student_id' => $row->student_id, 
+                        'group_id' => $row->group_id, 
+                        'academic_year_id' => $row->academic_year_id
+                    ]);
                 })
                 ->rawColumns(['actions'])
                 ->make(true);
@@ -146,8 +153,8 @@ class StudentTransactionController extends Controller implements HasMiddleware
             ]);
 
             $data = [
-                'studentName' => $student->name,
-                'groupName' => $group->name,
+                'studentName' => $student->name ?? '-',
+                'groupName' => $group->name ?? '-',
                 'transactions' => $transactions,
             ];
 

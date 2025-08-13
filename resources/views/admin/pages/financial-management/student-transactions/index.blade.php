@@ -70,7 +70,7 @@
 			        }
 			    },
                 columns: [
-                    { data: 'student.name', name: 'student.name' },
+                    { data: 'student_name', name: 'student_name' },
                     { data: 'group_name', name: 'group_name' },
                     { data: 'academic_year_name', name: 'academic_year_name' },
                     { data: 'total_amount', name: 'total_amount' },
