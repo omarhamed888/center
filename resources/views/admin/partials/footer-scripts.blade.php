@@ -54,34 +54,65 @@
 
 <script>
     Livewire.on('showPdf', (event) => {
-        if (!event || !event[0].pdfData) {
-            console.error('PDF data is missing');
-            return;
-        }
-        const base64Data = event[0].pdfData.replace(/^data:application\/pdf;base64,/, '');
-        const byteCharacters = atob(base64Data);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-            byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-        const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        /*const fileName = event[0].fileName;
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
+        try {
+            if (!event || !event[0] || !event[0].pdfData) {
+                console.error('PDF data is missing');
+                toastr.error('حدث خطأ في عرض PDF');
+                return;
+            }
 
-        URL.revokeObjectURL(url);
-        document.body.removeChild(a);*/
-        window.open(url, '_blank');
+            // Show loading message
+            toastr.info('جاري فتح PDF...');
+
+            const base64Data = event[0].pdfData.replace(/^data:application\/pdf;base64,/, '');
+
+            // Check if base64 data is valid
+            if (!base64Data || base64Data.length < 100) {
+                console.error('Invalid PDF data');
+                toastr.error('بيانات PDF غير صحيحة');
+                return;
+            }
+
+            const byteCharacters = atob(base64Data);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            const blob = new Blob([byteArray], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+
+            // Open PDF in new tab
+            const newWindow = window.open(url, '_blank');
+
+            if (!newWindow) {
+                // Fallback: download the file if popup is blocked
+                const fileName = event[0].fileName || 'report.pdf';
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                toastr.success('تم تحميل PDF بنجاح');
+            } else {
+                toastr.success('تم فتح PDF في تبويب جديد');
+            }
+
+            // Clean up the URL after a delay
+            setTimeout(() => {
+                URL.revokeObjectURL(url);
+            }, 1000);
+
+        } catch (error) {
+            console.error('Error displaying PDF:', error);
+            toastr.error('حدث خطأ في عرض PDF: ' + error.message);
+        }
     });
 </script>
 
-@if(session('invoice_url')) 
+@if(session('invoice_url'))
     <script>
 	    window.onload = function() { window.open("{{ session('invoice_url') }}", '_blank'); };
-    </script> 
+    </script>
 @endif

@@ -29,8 +29,15 @@ return new class extends Migration
     /**
      * Reverse the migrations.
      */
-    public function down(): void
-    {
-        Schema::dropIfExists('student_groups');
-    }
+public function down(): void
+{
+    Schema::table('student_groups', function (Blueprint $table) {
+        $table->dropForeign(['student_id']);
+        $table->dropForeign(['group_id']);
+        $table->dropForeign(['academic_year_id']);
+        $table->dropUnique(['student_id', 'group_id']);
+    });
+
+    Schema::dropIfExists('student_groups');
+}
 };
