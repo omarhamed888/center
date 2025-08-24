@@ -68,13 +68,71 @@
                 </div>
 
 
-                @if ($fullRecords)
-                    <!-- Print Button Moved Outside Bordered Section -->
-                    <div style="margin-bottom: 20px; padding-left: 20px;">
-                        <button class="no-print btn btn-primary" onclick="console.log('Print button clicked');"
-                            wire:click="generatePdf" wire:loading.attr="disabled">
-                            <i class="fas fa-print ml-2"></i>{{ __('Print PDF') }}
+                                <!-- Debug Info Panel -->
+                @if ($showDebugInfo)
+                    <div class="alert alert-info" style="margin-bottom: 20px;">
+                        <h5><i class="fas fa-bug"></i> معلومات التشخيص</h5>
+                        <ul>
+                            <li><strong>معرف المجموعة:</strong> {{ $selectedGroupId ?? 'غير محدد' }}</li>
+                            <li><strong>معرف السنة الأكاديمية:</strong> {{ $selectedAcademicYearId ?? 'غير محدد' }}</li>
+                            <li><strong>الشهر المحدد:</strong> {{ $selectedMonth ?? 'غير محدد' }}</li>
+                            <li><strong>عدد سجلات الطلاب:</strong> {{ count($fullRecords ?? []) }}</li>
+                            <li><strong>عدد تقارير الطلاب:</strong> {{ count($studentReports ?? []) }}</li>
+                            <li><strong>عدد سجلات الدرجات:</strong> {{ count($gradesRecords ?? []) }}</li>
+                            <li><strong>الطلاب المحددين:</strong>
+                                @if(empty($student_id))
+                                    غير محدد (سيتم طباعة جميع الطلاب)
+                                @elseif(is_array($student_id) && in_array('all', $student_id))
+                                    جميع الطلاب
+                                @elseif(is_array($student_id))
+                                    {{ implode(', ', $student_id) }}
+                                @else
+                                    {{ $student_id }}
+                                @endif
+                            </li>
+                            <li><strong>عدد أشهر الفوترة:</strong> {{ count($billingMonths ?? []) }}</li>
+                        </ul>
+                        <button class="btn btn-sm btn-secondary" wire:click="debugPrintData">
+                            <i class="fas fa-times"></i> إخفاء
                         </button>
+                    </div>
+                @endif
+
+                @if ($fullRecords)
+                    <!-- Info message and Print Button -->
+                    <div style="margin-bottom: 20px; padding: 15px 20px; background-color: #e7f3ff; border-radius: 8px; border-right: 4px solid #2196F3;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <p style="margin: 0; color: #1976D2; font-weight: 600;">
+                                    <i class="fas fa-info-circle ml-2"></i>
+                                    {{ __('Showing maximum 10 students with available data') }}
+                                </p>
+                                <small style="color: #666;">{{ __('For better performance and faster PDF generation') }}</small>
+                            </div>
+                            <div class="btn-group">
+                                <button class="no-print btn btn-primary"
+                                    wire:click="generatePdf"
+                                    wire:loading.attr="disabled"
+                                    wire:target="generatePdf"
+                                    @if(empty($fullRecords)) disabled title="{{ __('Please select group and load data first') }}" @endif>
+                                    <span wire:loading.remove wire:target="generatePdf">
+                                        <i class="fas fa-print ml-2"></i>{{ __('Print PDF') }}
+                                        @if(empty($fullRecords))
+                                            <small class="d-block">({{ __('No data loaded') }})</small>
+                                        @endif
+                                    </span>
+                                    <span wire:loading wire:target="generatePdf">
+                                        <i class="fas fa-spinner fa-spin ml-2"></i>{{ __('Generating PDF...') }}
+                                    </span>
+                                </button>
+
+                                                                <button class="no-print btn btn-warning btn-sm"
+                                    wire:click="debugPrintData"
+                                    title="عرض معلومات التشخيص">
+                                    <i class="fas fa-bug"></i> تشخيص
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mb-4 text-center" style="padding: 20px 0;">
@@ -341,11 +399,6 @@
                                         </div>
                                     </div>
                                 @endforeach
-                                @if ($this->shouldPaginate())
-                                    <div class="mt-4">
-                                        {{ $this->paginationLinks }}
-                                    </div>
-                                @endif
                             </div> <!-- end report-content -->
                         </div> <!-- end side-bordered-wrapper -->
 
@@ -401,6 +454,12 @@
 
                 $select.select2('destroy');
                 $select.select2();
+            });
+
+            // Handle console log event
+            Livewire.on('console-log', (event) => {
+                console.log('Debug Data:', event[0].data);
+                console.table(event[0].data);
             });
         </script>
     @endpush
