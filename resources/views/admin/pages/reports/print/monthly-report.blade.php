@@ -33,21 +33,21 @@
         .content-wrapper {
             position: relative;
             z-index: 1;
-            padding: 20px 25px;
+            padding: 10px 25px;
             text-shadow: 0 1px 2px rgba(255,255,255,0.8);
         }
 
         .header-section {
             text-align: center;
-            margin-bottom: 10px;
-            padding: 5px 0;
+            margin-bottom: 5px;
+            padding: 0;
             position: relative;
         }
 
         .logo {
-            width: 120px;
-            height: 120px;
-            margin: 0 auto 8px;
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 3px;
             display: block;
             object-fit: contain;
             filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
@@ -55,18 +55,18 @@
 
         .main-title {
             color: #2e12bb;
-            font-size: 28px;
+            font-size: 22px;
             font-weight: 700;
-            margin: 5px 0;
+            margin: 2px 0;
             font-family: Arial, sans-serif;
             text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
         }
 
         .sub-title {
             color: #c58c20;
-            font-size: 22px;
+            font-size: 18px;
             font-weight: 700;
-            margin: 3px 0 10px 0;
+            margin: 2px 0 5px 0;
             font-family: Arial, sans-serif;
             text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
         }
@@ -77,9 +77,9 @@
 
         .student-info-section {
             background-color: transparent;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 15px;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 8px;
         }
 
 
@@ -89,39 +89,39 @@
         .section-title {
             text-align: center;
             color: #000000;
-            font-size: 22px;
+            font-size: 18px;
             font-weight: 700;
-            margin: 15px 0;
+            margin: 8px 0 5px 0;
         }
 
         .grades-section {
             background-color: transparent;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 15px;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 8px;
             overflow-x: auto;
         }
 
         .grades-table {
-            width: 90%;
+            width: 85%;
             margin: 0 auto;
             border-collapse: separate;
-            border-spacing: 0 5px;
+            border-spacing: 0 3px;
         }
 
         .grades-table th {
             background-color: rgba(210, 219, 255, 0.9);
             color: rgb(0, 0, 0);
-            padding: 8px;
+            padding: 6px;
             text-align: center;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
             border: none;
         }
 
         .grades-table td {
             background-color: rgba(255, 255, 255, 0.9);
-            padding: 8px;
+            padding: 6px;
             text-align: center;
             border: none;
             border-radius: 0;
@@ -139,7 +139,7 @@
             background-color: #d2dbff;
             color: rgb(0, 0, 0);
             font-weight: 600;
-            padding: 15px;
+            padding: 8px;
         }
 
         .total-row td:first-child {
@@ -152,13 +152,13 @@
 
         .follow-up-section {
             background-color: transparent;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 15px;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 8px;
         }
 
         .follow-up-table {
-            width: 90%;
+            width: 85%;
             margin: 0 auto;
             border-collapse: separate;
             border-spacing: 0;
@@ -169,15 +169,15 @@
         .follow-up-table th {
             background-color: rgba(210, 219, 255, 0.9);
             color: rgb(0, 0, 0);
-            font-size: 16px;
+            font-size: 14px;
             font-weight: 600;
-            padding: 10px;
+            padding: 8px;
             text-align: center;
             border: none;
         }
 
         .follow-up-table td {
-            padding: 8px 10px;
+            padding: 6px 8px;
             border: none;
             text-align: center;
             background-color: rgba(255, 255, 255, 0.8);
@@ -198,7 +198,7 @@
         }
 
         .teacher-section {
-            margin: 15px 0 10px 0;
+            margin: 8px 0 5px 0;
         }
 
         .icon {
@@ -234,6 +234,11 @@
             margin: 0;
         }
 
+        .page-break {
+            page-break-after: always;
+            break-after: page;
+        }
+
                         /* Decorative background pattern */
         .page-container::before {
             content: '';
@@ -254,6 +259,11 @@
             body {
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
+            }
+
+            .page-break {
+                page-break-after: always;
+                break-after: page;
             }
         }
     </style>
@@ -283,7 +293,7 @@
             @if($logoBase64)
                 <img src="{{ $logoBase64 }}" alt="مجموعات التفوق" class="logo" />
             @else
-                <div class="logo" style="background: linear-gradient(45deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 64px; color: white; border-radius: 50%; border: 4px solid #fbbf24;">
+                <div class="logo" style="background: linear-gradient(45deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 40px; color: white; border-radius: 50%; border: 3px solid #fbbf24;">
                     🎓
                 </div>
             @endif
@@ -295,20 +305,20 @@
 
         <!-- Student Information Section -->
         <div class="student-info-section">
-            <table style="width: 90%; margin: 0 auto; border-collapse: separate; border-spacing: 0 5px;">
+            <table style="width: 80%; margin: 0 auto; border-collapse: separate; border-spacing: 0 3px;">
                 <tr>
-                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 12px; text-align: center; font-size: 16px; font-weight: 600; border: none; border-radius: 4px 0 0 4px;">
+                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 8px; text-align: center; font-size: 14px; font-weight: 600; border: none; border-radius: 4px 0 0 4px;">
                         اسم الطالب / {{ $student->name ?? '-' }}
                     </td>
-                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 12px; text-align: center; font-size: 16px; font-weight: 600; border: none; border-radius: 0 4px 4px 0;">
+                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 8px; text-align: center; font-size: 14px; font-weight: 600; border: none; border-radius: 0 4px 4px 0;">
                         رقم الهاتف / {{ $student->phone ?? '-' }}
                     </td>
                 </tr>
                 <tr>
-                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 12px; text-align: center; font-size: 16px; font-weight: 600; border: none; border-radius: 4px 0 0 4px;">
+                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 8px; text-align: center; font-size: 14px; font-weight: 600; border: none; border-radius: 4px 0 0 4px;">
                         الصف الدراسي / {{ $studyClass->name ?? '-' }}
                     </td>
-                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 12px; text-align: center; font-size: 16px; font-weight: 600; border: none; border-radius: 0 4px 4px 0;">
+                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 8px; text-align: center; font-size: 14px; font-weight: 600; border: none; border-radius: 0 4px 4px 0;">
                         الشهر / {{ $monthName ?? '-' }}
                     </td>
                 </tr>
@@ -384,12 +394,12 @@
 
         <!-- Teacher Section -->
         <div class="teacher-section">
-            <table style="width: 70%; margin: 0 auto; border-collapse: separate; border-spacing: 10px;">
+            <table style="width: 65%; margin: 0 auto; border-collapse: separate; border-spacing: 8px;">
                 <tr>
-                    <td style="background-color: rgba(255, 255, 255, 0.9); padding: 10px 20px; text-align: center; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+                    <td style="background-color: rgba(255, 255, 255, 0.9); padding: 6px 12px; text-align: center; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); font-size: 14px;">
                         <span style="color: #2e12bb; font-weight: bold;">♦</span> الأستاذ قطب عبد الله
                     </td>
-                    <td style="background-color: rgba(255, 255, 255, 0.9); padding: 10px 20px; text-align: center; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+                    <td style="background-color: rgba(255, 255, 255, 0.9); padding: 6px 12px; text-align: center; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); font-size: 14px;">
                         <span style="color: #c58c20; font-weight: bold;">☎</span> 01098393633
                     </td>
                 </tr>
@@ -399,5 +409,8 @@
 
         </div> <!-- End Content Wrapper -->
     </div> <!-- End Page Container -->
+
+    <!-- Page Break for Multiple Students -->
+    <div class="page-break"></div>
 </body>
 </html>

@@ -1,6 +1,31 @@
 @push('styles')
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700&display=swap" rel="stylesheet" />
+    <style>
+        .pagination-controls .btn-group {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .pagination-controls .btn {
+            border-radius: 0 !important;
+            font-weight: 500;
+        }
+
+        .pagination-info {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
 @endpush
 
 <div class="page-wrapper">
@@ -99,37 +124,26 @@
                 @endif
 
                 @if ($fullRecords)
-                    <!-- Info message and Print Button -->
-                    <div style="margin-bottom: 20px; padding: 15px 20px; background-color: #e7f3ff; border-radius: 8px; border-right: 4px solid #2196F3;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <p style="margin: 0; color: #1976D2; font-weight: 600;">
-                                    <i class="fas fa-info-circle ml-2"></i>
-                                    {{ __('Showing maximum 10 students with available data') }}
-                                </p>
-                                <small style="color: #666;">{{ __('For better performance and faster PDF generation') }}</small>
-                            </div>
-                            <div class="btn-group">
-                                <button class="no-print btn btn-primary"
-                                    wire:click="generatePdf"
-                                    wire:loading.attr="disabled"
-                                    wire:target="generatePdf"
-                                    @if(empty($fullRecords)) disabled title="{{ __('Please select group and load data first') }}" @endif>
-                                    <span wire:loading.remove wire:target="generatePdf">
-                                        <i class="fas fa-print ml-2"></i>{{ __('Print PDF') }}
-                                        @if(empty($fullRecords))
-                                            <small class="d-block">({{ __('No data loaded') }})</small>
-                                        @endif
-                                    </span>
-                                    <span wire:loading wire:target="generatePdf">
-                                        <i class="fas fa-spinner fa-spin ml-2"></i>{{ __('Generating PDF...') }}
-                                    </span>
-                                </button>
-
-
-                            </div>
-                        </div>
+                    <!-- Print Button -->
+                    <div style="margin-bottom: 20px; text-align: right;">
+                        <button class="no-print btn btn-primary"
+                            wire:click="generatePdf"
+                            wire:loading.attr="disabled"
+                            wire:target="generatePdf"
+                            @if(empty($fullRecords)) disabled title="{{ __('Please select group and load data first') }}" @endif>
+                            <span wire:loading.remove wire:target="generatePdf">
+                                <i class="fas fa-print ml-2"></i>{{ __('Print PDF') }}
+                                @if(empty($fullRecords))
+                                    <small class="d-block">({{ __('No data loaded') }})</small>
+                                @endif
+                            </span>
+                            <span wire:loading wire:target="generatePdf">
+                                <i class="fas fa-spinner fa-spin ml-2"></i>{{ __('Generating PDF...') }}
+                            </span>
+                        </button>
                     </div>
+
+
 
                     <div class="mb-4 text-center" style="padding: 20px 0;">
                         <img src="{{ url('assets/logo.jpg') }}" alt="صورة" class="moon rounded-full w-40 h-40 mx-auto"
@@ -397,6 +411,35 @@
                                 @endforeach
                             </div> <!-- end report-content -->
                         </div> <!-- end side-bordered-wrapper -->
+
+                        <!-- Bottom Pagination Controls -->
+                        <div class="d-flex justify-content-between align-items-center mt-4 no-print">
+                            <div class="pagination-info">
+                                <span class="text-muted">
+                                                                    عرض {{ $currentPageStart }} - {{ $currentPageEnd }}
+                                من {{ $totalStudents }} طالب
+                                </span>
+                            </div>
+                            <div class="pagination-controls">
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-outline-primary btn-sm"
+                                            wire:click="previousPage"
+                                            @if($currentPage <= 1) disabled @endif>
+                                        <i class="fas fa-chevron-right"></i> السابق
+                                    </button>
+
+                                    <span class="btn btn-outline-secondary btn-sm disabled">
+                                        صفحة {{ $currentPage }} من {{ $totalPages }}
+                                    </span>
+
+                                    <button type="button" class="btn btn-outline-primary btn-sm"
+                                            wire:click="nextPage"
+                                            @if($currentPage >= $totalPages) disabled @endif>
+                                        التالي <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
 
                         <!-- Bottom border -->
                         <div></div>

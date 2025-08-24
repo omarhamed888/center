@@ -43,6 +43,14 @@ class MonthlyStudentReport extends Component
     public $maxStudentsForDisplay = 10;
     public $showDebugInfo = false;
 
+    // Pagination properties
+    public $allStudentsData = [];
+    public $currentPage = 1;
+    public $totalStudents = 0;
+    public $totalPages = 0;
+    public $currentPageStart = 0;
+    public $currentPageEnd = 0;
+
     public function mount()
     {
         $this->academicYears = AcademicYear::where('active', 1)
@@ -58,12 +66,16 @@ class MonthlyStudentReport extends Component
         $this->student_id = null;
         $this->filteredGroups = [];
         $this->filteredStudents = [];
+        $this->allStudentsData = [];
         $this->fullRecords = [];
         $this->gradesRecords = [];
         $this->groups = null;
         $this->from_date = null;
         $this->to_date = null;
         $this->selectedMonth = null;
+        $this->currentPage = 1; // Reset pagination
+        $this->totalStudents = 0;
+        $this->totalPages = 0;
 
         $academicYear = AcademicYear::find($id);
         if ($academicYear) {
@@ -98,9 +110,48 @@ class MonthlyStudentReport extends Component
         return $monthNames = YEAR_MONTHS[$monthNumber - 1];
     }
 
+    public function nextPage()
+    {
+        if ($this->currentPage < $this->totalPages) {
+            $this->currentPage++;
+            $this->updatePaginatedData();
+        }
+    }
+
+    public function previousPage()
+    {
+        if ($this->currentPage > 1) {
+            $this->currentPage--;
+            $this->updatePaginatedData();
+        }
+    }
+
+    private function updatePaginatedData()
+    {
+        $offset = ($this->currentPage - 1) * $this->perPage;
+        $this->fullRecords = array_slice($this->allStudentsData, $offset, $this->perPage, true);
+
+        $this->currentPageStart = $offset + 1;
+        $this->currentPageEnd = min($offset + $this->perPage, $this->totalStudents);
+
+        // Update grades for current page students
+        $currentStudentIds = array_keys($this->fullRecords);
+        $this->fetchGrades($currentStudentIds);
+    }
+
+    private function updatePaginationInfo()
+    {
+        $this->totalStudents = count($this->allStudentsData);
+        $this->totalPages = ceil($this->totalStudents / $this->perPage);
+        $this->currentPage = max(1, min($this->currentPage, $this->totalPages));
+
+        $this->updatePaginatedData();
+    }
+
     public function selectGroup($id)
     {
         $this->selectedGroupId = $id;
+        $this->currentPage = 1; // Reset pagination
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id);
@@ -134,14 +185,18 @@ class MonthlyStudentReport extends Component
                 $query->whereIn('id', $this->student_id);
             }
 
-            // Always limit to 10 students for better performance
-            $students = $query->limit($this->maxStudentsForDisplay)->get();
+            // Get all students for pagination
+            $allStudents = $query->get();
 
             $fullRecords = [];
             $studentReports = [];
             $studentsWithData = [];
 
-            foreach ($students as $student) {
+            // Process all students and store in allStudentsData
+            $allFullRecords = [];
+            $allStudentReports = [];
+
+            foreach ($allStudents as $student) {
                 $sessionQuery = GroupSession::with([
                     'students',
                     'student_attendance' => function ($q) use ($student) {
@@ -203,7 +258,7 @@ class MonthlyStudentReport extends Component
                     }
                 }
 
-                $studentReports[$student->id] = [
+                $allStudentReports[$student->id] = [
                     'absentDays' => $absentDays,
                     'presentDays' => $filteredSessions->count() - $absentDays,
                     'missingHomework' => $this->getAttendanceRating($absentDays),
@@ -212,7 +267,7 @@ class MonthlyStudentReport extends Component
                     'paymentStatus' => $paymentStatus
                 ];
 
-                $fullRecords[$student->id] = [
+                $allFullRecords[$student->id] = [
                     'sessions' => $filteredSessions,
                     'studentName' => $student->name,
                     'studentId' => $student->id,
@@ -222,14 +277,23 @@ class MonthlyStudentReport extends Component
                 $studentsWithData[] = $student->id;
             }
 
-            $this->fullRecords = $fullRecords;
-            $this->studentReports = $studentReports;
+            // Store all data and setup pagination
+            $this->allStudentsData = $allFullRecords;
+            $this->studentReports = $allStudentReports;
+
+            // Reset to first page when data changes
+            $this->currentPage = 1;
+            $this->updatePaginationInfo();
 
             $this->fetchGrades($studentsWithData);
         } else {
+            $this->allStudentsData = [];
             $this->fullRecords = [];
             $this->studentReports = [];
             $this->gradesRecords = [];
+            $this->currentPage = 1;
+            $this->totalStudents = 0;
+            $this->totalPages = 0;
         }
     }
 
@@ -385,10 +449,14 @@ class MonthlyStudentReport extends Component
         $this->selectedMonth = $month;
         $this->selectedGroupId = null;
         $this->student_id = [];
+        $this->allStudentsData = [];
         $this->fullRecords = [];
         $this->gradesRecords = [];
         $this->studentReports = [];
         $this->filteredStudents = [];
+        $this->currentPage = 1; // Reset pagination
+        $this->totalStudents = 0;
+        $this->totalPages = 0;
     }
 
     public function debugPrintData()
