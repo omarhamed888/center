@@ -33,21 +33,21 @@
         .content-wrapper {
             position: relative;
             z-index: 1;
-            padding: 40px 20px;
+            padding: 20px 25px;
             text-shadow: 0 1px 2px rgba(255,255,255,0.8);
         }
 
         .header-section {
             text-align: center;
-            margin-bottom: 35px;
-            padding: 25px 0;
+            margin-bottom: 10px;
+            padding: 5px 0;
             position: relative;
         }
 
         .logo {
             width: 120px;
             height: 120px;
-            margin: 0 auto 25px;
+            margin: 0 auto 8px;
             display: block;
             object-fit: contain;
             filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
@@ -55,82 +55,56 @@
 
         .main-title {
             color: #2e12bb;
-            font-size: 36px;
+            font-size: 28px;
             font-weight: 700;
-            margin: 20px 0;
+            margin: 5px 0;
             font-family: Arial, sans-serif;
             text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
-            background-color: rgba(255, 255, 255, 0.9);
-            padding: 10px 20px;
-            border-radius: 10px;
-            display: inline-block;
-            border: 2px solid rgba(46, 18, 187, 0.3);
         }
 
         .sub-title {
             color: #c58c20;
-            font-size: 28px;
+            font-size: 22px;
             font-weight: 700;
-            margin: 15px 0 35px 0;
+            margin: 3px 0 10px 0;
             font-family: Arial, sans-serif;
             text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
-            background-color: rgba(255, 255, 255, 0.9);
-            padding: 8px 16px;
-            border-radius: 8px;
-            display: inline-block;
-            border: 2px solid rgba(197, 140, 32, 0.3);
         }
 
         .divider {
-            height: 2px;
-            background: linear-gradient(90deg, transparent, #d2dbff, transparent);
-            margin: 0 auto;
-            width: 80%;
+            display: none;
         }
 
         .student-info-section {
             background-color: transparent;
             border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 25px;
+            padding: 15px;
+            margin-bottom: 15px;
         }
 
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
-        }
 
-        .info-input {
-            width: 100%;
-            padding: 8px 12px;
-            border-radius: 4px;
-            background-color: rgba(255, 255, 255, 0.9);
-            font-size: 14px;
-            color: #000;
-            border: none;
-            margin-bottom: 10px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
+
+
 
         .section-title {
             text-align: center;
             color: #000000;
-            font-size: 28px;
+            font-size: 22px;
             font-weight: 700;
-            margin: 25px 0;
+            margin: 15px 0;
         }
 
         .grades-section {
             background-color: transparent;
             border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 25px;
+            padding: 15px;
+            margin-bottom: 15px;
             overflow-x: auto;
         }
 
         .grades-table {
-            width: 100%;
+            width: 90%;
+            margin: 0 auto;
             border-collapse: separate;
             border-spacing: 0 5px;
         }
@@ -179,12 +153,13 @@
         .follow-up-section {
             background-color: transparent;
             border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 25px;
+            padding: 15px;
+            margin-bottom: 15px;
         }
 
         .follow-up-table {
-            width: 100%;
+            width: 90%;
+            margin: 0 auto;
             border-collapse: separate;
             border-spacing: 0;
             border-radius: 6px;
@@ -223,35 +198,7 @@
         }
 
         .teacher-section {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 30px 0 20px 0;
-        }
-
-        .teacher-info {
-            background-color: rgba(255, 255, 255, 0.9);
-            border-radius: 15px;
-            padding: 15px 30px;
-            max-width: 400px;
-            width: 100%;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-        }
-
-        .teacher-details {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 30px;
-        }
-
-        .teacher-item p {
-            color: #333;
-            font-size: 16px;
-            font-weight: 500;
-            margin: 0;
-            text-align: center;
+            margin: 15px 0 10px 0;
         }
 
         .icon {
@@ -283,7 +230,7 @@
             content: "ت";
         }
 
-        @page {
+                @page {
             margin: 0;
         }
 
@@ -303,14 +250,10 @@
             border-radius: 8px;
         }
 
-        @media print {
+                @media print {
             body {
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
-            }
-
-            .page-container {
-                page-break-inside: avoid;
             }
         }
     </style>
@@ -340,7 +283,7 @@
             @if($logoBase64)
                 <img src="{{ $logoBase64 }}" alt="مجموعات التفوق" class="logo" />
             @else
-                <div class="logo" style="background: linear-gradient(45deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 48px; color: white; border-radius: 50%; border: 4px solid #fbbf24;">
+                <div class="logo" style="background: linear-gradient(45deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 64px; color: white; border-radius: 50%; border: 4px solid #fbbf24;">
                     🎓
                 </div>
             @endif
@@ -352,20 +295,24 @@
 
         <!-- Student Information Section -->
         <div class="student-info-section">
-            <div class="info-grid">
-                <div>
-                    <input class="info-input" type="text" value="اسم الطالب / {{ $student->name ?? '-' }}" readonly />
-                </div>
-                <div>
-                    <input class="info-input" type="text" value="رقم الهاتف / {{ $student->phone ?? '-' }}" readonly />
-                </div>
-                <div>
-                    <input class="info-input" type="text" value="الصف الدراسي / {{ $studyClass->name ?? '-' }}" readonly />
-                </div>
-                <div>
-                    <input class="info-input" type="text" value="الشهر / {{ $monthName ?? '-' }}" readonly />
-                </div>
-            </div>
+            <table style="width: 90%; margin: 0 auto; border-collapse: separate; border-spacing: 0 5px;">
+                <tr>
+                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 12px; text-align: center; font-size: 16px; font-weight: 600; border: none; border-radius: 4px 0 0 4px;">
+                        اسم الطالب / {{ $student->name ?? '-' }}
+                    </td>
+                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 12px; text-align: center; font-size: 16px; font-weight: 600; border: none; border-radius: 0 4px 4px 0;">
+                        رقم الهاتف / {{ $student->phone ?? '-' }}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 12px; text-align: center; font-size: 16px; font-weight: 600; border: none; border-radius: 4px 0 0 4px;">
+                        الصف الدراسي / {{ $studyClass->name ?? '-' }}
+                    </td>
+                    <td style="background-color: rgba(210, 219, 255, 0.9); padding: 12px; text-align: center; font-size: 16px; font-weight: 600; border: none; border-radius: 0 4px 4px 0;">
+                        الشهر / {{ $monthName ?? '-' }}
+                    </td>
+                </tr>
+            </table>
         </div>
 
         <!-- Grades Section -->
@@ -437,22 +384,19 @@
 
         <!-- Teacher Section -->
         <div class="teacher-section">
-            <div class="teacher-info">
-                <div class="teacher-details">
-                    <div class="teacher-item">
-                        <p>👨‍🏫 الأستاذ قطب عبد الله</p>
-                    </div>
-                    <div class="teacher-item">
-                        <p>📞 01098393633</p>
-                    </div>
-                </div>
-            </div>
+            <table style="width: 70%; margin: 0 auto; border-collapse: separate; border-spacing: 10px;">
+                <tr>
+                    <td style="background-color: rgba(255, 255, 255, 0.9); padding: 10px 20px; text-align: center; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+                        <span style="color: #2e12bb; font-weight: bold;">♦</span> الأستاذ قطب عبد الله
+                    </td>
+                    <td style="background-color: rgba(255, 255, 255, 0.9); padding: 10px 20px; text-align: center; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+                        <span style="color: #c58c20; font-weight: bold;">☎</span> 01098393633
+                    </td>
+                </tr>
+            </table>
         </div>
 
-            <!-- Print Date -->
-            <div style="text-align: center; margin-top: 20px; color: #666; font-size: 12px;">
-                تاريخ الطباعة: {{ now()->format('Y-m-d H:i') }}
-            </div>
+
         </div> <!-- End Content Wrapper -->
     </div> <!-- End Page Container -->
 </body>

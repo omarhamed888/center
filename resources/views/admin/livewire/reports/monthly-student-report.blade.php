@@ -126,11 +126,7 @@
                                     </span>
                                 </button>
 
-                                                                <button class="no-print btn btn-warning btn-sm"
-                                    wire:click="debugPrintData"
-                                    title="عرض معلومات التشخيص">
-                                    <i class="fas fa-bug"></i> تشخيص
-                                </button>
+
                             </div>
                         </div>
                     </div>
@@ -155,7 +151,7 @@
                         style="position: relative; padding: 40px 0; background-image: url('{{ asset('assets/LastBackground.png') }}'); background-size:100% 100%; background-position: center; background-repeat: no-repeat; min-height: 100vh; border-radius: 8px; background-attachment: scroll;">
 
                         <div class="report-bordered-content"
-                            style=" background-color: rgba(255, 255, 255, 0); padding: 20px; border-radius: 8px;">
+                            style=" background-color: rgba(255, 255, 255, 0); padding: 20px 40px; border-radius: 8px;">
                             <div class="conditional-border-wrapper">
 
 
@@ -217,7 +213,7 @@
 
                                     <div
                                         style="background-color:transparent; border-radius: 10px; padding: 20px; margin-bottom: 25px; overflow-x: auto;">
-                                        <table style="width: 100%; border-collapse: separate; border-spacing: 0 10px;">
+                                        <table style="width: 90%; margin: 0 auto; border-collapse: separate; border-spacing: 0 10px;">
                                             <thead>
                                                 <tr>
                                                     <th
@@ -305,7 +301,7 @@
                                         style="background-color: transparent; border-radius: 10px; padding: 20px; margin-bottom: 25px;">
                                         <div style="overflow-x: auto;">
                                             <table
-                                                style="width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 8px; overflow: hidden;">
+                                                style="width: 90%; margin: 0 auto; border-collapse: separate; border-spacing: 0; border-radius: 8px; overflow: hidden;">
                                                 <thead>
                                                     <tr>
                                                         <th

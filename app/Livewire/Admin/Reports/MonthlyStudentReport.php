@@ -506,12 +506,6 @@ class MonthlyStudentReport extends Component
                 'margin_bottom' => 5,
                 'curlAllowUnsafeSslRequests' => true,
                 'allow_charset_conversion' => false,
-                'ignore_invalid_utf8' => true,
-                'shrink_tables_to_fit' => 1,
-                'use_kwt' => true,
-                'autoScriptToLang' => true,
-                'baseScript' => 1,
-                'autoLangToFont' => true,
             ]);
 
             \Log::info('MonthlyStudentReport::generatePdf() - Starting PDF generation', [
@@ -560,6 +554,11 @@ class MonthlyStudentReport extends Component
                     : 'الشهر';
 
                 try {
+                    \Log::info('MonthlyStudentReport::generatePdf() - Processing student', [
+                        'studentId' => $studentId,
+                        'studentName' => $student->name ?? 'Unknown'
+                    ]);
+
                     $html = view('admin.pages.reports.print.monthly-report', [
                         'student' => $student,
                         'group' => $group,
@@ -573,11 +572,7 @@ class MonthlyStudentReport extends Component
                         'title' => __('Monthly Student Report'),
                     ])->render();
 
-                    $mpdf->WriteHTML($html);
-
-                    if ($studentId !== array_key_last($fullRecords)) {
-                        $mpdf->AddPage();
-                    }
+                                                                                $mpdf->WriteHTML($html);
                 } catch (\Exception $viewError) {
                     \Log::error('Error rendering view for student', [
                         'studentId' => $studentId,
@@ -587,8 +582,15 @@ class MonthlyStudentReport extends Component
                 }
             }
 
+            \Log::info('MonthlyStudentReport::generatePdf() - Generating final PDF output');
+
             $pdfContent = $mpdf->Output('', 'S');
             $pdfBase64 = base64_encode($pdfContent);
+
+            \Log::info('MonthlyStudentReport::generatePdf() - PDF generated successfully', [
+                'pdfSize' => strlen($pdfContent),
+                'base64Size' => strlen($pdfBase64)
+            ]);
             $fileName = __('Monthly Student Report') . '.pdf';
 
             // Log successful PDF generation
