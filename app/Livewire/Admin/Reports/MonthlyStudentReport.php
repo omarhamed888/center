@@ -505,8 +505,8 @@ class MonthlyStudentReport extends Component
             'selectedAcademicYearId' => $this->selectedAcademicYearId,
             'selectedMonth' => $this->selectedMonth,
             'studentCount' => count($this->student_id ?? []),
-            'hasFullRecords' => !empty($this->fullRecords),
-            'fullRecordsCount' => count($this->fullRecords ?? []),
+            'hasFullRecords' => !empty($this->allStudentsData),
+            'fullRecordsCount' => count($this->allStudentsData ?? []),
             'studentReportsCount' => count($this->studentReports ?? []),
             'gradesRecordsCount' => count($this->gradesRecords ?? []),
             'ip_address' => request()->ip(),
@@ -532,7 +532,7 @@ class MonthlyStudentReport extends Component
             $this->dispatch('alert', ['type' => 'info', 'message' => __('Generating PDF... Please wait.')]);
 
             // Force fetch records if empty
-            if (empty($this->fullRecords)) {
+            if (empty($this->allStudentsData)) {
                 \Log::info('MonthlyStudentReport::generatePdf() - Force fetching records');
                 $this->fetchFullRecords(true);
                 $this->fetchGrades();
@@ -545,7 +545,7 @@ class MonthlyStudentReport extends Component
             }
 
             // Check again after fetching
-            if (empty($this->fullRecords)) {
+            if (empty($this->allStudentsData)) {
                 \Log::warning('MonthlyStudentReport::generatePdf() - No data available after fetch', [
                     'selectedGroupId' => $this->selectedGroupId,
                     'selectedAcademicYearId' => $this->selectedAcademicYearId,
@@ -554,13 +554,16 @@ class MonthlyStudentReport extends Component
                 return;
             }
 
-            // Get students from existing data
-            $studentIds = array_keys($this->fullRecords);
+            // Get all students from allStudentsData instead of just current page
+            $studentIds = array_keys($this->allStudentsData);
             $students = Student::whereIn('id', $studentIds)->orderBy('name')->get();
 
-            // Use existing data instead of re-querying
-            $fullRecords = $this->fullRecords;
+            // Use all students data for PDF generation
+            $fullRecords = $this->allStudentsData;
             $studentReports = $this->studentReports;
+
+            // Fetch grades for all students
+            $this->fetchGrades($studentIds);
             $gradesRecords = $this->gradesRecords;
 
             $mpdf = new Mpdf([
@@ -578,6 +581,7 @@ class MonthlyStudentReport extends Component
 
             \Log::info('MonthlyStudentReport::generatePdf() - Starting PDF generation', [
                 'studentCount' => count($fullRecords),
+                'allStudentsCount' => count($this->allStudentsData),
                 'mpdfCreated' => isset($mpdf)
             ]);
 
