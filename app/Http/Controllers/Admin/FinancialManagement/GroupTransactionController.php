@@ -158,6 +158,9 @@ class GroupTransactionController extends Controller implements HasMiddleware
             $studentsData = [];
             foreach ($paidStudents as $studentId => $amount) {
                 $student = Student::find($studentId);
+                if (!$student) {
+                    continue;
+                }
                 $transactions = $this->transactionsRepository->getStudentTransactions($group->id, $studentId)
                     ->where('billing_month', $billingMonth);
 
