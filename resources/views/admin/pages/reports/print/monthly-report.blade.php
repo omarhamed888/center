@@ -15,55 +15,70 @@
             font-family: 'DejaVu Sans', Arial, sans-serif;
             direction: rtl;
             text-align: right;
-            background-color: #ffffff;
             color: #000;
             font-size: 14px;
             line-height: 1.6;
+            min-height: 100vh;
+            background: transparent;
         }
 
-        .page-container {
+                                        .page-container {
             width: 100%;
             max-width: 800px;
             margin: 0 auto;
-            padding: 40px 20px;
-            background-image: url('{{ asset('assets/LastBackground.png') }}');
-            background-size: 100% 100%;
-            background-position: center;
-            background-repeat: no-repeat;
             min-height: 100vh;
             position: relative;
-            background-attachment: scroll;
-            border-radius: 8px;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+            padding: 40px 20px;
+            text-shadow: 0 1px 2px rgba(255,255,255,0.8);
         }
 
         .header-section {
             text-align: center;
-            margin-bottom: 30px;
-            padding: 20px 0;
+            margin-bottom: 35px;
+            padding: 25px 0;
+            position: relative;
         }
 
         .logo {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
-            margin: 0 auto 20px;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 25px;
             display: block;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
         }
 
         .main-title {
             color: #2e12bb;
-            font-size: 32px;
+            font-size: 36px;
             font-weight: 700;
-            margin: 15px 0;
+            margin: 20px 0;
             font-family: Arial, sans-serif;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 10px;
+            display: inline-block;
+            border: 2px solid rgba(46, 18, 187, 0.3);
         }
 
         .sub-title {
             color: #c58c20;
-            font-size: 24px;
+            font-size: 28px;
             font-weight: 700;
-            margin: 10px 0 30px 0;
+            margin: 15px 0 35px 0;
             font-family: Arial, sans-serif;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 8px 16px;
+            border-radius: 8px;
+            display: inline-block;
+            border: 2px solid rgba(197, 140, 32, 0.3);
         }
 
         .divider {
@@ -88,13 +103,14 @@
 
         .info-input {
             width: 100%;
-            padding: 10px 15px;
-            border-radius: 6px;
-            background-color: #d2dbff;
-            font-size: 15px;
+            padding: 8px 12px;
+            border-radius: 4px;
+            background-color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
             color: #000;
             border: none;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
 
         .section-title {
@@ -116,31 +132,33 @@
         .grades-table {
             width: 100%;
             border-collapse: separate;
-            border-spacing: 0 10px;
+            border-spacing: 0 5px;
         }
 
         .grades-table th {
-            background-color: #d2dbff;
+            background-color: rgba(210, 219, 255, 0.9);
             color: rgb(0, 0, 0);
-            padding: 12px;
+            padding: 8px;
             text-align: center;
-            font-size: 16px;
+            font-size: 14px;
             font-weight: 600;
+            border: none;
         }
 
         .grades-table td {
-            background-color: #ffffff;
-            padding: 12px;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 8px;
             text-align: center;
+            border: none;
             border-radius: 0;
         }
 
         .grades-table td:first-child {
-            border-radius: 6px 0 0 6px;
+            border-radius: 4px 0 0 4px;
         }
 
         .grades-table td:last-child {
-            border-radius: 0 6px 6px 0;
+            border-radius: 0 4px 4px 0;
         }
 
         .total-row td {
@@ -169,36 +187,38 @@
             width: 100%;
             border-collapse: separate;
             border-spacing: 0;
-            border-radius: 8px;
+            border-radius: 6px;
             overflow: hidden;
         }
 
         .follow-up-table th {
-            background-color: #d2dbff;
+            background-color: rgba(210, 219, 255, 0.9);
             color: rgb(0, 0, 0);
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 600;
-            padding: 15px;
+            padding: 10px;
             text-align: center;
+            border: none;
         }
 
         .follow-up-table td {
-            padding: 12px 15px;
-            border-bottom: 1px solid #dee2e6;
+            padding: 8px 10px;
+            border: none;
             text-align: center;
+            background-color: rgba(255, 255, 255, 0.8);
         }
 
         .follow-up-table td:first-child {
-            background-color: #e7f1ff;
+            background-color: rgba(231, 241, 255, 0.9);
             color: #333;
-            font-size: 16px;
+            font-size: 14px;
             text-align: right;
         }
 
         .follow-up-table td:last-child {
-            background-color: white;
+            background-color: rgba(255, 255, 255, 0.9);
             color: #333;
-            font-size: 16px;
+            font-size: 14px;
             text-align: center;
         }
 
@@ -210,44 +230,28 @@
         }
 
         .teacher-info {
-            background-color: transparent;
-            border-radius: 10px;
-            padding: 20px;
-            text-align: center;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 15px 30px;
             max-width: 400px;
             width: 100%;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
         }
 
         .teacher-details {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 30px;
         }
 
-        .teacher-name {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .teacher-name p {
-            color: black;
-            font-size: 18px;
-            font-weight: 600;
-            margin: 0;
-        }
-
-        .teacher-phone {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .teacher-phone p {
-            color: black;
+        .teacher-item p {
+            color: #333;
             font-size: 16px;
+            font-weight: 500;
             margin: 0;
+            text-align: center;
         }
 
         .icon {
@@ -256,17 +260,47 @@
             margin-bottom: 10px;
         }
 
-        /* Font Awesome icons for PDF */
-        .fa-user-tie:before {
-            content: "👨‍🏫";
+                                /* Teacher icon styles like in the image */
+        .teacher-icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background: #f8b32a;
+            border-radius: 3px;
+            text-align: center;
+            line-height: 20px;
+            font-size: 12px;
+            color: white;
+            font-weight: bold;
+            margin-left: 5px;
         }
-        
-        .fa-phone-alt:before {
-            content: "📞";
+
+        .teacher-icon.user-icon::after {
+            content: "أ";
+        }
+
+        .teacher-icon.phone-icon::after {
+            content: "ت";
         }
 
         @page {
             margin: 0;
+        }
+
+                        /* Decorative background pattern */
+        .page-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 50%, rgba(210, 219, 255, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(46, 18, 187, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(197, 140, 32, 0.1) 0%, transparent 50%);
+            z-index: -1;
+            border-radius: 8px;
         }
 
         @media print {
@@ -276,17 +310,41 @@
             }
 
             .page-container {
-                background: white;
                 page-break-inside: avoid;
             }
         }
     </style>
 </head>
 <body>
-    <div class="page-container">
-        <!-- Header Section -->
+                <div class="page-container">
+        <!-- Content Wrapper -->
+        <div class="content-wrapper">
+            <!-- Header Section -->
         <div class="header-section">
-            <img src="{{ asset('assets/logo.jpg') }}" alt="صورة" class="logo" />
+            @php
+                $logoPath = public_path('assets/no-removebg-preview.png');
+                $logoBase64 = '';
+                try {
+                    if (file_exists($logoPath) && is_readable($logoPath)) {
+                        $logoData = file_get_contents($logoPath);
+                        if ($logoData !== false) {
+                            $logoBase64 = 'data:image/png;base64,' . base64_encode($logoData);
+                        }
+                    }
+                } catch (\Exception $e) {
+                    // Fallback to emoji if logo fails to load
+                    $logoBase64 = '';
+                }
+            @endphp
+
+            @if($logoBase64)
+                <img src="{{ $logoBase64 }}" alt="مجموعات التفوق" class="logo" />
+            @else
+                <div class="logo" style="background: linear-gradient(45deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 48px; color: white; border-radius: 50%; border: 4px solid #fbbf24;">
+                    🎓
+                </div>
+            @endif
+
             <p class="main-title">تقرير الطالب الشهري</p>
             <p class="sub-title">مجموعات التفوق - الأستاذ قطب عبد الله</p>
             <div class="divider"></div>
@@ -381,22 +439,21 @@
         <div class="teacher-section">
             <div class="teacher-info">
                 <div class="teacher-details">
-                    <div class="teacher-name">
-                        <span class="icon">👨‍🏫</span>
-                        <p>الأستاذ قطب عبد الله</p>
+                    <div class="teacher-item">
+                        <p>👨‍🏫 الأستاذ قطب عبد الله</p>
                     </div>
-                    <div class="teacher-phone">
-                        <span class="icon">📞</span>
-                        <p>01098393633</p>
+                    <div class="teacher-item">
+                        <p>📞 01098393633</p>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Print Date -->
-        <div style="text-align: center; margin-top: 20px; color: #666; font-size: 12px;">
-            تاريخ الطباعة: {{ now()->format('Y-m-d H:i') }}
-        </div>
-    </div>
+            <!-- Print Date -->
+            <div style="text-align: center; margin-top: 20px; color: #666; font-size: 12px;">
+                تاريخ الطباعة: {{ now()->format('Y-m-d H:i') }}
+            </div>
+        </div> <!-- End Content Wrapper -->
+    </div> <!-- End Page Container -->
 </body>
 </html>

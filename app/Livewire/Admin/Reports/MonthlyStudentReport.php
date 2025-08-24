@@ -500,20 +500,45 @@ class MonthlyStudentReport extends Component
                 'format' => 'A4',
                 'default_font' => 'dejavusans',
                 'tempDir' => storage_path('tmp'),
-                'margin_left' => 15,
-                'margin_right' => 15,
-                'margin_top' => 16,
-                'margin_bottom' => 16,
-                'margin_header' => 9,
-                'margin_footer' => 9,
-                'setAutoTopMargin' => 'stretch',
-                'setAutoBottomMargin' => 'stretch',
+                'margin_left' => 5,
+                'margin_right' => 5,
+                'margin_top' => 5,
+                'margin_bottom' => 5,
+                'curlAllowUnsafeSslRequests' => true,
+                'allow_charset_conversion' => false,
+                'ignore_invalid_utf8' => true,
+                'shrink_tables_to_fit' => 1,
+                'use_kwt' => true,
+                'autoScriptToLang' => true,
+                'baseScript' => 1,
+                'autoLangToFont' => true,
             ]);
 
             \Log::info('MonthlyStudentReport::generatePdf() - Starting PDF generation', [
                 'studentCount' => count($fullRecords),
                 'mpdfCreated' => isset($mpdf)
             ]);
+
+            // Set background image as watermark
+            $backgroundPath = public_path('assets/LastBackground.png');
+            if (file_exists($backgroundPath)) {
+                try {
+                    // Try using watermark first
+                    $mpdf->SetWatermarkImage($backgroundPath, 0.8, 'F');
+                    $mpdf->showWatermarkImage = true;
+                    \Log::info('Background watermark set successfully');
+                } catch (\Exception $e) {
+                    \Log::warning('Failed to set background watermark: ' . $e->getMessage());
+                    // Fallback to CSS method
+                    try {
+                        $mpdf->SetDefaultBodyCSS('background', "url('" . $backgroundPath . "') no-repeat center center");
+                        $mpdf->SetDefaultBodyCSS('background-size', 'cover');
+                        \Log::info('Background CSS set as fallback');
+                    } catch (\Exception $e2) {
+                        \Log::warning('Failed to set background CSS: ' . $e2->getMessage());
+                    }
+                }
+            }
 
             foreach ($fullRecords as $studentId => $record) {
                 $firstSession = $record['sessions']->first();
