@@ -319,7 +319,7 @@
                         الصف الدراسي / {{ $studyClass->name ?? '-' }}
                     </td>
                     <td style="background-color: rgba(210, 219, 255, 0.9); padding: 8px; text-align: center; font-size: 14px; font-weight: 600; border: none; border-radius: 0 4px 4px 0;">
-                        الشهر / {{ $monthName ?? '-' }}
+                        الشهر / {{ __($monthName) ?? '-' }}
                     </td>
                 </tr>
             </table>
