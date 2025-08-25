@@ -48,6 +48,19 @@
             } catch (\Exception $e) {
               $backgroundBase64 = '';
             }
+
+            $logoPath = public_path('assets/no-removebg-preview.png');
+            $logoBase64 = '';
+            try {
+              if (file_exists($logoPath) && is_readable($logoPath)) {
+                $logoData = file_get_contents($logoPath);
+                if ($logoData !== false) {
+                  $logoBase64 = 'data:image/png;base64,' . base64_encode($logoData);
+                }
+              }
+            } catch (\Exception $e) {
+              $logoBase64 = '';
+            }
             @endphp
             @if($backgroundBase64)
             background-image: url('{{ $backgroundBase64 }}');
@@ -60,8 +73,8 @@
         }
 
         .poem-section {
-            margin-bottom: 20px; /* ✅ تصغير المسافة لتوفير المساحة */
-            padding: 5px 0;
+            margin-bottom: 15px; /* ✅ تصغير المسافة لتوفير المساحة */
+            padding: 3px 0;
             font-family: 'Scheherazade New', 'Times New Roman', serif;
             color: #1e3a8a;
             text-align: center;
@@ -70,49 +83,59 @@
         }
 
         .poem-text {
-            font-size: 20pt; /* ✅ تصغير الشعر لتوفير المساحة */
+            font-size: 18pt; /* ✅ تصغير الشعر لتوفير المساحة */
             font-weight: 700;
             text-shadow: 1px 1px 2px rgba(255,255,255,0.3);
-            margin: 3px 0;
+            margin: 2px 0;
         }
 
         .poem-separator {
             color: #fbbf24;
             font-weight: 700;
-            font-size: 24pt;
-            margin: 0 6px;
+            font-size: 22pt;
+            margin: 0 5px;
+        }
+
+        .certificate-logo {
+            width: 40mm;
+            height: 40mm;
+            margin-bottom: 10px;
+            object-fit: contain;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
         }
 
         .main-content {
-            margin-top: 5px;
+            margin-top: 3px;
             max-width: 210mm;
-            padding: 0 10mm;
+            padding: 0 8mm;
         }
 
         .main-title {
-            font-size: 48pt; /* ✅ تصغير العنوان لتوفير المساحة */
+            font-size: 42pt; /* ✅ تصغير العنوان لتوفير المساحة */
             font-weight: 900;
             color: #1e3a8a;
-            margin: 5px 0;
+            margin: 3px 0;
             text-shadow: 3px 3px 6px rgba(0,0,0,0.2);
         }
 
         .subtitle {
-            font-size: 48pt; /* ✅ تصغير العنوان الفرعي لتوفير المساحة */
+            font-size: 42pt; /* ✅ تصغير العنوان الفرعي لتوفير المساحة */
             font-weight: 900;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
 
         .certificate-text {
-            font-size: 24pt; /* ✅ تصغير نص الشهادة لتوفير المساحة */
+            font-size: 22pt; /* ✅ تصغير نص الشهادة لتوفير المساحة */
             font-weight: 400;
-            margin: 4px 0;
+            margin: 3px 0;
         }
 
         .highlight {
             font-weight: 700;
             color: #f59e0b;
-            font-size: 28pt; /* ✅ تصغير النص المميز لتوفير المساحة */
+            font-size: 26pt; /* ✅ تصغير النص المميز لتوفير المساحة */
         }
 
         .student-name-line, .subject-line {
@@ -125,9 +148,9 @@
         .subject-line { min-width: 100mm; }
 
         .footer-text {
-            font-size: 20pt; /* ✅ تصغير الفوتر لتوفير المساحة */
+            font-size: 18pt; /* ✅ تصغير الفوتر لتوفير المساحة */
             position: absolute;
-            bottom: 10mm;
+            bottom: 8mm;
             right: 50%;
             transform: translateX(50%);
         }
@@ -142,6 +165,14 @@
 </head>
 <body>
     <div class="certificate">
+        @if($logoBase64)
+          <img src="{{ $logoBase64 }}" alt="Logo" class="certificate-logo" />
+        @else
+          <div class="certificate-logo" style="background: linear-gradient(45deg, #1e40af, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 24pt; color: white; border: 3px solid #fbbf24;">
+            ⭐
+          </div>
+        @endif
+
         <div class="poem-section">
           <p class="poem-text">يا طالب العلم سر وارتق القمما <span class="poem-separator">★</span> فالعلم نور لمن جد واهتما</p>
           <p class="poem-text">في مجموعات التفوق تلق ما ترتجى <span class="poem-separator">♦</span> شرح وبيان، وفكر راق ملهما</p>
