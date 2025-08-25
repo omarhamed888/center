@@ -220,7 +220,7 @@ class ReportsController extends Controller implements HasMiddleware
     {
         return view('admin.pages.reports.track-financials');
     }
-  
+
     public function detailesStudentReport(): View
     {
         return view('admin.pages.reports.detailes-student');
@@ -240,7 +240,7 @@ class ReportsController extends Controller implements HasMiddleware
     {
         return view('admin.pages.reports.monthly-student-report');
     }
-  
+
     public function print()
     {
         $html = view('')->render();
