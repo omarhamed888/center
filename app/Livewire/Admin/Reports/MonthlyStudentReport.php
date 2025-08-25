@@ -701,6 +701,87 @@ class MonthlyStudentReport extends Component
         }
     }
 
+    public function generateCertificate()
+    {
+        try {
+            if (empty($this->allStudentsData)) {
+                $this->fetchFullRecords(true);
+                $this->fetchGrades();
+            }
+
+            $studentIds = array_keys($this->allStudentsData);
+            $fullRecords = $this->allStudentsData;
+
+            $this->fetchGrades($studentIds);
+            $gradesRecords = $this->gradesRecords;
+
+            $excellentStudents = [];
+            foreach ($fullRecords as $studentId => $record) {
+                $gradesForStudent = $gradesRecords ? $gradesRecords->where('student.id', $studentId) : collect();
+                $mostFrequentGrade = $gradesForStudent ? self::getMostFrequentGrade($gradesForStudent) : '-';
+
+                if ($mostFrequentGrade === 'ممتاز') {
+                    $excellentStudents[$studentId] = $record;
+                }
+            }
+
+            $mpdf = new Mpdf([
+                'mode' => 'utf-8',
+                'format' => [297, 210],
+                'default_font' => 'dejavusans',
+                'default_font_size' => 12,
+                'tempDir' => storage_path('tmp'),
+                'margin_left' => 0,
+                'margin_right' => 0,
+                'margin_top' => 0,
+                'margin_bottom' => 0,
+                'curlAllowUnsafeSslRequests' => true,
+                'allow_charset_conversion' => false,
+                'ignore_invalid_utf8' => true,
+                'debug' => false,
+                'autoScriptToLang' => true,
+                'autoLangToFont' => true,
+                'useSubstitutions' => true,
+            ]);
+
+            foreach ($excellentStudents as $studentId => $record) {
+                $firstSession = $record['sessions']->first();
+                $student = $firstSession['student'] ?? null;
+                $group = $record['group'] ?? null;
+                $studyClass = $group->study_class ?? null;
+
+                $monthName = $this->selectedMonth && isset($this->billingMonths[$this->selectedMonth])
+                    ? $this->billingMonths[$this->selectedMonth]
+                    : 'الشهر المحدد';
+
+                try {
+                    $html = view('admin.pages.reports.print.certificate', [
+                        'student' => $student,
+                        'monthName' => $monthName,
+                    ])->render();
+
+                    $html = "\xEF\xBB\xBF" . $html;
+
+                    $mpdf->WriteHTML($html);
+                    $mpdf->AddPage();
+
+                } catch (\Exception $viewError) {
+                    throw $viewError;
+                }
+            }
+            $pdfContent = $mpdf->Output('', 'S');
+            $pdfBase64 = base64_encode($pdfContent);
+
+            $fileName = __('شهادة تقدير - مجموعات التفوق') . '.pdf';
+
+            $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
+
+        } catch (\Exception $e) {
+            //dd($e);
+            toastr()->error(__('Something went wrong.'));
+        }
+    }
+
     public function render()
     {
         if ($this->selectedGroupId) {
