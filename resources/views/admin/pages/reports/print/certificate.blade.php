@@ -72,21 +72,26 @@
             background-repeat: no-repeat;
         }
 
-        .poem-section {
-            margin-bottom: 15px; /* ✅ تصغير المسافة لتوفير المساحة */
+         .poem-section {
+            margin-bottom: 15px;
             padding: 3px 0;
             font-family: 'Scheherazade New', 'Times New Roman', serif;
             color: #1e3a8a;
-            text-align: center;
             width: 90%;
             max-width: 260mm;
+            display: flex;
+            flex-direction: column;
+            align-items: center; /* محاذاة النص في المنتصف */
+            justify-content: center;
         }
 
         .poem-text {
-            font-size: 18pt; /* ✅ تصغير الشعر لتوفير المساحة */
+            font-size: 18pt;
             font-weight: 700;
             text-shadow: 1px 1px 2px rgba(255,255,255,0.3);
             margin: 2px 0;
+            text-align: center; /* تأكد من محاذاة النص في المنتصف */
+            width: 100%; /* تأكد من أن النص يأخذ العرض الكامل */
         }
 
         .poem-separator {
@@ -148,7 +153,9 @@
         .subject-line { min-width: 100mm; }
 
         .footer-text {
-            font-size: 18pt; /* ✅ تصغير الفوتر لتوفير المساحة */
+            margin-top: 20px;
+            font-size: 18pt;
+            font-weight: bold; /* ✅ تصغير الفوتر لتوفير المساحة */
             position: absolute;
             bottom: 8mm;
             right: 50%;
@@ -174,17 +181,17 @@
         @endif
 
         <div class="poem-section">
-          <p class="poem-text">يا طالب العلم سر وارتق القمما <span class="poem-separator">★</span> فالعلم نور لمن جد واهتما</p>
-          <p class="poem-text">في مجموعات التفوق تلق ما ترتجى <span class="poem-separator">♦</span> شرح وبيان، وفكر راق ملهما</p>
+          <p class="poem-text">يا طالب العلم سر وارتق القمما <span class="poem-separator"> ★ </span> فالعلم نور لمن جد واهتما</p>
+          <p class="poem-text">في مجموعات التفوق تلق ما ترتجى <span class="poem-separator"> ♦ </span> شرح وبيان، وفكر راق ملهما</p>
         </div>
 
         <div class="main-content">
           <h1 class="main-title">شهادة تقدير</h1>
           <div class="subtitle">مجموعات التفوق</div>
           <p class="certificate-text">يسر الأستاذ / <span class="highlight">قطب عبد الله</span> أن يمنح هذه الشهادة</p>
-          <p class="certificate-text">للطالب/ة/<span class="student-name-line highlight">{{ $student->name }}</span></p>
-          <p class="certificate-text">للمجهود والتفوق والتميّز في</p>
-          <p class="certificate-text"><span class="subject-line highlight">{{ $monthName }}</span></p>
+          <p class="certificate-text">للطالب/ة/       <span class="student-name-line highlight">{{ $student->name }}</span></p>
+          <p class="certificate-text" >للمجهود والتفوق والتميّز في شهر <span class="subject-line highlight">{{ __($monthName) }}</span></p>
+          <p class="certificate-text"></p>
         </div>
 
         <div class="footer-text">

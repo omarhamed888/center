@@ -703,8 +703,6 @@ class MonthlyStudentReport extends Component
 
     public function generateCertificate()
     {
-        set_time_limit(300); // 5 minutes timeout for PDF generation
-
         try {
             if (empty($this->allStudentsData)) {
                 $this->fetchFullRecords(true);
@@ -729,7 +727,7 @@ class MonthlyStudentReport extends Component
 
             $mpdf = new Mpdf([
                 'mode' => 'utf-8',
-                'format' => [297, 210], // A4 landscape
+                'format' => [297, 210],
                 'default_font' => 'dejavusans',
                 'default_font_size' => 12,
                 'tempDir' => storage_path('tmp'),
@@ -746,11 +744,7 @@ class MonthlyStudentReport extends Component
                 'useSubstitutions' => true,
             ]);
 
-            $studentCount = 0;
-            $totalStudents = count($excellentStudents);
-
             foreach ($excellentStudents as $studentId => $record) {
-                $studentCount++;
                 $firstSession = $record['sessions']->first();
                 $student = $firstSession['student'] ?? null;
                 $group = $record['group'] ?? null;
@@ -766,15 +760,10 @@ class MonthlyStudentReport extends Component
                         'monthName' => $monthName,
                     ])->render();
 
-                    // Add UTF-8 BOM to ensure proper encoding
                     $html = "\xEF\xBB\xBF" . $html;
 
                     $mpdf->WriteHTML($html);
-
-                    // Add page break after each student except the last one
-                    if ($studentCount < $totalStudents) {
-                        $mpdf->AddPage();
-                    }
+                    $mpdf->AddPage();
 
                 } catch (\Exception $viewError) {
                     throw $viewError;

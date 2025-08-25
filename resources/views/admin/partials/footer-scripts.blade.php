@@ -61,9 +61,6 @@
                 return;
             }
 
-            // Show loading message
-            toastr.info('جاري فتح PDF...');
-
             const base64Data = event[0].pdfData.replace(/^data:application\/pdf;base64,/, '');
 
             // Check if base64 data is valid
@@ -96,7 +93,6 @@
                 document.body.removeChild(a);
                 toastr.success('تم تحميل PDF بنجاح');
             } else {
-                toastr.success('تم فتح PDF في تبويب جديد');
             }
 
             // Clean up the URL after a delay
