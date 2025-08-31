@@ -11,14 +11,38 @@ class DBStudentGroupsRepository implements StudentGroupInterface
 {
     public function getAll()
     {
-        return Group::withTranslation()
-            ->whereHas('student_group', function ($query) {
-                $query->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
-            })
-            ->withCount(['student_group' => function ($q) {
-                $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
-            }])
-            ->get();
+        $currentAcademicYearId = getCurrentAcademicYear();
+
+        $groups = Group::withTranslation()
+        ->whereHas('student_group', function ($query) use ($currentAcademicYearId) {
+            $query->where('student_groups.academic_year_id', $currentAcademicYearId);
+        })
+        ->get();
+        
+        foreach ($groups as $group) {
+            // Count student_group records (current approach)
+            $studentGroupCount = StudentGroup::where('group_id', $group->id)
+                ->where('academic_year_id', $currentAcademicYearId)
+                ->count();
+            
+            // Count distinct students (like Livewire does)
+            $studentCount = Student::whereHas('student_group', function ($query) use ($group, $currentAcademicYearId) {
+                    $query->where('group_id', $group->id)
+                        ->where('student_groups.academic_year_id', $currentAcademicYearId);
+                })
+                ->count();
+        }
+        
+        // Return the correct count (matching Livewire)
+        $groups->each(function ($group) use ($currentAcademicYearId) {
+            $group->student_group_count = Student::whereHas('student_group', function ($query) use ($group, $currentAcademicYearId) {
+                    $query->where('group_id', $group->id)
+                        ->where('student_groups.academic_year_id', $currentAcademicYearId);
+                })
+                ->count();
+        });
+        
+        return $groups;
     }
 
     public function create(array $request)
