@@ -18,15 +18,15 @@
 						<table class="table table-bordered mg-b-0 text-md-nowrap">
 							<tr>
 		                        <th width="15%">{{__('Date & Time')}}</th><td>{{$session->session_date}}</td>
-		                        <th width="15%">{{__('Group')}}</th><td>{{$session->group->name}}</td>
+		                        <th width="15%">{{__('Group')}}</th><td>{{ optional($session->group)->name }}</td>
 		                    </tr>
                             <tr>
-		                        <th width="15%">{{__('Teacher')}}</th><td>{{$session->teacher->name}}</td>
-		                        <th width="15%">{{__('Subject')}}</th><td>{{$session->subject->name}}</td>
+		                        <th width="15%">{{__('Teacher')}}</th><td>{{ optional($session->teacher)->name }}</td>
+		                        <th width="15%">{{__('Subject')}}</th><td>{{ optional($session->subject)->name }}</td>
 		                    </tr>
 		                    <tr>
-		                        <th width="15%">{{__('Study Class')}}</th><td>{{$session->group->study_class->name}}</td>
-		                        <th width="15%">{{__('Classroom')}}</th><td>{{$session->group->classroom->name}}</td>
+		                        <th width="15%">{{__('Study Class')}}</th><td>{{ optional(optional($session->group)->study_class)->name }}</td>
+		                        <th width="15%">{{__('Classroom')}}</th><td>{{ optional(optional($session->group)->classroom)->name }}</td>
 		                    </tr>
 		                </table>
 						<form action="{{route(auth()->getDefaultDriver().'.group-sessions.student-attendance', $session->id)}}" method="POST" enctype="multipart/form-data" data-parsley-validate>
@@ -42,12 +42,14 @@
                                             </label>
                                         </div>
                                         @foreach ($session->student_attendance as $student)
+                                            @if(optional($student->student)->name)
                                             <div class="d-flex align-items-center mb-3 col-xl-6 col-md-6 col-sm-6 col-12">
                                                 <label class="ckbox">
                                                     <input name="student_id[]" value="{{$student->student_id}}" class="cc" type="checkbox" data-parsley-errors-container="#message-holder" {{$student->active?'checked':''}}>
-                                                    <span class="tx-13">{{__($student->student->name)}}</span>
+                                                    <span class="tx-13">{{ __(optional($student->student)->name) }}</span>
                                                 </label>
                                             </div>
+                                            @endif
                                         @endforeach
                                     </div>
                                     <div class="form-group">
