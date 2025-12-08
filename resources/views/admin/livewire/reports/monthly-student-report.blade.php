@@ -36,7 +36,10 @@
                 wire:change="selectAcademicYear($event.target.value)">
                 <option value="" selected>{{ __('Select Academic Year') }}</option>
                 @foreach ($academicYears as $academicYear)
-                    <option value="{{ $academicYear->id }}">{{ $academicYear->name }}</option>
+                    @php
+                        $yearData = is_array($academicYear) ? $academicYear : (array) $academicYear;
+                    @endphp
+                    <option value="{{ $yearData['id'] }}">{{ $yearData['name'] }}</option>
                 @endforeach
             </select>
         </div>
@@ -58,7 +61,10 @@
                 wire:change="selectGroup($event.target.value)">
                 <option value="" selected>{{ __('Select Group') }}</option>
                 @foreach ($filteredGroups as $group)
-                    <option value="{{ $group->id }}">{{ $group->name }}</option>
+                    @php
+                        $groupData = is_array($group) ? $group : (array) $group;
+                    @endphp
+                    <option value="{{ $groupData['id'] }}">{{ $groupData['name'] }}</option>
                 @endforeach
             </select>
         </div>
@@ -69,7 +75,10 @@
                 <select class="form-control select2-multi" wire:model="student_id" multiple="multiple">
                     <option value="all" selected>{{ __('All') }}</option>
                     @foreach ($filteredStudents as $student)
-                        <option value="{{ $student->id }}">{{ $student->name }}</option>
+                        @php
+                            $studentData = is_array($student) ? $student : (array) $student;
+                        @endphp
+                        <option value="{{ $studentData['id'] }}">{{ $studentData['name'] }}</option>
                     @endforeach
                 </select>
             </div>
@@ -178,11 +187,22 @@
 
                     @foreach ($fullRecords as $studentId => $record)
                         @php
-                            $firstSession = $record['sessions']->first();
-                            $student = $firstSession['student'] ?? null;
-                            $group = $record['group'] ?? null;
-                            $studyClass = $group->study_class ?? null;
-                            $academicYear = $group->academic_year ?? null;
+                            // Get student from database for current page display
+                            $student = \App\Models\Student::find($studentId);
+                            
+                            if (!$student) {
+                                continue;
+                            }
+                            
+                            // Create minimal objects from stored data
+                            $group = (object) [
+                                'id' => $record['groupId'] ?? null,
+                                'name' => $record['groupName'] ?? '-',
+                            ];
+                            
+                            $studyClass = (object) [
+                                'name' => $record['studyClassName'] ?? '-',
+                            ];
                         @endphp
 
 
@@ -252,31 +272,34 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach ($gradesRecords->where('student.id', $studentId) as $gradeRecord)
+                                    @php
+                                        $studentGrades = collect($gradesRecords)->where('student_id', $studentId);
+                                    @endphp
+                                    @foreach ($studentGrades as $gradeRecord)
                                         <tr>
                                             <td
                                                 style="background-color: #ffffff; padding: 12px; text-align: center; border-radius: 6px 0 0 6px;">
-                                                {{ $gradeRecord->exam_grade->exam_enrollment->name ?? '-' }}
+                                                {{ $gradeRecord['exam_name'] ?? '-' }}
                                             </td>
                                             <td style="background-color: #ffffff; padding: 0; text-align: center;">
                                                 <input
                                                     style="width: 100%; padding: 12px; border: none; background: transparent; text-align: center;"
                                                     type="text"
-                                                    value="{{ $gradeRecord->grade_value == null ? '-' : $gradeRecord->grade_value ?? '-' }}"
+                                                    value="{{ $gradeRecord['grade_value'] === null ? '-' : $gradeRecord['grade_value'] ?? '-' }}"
                                                     readonly />
                                             </td>
                                             <td style="background-color: #ffffff; padding: 0; text-align: center;">
                                                 <input
                                                     style="width: 100%; padding: 12px; border: none; background: transparent; text-align: center;"
                                                     type="text"
-                                                    value="{{ $gradeRecord->exam_grade->exam_enrollment->final_grade ?? '-' }}"
+                                                    value="{{ $gradeRecord['final_grade'] ?? '-' }}"
                                                     readonly />
                                             </td>
                                             <td
                                                 style="background-color: #ffffff; padding: 0; text-align: center; border-radius: 0 6px 6px 0;">
                                                 <input
                                                     style="width: 100%; padding: 12px; border: none; background: transparent; text-align: center;"
-                                                    type="text" value="{{ $gradeRecord->grade_name ?? '-' }}"
+                                                    type="text" value="{{ $gradeRecord['grade_name'] ?? '-' }}"
                                                     readonly />
                                             </td>
                                         </tr>
@@ -291,14 +314,14 @@
                                             <input
                                                 style="width: 100%; padding: 12px; border: 1px solid #e0e0e0; border-radius: 6px; text-align: center;"
                                                 type="text"
-                                                value="{{ $gradesRecords->where('student.id', $studentId)->sum('grade_value') ?? '-' }}"
+                                                value="{{ $studentGrades->sum('grade_value') ?? '-' }}"
                                                 readonly />
                                         </td>
                                         <td style="background-color: white; padding: 0; text-align: center;">
                                             <input
                                                 style="width: 100%; padding: 12px; border: 1px solid #e0e0e0; border-radius: 6px; text-align: center;"
                                                 type="text"
-                                                value="{{ $gradesRecords->where('student.id', $studentId)->sum('exam_grade.exam_enrollment.final_grade') ?? '-' }}"
+                                                value="{{ $studentGrades->sum('final_grade') ?? '-' }}"
                                                 readonly />
                                         </td>
                                         <td
@@ -306,7 +329,7 @@
                                             <input
                                                 style="width: 100%; padding: 12px; border: 1px solid #e0e0e0; border-radius: 6px; text-align: center;"
                                                 type="text"
-                                                value="{{ $this->getMostFrequentGrade($gradesRecords->where('student.id', $studentId)) }}"
+                                                value="{{ $this->getMostFrequentGrade($studentGrades) }}"
                                                 readonly />
                                         </td>
                                     </tr>
@@ -353,7 +376,7 @@
                                             </td>
                                             <td
                                                 style="background-color: white; color: #333; font-size: 16px; padding: 12px 15px; border-bottom: 1px solid #dee2e6; text-align: center;">
-                                                {{ $studentReports[$studentId]['missingHomework'] ?? '-' }}
+                                                {{ $studentReports[$studentId]['homeworkRating'] ?? '-' }}
                                             </td>
                                         </tr>
                                         <tr>
@@ -363,7 +386,7 @@
                                             </td>
                                             <td
                                                 style="background-color: white; color: #333; font-size: 16px; padding: 12px 15px; border-bottom: 1px solid #dee2e6; text-align: center;">
-                                                {{ $studentReports[$studentId]['homeworkRating'] ?? '-' }}
+                                                {{ $studentReports[$studentId]['dailyStudyRating'] ?? '-' }}
                                             </td>
                                         </tr>
                                         <tr>

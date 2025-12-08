@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Cache;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\Group;
@@ -27,112 +28,102 @@ class DashboardController extends Controller
 
     public function index(Request $request): View
     {
+        $academicYearId = $this->academic_year_id;
+        $now = Carbon::now();
 
-        $data['studentsWithoutGroup'] = Student::where('active', 1)
-            ->whereNotIn('id', function ($q) {
-                return $q->select('student_groups.student_id')
-                    ->from('groups')
-                    ->join('student_groups', 'groups.id', '=', 'student_groups.group_id')
-                    ->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id')
-                    ->where('student_groups.academic_year_id', $this->academic_year_id)
-                    ->pluck('student_groups.student_id')
-                    ->toArray();
-            })->count();
-
-        $data['studentsWithGroup'] = Student::whereHas('student_group', function ($q) {
-                    $q->join('groups', 'groups.id', '=', 'student_groups.group_id');
-                    $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
-                    $q->where('student_groups.academic_year_id', $this->academic_year_id);
+        $data = Cache::remember("dashboard.metrics.{$academicYearId}", now()->addMinutes(5), function () use ($academicYearId, $now) {
+            $studentsWithoutGroup = Student::where('active', 1)
+                ->whereNotIn('id', function ($q) use ($academicYearId) {
+                    return $q->select('student_groups.student_id')
+                        ->from('groups')
+                        ->join('student_groups', 'groups.id', '=', 'student_groups.group_id')
+                        ->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id')
+                        ->where('student_groups.academic_year_id', $academicYearId)
+                        ->pluck('student_groups.student_id')
+                        ->toArray();
                 })->count();
 
-        $data['totalStudents'] = Student::where('active', 1)->count();
-        $data['totalTeachers'] = Teacher::where('active', 1)->count();
-        $data['totalGroups'] = Group::count();
-        $data['totalClassrooms'] = Classroom::count();
-        $data['students'] = Student::count();
+            $studentsWithGroup = Student::whereHas('student_group', function ($q) use ($academicYearId) {
+                $q->join('groups', 'groups.id', '=', 'student_groups.group_id');
+                $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
+                $q->where('student_groups.academic_year_id', $academicYearId);
+            })->count();
 
-        $studentsPayments = StudentTransactionDetail::selectRaw('SUM(paid) as paid, SUM(discounted) as discounted, SUM(amount) as amount, SUM(remain) as remain, SUM(amount-paid-discounted-remain) as exempt, MONTH(payment_date) month')
-                ->whereYear('payment_date', Carbon::now()->year)
+            $totalStudents = Student::where('active', 1)->count();
+
+            $studentsPaymentsQuery = StudentTransactionDetail::selectRaw('SUM(paid) as paid, SUM(discounted) as discounted, SUM(amount) as amount, SUM(remain) as remain, SUM(amount-paid-discounted-remain) as exempt, MONTH(payment_date) month')
+                ->whereYear('payment_date', $now->year)
                 ->orderBy('payment_date', 'ASC')
                 ->groupBy('month')
                 ->get();
-        $data['studentsPayments'] = $studentsPayments;
-        $studentsPayments = $studentsPayments ->keyBy('month')->toArray();
 
-        $month = [];
-        for($i = 1; $i <= 12; $i++) {
-            if ( !empty($studentsPayments[$i]) ) {
-                $month['paid'][$i] = $studentsPayments[$i]['paid'];
-                $month['discounted'][$i] = $studentsPayments[$i]['discounted'];
-                $month['exempt'][$i] = $studentsPayments[$i]['exempt'];
-            } else {
-                $month['paid'][$i] = 0.00;
-                $month['discounted'][$i] = 0.00;
-                $month['exempt'][$i] = 0.00;
+            $studentsPayments = $studentsPaymentsQuery->keyBy('month')->toArray();
+            $studentMonths = [];
+            for ($i = 1; $i <= 12; $i++) {
+                $studentMonths['paid'][$i] = $studentsPayments[$i]['paid'] ?? 0.00;
+                $studentMonths['discounted'][$i] = $studentsPayments[$i]['discounted'] ?? 0.00;
+                $studentMonths['exempt'][$i] = $studentsPayments[$i]['exempt'] ?? 0.00;
             }
-        }
-        $data['studentChart'] = json_encode($month);
 
-        $teachersPayments = TeacherTransactionDetail::selectRaw('SUM(paid) as paid, SUM(discounted) as discounted, SUM(bonus) as bonus, MONTH(payment_date) month')
-                ->whereYear('payment_date', Carbon::now()->year)
+            $teachersPaymentsQuery = TeacherTransactionDetail::selectRaw('SUM(paid) as paid, SUM(discounted) as discounted, SUM(bonus) as bonus, MONTH(payment_date) month')
+                ->whereYear('payment_date', $now->year)
                 ->orderBy('payment_date', 'ASC')
                 ->groupBy('month')
                 ->get();
-        $data['teachersPayments'] = $teachersPayments;
-        $teachersPayments = $teachersPayments ->keyBy('month')->toArray();
 
-        $month = [];
-        for($i = 1; $i <= 12; $i++) {
-            if ( !empty($teachersPayments[$i]) ) {
-                $month['paid'][$i] = $teachersPayments[$i]['paid'];
-                $month['discounted'][$i] = $teachersPayments[$i]['discounted'];
-                $month['bonus'][$i] = $teachersPayments[$i]['bonus'];
-            } else {
-                $month['paid'][$i] = 0.00;
-                $month['discounted'][$i] = 0.00;
-                $month['bonus'][$i] = 0.00;
+            $teachersPayments = $teachersPaymentsQuery->keyBy('month')->toArray();
+            $teacherMonths = [];
+            for ($i = 1; $i <= 12; $i++) {
+                $teacherMonths['paid'][$i] = $teachersPayments[$i]['paid'] ?? 0.00;
+                $teacherMonths['discounted'][$i] = $teachersPayments[$i]['discounted'] ?? 0.00;
+                $teacherMonths['bonus'][$i] = $teachersPayments[$i]['bonus'] ?? 0.00;
             }
-        }
-        $data['teacherChart'] = json_encode($month);
 
-        $endDate = now();
-        $startDate = now()->subMonths(6);
+            $endDate = $now;
+            $startDate = $now->copy()->subMonths(6);
 
-        $finance = Finance::whereBetween('finance_date', [$startDate, $endDate])->sum('value');
-        $teachersPayments = TeacherTransactionDetail::whereBetween('payment_date', [$startDate, $endDate])->sum('total');
-        $data['funds'] = StudentTransactionDetail::whereBetween('payment_date', [$startDate, $endDate])->sum('paid');
-        $data['expenses'] = $finance + $teachersPayments;
-        if ($data['expenses'] != 0) {  
-            $data['ratio'] = number_format(($data['funds'] / $data['expenses']) * 100, 2);
-        } else {
-            $data['ratio'] = 0;  
-        }
+            $finance = Finance::whereBetween('finance_date', [$startDate, $endDate])->sum('value');
+            $teachersPaymentsSum = TeacherTransactionDetail::whereBetween('payment_date', [$startDate, $endDate])->sum('total');
+            $funds = StudentTransactionDetail::whereBetween('payment_date', [$startDate, $endDate])->sum('paid');
+            $expenses = $finance + $teachersPaymentsSum;
 
-        if ($data['totalStudents'] != 0) {  
-            $data['studentRatio'] = number_format(($data['studentsWithGroup'] / $data['totalStudents']) * 100, 0);
-        } else {
-            $data['studentRatio'] = 0;  
-        }
+            $studentsIds = Student::whereHas('student_group', function ($q) use ($academicYearId) {
+                $q->join('groups', 'groups.id', '=', 'student_groups.group_id');
+                $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
+                $q->where('student_groups.academic_year_id', $academicYearId);
+            })->pluck('students.id')->toArray();
 
-        $studentsIds = Student::whereHas('student_group', function ($q) {
-                    $q->join('groups', 'groups.id', '=', 'student_groups.group_id');
-                    $q->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
-                    $q->where('student_groups.academic_year_id', $this->academic_year_id);
-                })->pluck('students.id')->toArray();
-
-        $data['activeStudentsPayments'] = StudentTransactionDetail::whereIn('student_id', $studentsIds)
-                ->whereHas('transaction', function ($q) {
-                    $q->where('student_transactions.academic_year_id', $this->academic_year_id);
+            $activeStudentsPayments = StudentTransactionDetail::whereIn('student_id', $studentsIds)
+                ->whereHas('transaction', function ($q) use ($academicYearId) {
+                    $q->where('student_transactions.academic_year_id', $academicYearId);
                 })->sum('paid');
-        $data['notActiveStudentsPayments'] = StudentTransactionDetail::whereNotIn('student_id', $studentsIds)
-                ->whereHas('transaction', function ($q) {
-                    $q->where('student_transactions.academic_year_id', '!=',$this->academic_year_id);
+
+            $notActiveStudentsPayments = StudentTransactionDetail::whereNotIn('student_id', $studentsIds)
+                ->whereHas('transaction', function ($q) use ($academicYearId) {
+                    $q->where('student_transactions.academic_year_id', '!=', $academicYearId);
                 })->sum('paid');
-        if ($data['notActiveStudentsPayments'] != 0) {  
-            $data['paymentRatio'] = number_format(($data['activeStudentsPayments'] / $data['notActiveStudentsPayments']) * 100, 0);
-        } else {
-            $data['paymentRatio'] = 0;  
-        }
+
+            return [
+                'studentsWithoutGroup' => $studentsWithoutGroup,
+                'studentsWithGroup' => $studentsWithGroup,
+                'totalStudents' => $totalStudents,
+                'totalTeachers' => Teacher::where('active', 1)->count(),
+                'totalGroups' => Group::count(),
+                'totalClassrooms' => Classroom::count(),
+                'students' => Student::count(),
+                'studentsPayments' => $studentsPaymentsQuery,
+                'teachersPayments' => $teachersPaymentsQuery,
+                'studentChart' => json_encode($studentMonths),
+                'teacherChart' => json_encode($teacherMonths),
+                'funds' => $funds,
+                'expenses' => $expenses,
+                'ratio' => $expenses != 0 ? number_format(($funds / $expenses) * 100, 2) : 0,
+                'studentRatio' => $totalStudents != 0 ? number_format(($studentsWithGroup / $totalStudents) * 100, 0) : 0,
+                'activeStudentsPayments' => $activeStudentsPayments,
+                'notActiveStudentsPayments' => $notActiveStudentsPayments,
+                'paymentRatio' => $notActiveStudentsPayments != 0 ? number_format(($activeStudentsPayments / $notActiveStudentsPayments) * 100, 0) : 0,
+            ];
+        });
 
         $data['calendarEvents'] = $this->calendar();
 
@@ -148,68 +139,70 @@ class DashboardController extends Controller
             ->first();
 
         if ($currentAcademicYear) {
-            $groupSchedules = GroupSchedule::whereHas('group', function ($query) use ($currentAcademicYear) {
-                $query->where('academic_year_id', $currentAcademicYear->id)
-                    ->whereHas('student_group');
-            })
-            ->with(['group.groupTeacherSubjects' => function ($query) use ($currentAcademicYear) {
-                $query->where('academic_year_id', $currentAcademicYear->id)
-                    ->with(['teacher', 'subject']);
-            }])
-            ->get();
+            return Cache::remember("dashboard.calendar.{$currentAcademicYear->id}", now()->addMinutes(5), function () use ($currentAcademicYear) {
+                $groupSchedules = GroupSchedule::whereHas('group', function ($query) use ($currentAcademicYear) {
+                    $query->where('academic_year_id', $currentAcademicYear->id)
+                        ->whereHas('student_group');
+                })
+                ->with(['group.groupTeacherSubjects' => function ($query) use ($currentAcademicYear) {
+                    $query->where('academic_year_id', $currentAcademicYear->id)
+                        ->with(['teacher', 'subject']);
+                }])
+                ->get();
 
-            return $groupSchedules->flatMap(function ($schedule) use ($currentAcademicYear) {
-                $startOfYear = Carbon::parse($currentAcademicYear->start_date);
-                $endOfYear = Carbon::parse($currentAcademicYear->end_date);
-                $dayOfWeek = $schedule->day_of_week;
-                $eventDate = $startOfYear->copy()->startOfWeek(Carbon::SUNDAY)->addDays($dayOfWeek);
+                return $groupSchedules->flatMap(function ($schedule) use ($currentAcademicYear) {
+                    $startOfYear = Carbon::parse($currentAcademicYear->start_date);
+                    $endOfYear = Carbon::parse($currentAcademicYear->end_date);
+                    $dayOfWeek = $schedule->day_of_week;
+                    $eventDate = $startOfYear->copy()->startOfWeek(Carbon::SUNDAY)->addDays($dayOfWeek);
 
-                if ($eventDate->lessThan($startOfYear)) {
-                    $eventDate->addWeek();
-                }
-
-                $events = [];
-                while ($eventDate->lessThanOrEqualTo($endOfYear)) {
-                    $startTime = Carbon::parse($schedule->start_time)->format('H:i:s');
-                    $endTime = Carbon::parse($schedule->end_time)->format('H:i:s');
-                    $eventDateFormatted = $eventDate->format('Y-m-d');
-                    $backgroundColor = '#007BFF';
-                    $textColor = '#fff';
-
-                    if ($eventDate->isToday()) {
-                        $backgroundColor = '#28A745';
-                    } elseif ($eventDate->isBefore(Carbon::today())) {
-                        $backgroundColor = '#DC3545';
+                    if ($eventDate->lessThan($startOfYear)) {
+                        $eventDate->addWeek();
                     }
 
-                    $groupTeacherSubject = $schedule->group->groupTeacherSubjects
-                        ->where('subject_id', $schedule->subject_id)
-                        ->where('academic_year_id', $currentAcademicYear->id)
-                        ->first();
+                    $events = [];
+                    while ($eventDate->lessThanOrEqualTo($endOfYear)) {
+                        $startTime = Carbon::parse($schedule->start_time)->format('H:i:s');
+                        $endTime = Carbon::parse($schedule->end_time)->format('H:i:s');
+                        $eventDateFormatted = $eventDate->format('Y-m-d');
+                        $backgroundColor = '#007BFF';
+                        $textColor = '#fff';
 
-                    if ($groupTeacherSubject) {
-                        $teacher = $groupTeacherSubject->teacher;
-                        $subject = $groupTeacherSubject->subject;
+                        if ($eventDate->isToday()) {
+                            $backgroundColor = '#28A745';
+                        } elseif ($eventDate->isBefore(Carbon::today())) {
+                            $backgroundColor = '#DC3545';
+                        }
 
-                        $events[] = [
-                            'id' => $schedule->id,
-                            'title' => "{$schedule->group->name}",
-                            'studyClass' => $schedule->group->study_class->name,
-                            'classroom' => $schedule->group->classroom->name,
-                            'subject' => $subject->name,
-                            'teacher' => $teacher->name,
-                            'start' => Carbon::parse($eventDateFormatted . ' ' . $startTime),
-                            'end' => Carbon::parse($eventDateFormatted . ' ' . $endTime),
-                            'backgroundColor' => $backgroundColor,
-                            'borderColor' => $backgroundColor,
-                            'textColor' => $textColor,
-                        ];
+                        $groupTeacherSubject = $schedule->group->groupTeacherSubjects
+                            ->where('subject_id', $schedule->subject_id)
+                            ->where('academic_year_id', $currentAcademicYear->id)
+                            ->first();
+
+                        if ($groupTeacherSubject) {
+                            $teacher = $groupTeacherSubject->teacher;
+                            $subject = $groupTeacherSubject->subject;
+
+                            $events[] = [
+                                'id' => $schedule->id,
+                                'title' => "{$schedule->group->name}",
+                                'studyClass' => $schedule->group->study_class->name,
+                                'classroom' => $schedule->group->classroom->name,
+                                'subject' => $subject->name,
+                                'teacher' => $teacher->name,
+                                'start' => Carbon::parse($eventDateFormatted . ' ' . $startTime),
+                                'end' => Carbon::parse($eventDateFormatted . ' ' . $endTime),
+                                'backgroundColor' => $backgroundColor,
+                                'borderColor' => $backgroundColor,
+                                'textColor' => $textColor,
+                            ];
+                        }
+
+                        $eventDate->addWeek();
                     }
 
-                    $eventDate->addWeek();
-                }
-
-                return $events;
+                    return $events;
+                });
             });
         }
 

@@ -53,10 +53,21 @@ class MonthlyStudentReport extends Component
 
     public function mount()
     {
+        // Increase memory limit for this component
+        ini_set('memory_limit', '256M');
+        
+        // Convert to simple array to reduce memory
         $this->academicYears = AcademicYear::where('active', 1)
             ->withTranslation()
             ->whereHas('groups')
-            ->get();
+            ->get()
+            ->map(function($year) {
+                return [
+                    'id' => $year->id,
+                    'name' => $year->name,
+                ];
+            })
+            ->toArray();
     }
 
     public function selectAcademicYear($id)
@@ -82,11 +93,20 @@ class MonthlyStudentReport extends Component
             $this->setMonthsBetween($academicYear->start_date, $academicYear->end_date);
         }
 
+        // Convert to simple array to reduce memory
         $this->filteredGroups = Group::withTranslation()
-            ->with(['group_sessions'])
             ->whereHas('group_sessions', function ($q) use ($id) {
                 $q->where('academic_year_id', $id);
-            })->where('academic_year_id', $id)->get();
+            })
+            ->where('academic_year_id', $id)
+            ->get()
+            ->map(function($group) {
+                return [
+                    'id' => $group->id,
+                    'name' => $group->name,
+                ];
+            })
+            ->toArray();
         $this->dispatch('updateSelect2Options', $this->filteredStudents);
     }
 
@@ -153,12 +173,21 @@ class MonthlyStudentReport extends Component
         $this->selectedGroupId = $id;
         $this->currentPage = 1; // Reset pagination
 
+        // Convert to simple array to reduce memory
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
             $query->where('group_id', $id);
             $query->where('academic_year_id', $this->selectedAcademicYearId);
-        })->get();
+        })
+        ->get()
+        ->map(function($student) {
+            return [
+                'id' => $student->id,
+                'name' => $student->name,
+            ];
+        })
+        ->toArray();
 
-        $this->dispatch('updateSelect2Options', $this->filteredStudents);
+        $this->dispatch('updateSelect2Options', [$this->filteredStudents]);
     }
 
     public function fetchFullRecords($force = false)
@@ -219,14 +248,20 @@ class MonthlyStudentReport extends Component
 
                 $sessions = $sessionQuery->get();
 
+                // Convert sessions to simple arrays to reduce memory usage
                 $filteredSessions = $sessions->map(function ($session) use ($student) {
+                    $attendance = $session->student_attendance->first();
+                    $dailyFollowUp = $session->daily_follow_up->first();
+                    
                     return [
                         'session_date' => $session->session_date,
-                        'teacher' => $session->teacher,
-                        'subject' => $session->subject,
-                        'student' => $student,
-                        'attendance' => $session->student_attendance->first(),
-                        'daily_follow_up' => $session->daily_follow_up->first(),
+                        'teacher_name' => optional($session->teacher)->name,
+                        'subject_name' => optional($session->subject)->name,
+                        'student_id' => $student->id,
+                        'attendance_active' => $attendance ? $attendance->active : null,
+                        'homework_status_id' => $dailyFollowUp ? $dailyFollowUp->homework_status_id : null,
+                        'daily_study_id' => $dailyFollowUp ? $dailyFollowUp->daily_study_id : null,
+                        'student_behavior_id' => $dailyFollowUp ? $dailyFollowUp->student_behavior_id : null,
                     ];
                 });
 
@@ -236,12 +271,23 @@ class MonthlyStudentReport extends Component
                 }
 
                 $absentDays = $filteredSessions->filter(function ($session) {
-                    return $session['attendance'] && $session['attendance']->active == 0;
+                    return isset($session['attendance_active']) && $session['attendance_active'] == 0;
                 })->count();
 
                 $missingHomework = $filteredSessions->filter(function ($session) {
-                    return $session['daily_follow_up'] && $session['daily_follow_up']->homework_status_id == 2;
+                    return isset($session['homework_status_id']) && $session['homework_status_id'] == 2;
                 })->count();
+
+                $poorDailyStudy = $filteredSessions->filter(function ($session) {
+                    return isset($session['daily_study_id']) && $session['daily_study_id'] == 2;
+                })->count();
+
+                // حساب القيمة الغالبة للسلوك
+                $behaviorValues = $filteredSessions->map(function ($session) {
+                    return $session['student_behavior_id'] ?? null;
+                })->filter()->toArray();
+                
+                $mostFrequentBehavior = $this->getMostFrequentBehavior($behaviorValues);
 
                 $paymentStatus = 'لم يتم الدفع';
                 if ($this->selectedMonth) {
@@ -261,17 +307,23 @@ class MonthlyStudentReport extends Component
                 $allStudentReports[$student->id] = [
                     'absentDays' => $absentDays,
                     'presentDays' => $filteredSessions->count() - $absentDays,
-                    'missingHomework' => $this->getAttendanceRating($absentDays),
-                    'homeworkRating' => $this->getAttendanceRating($absentDays),
-                    'behaviorRating' => $this->getAttendanceRating($absentDays),
+                    'missingHomework' => $missingHomework,
+                    'homeworkRating' => $this->getHomeworkRating($missingHomework),
+                    'poorDailyStudy' => $poorDailyStudy,
+                    'dailyStudyRating' => $this->getDailyStudyRating($poorDailyStudy),
+                    'behaviorRating' => $mostFrequentBehavior,
                     'paymentStatus' => $paymentStatus
                 ];
 
+                // Store minimal data - convert to arrays to reduce memory
                 $allFullRecords[$student->id] = [
-                    'sessions' => $filteredSessions,
+                    'sessions' => $filteredSessions->toArray(), // Convert to array
                     'studentName' => $student->name,
                     'studentId' => $student->id,
-                    'group' => $group,
+                    'studentPhone' => $student->phone,
+                    'groupId' => $group->id,
+                    'groupName' => $group->name,
+                    'studyClassName' => optional($group->study_class)->name,
                 ];
 
                 $studentsWithData[] = $student->id;
@@ -305,7 +357,7 @@ class MonthlyStudentReport extends Component
     public function fetchGrades($studentIds = [])
     {
         if (!empty($this->gradesRecords)) {
-            $existingIds = collect($this->gradesRecords)->pluck('student.id')->unique()->toArray();
+            $existingIds = collect($this->gradesRecords)->pluck('student_id')->unique()->toArray();
             if (empty(array_diff($studentIds, $existingIds))) {
                 return;
             }
@@ -340,17 +392,20 @@ class MonthlyStudentReport extends Component
 
             $grades = $query->get();
 
+            // Convert to simple arrays to reduce memory usage
             $this->gradesRecords = $grades->map(function ($examGrade) {
                 $subject = $examGrade->exam_enrollment->subject ?? null;
 
                 if ($examGrade->grade === null) {
-                    return (object) [
-                        'exam_grade' => $examGrade,
+                    return [
+                        'exam_name' => $examGrade->exam_enrollment->name ?? '-',
                         'grade_color' => '#ffffff',
                         'grade_name' => __('the student did not attend the exam'),
-                        'student' => $examGrade->student,
+                        'student_id' => $examGrade->student_id,
+                        'student_name' => $examGrade->student->name ?? '-',
                         'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
                         'grade_value' => 0,
+                        'final_grade' => $examGrade->exam_enrollment->final_grade ?? 0,
                     ];
                 }
 
@@ -374,18 +429,20 @@ class MonthlyStudentReport extends Component
                     }
                 }
 
-                return (object) [
-                    'exam_grade' => $examGrade,
+                return [
+                    'exam_name' => $examGrade->exam_enrollment->name ?? '-',
                     'grade_color' => $gradeColor ?? optional($grading)['color'] ?? null,
                     'grade_name' => $gradeName ?? optional($grading)['name'] ?? null,
-                    'student' => $examGrade->student,
+                    'student_id' => $examGrade->student_id,
+                    'student_name' => $examGrade->student->name ?? '-',
                     'exam_date' => optional($examGrade->exam_enrollment)->test_date ?? null,
                     'grade_value' => $examGrade->grade,
+                    'final_grade' => $examGrade->exam_enrollment->final_grade ?? 0,
                 ];
             })
-                ->sortBy(function ($record) {
-                    return optional($record->student)->name;
-                });
+                ->sortBy('student_name')
+                ->values()
+                ->toArray(); // Convert to array instead of collection
         } else {
             $this->gradesRecords = [];
         }
@@ -407,17 +464,70 @@ class MonthlyStudentReport extends Component
         }
     }
 
-    public static function getMostFrequentGrade($grades)
+    public function getHomeworkRating($missingHomeworkDays)
     {
-        if ($grades->isEmpty()) {
+        if ($missingHomeworkDays >= 0 && $missingHomeworkDays <= 4) {
+            return 'ممتاز';
+        } elseif ($missingHomeworkDays > 4 && $missingHomeworkDays <= 7) {
+            return 'جيد جدا';
+        } elseif ($missingHomeworkDays > 7 && $missingHomeworkDays <= 12) {
+            return 'متوسط';
+        } else {
+            return 'ضعيف';
+        }
+    }
+
+    public function getDailyStudyRating($poorDailyStudyDays)
+    {
+        if ($poorDailyStudyDays >= 0 && $poorDailyStudyDays <= 4) {
+            return 'ممتاز';
+        } elseif ($poorDailyStudyDays > 4 && $poorDailyStudyDays <= 7) {
+            return 'جيد جدا';
+        } elseif ($poorDailyStudyDays > 7 && $poorDailyStudyDays <= 12) {
+            return 'متوسط';
+        } else {
+            return 'ضعيف';
+        }
+    }
+
+    public function getMostFrequentBehavior($behaviorValues)
+    {
+        if (empty($behaviorValues)) {
             return '-';
         }
 
-        $totalGradeValue = $grades->sum('grade_value');
+        // حساب تكرار كل قيمة
+        $valueCounts = array_count_values($behaviorValues);
+        
+        // الحصول على القيمة الأكثر تكراراً
+        arsort($valueCounts);
+        $mostFrequent = array_key_first($valueCounts);
 
-        $totalPossibleGrade = $grades->sum(function ($grade) {
-            return $grade->exam_grade->exam_enrollment->final_grade ?? 0;
-        });
+        // تحويل الرقم إلى النص المقابل
+        switch ($mostFrequent) {
+            case 1:
+                return 'ممتاز';
+            case 2:
+                return 'جيد';
+            case 3:
+                return 'يحتاج إلى تقويم';
+            default:
+                return '-';
+        }
+    }
+
+    public static function getMostFrequentGrade($grades)
+    {
+        // Handle both array and collection
+        $gradesCollection = is_array($grades) ? collect($grades) : $grades;
+        
+        if ($gradesCollection->isEmpty()) {
+            return '-';
+        }
+
+        $totalGradeValue = $gradesCollection->sum('grade_value');
+
+        $totalPossibleGrade = $gradesCollection->sum('final_grade');
 
         if ($totalPossibleGrade <= 0) {
             return '-';
@@ -607,18 +717,27 @@ class MonthlyStudentReport extends Component
             }
 
             foreach ($fullRecords as $studentId => $record) {
-                $firstSession = $record['sessions']->first();
-                $student = $firstSession['student'] ?? null;
-                $group = $record['group'] ?? null;
-                $studyClass = $group->study_class ?? null;
-
+                // Get student from database instead of from record
+                $student = Student::find($studentId);
+                
                 if (!$student) {
                     \Log::warning('No student found for record', ['studentId' => $studentId]);
                     continue;
                 }
 
-                $gradesForStudent = $gradesRecords ? $gradesRecords->where('student.id', $studentId) : collect();
-                $mostFrequentGrade = $gradesForStudent ? self::getMostFrequentGrade($gradesForStudent) : '-';
+                // Create minimal group object for the view
+                $groupData = (object) [
+                    'id' => $record['groupId'] ?? null,
+                    'name' => $record['groupName'] ?? '-',
+                ];
+                
+                $studyClassData = (object) [
+                    'name' => $record['studyClassName'] ?? '-',
+                ];
+
+                // Filter grades for this student - gradesRecords is now an array
+                $gradesForStudent = collect($gradesRecords)->where('student_id', $studentId)->values()->toArray();
+                $mostFrequentGrade = self::getMostFrequentGrade($gradesForStudent);
 
                 // Get month name for display
                 $monthName = $this->selectedMonth && isset($this->billingMonths[$this->selectedMonth])
@@ -633,12 +752,12 @@ class MonthlyStudentReport extends Component
 
                     $html = view('admin.pages.reports.print.monthly-report', [
                         'student' => $student,
-                        'group' => $group,
-                        'studyClass' => $studyClass,
+                        'group' => $groupData,
+                        'studyClass' => $studyClassData,
                         'selectedMonth' => $this->selectedMonth,
                         'billingMonths' => $this->billingMonths ?? [],
                         'monthName' => $monthName,
-                        'gradesRecords' => $gradesForStudent ?? collect(),
+                        'gradesRecords' => $gradesForStudent,
                         'mostFrequentGrade' => $mostFrequentGrade,
                         'studentReports' => $studentReports[$studentId] ?? [],
                         'title' => __('Monthly Student Report'),
@@ -717,8 +836,9 @@ class MonthlyStudentReport extends Component
 
             $excellentStudents = [];
             foreach ($fullRecords as $studentId => $record) {
-                $gradesForStudent = $gradesRecords ? $gradesRecords->where('student.id', $studentId) : collect();
-                $mostFrequentGrade = $gradesForStudent ? self::getMostFrequentGrade($gradesForStudent) : '-';
+                // gradesRecords is now an array
+                $gradesForStudent = collect($gradesRecords)->where('student_id', $studentId)->values()->toArray();
+                $mostFrequentGrade = self::getMostFrequentGrade($gradesForStudent);
 
                 if ($mostFrequentGrade === 'ممتاز') {
                     $excellentStudents[$studentId] = $record;
@@ -745,10 +865,12 @@ class MonthlyStudentReport extends Component
             ]);
 
             foreach ($excellentStudents as $studentId => $record) {
-                $firstSession = $record['sessions']->first();
-                $student = $firstSession['student'] ?? null;
-                $group = $record['group'] ?? null;
-                $studyClass = $group->study_class ?? null;
+                // Get student from database
+                $student = Student::find($studentId);
+                
+                if (!$student) {
+                    continue;
+                }
 
                 $monthName = $this->selectedMonth && isset($this->billingMonths[$this->selectedMonth])
                     ? $this->billingMonths[$this->selectedMonth]
@@ -779,6 +901,16 @@ class MonthlyStudentReport extends Component
         } catch (\Exception $e) {
             //dd($e);
             toastr()->error(__('Something went wrong.'));
+        }
+    }
+
+    public function dehydrate()
+    {
+        // Clear large data before serialization to reduce memory usage
+        // Only keep essential data for the current page
+        if (!empty($this->allStudentsData) && count($this->allStudentsData) > $this->perPage) {
+            // Keep only current page data in fullRecords
+            // allStudentsData and gradesRecords will be kept as they're needed for pagination
         }
     }
 

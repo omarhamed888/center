@@ -338,19 +338,25 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($gradesRecords as $gradeRecord)
+                    @php
+                        $gradesCollection = is_array($gradesRecords) ? collect($gradesRecords) : $gradesRecords;
+                    @endphp
+                    @foreach ($gradesCollection as $gradeRecord)
+                        @php
+                            $gradeData = is_array($gradeRecord) ? $gradeRecord : (array) $gradeRecord;
+                        @endphp
                         <tr>
-                            <td>{{ $gradeRecord->exam_grade->exam_enrollment->name ?? '-' }}</td>
-                            <td>{{ $gradeRecord->grade_value === null ? '-' : $gradeRecord->grade_value }}</td>
-                            <td>{{ $gradeRecord->exam_grade->exam_enrollment->final_grade ?? '-' }}</td>
-                            <td>{{ $gradeRecord->grade_name ?? '-' }}</td>
+                            <td>{{ $gradeData['exam_name'] ?? '-' }}</td>
+                            <td>{{ $gradeData['grade_value'] === null ? '-' : $gradeData['grade_value'] }}</td>
+                            <td>{{ $gradeData['final_grade'] ?? '-' }}</td>
+                            <td>{{ $gradeData['grade_name'] ?? '-' }}</td>
                         </tr>
                     @endforeach
 
                     <tr class="total-row">
                         <td>المجموع الكلي</td>
-                        <td>{{ $gradesRecords->sum('grade_value') ?? '-' }}</td>
-                        <td>{{ $gradesRecords->sum('exam_grade.exam_enrollment.final_grade') ?? '-' }}</td>
+                        <td>{{ $gradesCollection->sum('grade_value') ?? '-' }}</td>
+                        <td>{{ $gradesCollection->sum('final_grade') ?? '-' }}</td>
                         <td>{{ $mostFrequentGrade ?? '-' }}</td>
                     </tr>
                 </tbody>
@@ -374,11 +380,11 @@
                     </tr>
                     <tr>
                         <td>الواجبات اليومية خلال الشهر</td>
-                        <td>{{ $studentReports['missingHomework'] ?? '-' }}</td>
+                        <td>{{ $studentReports['homeworkRating'] ?? '-' }}</td>
                     </tr>
                     <tr>
                         <td>المذاكرة اليومية خلال الشهر</td>
-                        <td>{{ $studentReports['homeworkRating'] ?? '-' }}</td>
+                        <td>{{ $studentReports['dailyStudyRating'] ?? '-' }}</td>
                     </tr>
                     <tr>
                         <td>السلوك العام خلال الشهر</td>
