@@ -15,15 +15,15 @@
     <tbody>
         @forelse($data as $record)
             <tr>
-                <td>{{ $record['exam_grade']['exam_enrollment']['name'] }}</td>
-                <td>{{ $record['exam_date'] }}</td>
-                <td>{{ $record['exam_grade']['exam_enrollment']['teacher']['name'] }}</td>
-                <td>{{ $record['exam_grade']['exam_enrollment']['subject']['name'] }}</td>
-                <td>{{ $record['student']['name'] }}</td>
-                <td>{{ $record['exam_grade']['grade'] }}</td>
+                <td>{{ data_get($record, 'exam_grade.exam_enrollment.name', '-') }}</td>
+                <td>{{ data_get($record, 'exam_date', '-') }}</td>
+                <td>{{ data_get($record, 'exam_grade.exam_enrollment.teacher.name', '-') }}</td>
+                <td>{{ data_get($record, 'exam_grade.exam_enrollment.subject.name', '-') }}</td>
+                <td>{{ data_get($record, 'student.name', '-') }}</td>
+                <td>{{ data_get($record, 'grade_value', '-') }}</td>
                 <td>
-                    <span class="badge-dynamic" style="background-color: {{ $record['grade_color'] }}">
-                        {{ $record['grade_name'] }}
+                    <span class="badge-dynamic" style="background-color: {{ data_get($record, 'grade_color', '#ffffff') }}">
+                        {{ data_get($record, 'grade_name', '-') }}
                     </span>
                 </td>
             </tr>

@@ -12,6 +12,7 @@ use Mpdf\Mpdf;
 use Livewire\WithPagination;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\URL;
 
 class FullReport extends Component
 {
@@ -40,6 +41,28 @@ class FullReport extends Component
             ->withTranslation()
             ->whereHas('groups')
             ->get();
+
+        $this->selectedAcademicYearId = request()->integer('academic_year_id') ?: null;
+        $this->selectedGroupId = request()->integer('group_id') ?: null;
+
+        if ($this->selectedAcademicYearId) {
+            $academicYear = AcademicYear::find($this->selectedAcademicYearId);
+            $this->generateBillingMonths($academicYear);
+
+            $this->filteredGroups = Group::withTranslation()
+                ->whereHas('group_sessions', function ($query) {
+                    $query->where('academic_year_id', $this->selectedAcademicYearId);
+                })
+                ->where('academic_year_id', $this->selectedAcademicYearId)
+                ->get();
+        }
+
+        if ($this->selectedGroupId) {
+            $this->filteredStudents = Student::whereHas('student_group', function ($query) {
+                $query->where('group_id', $this->selectedGroupId)
+                    ->where('academic_year_id', $this->selectedAcademicYearId);
+            })->get();
+        }
     }
 
     public function selectAcademicYear($id)
@@ -48,7 +71,7 @@ class FullReport extends Component
         $this->resetPage();
 
         $this->selectedGroupId = null;
-        $this->student_id = null;
+        $this->student_id = [];
         $this->filteredGroups = [];
         $this->filteredStudents = [];
         $this->groups = null;
@@ -70,6 +93,7 @@ class FullReport extends Component
     public function selectGroup($id)
     {
         $this->selectedGroupId = $id;
+        $this->student_id = [];
         $this->resetPage();
 
         $this->filteredStudents = Student::whereHas('student_group', function ($query) use ($id) {
@@ -95,51 +119,69 @@ class FullReport extends Component
             $studentsQuery->whereIn('id', $this->student_id);
         }
 
-        $students = $studentsQuery->get()->sortBy('name');
+        $students = $studentsQuery->orderBy('name')->get();
+        $sessionsQuery = GroupSession::query()
+            ->where('academic_year_id', $this->selectedAcademicYearId)
+            ->where('group_id', $this->selectedGroupId);
+
+        if ($this->selectedMonth) {
+            $sessionsQuery->whereYear('session_date', Carbon::parse($this->selectedMonth)->year)
+                ->whereMonth('session_date', Carbon::parse($this->selectedMonth)->month);
+        }
+
+        $sessionCount = (clone $sessionsQuery)->count();
+        $total = $students->count() * $sessionCount;
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $offset = ($currentPage - 1) * $this->perPage;
         $allSessions = [];
 
-        foreach ($students as $student) {
-            $sessionsQuery = GroupSession::with([
-                    'students' => function ($q) use ($student) {
-                        $q->where('student_id', $student->id);
-                    },
-                    'student_attendance' => function ($q) use ($student) {
-                        $q->where('student_id', $student->id);
-                    },
-                    'daily_follow_up' => function ($q) use ($student) {
-                        $q->where('student_id', $student->id);
-                    },
-                    'teacher',
-                    'subject'
-                ])
-                ->where('academic_year_id', $this->selectedAcademicYearId)
-                ->where('group_id', $this->selectedGroupId);
+        if ($sessionCount > 0 && $offset < $total) {
+            $studentIndex = intdiv($offset, $sessionCount);
+            $sessionOffset = $offset % $sessionCount;
+            $remaining = $this->perPage;
 
-            if ($this->selectedMonth) {
-                $sessionsQuery->whereYear('session_date', Carbon::parse($this->selectedMonth)->year)
-                            ->whereMonth('session_date', Carbon::parse($this->selectedMonth)->month);
-            }
+            while ($remaining > 0 && $studentIndex < $students->count()) {
+                $student = $students->values()->get($studentIndex);
+                $take = min($remaining, $sessionCount - $sessionOffset);
+                $sessions = (clone $sessionsQuery)
+                    ->with([
+                        'student_attendance' => fn ($query) => $query->where('student_id', $student->id),
+                        'daily_follow_up' => fn ($query) => $query->where('student_id', $student->id),
+                        'daily_follow_up.homeworkStatus',
+                        'daily_follow_up.studentBehavior',
+                        'daily_follow_up.dailyStudy',
+                        'teacher' => fn ($query) => $query->withTrashed(),
+                        'subject' => fn ($query) => $query->withTrashed(),
+                    ])
+                    ->orderBy('session_date', 'desc')
+                    ->offset($sessionOffset)
+                    ->limit($take)
+                    ->get();
 
-            $sessions = $sessionsQuery->orderBy('session_date', 'desc')->get();
+                foreach ($sessions as $session) {
+                    $allSessions[] = [
+                        'session_date' => $session->session_date,
+                        'teacher' => $session->teacher,
+                        'subject' => $session->subject,
+                        'student' => $student,
+                        'attendance' => $session->student_attendance->firstWhere('student_id', $student->id),
+                        'daily_follow_up' => $session->daily_follow_up->firstWhere('student_id', $student->id),
+                    ];
+                }
 
-            foreach ($sessions as $session) {
-                $allSessions[] = [
-                    'session_date' => $session->session_date,
-                    'teacher' => $session->teacher,
-                    'subject' => $session->subject,
-                    'student' => $student,
-                    'attendance' => $session->student_attendance->first(),
-                    'daily_follow_up' => $session->daily_follow_up->first(),
-                ];
+                $remaining -= $sessions->count();
+                $studentIndex++;
+                $sessionOffset = 0;
+
+                if ($sessions->isEmpty()) {
+                    break;
+                }
             }
         }
 
-        $currentPage = LengthAwarePaginator::resolveCurrentPage();
-        $currentItems = array_slice($allSessions, ($currentPage - 1) * $this->perPage, $this->perPage);
-        
         return new LengthAwarePaginator(
-            $currentItems,
-            count($allSessions),
+            $allSessions,
+            $total,
             $this->perPage,
             $currentPage,
             ['path' => LengthAwarePaginator::resolveCurrentPath()]
@@ -204,13 +246,19 @@ class FullReport extends Component
             })
             ->where('academic_year_id', $this->selectedAcademicYearId);
 
+        $query->whereHas('student');
+
         if ($this->student_id && !in_array('all', $this->student_id)) {
             $query->whereIn('student_id', $this->student_id);
         }
 
-        $grades = $query->get()
-            ->map(function ($examGrade) {
-                $subject = $examGrade->exam_enrollment->subject;
+        return $query
+            ->join('students', 'exam_grades.student_id', '=', 'students.id')
+            ->select('exam_grades.*')
+            ->reorder('students.name')
+            ->paginate($this->gradesPerPage, ['*'], 'gradesPage')
+            ->through(function ($examGrade) {
+                $subject = $examGrade->exam_enrollment?->subject;
 
                 if ($examGrade->grade === null) {
                     return (object)[
@@ -218,20 +266,20 @@ class FullReport extends Component
                         'grade_color' => '#ffffff',
                         'grade_name' => __('the student did not attend the exam'),
                         'student' => $examGrade->student,
-                        'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                        'exam_date' => $examGrade->exam_enrollment?->test_date,
                         'grade_value' => 0,
                     ];
                 }
 
-                $grading = $subject->calcGrade($examGrade->grade);
+                $grading = $subject ? $subject->calcGrade($examGrade->grade) : ['color' => null, 'name' => null];
                 $gradeName = null;
                 $gradeColor = null;
 
                 if ($examGrade->exam_enrollment->grades) {
                     foreach ($examGrade->exam_enrollment->grades as $grade) {
                         if ($examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
-                            $gradeName = $grade->grade_settings->translations->first()?->name;
-                            $gradeColor = $grade->grade_settings->color;
+                            $gradeName = $grade->grade_settings?->translations->first()?->name;
+                            $gradeColor = $grade->grade_settings?->color;
                             break;
                         }
                     }
@@ -242,28 +290,23 @@ class FullReport extends Component
                     'grade_color' => $gradeColor ?? $grading['color'] ?? null,
                     'grade_name' => $gradeName ?? $grading['name'] ?? null,
                     'student' => $examGrade->student,
-                    'exam_date' => $examGrade->exam_enrollment->test_date ?? null,
+                    'exam_date' => $examGrade->exam_enrollment?->test_date,
                     'grade_value' => $examGrade->grade,
                 ];
-            })
-            ->sortBy(function ($record) {
-                return $record->student->name;
-            })
-            ->values()
-            ->all();
+            });
+    }
 
-        $currentPage = LengthAwarePaginator::resolveCurrentPage('gradesPage');
-        $currentItems = array_slice($grades, ($currentPage - 1) * $this->gradesPerPage, $this->gradesPerPage);
-        
-        return new LengthAwarePaginator(
-            $currentItems,
-            count($grades),
-            $this->gradesPerPage,
-            $currentPage,
-            [
-                'path' => LengthAwarePaginator::resolveCurrentPath(),
-                'pageName' => 'gradesPage',
-            ]
+    public function getExportUrlProperty()
+    {
+        return URL::temporarySignedRoute(
+            auth()->getDefaultDriver() . '.detailes-student-report.export',
+            now()->addMinutes(10),
+            array_filter([
+                'academic_year_id' => $this->selectedAcademicYearId,
+                'group_id' => $this->selectedGroupId,
+                'month' => $this->selectedMonth,
+                'student_ids' => in_array('all', $this->student_id) ? null : implode(',', $this->student_id),
+            ], fn ($value) => $value !== null && $value !== '')
         );
     }
     

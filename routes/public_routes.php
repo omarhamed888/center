@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\SheetsController;
 use App\Http\Controllers\Admin\Settings\DailyStudyController;
 use App\Http\Controllers\Admin\Settings\TotalGradeController;
 
+Route::get('/dashboard/calendar/events', [DashboardController::class, 'calendarEvents'])->name('dashboard.calendar');
 Route::get('/{home?}', [DashboardController::class, 'index'])->where('home', 'dashboard')->name('dashboard');
 
 Route::prefix('settings')->group(function () {
@@ -144,7 +145,13 @@ Route::prefix('financial-management')->group(function () {
 
 Route::prefix('reports')->group(function () {
     Route::get('daily-follow-up', [ReportsController::class, 'dailyFollowUp'])->name('daily-follow-up');
+	Route::get('daily-follow-up/export', [ReportsController::class, 'exportDailyFollowUpPdf'])
+		->middleware('signed')
+		->name('daily-follow-up.export');
 	Route::get('attendance-absence', [ReportsController::class, 'AttendanceAbsence'])->name('attendance-absence');
+	Route::get('attendance-absence/export', [ReportsController::class, 'exportAttendancePdf'])
+		->middleware('signed')
+		->name('attendance-absence.export');
     Route::get('center-expenses', [ReportsController::class, 'CenterExpenses'])->name('center-expenses');
     Route::get('students-payments', [ReportsController::class, 'studentsPayments'])->name('students-payments');
     Route::get('teachers-payments', [ReportsController::class, 'teachersPayments'])->name('teachers-payments');
@@ -156,7 +163,10 @@ Route::prefix('reports')->group(function () {
     Route::get('statistics', [ReportsController::class, 'statistics'])->name('statistics');
     Route::get('schedules', [ReportsController::class, 'schedules'])->name('schedules');
     Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('permission:View Track Financials Report');
-    Route::get('detailes-student-report', [ReportsController::class, 'detailesStudentReport'])->name('detailes-student-report');
+	Route::get('detailes-student-report', [ReportsController::class, 'detailesStudentReport'])->name('detailes-student-report');
+	Route::get('detailes-student-report/export', [ReportsController::class, 'exportFullStudentReportPdf'])
+		->middleware('signed')
+		->name('detailes-student-report.export');
 	Route::get('student-report-in-all-groups', [ReportsController::class, 'stidentReportInAllGroups'])->name('student-in-all-groups');
 	Route::get('exam-grades', [ReportsController::class, 'examGradesReport'])->name('exam-grades');
 	Route::get('monthly-student-report', [ReportsController::class, 'monthlyStudentReport'])->name('monthly-student-report');

@@ -66,17 +66,17 @@
         <div class="col-12 table-responsive">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <tr>
-                    <th width="15%">{{__('Teacher')}}</th><td>{{$groups->teacher->name}}</td>
-                    <th width="15%">{{__('Subject')}}</th><td>{{$groups->subject->name}}</td>
-                    <th width="15%">{{__('Study Class')}}</th><td>{{$groups->study_class->name}}</td>
+                    <th width="15%">{{__('Teacher')}}</th><td>{{ $groups->teacher?->name ?? '-' }}</td>
+                    <th width="15%">{{__('Subject')}}</th><td>{{ $groups->subject?->name ?? '-' }}</td>
+                    <th width="15%">{{__('Study Class')}}</th><td>{{ $groups->study_class?->name ?? '-' }}</td>
                 </tr>
                 <tr>
-                    <th width="15%">{{__('Classroom')}}</th><td>{{$groups->classroom->name}}</td>
+                    <th width="15%">{{__('Classroom')}}</th><td>{{ $groups->classroom?->name ?? '-' }}</td>
                     <th width="15%">{{__('Student Number')}}</th><td>{{$groups->student_number-$groups->remain}}</td>
                     <th width="15%">{{__('Student Remain Number')}}</th><td>{{$groups->remain}}</td>
                 </tr>
                 <tr>
-                    <th width="15%">{{__('Academic Year')}}</th><td>{{$groups->academic_year->name}}</td>
+                    <th width="15%">{{__('Academic Year')}}</th><td>{{ $groups->academic_year?->name ?? '-' }}</td>
                 </tr>
             </table>
         </div>
@@ -84,9 +84,9 @@
 
     @if ($dailyFollowUpRecords)
         @if($this->selectedGroupId)
-            <button class="no-print btn btn-primary mb-4" wire:click="generatePdf">
+            <a class="no-print btn btn-primary mb-4" href="{{ $this->exportUrl }}" target="_blank" rel="noopener">
                 <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
-            </button>
+            </a>
         @endif
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
@@ -104,23 +104,23 @@
                 <tbody>
                     @forelse ($dailyFollowUpRecords as $record)
                         <tr>
-                            <td>{{ $record->groupSession->session_date->format('Y-m-d H:i') }}</td>
-                            <td>{{ $record->student->name }}</td>
-                            <td>{{ $record->groupSession->teacher->name }}</td>
-                            <td>{{ $record->groupSession->subject->name }}</td>
+                            <td>{{ $record->groupSession?->session_date?->format('Y-m-d H:i') ?? '-' }}</td>
+                            <td>{{ $record->student?->name ?? '-' }}</td>
+                            <td>{{ $record->groupSession?->teacher?->name ?? '-' }}</td>
+                            <td>{{ $record->groupSession?->subject?->name ?? '-' }}</td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->homeworkStatus->color }}; font-weight: bold;">
-                                    {{ $record->homeworkStatus->name }}
+                                <span class="badge-dynamic" style="background-color: {{ $record->homeworkStatus?->color ?? '' }}; font-weight: bold;">
+                                    {{ $record->homeworkStatus?->name ?? '-' }}
                                 </span>
                             </td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->studentBehavior->color }}; font-weight: bold;">
-                                    {{ $record->studentBehavior->name }}
+                                <span class="badge-dynamic" style="background-color: {{ $record->studentBehavior?->color ?? '' }}; font-weight: bold;">
+                                    {{ $record->studentBehavior?->name ?? '-' }}
                                 </span>
                             </td>
                             <td>
-                                <span class="badge-dynamic" style="background-color: {{ $record->dailyStudy->color ?? '' }}; font-weight: bold;">
-                                    {{ $record->dailyStudy->name ?? '-' }}
+                                <span class="badge-dynamic" style="background-color: {{ $record->dailyStudy?->color ?? '' }}; font-weight: bold;">
+                                    {{ $record->dailyStudy?->name ?? '-' }}
                                 </span>
                             </td>
                         </tr>

@@ -19,9 +19,9 @@
             @foreach ($sessions as $session)
                 <tr>
                     <td>{{ $session['session_date']->format('Y-m-d H:i') }}</td>
-                    <td>{{ $session['teacher']->name }}</td>
-                    <td>{{ $session['subject']->name }}</td>
-                    <td>{{ $session['student']->name }}</td>
+                    <td>{{ $session['teacher']?->name ?? '-' }}</td>
+                    <td>{{ $session['subject']?->name ?? '-' }}</td>
+                    <td>{{ $session['student']?->name ?? '-' }}</td>
                     <td>
                         @if ($session['attendance']?->active == 1)
                             <span class="text-success">&#10004;</span>
@@ -68,12 +68,12 @@
         <tbody>
             @foreach ($grades as $record)
                 <tr>
-                    <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
+                    <td>{{ $record->exam_grade?->exam_enrollment?->name ?? '-' }}</td>
                     <td>{{ $record->exam_date }}</td>
-                    <td>{{ $record->exam_grade->exam_enrollment->teacher->name }}</td>
-                    <td>{{ $record->exam_grade->exam_enrollment->subject->name }}</td>
-                    <td>{{ $record->student->name }}</td>
-                    <td>{{ $record->exam_grade->exam_enrollment->final_grade }}</td>
+                    <td>{{ $record->exam_grade?->exam_enrollment?->teacher?->name ?? '-' }}</td>
+                    <td>{{ $record->exam_grade?->exam_enrollment?->subject?->name ?? '-' }}</td>
+                    <td>{{ $record->student?->name ?? '-' }}</td>
+                    <td>{{ $record->exam_grade?->exam_enrollment?->final_grade ?? '-' }}</td>
                     <td>{{ $record->exam_grade->grade ?? '-'}}</td>
                     <td>
                         <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}; font-weight: bold;">
@@ -86,7 +86,8 @@
                 <td colspan="5" style="font-weight: bold; text-align: right;">{{__('Total')}}:</td>
                 <td style="font-weight: bold;">
                     {{ $grades->sum(function ($record) {
-                        return is_numeric($record->exam_grade->exam_enrollment->final_grade) ? $record->exam_grade->exam_enrollment->final_grade : 0;
+                        $finalGrade = $record->exam_grade?->exam_enrollment?->final_grade;
+                        return is_numeric($finalGrade) ? $finalGrade : 0;
                     }) }}
                 </td>
                 <td style="font-weight: bold;">

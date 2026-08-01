@@ -18,7 +18,7 @@
     </select>
     </div>
 
-    @if($examDetails)
+    @if($examDetails?->group)
         <input type="hidden" name="test_id" value="{{ $examDetails->id }}">
         <input type="hidden" name="academic_year_id" value="{{$examDetails->group->academic_year_id}}" >
         <label>{{ __('Exam Details') }}</label>
@@ -28,8 +28,8 @@
                 <th width="15%">{{__('Date')}}</th><td>{{$examDetails->test_date}}</td>
             </tr>
             <tr>
-                <th width="15%">{{__('Teacher')}}</th><td>{{$examDetails->teacher->name}}</td>
-                <th width="15%">{{__('Subject')}}</th><td>{{$examDetails->subject->name}}</td>
+                <th width="15%">{{__('Teacher')}}</th><td>{{$examDetails->teacher?->name ?? __('N/A')}}</td>
+                <th width="15%">{{__('Subject')}}</th><td>{{$examDetails->subject?->name ?? __('N/A')}}</td>
             </tr>
             <tr>
                 <th width="15%">{{__('Group')}}</th><td>{{$examDetails->group->name}}</td>

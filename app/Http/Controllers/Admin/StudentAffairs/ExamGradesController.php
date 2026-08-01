@@ -179,7 +179,14 @@ class ExamGradesController extends Controller implements HasMiddleware
 
     public function checkGrade($id)
     {
-        $exam = ExamEnrollment::findOrFail($id);
+        $exam = ExamEnrollment::with('group')->findOrFail($id);
+
+        if (!$exam->group) {
+            toastr()->error(__('Cannot enter grades because the exam group no longer exists.'));
+
+            return redirect()->route(auth()->getDefaultDriver() . '.exam-enrollment.index');
+        }
+
         $studentGrade = $this->examGradeRepository->findByTestId($id);
 
         if ($studentGrade) {

@@ -9,7 +9,7 @@ use App\Models\AcademicYear;
 use App\Models\DailyFollowUp;
 use Livewire\WithPagination;
 use Carbon\Carbon;
-use Mpdf\Mpdf;
+use Illuminate\Support\Facades\URL;
 
 class DailyFollowUpReport extends Component
 {
@@ -112,13 +112,14 @@ class DailyFollowUpReport extends Component
     protected function getFilteredFollowUps()
     {
         $query = DailyFollowUp::with([
-            'homeworkStatus',
-            'studentBehavior',
-            'dailyStudy',
-            'groupSession.teacher',
-            'groupSession.subject',
-            'student',
-        ]);
+            'homeworkStatus' => fn ($query) => $query->withTrashed(),
+            'studentBehavior' => fn ($query) => $query->withTrashed(),
+            'dailyStudy' => fn ($query) => $query->withTrashed(),
+            'groupSession.teacher' => fn ($query) => $query->withTrashed(),
+            'groupSession.subject' => fn ($query) => $query->withTrashed(),
+            'student' => fn ($query) => $query->withTrashed(),
+        ])->whereHas('groupSession')
+            ->whereHas('student', fn ($query) => $query->withTrashed());
 
         if ($this->selectedAcademicYearId) {
             $query->where('academic_year_id', $this->selectedAcademicYearId);
@@ -143,72 +144,18 @@ class DailyFollowUpReport extends Component
         return $query;
     }
 
-    public function generatePdf()
+    public function getExportUrlProperty()
     {
-        $followUps = $this->getFilteredFollowUps()->get();
-
-        $groupedData = $followUps->groupBy('student_id')->map(function($studentRecords) {
-            $student = $studentRecords->first()->student;
-            
-            return [
-                'student' => [
-                    'id' => $student->id ?? '-',
-                    'name' => $student->name ?? '-',
-                ],
-                'records' => $studentRecords->map(function($record) {
-                    return [
-                        'group_session' => $record->groupSession ? [
-                            'session_date' => $record->groupSession->session_date,
-                            'teacher' => $record->groupSession->teacher->name ?? '-',
-                            'subject' => $record->groupSession->subject->name ?? '-',
-                        ] : null,
-                        'homework_status' => [
-                            'name' => $record->homeworkStatus->name ?? '-',
-                            'color' => $record->homeworkStatus->color ?? '#ffffff',
-                        ],
-                        'student_behavior' => [
-                            'name' => $record->studentBehavior->name ?? '-',
-                            'color' => $record->studentBehavior->color ?? '#ffffff',
-                        ],
-                        'daily_study' => $record->dailyStudy ? [
-                            'name' => $record->dailyStudy->name ?? '-',
-                            'color' => $record->dailyStudy->color ?? '#ffffff',
-                        ] : null,
-                    ];
-                })->filter(function($record) {
-                    return $record['group_session'] !== null;
-                })->sortBy('group_session.session_date')->values()
-            ];
-        })->sortBy('student.name')->values();
-
-        $mpdf = new Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4',
-            'default_font' => 'dejavusans',
-            'tempDir' => storage_path('tmp'),
-        ]);
-
-        foreach ($groupedData as $index => $studentData) {
-            if ($index > 0) {
-                $mpdf->AddPage();
-            }
-
-            $html = view('admin.pages.reports.print.daily-follow-up', [
-                'student' => (object)$studentData['student'],
-                'records' => $studentData['records'],
-                'selectedMonth' => $this->selectedMonth,
-                'billingMonths' => $this->billingMonths,
-                'title' => __('Daily Follow-Up Report'),
-                'username' => auth()->user()->name,
-            ])->render();
-
-            $mpdf->WriteHTML($html);
-        }
-
-        $pdfContent = $mpdf->Output('', 'S');
-        $pdfBase64 = base64_encode($pdfContent);
-        $fileName = __('Daily Follow-Up Report') . '.pdf';
-        $this->dispatch('showPdf', ['pdfData' => $pdfBase64, 'fileName' => $fileName]);
+        return URL::temporarySignedRoute(
+            auth()->getDefaultDriver() . '.daily-follow-up.export',
+            now()->addMinutes(10),
+            array_filter([
+                'academic_year_id' => $this->selectedAcademicYearId,
+                'group_id' => $this->selectedGroupId,
+                'month' => $this->selectedMonth,
+                'student_ids' => in_array('all', $this->student_id) ? null : implode(',', $this->student_id),
+            ], fn ($value) => $value !== null && $value !== '')
+        );
     }
 
     public function render()

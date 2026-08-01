@@ -98,9 +98,9 @@
                         @foreach($records as $record)
                             <tr>
                                 <td>{{ __($record->billing_month_name) }}</td>
-                                <td>{{ $record->payment_date->format('Y-m-d') }}</td>
-                                <td>{{ $record->student->name }}</td>
-                                <td><span class="badge" style="background-color: {{$record->payment_status->color}}">{{ $record->payment_status->name }}</span></td>
+                                <td>{{ $record->payment_date?->format('Y-m-d') ?? __('N/A') }}</td>
+                                <td>{{ $record->student?->name ?? __('N/A') }}</td>
+                                <td><span class="badge" style="background-color: {{ $record->payment_status?->color ?? '#6c757d' }}">{{ $record->payment_status?->name ?? __('N/A') }}</span></td>
                                 <td>{{ number_format($record->amount, 2) }}</td>
                                 <td>{{ number_format($record->discounted, 2) }}</td>
                                 <td>{{ number_format($record->paid, 2) }}</td>

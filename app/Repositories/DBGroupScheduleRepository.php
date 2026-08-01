@@ -40,9 +40,11 @@ class DBGroupScheduleRepository implements GroupScheduleInterface
                 'group',
                 'group.study_class',
                 'group.classroom',
+                'subject',
                 'groupTeacherSubjects.subject',
                 'groupTeacherSubjects.teacher',
             ])
+            ->whereHas('group')
             ->groupBy(['group_id', 'subject_id'])
             ->get()
             ->map(function ($schedule) {

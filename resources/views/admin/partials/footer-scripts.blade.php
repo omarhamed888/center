@@ -95,10 +95,10 @@
             } else {
             }
 
-            // Clean up the URL after a delay
+            // Keep the Blob alive long enough for Chrome's PDF viewer to finish loading.
             setTimeout(() => {
                 URL.revokeObjectURL(url);
-            }, 1000);
+            }, 60000);
 
         } catch (error) {
             console.error('Error displaying PDF:', error);

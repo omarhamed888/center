@@ -44,7 +44,12 @@ class GroupTransactionController extends Controller implements HasMiddleware
         if( $request->ajax() ) {
             $data = $this->transactionsRepository->getAll();
             return DataTables::of($data)
-                ->addColumn('actions', 'admin.pages.financial-management.group-transactions.partials.actions')
+                ->addColumn('actions', function ($row) {
+                    return view('admin.pages.financial-management.group-transactions.partials.actions', [
+                        'id' => $row->id,
+                        'canManage' => $row->group !== null,
+                    ]);
+                })
                 ->rawColumns(['actions'])
                 ->make(true);
         }
@@ -87,6 +92,13 @@ class GroupTransactionController extends Controller implements HasMiddleware
     public function edit($id)
     {
         $transaction = $this->transactionsRepository->findById($id);
+
+        if (!$transaction->group) {
+            toastr()->error(__('Cannot manage this transaction because its group no longer exists.'));
+
+            return redirect()->route(auth()->getDefaultDriver() . '.group-transactions.index');
+        }
+
         return view('admin.pages.financial-management.group-transactions.edit', compact('transaction'));
     }
 
@@ -138,6 +150,13 @@ class GroupTransactionController extends Controller implements HasMiddleware
         try {
             $transaction = $this->transactionsRepository->findById($id);
             $group = $transaction->group;
+
+            if (!$group) {
+                toastr()->error(__('Cannot print this transaction because its group no longer exists.'));
+
+                return redirect()->route(auth()->getDefaultDriver() . '.group-transactions.index');
+            }
+
             $billingMonth = $transaction->billing_month;
             
             $paidStudents = [];

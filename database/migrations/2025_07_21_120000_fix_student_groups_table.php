@@ -31,7 +31,7 @@ public function up(): void
 
     // Re-add foreign keys if needed
     DB::statement('ALTER TABLE student_groups ADD CONSTRAINT student_groups_student_id_foreign FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE');
-    DB::statement('ALTER TABLE student_groups ADD CONSTRAINT student_groups_group_id_foreign FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE');
+    DB::statement('ALTER TABLE student_groups ADD CONSTRAINT student_groups_group_id_foreign FOREIGN KEY (group_id) REFERENCES `groups`(id) ON DELETE CASCADE');
 }
     /**
      * Reverse the migrations.
@@ -55,6 +55,6 @@ public function down(): void
 
     // Re-add foreign keys if needed
     DB::statement('ALTER TABLE student_groups ADD CONSTRAINT student_groups_student_id_foreign FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE');
-    DB::statement('ALTER TABLE student_groups ADD CONSTRAINT student_groups_group_id_foreign FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE');
+    DB::statement('ALTER TABLE student_groups ADD CONSTRAINT student_groups_group_id_foreign FOREIGN KEY (group_id) REFERENCES `groups`(id) ON DELETE CASCADE');
 }
 };

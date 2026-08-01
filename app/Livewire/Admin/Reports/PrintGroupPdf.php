@@ -28,7 +28,9 @@ class PrintGroupPdf extends Component
     {
         $records = collect($this->data);
         
-        $groupedData = $records->groupBy('group_name')->filter();
+        $groupedData = $records->groupBy(function ($record) {
+            return data_get($record, 'group_name') ?: __('Unknown Group');
+        });
 
         $mpdf = new Mpdf([
             'mode' => 'utf-8',

@@ -8,23 +8,23 @@
 @endpush
 
 <div x-data x-init="$nextTick(() => initSelect2Drop());">
-    <div class="row mt-3">
+    <form class="row mt-3" method="GET" action="{{ request()->url() }}">
         <div class="mb-3 col-3">
             <label>{{ __('Academic Years') }}</label>
-            <select class="form-control" wire:model="selectedAcademicYearId" wire:change="selectAcademicYear($event.target.value)">
-                <option value="" selected>{{ __('Select Academic Year') }}</option>
+            <select class="form-control" name="academic_year_id" onchange="this.form.elements.group_id.value = ''; this.form.submit()">
+                <option value="">{{ __('Select Academic Year') }}</option>
                 @foreach($academicYears as $academicYear)
-                    <option value="{{ $academicYear->id }}">{{ $academicYear->name }}</option>
+                    <option value="{{ $academicYear->id }}" @selected($selectedAcademicYearId == $academicYear->id)>{{ $academicYear->name }}</option>
                 @endforeach
             </select>
         </div>
 
         <div class="mb-3 col-3">
             <label>{{ __('Groups') }}</label>
-            <select class="form-control select2" wire:model="selectedGroupId" wire:change="selectGroup($event.target.value)">
-                <option value="" selected>{{ __('Select Group') }}</option>
+            <select class="form-control select2" name="group_id" onchange="this.form.submit()">
+                <option value="">{{ __('Select Group') }}</option>
                 @foreach($filteredGroups as $group)
-                    <option value="{{ $group->id }}">{{ $group->name }}</option>
+                    <option value="{{ $group->id }}" @selected($selectedGroupId == $group->id)>{{ $group->name }}</option>
                 @endforeach
             </select>
         </div>
@@ -50,7 +50,7 @@
                 </select>
             </div>
         </div>
-    </div>
+    </form>
 
     <div wire:loading wire:target="selectAcademicYear, selectGroup, selectMonth, student_id" class="text-center mg-b-20 mb-4 mt-2 w-100 no-print">
         <div class="spinner-border" role="status">
@@ -59,9 +59,9 @@
     </div>
 
     @if ($paginatedRecords->isNotEmpty())
-        <button class="no-print btn btn-primary" wire:click="generatePdf">
+        <a class="no-print btn btn-primary" href="{{ $this->exportUrl }}" target="_blank" rel="noopener">
             <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
-        </button>
+        </a>
 
         <div class="col-12 table-responsive mt-4">
             <h4>{{ __('Group Sessions') }}</h4>
@@ -82,9 +82,9 @@
                     @foreach ($paginatedRecords as $record)
                         <tr>
                             <td>{{ $record['session_date']->format('Y-m-d H:i') }}</td>
-                            <td>{{ $record['teacher']->name }}</td>
-                            <td>{{ $record['subject']->name }}</td>
-                            <td>{{ $record['student']->name ?? '-' }}</td>
+                            <td>{{ $record['teacher']?->name ?? '-' }}</td>
+                            <td>{{ $record['subject']?->name ?? '-' }}</td>
+                            <td>{{ $record['student']?->name ?? '-' }}</td>
                             <td>
                                 @if ($record['attendance']?->active == 1)
                                     <span class="text-success">&#10004;</span>
@@ -136,12 +136,12 @@
                 <tbody>
                     @foreach ($gradesRecords as $record)
                         <tr>
-                            <td>{{ $record->exam_grade->exam_enrollment->name }}</td>
+                            <td>{{ $record->exam_grade?->exam_enrollment?->name ?? '-' }}</td>
                             <td>{{ $record->exam_date }}</td>
-                            <td>{{ $record->exam_grade->exam_enrollment->teacher->name }}</td>
-                            <td>{{ $record->exam_grade->exam_enrollment->subject->name }}</td>
-                            <td>{{ $record->student->name }}</td>
-                            <td>{{ $record->exam_grade->exam_enrollment->final_grade}}</td>
+                            <td>{{ $record->exam_grade?->exam_enrollment?->teacher?->name ?? '-' }}</td>
+                            <td>{{ $record->exam_grade?->exam_enrollment?->subject?->name ?? '-' }}</td>
+                            <td>{{ $record->student?->name ?? '-' }}</td>
+                            <td>{{ $record->exam_grade?->exam_enrollment?->final_grade ?? '-' }}</td>
                             <td>{{ $record->exam_grade->grade ?? '-' }}</td>
                             <td>
                                 <span class="badge-dynamic" style="background-color: {{ $record->grade_color }}; font-weight: bold;">
@@ -183,7 +183,7 @@
             });
 
             $('.select2-multi').on('change', function (e) {
-                const studentIds = $(this).val();
+                const studentIds = $(this).val() || [];
                 if (studentIds.includes('all')) {
                     @this.set('student_id', ['all']);
                 } else {
@@ -194,15 +194,24 @@
 
         Livewire.on('updateSelect2Options', (options) => {
             const $select = $('.select2-multi');
+
+            if ($select.hasClass('select2-hidden-accessible')) {
+                $select.select2('destroy');
+            }
+
             $select.empty();
             options.forEach((option) => {
                 option.forEach((one) => {
                     const newOption = new Option(one.name+' ('+one.code+')', one.id, false, false);
-                    $select.append(newOption).trigger('change');
+                    $select.append(newOption);
                 });
             });
-            $select.select2('destroy');
-            $select.select2();
+
+            $select.select2({
+                language: "{{ app()->getLocale() }}",
+                dir: "{{ session()->get('rtl', 1)?'rtl':'ltr' }}",
+                placeholder: "{{ __('Search...') }}",
+            });
         });
     </script>
 @endpush

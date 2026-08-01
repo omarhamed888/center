@@ -105,23 +105,18 @@ class GroupSchedule extends Model
 
     public function getTeacherNameAttribute()
     {
-        $teacher = $this->groupTeacherSubjects
+        $groupTeacherSubject = $this->groupTeacherSubjects
             ->where('group_id', $this->group_id)
             ->where('academic_year_id', getCurrentAcademicYear())
             ->first();
 
-        return $teacher->teacher->name;
+        return $groupTeacherSubject?->teacher?->name ?? __('N/A');
     }
 
 
     public function getSubjectNameAttribute()
     {
-        $subject = $this->groupTeacherSubjects
-            ->where('group_id', $this->group_id)
-            ->where('academic_year_id', getCurrentAcademicYear())
-            ->first();
-
-        return $subject->subject->name;
+        return $this->subject?->name ?? __('N/A');
     }
 
 }

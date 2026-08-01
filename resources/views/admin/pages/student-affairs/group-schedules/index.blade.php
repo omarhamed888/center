@@ -71,13 +71,13 @@
 			    },
                 columns: [
                 	{ data: 'id', name: 'id', visible: false },
-                    { data: 'group.name', name: 'group.name' },
-                    { data: 'teacher_name', name: 'teacher_name' },
-					{ data: 'subject_name', name: 'subject_name' },
-					{ data: 'group.study_class.name', name: 'group.study_class.name' },
+					{ data: 'group.name', name: 'group.name', defaultContent: @json(__('N/A')) },
+                    { data: 'teacher_name', name: 'teacher_name', defaultContent: @json(__('N/A')) },
+					{ data: 'subject_name', name: 'subject_name', defaultContent: @json(__('N/A')) },
+					{ data: 'group.study_class.name', name: 'group.study_class.name', defaultContent: @json(__('N/A')) },
 					{ data: 'day', name: 'day' },
 					{ data: 'start_time', name: 'start_time' },
-                    { data: 'group.classroom.name', name: 'group.classroom.name' },
+                    { data: 'group.classroom.name', name: 'group.classroom.name', defaultContent: @json(__('N/A')) },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }
                 ],
                 dom: '<"row" <"col-sm-12 col-md-4"l><"col-sm-12 col-md-8"Bf>>rtip',

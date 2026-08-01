@@ -55,8 +55,9 @@ class SchedulesReport extends Component
         $query = GroupSchedule::with([
                 'group.classroom',
                 'group.academic_year',
-                'subject'
+                'subject' => fn ($query) => $query->withTrashed(),
             ])
+            ->whereHas('group')
             ->when($this->selectedAcademicYearId, function($query) {
                 $query->whereHas('group', function($q) {
                     $q->where('academic_year_id', $this->selectedAcademicYearId);
@@ -70,15 +71,15 @@ class SchedulesReport extends Component
 
         $this->schedulesData = $query->get()->map(function($schedule) {
             return [
-                'group_name' => $schedule->group->name,
+                'group_name' => $schedule->group?->name ?? __('N/A'),
                 'group' => [
-                    'name' => $schedule->group->name,
+                    'name' => $schedule->group?->name ?? __('N/A'),
                     'classroom' => [
-                        'name' => $schedule->group->classroom->name ?? null
+                        'name' => $schedule->group?->classroom?->name
                     ]
                 ],
                 'subject' => [
-                    'name' => $schedule->subject->name ?? null
+                    'name' => $schedule->subject?->name
                 ],
                 'day_of_week' => $schedule->day_of_week,
                 'start_time' => $schedule->start_time,
@@ -96,8 +97,9 @@ class SchedulesReport extends Component
         return GroupSchedule::with([
                 'group.classroom',
                 'group.academic_year',
-                'subject'
+                'subject' => fn ($query) => $query->withTrashed(),
             ])
+            ->whereHas('group')
             ->when($this->selectedAcademicYearId, function($query) {
                 $query->whereHas('group', function($q) {
                     $q->where('academic_year_id', $this->selectedAcademicYearId);

@@ -82,8 +82,7 @@ class StudentsPaymentsReport extends Component
         $query = StudentTransactionDetail::with([
             'student', 
             'payment_status', 
-            'transaction',
-            'student.student_group.group'
+            'transaction.group',
         ]);
 
         if ($this->start_date && $this->end_date) {
@@ -100,13 +99,13 @@ class StudentsPaymentsReport extends Component
         }
 
         if ($this->selectedAcademicYearId) {
-            $query->whereHas('student.student_group', function($q) {
+            $query->whereHas('transaction', function($q) {
                 $q->where('academic_year_id', $this->selectedAcademicYearId);
             });
         }
 
         if ($this->selectedGroupId) {
-            $query->whereHas('student.student_group', function($q) {
+            $query->whereHas('transaction', function($q) {
                 $q->where('group_id', $this->selectedGroupId);
             });
         }
@@ -129,11 +128,11 @@ class StudentsPaymentsReport extends Component
                     $monthName = YEAR_MONTHS[(int)$monthNumber - 1] ?? null;
                 }
                 $record->billing_month_name = $monthName ?? null;
-                $record->group_name = $record->student->student_group->first()->group->name ?? null;
+                $record->group_name = $record->transaction?->group?->name ?? __('N/A');
                 return $record;
             })
             ->sortBy(function ($record) {
-                return $record->student->name;
+                return $record->student?->name ?? '';
             });
     }
 
@@ -162,20 +161,20 @@ class StudentsPaymentsReport extends Component
             // Prepare data for the group
             $studentsData = $groupPayments->groupBy('student_id')->map(function($studentPayments) {
                 $student = $studentPayments->first()->student;
-                
+
                 return [
                     'student' => [
-                        'id' => $student->id,
-                        'name' => $student->name,
-                        'code' => $student->code,
+                        'id' => $student?->id,
+                        'name' => $student?->name ?? __('N/A'),
+                        'code' => $student?->code ?? __('N/A'),
                     ],
                     'payments' => $studentPayments->map(function($payment) {
                         return [
                             'billing_month_name' => $payment->billing_month_name,
                             'payment_date' => $payment->payment_date,
                             'payment_status' => [
-                                'name' => $payment->payment_status->name,
-                                'color' => $payment->payment_status->color,
+                                'name' => $payment->payment_status?->name ?? __('N/A'),
+                                'color' => $payment->payment_status?->color ?? '#6c757d',
                             ],
                             'amount' => $payment->amount,
                             'discounted' => $payment->discounted,

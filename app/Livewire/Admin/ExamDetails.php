@@ -46,7 +46,15 @@ class ExamDetails extends Component
     {
         $this->examDetails = ExamEnrollment::with('academic_year', 'teacher', 'subject', 'group')->find($examId);
 
-        if ($this->examDetails && $this->examDetails->group) {
+        if (!$this->examDetails?->group) {
+            $this->examDetails = null;
+            $this->students = [];
+            $this->student_ids = [];
+
+            return $this->alertMessage(__('Cannot enter grades because the exam group no longer exists.'), 'error');
+        }
+
+        if ($this->examDetails) {
             $this->testName = $this->examDetails->name;
 
             $this->students = StudentGroup::where('group_id', $this->examDetails->group->id)
@@ -105,7 +113,7 @@ class ExamDetails extends Component
 
     public function render()
     {
-        $exams = ExamEnrollment::doesntHave('student_grade')->get();
+        $exams = ExamEnrollment::whereHas('group')->doesntHave('student_grade')->get();
 
         return view('admin.livewire.exam-details', [
             'exams' => $exams,

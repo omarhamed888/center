@@ -92,9 +92,9 @@
 
     @if ($attendanceRecords)
         @if($this->selectedGroupId)
-            <button class="no-print btn btn-primary mb-4" wire:click="generatePdf">
+            <a class="no-print btn btn-primary mb-4" href="{{ $this->exportUrl }}" target="_blank" rel="noopener">
                 <i class="fas fa-print ml-2"></i>{{__('Print PDF')}}
-            </button>
+            </a>
         @endif
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
@@ -111,11 +111,11 @@
                     @forelse ($attendanceRecords as $record)
                         <tr>
                             <td>
-                                {{ $record->session->session_date->format('Y-m-d H:i') }}
+                                {{ $record->session?->session_date?->format('Y-m-d H:i') ?? __('N/A') }}
                             </td>
-                            <td>{{ $record->session->teacher->name }}</td>
-                            <td>{{ $record->session->subject->name }}</td>
-                            <td>{{ $record->student->name }}</td>
+                            <td>{{ $record->session?->teacher?->name ?? __('N/A') }}</td>
+                            <td>{{ $record->session?->subject?->name ?? __('N/A') }}</td>
+                            <td>{{ $record->student?->name ?? __('N/A') }}</td>
                             <td>
                                 @if ($record->active == 1)
                                     <span class="text-success">&#10004;</span>

@@ -623,7 +623,7 @@
     "Edit Total Grade Ratting" : "تعديل تقدير المجموع الكلى",
     "Present" : "حضور",
     "Absent" : "غياب",
-    "" : "",
+    "Cannot enter grades because the exam group no longer exists." : "لا يمكن رصد او تعديل الدرجات لان المجموعة لم تعد موجودة.",
     "" : "",
     "" : "",
     "" : ""

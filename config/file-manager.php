@@ -75,14 +75,14 @@ return [
      *
      * null - no restrictions
      */
-    'maxUploadFileSize' => null,
+    'maxUploadFileSize' => 10240, // 10 MB max
 
     /**
      * File upload - Allow these file types
      *
      * [] - no restrictions
      */
-    'allowFileTypes'    => [],
+    'allowFileTypes'    => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'ico', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'mp4', 'webm', 'mp3'],
 
     /**
      * Show / Hide system files and folders
@@ -95,7 +95,7 @@ return [
      * Add your middleware name to array -> ['web', 'auth', 'admin']
      * !!!! RESTRICT ACCESS FOR NON ADMIN USERS !!!!
      */
-    'middleware'        => ['web'],
+    'middleware'        => ['web', 'auth:admin'],
 
     /***************************************************************************
      * ACL mechanism ON/OFF

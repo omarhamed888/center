@@ -285,313 +285,301 @@
 
 @push('js')
 	<!--Internal  Chart.bundle js -->
-	<script src="{{asset('assets/admin')}}/plugins/chart.js/Chart.bundle.min.js"></script>
+	<script defer src="{{asset('assets/admin')}}/plugins/chart.js/Chart.bundle.min.js"></script>
 	<!-- Moment js -->
-	<script src="{{asset('assets/admin')}}/plugins/raphael/raphael.min.js"></script>
+	<script defer src="{{asset('assets/admin')}}/plugins/raphael/raphael.min.js"></script>
 	<!--Internal  Flot js-->
-	<script src="{{asset('assets/admin')}}/plugins/jquery.flot/jquery.flot.js"></script>
-	<script src="{{asset('assets/admin')}}/plugins/jquery.flot/jquery.flot.pie.js"></script>
-	<script src="{{asset('assets/admin')}}/plugins/jquery.flot/jquery.flot.resize.js"></script>
-	<script src="{{asset('assets/admin')}}/plugins/jquery.flot/jquery.flot.categories.js"></script>
-	<script src="{{asset('assets/admin')}}/js/dashboard.sampledata.js"></script>
-	<script src="{{asset('assets/admin')}}/js/chart.flot.sampledata.js"></script>
+	<script defer src="{{asset('assets/admin')}}/plugins/jquery.flot/jquery.flot.js"></script>
+	<script defer src="{{asset('assets/admin')}}/plugins/jquery.flot/jquery.flot.pie.js"></script>
+	<script defer src="{{asset('assets/admin')}}/plugins/jquery.flot/jquery.flot.resize.js"></script>
+	<script defer src="{{asset('assets/admin')}}/plugins/jquery.flot/jquery.flot.categories.js"></script>
+	<script defer src="{{asset('assets/admin')}}/js/dashboard.sampledata.js"></script>
+	<script defer src="{{asset('assets/admin')}}/js/chart.flot.sampledata.js"></script>
 	<!--Internal Apexchart js-->
-	<script src="{{asset('assets/admin')}}/js/apexcharts.js"></script>
-	<script src="{{asset('assets/admin')}}/js/modal-popup.js"></script>
+	<script defer src="{{asset('assets/admin')}}/js/apexcharts.js"></script>
+	<script defer src="{{asset('assets/admin')}}/js/modal-popup.js"></script>
 	<!--calendar -->
-	<script src="{{ asset('assets/admin/plugins/fullcalendar/fullcalendar.min.js') }}"></script>
-	<script src="{{ asset('assets/admin/js/app-calendar-events.js') }}"></script>
-    <script src="{{ asset('assets/admin/js/app-calendar.js') }}"></script>
+	<script defer src="{{ asset('assets/admin/plugins/fullcalendar/fullcalendar.min.js') }}"></script>
+	<script defer src="{{ asset('assets/admin/js/app-calendar-events.js') }}"></script>
+    <script defer src="{{ asset('assets/admin/js/app-calendar.js') }}"></script>
     <!--Internal  index js -->
-	<script src="{{asset('assets/admin')}}/js/index.js"></script>
+	<script defer src="{{asset('assets/admin')}}/js/index.js"></script>
 
 	<script type="text/javascript">
-		/* Apexcharts (#bar) */
-		var studentChart = {!! $studentChart !!};
-		var optionsBar = {
-		  chart: {
-			height: 249,
-			type: 'bar',
-			toolbar: {
-			   show: false,
-			},
-			fontFamily: 'Nunito, sans-serif',
-			// dropShadow: {
-			//   enabled: true,
-			//   top: 1,
-			//   left: 1,
-			//   blur: 2,
-			//   opacity: 0.2,
-			// }
-		  },
-		 colors: ["#036fe7", '#f93a5a', '#f7a556'],
-		 plotOptions: {
-					bar: {
-					  dataLabels: {
-						enabled: false
-					  },
-					  columnWidth: '42%',
-					  endingShape: 'rounded',
-					  horizontal: false,
-					}
+		const calendarEvents = @json($calendarEvents);
+		const calendarEventsUrl = "{{ route(auth()->getDefaultDriver().'.dashboard.calendar') }}";
+
+		// Init charts after scripts are loaded to avoid undefined ApexCharts
+		window.addEventListener('load', function() {
+			/* Apexcharts (#bar) */
+			var studentChart = {!! $studentChart !!};
+			var optionsBar = {
+			  chart: {
+				height: 249,
+				type: 'bar',
+				toolbar: {
+				   show: false,
 				},
-		  dataLabels: {
-			  enabled: false
-		  },
-		  stroke: {
-			  show: true,
-			  width: 2,
-			  endingShape: 'rounded',
-			  colors: ['transparent'],
-		  },
-		  responsive: [{
-			  breakpoint: 576,
-			  options: {
-				   stroke: {
+				fontFamily: 'Nunito, sans-serif',
+			  },
+			 colors: ["#036fe7", '#f93a5a', '#f7a556'],
+			 plotOptions: {
+						bar: {
+						  dataLabels: {
+							enabled: false
+						  },
+						  columnWidth: '42%',
+						  endingShape: 'rounded',
+						  horizontal: false,
+						}
+					},
+			  dataLabels: {
+				  enabled: false
+			  },
+			  stroke: {
 				  show: true,
-				  width: 1,
+				  width: 2,
 				  endingShape: 'rounded',
 				  colors: ['transparent'],
-				},
 			  },
-
-
-		  }],
-		   series: [{
-			  name: '{{__("Paid")}}',
-			  data: Object.values(studentChart.paid)
-		  }, {
-			  name: '{{__("Discounted")}}',
-			  data: Object.values(studentChart.discounted)
-		  }, {
-			  name: '{{__("Exempt")}}',
-			  data: Object.values(studentChart.exempt)
-		  }],
-		  xaxis: {
-			  categories: ['{{__("Jan")}}', '{{__("Feb")}}', '{{__("Mar")}}', '{{__("Apr")}}', '{{__("May")}}', '{{__("Jun")}}', '{{__("Jul")}}', '{{__("Aug")}}', '{{__("Sep")}}', '{{__("Oct")}}', '{{__("Nov")}}', '{{__("Dec")}}'],
-			  reversed: true,
-		  },
-		  yaxis: {
-	        	reversed: false
-	    	},
-		  fill: {
-			  opacity: 1
-		  },
-		  legend: {
-			show: false,
-			floating: true,
-			position: 'top',
-			horizontalAlign: 'left',
-			// offsetY: -36
-
-		  },
-		  // title: {
-		  //   text: 'Financial Information',
-		  //   align: 'left',
-		  // },
-		  tooltip: {
-			  y: {
-				  formatter: function (val) {
-					  return val + " {{__('EGP')}}"
-				  }
-			  }
-		  }
-		}
-		new ApexCharts(document.querySelector('#bar1'), optionsBar).render();
-
-		var teacherChart = {!! $teacherChart !!};
-		var optionsBar2 = {
-		  chart: {
-			height: 249,
-			type: 'bar',
-			toolbar: {
-			   show: false,
-			},
-			fontFamily: 'Nunito, sans-serif',
-			// dropShadow: {
-			//   enabled: true,
-			//   top: 1,
-			//   left: 1,
-			//   blur: 2,
-			//   opacity: 0.2,
-			// }
-		  },
-		 colors: ["#036fe7", '#f93a5a', '#f7a556'],
-		 plotOptions: {
-					bar: {
-					  dataLabels: {
-						enabled: false
-					  },
-					  columnWidth: '42%',
+			  responsive: [{
+				  breakpoint: 576,
+				  options: {
+					   stroke: {
+					  show: true,
+					  width: 1,
 					  endingShape: 'rounded',
-					}
-				},
-		  dataLabels: {
-			  enabled: false
-		  },
-		  stroke: {
-			  show: true,
-			  width: 2,
-			  endingShape: 'rounded',
-			  colors: ['transparent'],
-		  },
-		  responsive: [{
-			  breakpoint: 576,
-			  options: {
-				   stroke: {
-				  show: true,
-				  width: 1,
-				  endingShape: 'rounded',
-				  colors: ['transparent'],
-				},
+					  colors: ['transparent'],
+					},
+				  },
+			  }],
+			   series: [{
+				  name: '{{__("Paid")}}',
+				  data: Object.values(studentChart.paid)
+			  }, {
+				  name: '{{__("Discounted")}}',
+				  data: Object.values(studentChart.discounted)
+			  }, {
+				  name: '{{__("Exempt")}}',
+				  data: Object.values(studentChart.exempt)
+			  }],
+			  xaxis: {
+				  categories: ['{{__("Jan")}}', '{{__("Feb")}}', '{{__("Mar")}}', '{{__("Apr")}}', '{{__("May")}}', '{{__("Jun")}}', '{{__("Jul")}}', '{{__("Aug")}}', '{{__("Sep")}}', '{{__("Oct")}}', '{{__("Nov")}}', '{{__("Dec")}}'],
+				  reversed: true,
 			  },
-
-
-		  }],
-		   series: [{
-			  name: '{{__("Paid")}}',
-			  data: Object.values(teacherChart.paid)
-		  }, {
-			  name: '{{__("Discounted")}}',
-			  data: Object.values(teacherChart.discounted)
-		  }, {
-			  name: '{{__("Bonus")}}',
-			  data: Object.values(teacherChart.bonus)
-		  }],
-		  xaxis: {
-			  categories: ['{{__("Jan")}}', '{{__("Feb")}}', '{{__("Mar")}}', '{{__("Apr")}}', '{{__("May")}}', '{{__("Jun")}}', '{{__("Jul")}}', '{{__("Aug")}}', '{{__("Sep")}}', '{{__("Oct")}}', '{{__("Nov")}}', '{{__("Dec")}}'],
-		  },
-		  fill: {
-			  opacity: 1
-		  },
-		  legend: {
-			show: false,
-			floating: true,
-			position: 'top',
-			horizontalAlign: 'left',
-			// offsetY: -36
-
-		  },
-		  // title: {
-		  //   text: 'Financial Information',
-		  //   align: 'left',
-		  // },
-		  tooltip: {
-			  y: {
-				  formatter: function (val) {
-					  return val + " {{__('EGP')}}"
+			  yaxis: {
+		        	reversed: false
+		    	},
+			  fill: {
+				  opacity: 1
+			  },
+			  legend: {
+				show: false,
+				floating: true,
+				position: 'top',
+				horizontalAlign: 'left',
+			  },
+			  tooltip: {
+				  y: {
+					  formatter: function (val) {
+						  return val + " {{__('EGP')}}"
+					  }
 				  }
-			  }
-		  }
-		}
-		new ApexCharts(document.querySelector('#bar2'), optionsBar2).render();
-	</script>
-
-	<script type="text/javascript">
-		/*--- Apex (#chart) ---*/
-		var options = {
-			chart: {
-			height: 205,
-			type: 'radialBar',
-			 offsetX: 0,
-	          offsetY: 0,
-		},
-		plotOptions: {
-		  radialBar: {
-			startAngle: -135,
-			endAngle: 135,
-			size: 120,
-			 imageWidth: 50,
-	              imageHeight: 50,
-
-			 track: {
-			 strokeWidth: "80%",
-			 background: '#ecf0fa',
-			},
-			 dropShadow: {
-	                enabled: false,
-	                top: 0,
-	                left: 0,
-					 bottom: 0,
-	                blur: 3,
-	                opacity: 0.5
-	              },
-			dataLabels: {
-			  name: {
-				fontSize: '16px',
-				color: undefined,
-				offsetY: 30,
-			  },
-			  hollow: {
-				 size: "60%"
-				},
-			  value: {
-				offsetY: -10,
-				fontSize: '22px',
-				color: undefined,
-				formatter: function (val) {
-				  return val + "%";
-				}
 			  }
 			}
-		  }
-		},
-		colors: ['#0db2de'],
-	  fill: {
-	   type: "gradient",
-	   gradient: {
-	    shade: "dark",
-	    type: "horizontal",
-	    shadeIntensity: .5,
-	    gradientToColors: ['#005bea'],
-	    inverseColors: !0,
-	    opacityFrom: 1,
-	    opacityTo: 1,
-	    stops: [0, 100]
-	   }
-	  },
-		stroke: {
-		  dashArray: 4
-		},
-	   series: [{{$ratio}}],
-			labels: [""]
-		};
+			new ApexCharts(document.querySelector('#bar1'), optionsBar).render();
 
-		var chart = new ApexCharts(document.querySelector("#chart"), options);
-		chart.render();
+			var teacherChart = {!! $teacherChart !!};
+			var optionsBar2 = {
+			  chart: {
+				height: 249,
+				type: 'bar',
+				toolbar: {
+				   show: false,
+				},
+				fontFamily: 'Nunito, sans-serif',
+			  },
+			 colors: ["#036fe7", '#f93a5a', '#f7a556'],
+			 plotOptions: {
+						bar: {
+						  dataLabels: {
+							enabled: false
+						  },
+						  columnWidth: '42%',
+						  endingShape: 'rounded',
+						}
+					},
+			  dataLabels: {
+				  enabled: false
+			  },
+			  stroke: {
+				  show: true,
+				  width: 2,
+				  endingShape: 'rounded',
+				  colors: ['transparent'],
+			  },
+			  responsive: [{
+				  breakpoint: 576,
+				  options: {
+					   stroke: {
+					  show: true,
+					  width: 1,
+					  endingShape: 'rounded',
+					  colors: ['transparent'],
+					},
+				  },
+			  }],
+			   series: [{
+				  name: '{{__("Paid")}}',
+				  data: Object.values(teacherChart.paid)
+			  }, {
+				  name: '{{__("Discounted")}}',
+				  data: Object.values(teacherChart.discounted)
+			  }, {
+				  name: '{{__("Bonus")}}',
+				  data: Object.values(teacherChart.bonus)
+			  }],
+			  xaxis: {
+				  categories: ['{{__("Jan")}}', '{{__("Feb")}}', '{{__("Mar")}}', '{{__("Apr")}}', '{{__("May")}}', '{{__("Jun")}}', '{{__("Jul")}}', '{{__("Aug")}}', '{{__("Sep")}}', '{{__("Oct")}}', '{{__("Nov")}}', '{{__("Dec")}}'],
+			  },
+			  fill: {
+				  opacity: 1
+			  },
+			  legend: {
+				show: false,
+				floating: true,
+				position: 'top',
+				horizontalAlign: 'left',
+			  },
+			  tooltip: {
+				  y: {
+					  formatter: function (val) {
+						  return val + " {{__('EGP')}}"
+					  }
+				  }
+			  }
+			}
+			new ApexCharts(document.querySelector('#bar2'), optionsBar2).render();
+
+			/*--- Apex (#chart) ---*/
+			var options = {
+				chart: {
+				height: 205,
+				type: 'radialBar',
+				 offsetX: 0,
+		          offsetY: 0,
+			},
+			plotOptions: {
+			  radialBar: {
+				startAngle: -135,
+				endAngle: 135,
+				size: 120,
+				 imageWidth: 50,
+		              imageHeight: 50,
+
+				 track: {
+				 strokeWidth: "80%",
+				 background: '#ecf0fa',
+				},
+				 dropShadow: {
+		                enabled: false,
+		                top: 0,
+		                left: 0,
+						 bottom: 0,
+		                blur: 3,
+		                opacity: 0.5
+		              },
+				dataLabels: {
+				  name: {
+					fontSize: '16px',
+					color: undefined,
+					offsetY: 30,
+				  },
+				  hollow: {
+					 size: "60%"
+					},
+				  value: {
+					offsetY: -10,
+					fontSize: '22px',
+					color: undefined,
+					formatter: function (val) {
+					  return val + "%";
+					}
+				  }
+				}
+			  }
+			},
+			colors: ['#0db2de'],
+		  fill: {
+		   type: "gradient",
+		   gradient: {
+		    shade: "dark",
+		    type: "horizontal",
+		    shadeIntensity: .5,
+		    gradientToColors: ['#005bea'],
+		    inverseColors: !0,
+		    opacityFrom: 1,
+		    opacityTo: 1,
+		    stops: [0, 100]
+		   }
+		  },
+			stroke: {
+			  dashArray: 4
+			},
+		   series: [{{$ratio}}],
+				labels: [""]
+			};
+
+			var chart = new ApexCharts(document.querySelector("#chart"), options);
+			chart.render();
+		});
 	</script>
 
 	<script>
-		$(document).ready(function () {
-			$('#calendar').fullCalendar({
-				header: {
-					left: 'prev,next today',
-					center: 'title',
-					right: 'month,agendaWeek,agendaDay'
-				},
-				editable: false,
-				droppable: false,
-				events: @json($calendarEvents),
-				dayRender: function (date, cell) {
-					if (date.isSame(new Date(), 'day')) {
-						cell.css('background-color', '#E5DBDB');
-					}
-				},
-				eventClick: function(event) {
-					var eventDate = new Date(event.start);
-					var formattedDate = eventDate.getFullYear() + '\\' + (eventDate.getMonth() + 1) + '\\' + eventDate.getDate();
-					var formattedTime = eventDate.getHours().toString().padStart(2, '0') + ':' + eventDate.getMinutes().toString().padStart(2, '0');
+		// Delay calendar init until window load to prevent blocking first paint
+		$(window).on('load', function () {
+			setTimeout(function () {
+				$('#calendar').fullCalendar({
+					header: {
+						left: 'prev,next today',
+						center: 'title',
+						right: 'month,agendaWeek,agendaDay'
+					},
+					editable: false,
+					droppable: false,
+					events: function(start, end, timezone, callback) {
+						$.ajax({
+							url: calendarEventsUrl,
+							data: {
+								start: start.format(),
+								end: end.format(),
+							},
+							success: function(events) {
+								callback(events);
+							}
+						});
+					},
+					dayRender: function (date, cell) {
+						if (date.isSame(new Date(), 'day')) {
+							cell.css('background-color', '#E5DBDB');
+						}
+					},
+					eventClick: function(event) {
+						var eventDate = new Date(event.start);
+						var formattedDate = eventDate.getFullYear() + '\\' + (eventDate.getMonth() + 1) + '\\' + eventDate.getDate();
+						var formattedTime = eventDate.getHours().toString().padStart(2, '0') + ':' + eventDate.getMinutes().toString().padStart(2, '0');
 
-					$('#groupName').text(event.title);
-					$('#groupSubject').text(event.subject);
-					$('#groupTeacher').text(event.teacher);
-					$('#groupStudyClass').text(event.studyClass);
-					$('#groupClassroom').text(event.classroom);
-					$('#groupTime').text(`${formattedTime}`);
-					$('#groupDate').text(`${formattedDate}`);
-					$('#groupDetailsModal').modal('show');
-				}
-			});
+						$('#groupName').text(event.title);
+						$('#groupSubject').text(event.subject);
+						$('#groupTeacher').text(event.teacher);
+						$('#groupStudyClass').text(event.studyClass);
+						$('#groupClassroom').text(event.classroom);
+						$('#groupTime').text(`${formattedTime}`);
+						$('#groupDate').text(`${formattedDate}`);
+						$('#groupDetailsModal').modal('show');
+					}
+				});
+			}, 50);
 		});
 	</script>
 @endpush

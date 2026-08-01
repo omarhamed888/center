@@ -51,9 +51,9 @@
                 <tbody>
                     @forelse ($schedules as $schedule)
                         <tr>
-                            <td>{{ $schedule->group->name }}</td>
-                            <td>{{ $schedule->group->classroom->name ?? '-' }}</td>
-                            <td>{{ $schedule->subject->name ?? '-' }}</td>
+                            <td>{{ $schedule->group?->name ?? '-' }}</td>
+                            <td>{{ $schedule->group?->classroom?->name ?? '-' }}</td>
+                            <td>{{ $schedule->subject?->name ?? '-' }}</td>
                             <td>{{ __(WEEK_DAYES[$schedule->day_of_week] ?? 'Unknown') }}</td>
                             <td>{{ $schedule->start_time }}</td>
                             <td>{{ $schedule->end_time }}</td>

@@ -42,11 +42,12 @@ class EditStudentTransaction extends Component
 
     public function mount($group_id = null, $student_id = null)
     {
-        $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [5]);
-        $this->groups = $this->groupTransactionRepository->getGroupsWithStudents($group_id);
-        $this->study_class = Group::find($this->group_id)->study_class;
         $this->group_id = $group_id;
         $this->student_id = $student_id;
+
+        $this->statuses = $this->paymentStatusRepository->getActiveRecords()->whereNotIn('id', [5]);
+        $this->groups = $this->groupTransactionRepository->getGroupsWithStudents($group_id);
+        $this->study_class = Group::with('study_class')->findOrFail($this->group_id)->study_class;
         $this->students = $this->studentTransactionRepository->getGroupStudents($this->group_id, $this->student_id);
         $this->selectedGroup = $this->groupRepository->findById($group_id);
         $this->getStudentPyments();

@@ -60,15 +60,16 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             $examEnrollment = $this->examEnrollmentRepository->getAll();
             return DataTables::of($examEnrollment)
                 ->addColumn('subject', function ($row) {
-                    return $row->subject->name;
+                    return $row->subject?->name ?? __('N/A');
                 })
                 ->addColumn('teacher', function ($row) {
-                    return $row->groupTeacherSubject->teacher->name;
+                    return $row->teacher?->name ?? __('N/A');
                 })
                 ->addColumn('actions', function ($row) {
                     return view('admin.pages.student-affairs.exam-enrollment.partials.actions', [
                         'id' => $row->id,
                         'image' => $row->getRawOriginal('image'),
+                        'canEnterGrades' => $row->group !== null,
                     ]);
                 })
                 ->rawColumns(['actions'])

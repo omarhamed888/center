@@ -71,8 +71,8 @@
 			    },
                 columns: [
                     { data: 'billing_month', name: 'billing_month' },
-                    { data: 'group.name', name: 'group.name' },
-                    { data: 'academic_year.name', name: 'academic_year.name' },
+                    { data: 'group.name', name: 'group.name', defaultContent: @json(__('N/A')) },
+                    { data: 'academic_year.name', name: 'academic_year.name', defaultContent: @json(__('N/A')) },
                     { data: 'total_amount', name: 'total_amount' },
                     { data: 'total_discounted', name: 'total_discounted' },
                     { data: 'total_paid', name: 'total_paid' },
@@ -88,4 +88,3 @@
         });
     </script>
 @endpush
-

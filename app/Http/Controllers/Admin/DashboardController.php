@@ -125,12 +125,21 @@ class DashboardController extends Controller
             ];
         });
 
-        $data['calendarEvents'] = $this->calendar();
+        // initial empty array; events will be fetched lazily by calendarEvents()
+        $data['calendarEvents'] = [];
 
         return view('admin.pages.dashboard', $data);
     }
 
-    public function calendar()
+    public function calendarEvents(Request $request)
+    {
+        $rangeStart = $request->has('start') ? Carbon::parse($request->get('start'))->startOfDay() : null;
+        $rangeEnd = $request->has('end') ? Carbon::parse($request->get('end'))->endOfDay() : null;
+
+        return response()->json($this->calendar($rangeStart, $rangeEnd));
+    }
+
+    public function calendar(?Carbon $rangeStart = null, ?Carbon $rangeEnd = null)
     {
         $this->userId = auth()->user()->id;
         $this->guard = auth()->getDefaultDriver();
@@ -139,7 +148,9 @@ class DashboardController extends Controller
             ->first();
 
         if ($currentAcademicYear) {
-            return Cache::remember("dashboard.calendar.{$currentAcademicYear->id}", now()->addMinutes(5), function () use ($currentAcademicYear) {
+            // cache calendar events per requested range to reduce DB hits while keeping old sessions visible
+            $cacheKey = "dashboard.calendar.{$currentAcademicYear->id}." . optional($rangeStart)->format('Y-m-d') . '.' . optional($rangeEnd)->format('Y-m-d');
+            return Cache::remember($cacheKey, now()->addMinutes(5), function () use ($currentAcademicYear, $rangeStart, $rangeEnd) {
                 $groupSchedules = GroupSchedule::whereHas('group', function ($query) use ($currentAcademicYear) {
                     $query->where('academic_year_id', $currentAcademicYear->id)
                         ->whereHas('student_group');
@@ -150,18 +161,30 @@ class DashboardController extends Controller
                 }])
                 ->get();
 
-                return $groupSchedules->flatMap(function ($schedule) use ($currentAcademicYear) {
+                return $groupSchedules->flatMap(function ($schedule) use ($currentAcademicYear, $rangeStart, $rangeEnd) {
                     $startOfYear = Carbon::parse($currentAcademicYear->start_date);
                     $endOfYear = Carbon::parse($currentAcademicYear->end_date);
+
+                    // Render only the requested window to keep DOM light, but still allow old sessions by request
+                    $renderStart = $rangeStart ? $rangeStart->copy() : Carbon::now()->startOfWeek(Carbon::SUNDAY);
+                    $renderEnd = $rangeEnd ? $rangeEnd->copy() : Carbon::now()->addMonths(1);
+
+                    if ($renderStart->lessThan($startOfYear)) {
+                        $renderStart = $startOfYear;
+                    }
+                    if ($renderEnd->greaterThan($endOfYear)) {
+                        $renderEnd = $endOfYear;
+                    }
+
                     $dayOfWeek = $schedule->day_of_week;
-                    $eventDate = $startOfYear->copy()->startOfWeek(Carbon::SUNDAY)->addDays($dayOfWeek);
+                    $eventDate = $renderStart->copy()->startOfWeek(Carbon::SUNDAY)->addDays($dayOfWeek);
 
                     if ($eventDate->lessThan($startOfYear)) {
                         $eventDate->addWeek();
                     }
 
                     $events = [];
-                    while ($eventDate->lessThanOrEqualTo($endOfYear)) {
+                    while ($eventDate->lessThanOrEqualTo($renderEnd)) {
                         $startTime = Carbon::parse($schedule->start_time)->format('H:i:s');
                         $endTime = Carbon::parse($schedule->end_time)->format('H:i:s');
                         $eventDateFormatted = $eventDate->format('Y-m-d');

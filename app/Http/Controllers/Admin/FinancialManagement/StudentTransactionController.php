@@ -51,7 +51,8 @@ class StudentTransactionController extends Controller implements HasMiddleware
                     return view('admin.pages.financial-management.student-transactions.partials.actions', [
                         'student_id' => $row->student_id, 
                         'group_id' => $row->group_id, 
-                        'academic_year_id' => $row->academic_year_id
+                        'academic_year_id' => $row->academic_year_id,
+                        'canManage' => $row->student !== null && $row->group_id !== null,
                     ]);
                 })
                 ->rawColumns(['actions'])
@@ -90,6 +91,12 @@ class StudentTransactionController extends Controller implements HasMiddleware
 
     public function edit($group_id, $student_id)
     {
+        if (!Group::whereKey($group_id)->exists() || !Student::whereKey($student_id)->exists()) {
+            toastr()->error(__('Cannot edit this transaction because its student or group no longer exists.'));
+
+            return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.index');
+        }
+
         return view('admin.pages.financial-management.student-transactions.edit', compact('group_id', 'student_id'));
     }
 

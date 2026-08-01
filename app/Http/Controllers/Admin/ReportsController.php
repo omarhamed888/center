@@ -14,6 +14,11 @@ use App\Models\Teacher;
 use App\Models\StudyClass;
 use App\Models\Group;
 use App\Models\GroupSchedule;
+use App\Models\StudentAttendance;
+use App\Models\DailyFollowUp;
+use App\Models\ExamGrades;
+use App\Models\GroupSession;
+use Carbon\Carbon;
 use Mpdf\Mpdf;
 use DataTables;
 
@@ -25,8 +30,8 @@ class ReportsController extends Controller implements HasMiddleware
             new Middleware('permission:View Expenses Report', only: ['CenterExpenses']),
             new Middleware('permission:View Student Payment Report', only: ['studentsPayments']),
             new Middleware('permission:View Teacher Payment Report', only: ['teachersPayments']),
-            new Middleware('permission:View Student Attendance Report', only: ['AttendanceAbsence']),
-            new Middleware('permission:View Student Daily Follow Up Report', only: ['dailyFollowUp']),
+            new Middleware('permission:View Student Attendance Report', only: ['AttendanceAbsence', 'exportAttendancePdf']),
+            new Middleware('permission:View Student Daily Follow Up Report', only: ['dailyFollowUp', 'exportDailyFollowUpPdf']),
             new Middleware('permission:View Students Without Groups Report', only: ['studentsWithoutGroups']),
             new Middleware('permission:View Students With Groups Report', only: ['studentsWithGroups']),
             new Middleware('permission:View Students Grades Report', only: ['studentsGrades']),
@@ -35,7 +40,7 @@ class ReportsController extends Controller implements HasMiddleware
             new Middleware('permission:View Schedules Report', only: ['schedules']),
             new Middleware('permission:View Statistics Report', only: ['statistics']),
             new Middleware('permission:View Track Financials Report', only: ['trackFinancials']),
-            new Middleware('permission:View Full Report', only: ['detailesStudentReport']),
+            new Middleware('permission:View Full Report', only: ['detailesStudentReport', 'exportFullStudentReportPdf']),
             new Middleware('permission:View Monthly Student Report', only: ['monthlyStudentReport']),
         ];
     }
@@ -196,9 +201,227 @@ class ReportsController extends Controller implements HasMiddleware
         return view('admin.pages.reports.daily-follow-up');
     }
 
+    public function exportDailyFollowUpPdf(Request $request)
+    {
+        ini_set('memory_limit', '512M');
+
+        if (function_exists('set_time_limit')) {
+            set_time_limit(300);
+        }
+
+        $query = DailyFollowUp::with([
+            'homeworkStatus' => fn ($query) => $query->withTrashed(),
+            'studentBehavior' => fn ($query) => $query->withTrashed(),
+            'dailyStudy' => fn ($query) => $query->withTrashed(),
+            'groupSession.teacher' => fn ($query) => $query->withTrashed(),
+            'groupSession.subject' => fn ($query) => $query->withTrashed(),
+            'student' => fn ($query) => $query->withTrashed(),
+        ])->whereHas('groupSession')
+            ->whereHas('student', fn ($query) => $query->withTrashed());
+
+        $query->when($request->integer('academic_year_id'), function ($query, $academicYearId) {
+            $query->where('academic_year_id', $academicYearId);
+        });
+
+        $query->when($request->integer('group_id'), function ($query, $groupId) {
+            $query->whereHas('groupSession', fn ($session) => $session->where('group_id', $groupId));
+        });
+
+        if ($request->filled('month')) {
+            $month = Carbon::parse($request->string('month')->toString());
+            $query->whereHas('groupSession', function ($session) use ($month) {
+                $session->whereYear('session_date', $month->year)
+                    ->whereMonth('session_date', $month->month);
+            });
+        }
+
+        if ($request->filled('student_ids')) {
+            $studentIds = collect(explode(',', $request->string('student_ids')->toString()))
+                ->filter(fn ($id) => ctype_digit($id))
+                ->map(fn ($id) => (int) $id);
+
+            $query->whereIn('student_id', $studentIds);
+        }
+
+        $groupedData = $query->get()->groupBy('student_id')->map(function ($studentRecords) {
+            $student = $studentRecords->first()->student;
+
+            return [
+                'student' => [
+                    'id' => $student?->id ?? '-',
+                    'name' => $student?->name ?? __('N/A'),
+                ],
+                'records' => $studentRecords->map(function ($record) {
+                    return [
+                        'group_session' => [
+                            'session_date' => $record->groupSession->session_date,
+                            'teacher' => $record->groupSession->teacher?->name ?? __('N/A'),
+                            'subject' => $record->groupSession->subject?->name ?? __('N/A'),
+                        ],
+                        'homework_status' => [
+                            'name' => $record->homeworkStatus?->name ?? '-',
+                            'color' => $record->homeworkStatus?->color ?? '#ffffff',
+                        ],
+                        'student_behavior' => [
+                            'name' => $record->studentBehavior?->name ?? '-',
+                            'color' => $record->studentBehavior?->color ?? '#ffffff',
+                        ],
+                        'daily_study' => [
+                            'name' => $record->dailyStudy?->name ?? '-',
+                            'color' => $record->dailyStudy?->color ?? '#ffffff',
+                        ],
+                    ];
+                })->sortBy('group_session.session_date')->values(),
+            ];
+        })->sortBy('student.name')->values();
+
+        abort_if($groupedData->isEmpty(), 404);
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+            'tempDir' => storage_path('tmp'),
+            'simpleTables' => true,
+            'packTableData' => true,
+        ]);
+
+        $pageIndex = 0;
+
+        foreach ($groupedData as $studentData) {
+            foreach ($studentData['records']->chunk(100) as $records) {
+                if ($pageIndex > 0) {
+                    $mpdf->AddPage();
+                }
+
+                $mpdf->WriteHTML(view('admin.pages.reports.print.daily-follow-up', [
+                    'student' => (object) $studentData['student'],
+                    'records' => $records,
+                    'selectedMonth' => $request->string('month')->toString(),
+                    'billingMonths' => [],
+                    'title' => __('Daily Follow-Up Report'),
+                    'username' => auth()->user()->name,
+                ])->render());
+
+                $pageIndex++;
+            }
+        }
+
+        return response($mpdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="daily-follow-up-report.pdf"',
+        ]);
+    }
+
     public function AttendanceAbsence(): View
     {
         return view('admin.pages.reports.attendance-absence');
+    }
+
+    public function exportAttendancePdf(Request $request)
+    {
+        ini_set('memory_limit', '512M');
+
+        if (function_exists('set_time_limit')) {
+            set_time_limit(300);
+        }
+
+        $query = StudentAttendance::with(['session.teacher', 'session.subject', 'student'])
+            ->select('student_attendances.*')
+            ->whereHas('session')
+            ->whereHas('student')
+            ->join('students', 'student_attendances.student_id', '=', 'students.id')
+            ->orderBy('students.name');
+
+        $query->when($request->integer('academic_year_id'), function ($query, $academicYearId) {
+            $query->whereHas('session', fn ($session) => $session->where('academic_year_id', $academicYearId));
+        });
+
+        $query->when($request->integer('group_id'), function ($query, $groupId) {
+            $query->whereHas('session', fn ($session) => $session->where('group_id', $groupId));
+        });
+
+        $query->when($request->integer('session_id'), function ($query, $sessionId) {
+            $query->where('student_attendances.group_session_id', $sessionId);
+        });
+
+        if ($request->filled('month')) {
+            $month = Carbon::parse($request->string('month')->toString());
+            $query->whereHas('session', function ($session) use ($month) {
+                $session->whereYear('session_date', $month->year)
+                    ->whereMonth('session_date', $month->month);
+            });
+        }
+
+        if ($request->filled('student_ids')) {
+            $studentIds = collect(explode(',', $request->string('student_ids')->toString()))
+                ->filter(fn ($id) => ctype_digit($id))
+                ->map(fn ($id) => (int) $id);
+
+            $query->whereIn('student_attendances.student_id', $studentIds);
+        }
+
+        if (in_array($request->string('status')->toString(), ['present', 'absent'], true)) {
+            $query->where('student_attendances.active', $request->string('status')->toString() === 'present');
+        }
+
+        $groupedData = $query->get()->groupBy('student_id')->map(function ($studentRecords) {
+            $student = $studentRecords->first()->student;
+
+            return [
+                'student' => [
+                    'id' => $student?->id ?? '-',
+                    'name' => $student?->name ?? __('N/A'),
+                ],
+                'records' => $studentRecords->map(function ($record) {
+                    return [
+                        'session' => [
+                            'session_date' => $record->session->session_date,
+                            'teacher' => $record->session->teacher?->name ?? __('N/A'),
+                            'subject' => $record->session->subject?->name ?? __('N/A'),
+                        ],
+                        'active' => $record->active,
+                    ];
+                })->sortBy('session.session_date')->values(),
+            ];
+        })->sortBy('student.name')->values();
+
+        abort_if($groupedData->isEmpty(), 404);
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+            'tempDir' => storage_path('tmp'),
+            'simpleTables' => true,
+            'packTableData' => true,
+        ]);
+
+        $pageIndex = 0;
+
+        foreach ($groupedData as $studentData) {
+            foreach ($studentData['records']->chunk(100) as $records) {
+                if ($pageIndex > 0) {
+                    $mpdf->AddPage();
+                }
+
+                $mpdf->WriteHTML(view('admin.pages.reports.print.attendance-absence', [
+                    'student' => (object) $studentData['student'],
+                    'records' => $records,
+                    'selectedMonth' => $request->string('month')->toString(),
+                    'billingMonths' => [],
+                    'title' => __('Student Attendance Report'),
+                    'username' => auth()->user()->name,
+                ])->render());
+
+                $pageIndex++;
+            }
+        }
+
+        return response($mpdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="attendance-report.pdf"',
+        ]);
     }
 
     public function CenterExpenses(): View
@@ -224,6 +447,180 @@ class ReportsController extends Controller implements HasMiddleware
     public function detailesStudentReport(): View
     {
         return view('admin.pages.reports.detailes-student');
+    }
+
+    public function exportFullStudentReportPdf(Request $request)
+    {
+        ini_set('memory_limit', '512M');
+
+        if (function_exists('set_time_limit')) {
+            set_time_limit(300);
+        }
+
+        $academicYearId = $request->integer('academic_year_id');
+        $groupId = $request->integer('group_id');
+        abort_unless($academicYearId && $groupId, 422);
+
+        $month = $request->filled('month')
+            ? Carbon::parse($request->string('month')->toString())
+            : null;
+
+        $students = Student::whereHas('student_group', function ($query) use ($academicYearId, $groupId) {
+            $query->where('group_id', $groupId)
+                ->where('academic_year_id', $academicYearId);
+        })->orderBy('name');
+
+        if ($request->filled('student_ids')) {
+            $studentIds = collect(explode(',', $request->string('student_ids')->toString()))
+                ->filter(fn ($id) => ctype_digit($id))
+                ->map(fn ($id) => (int) $id);
+
+            $students->whereIn('id', $studentIds);
+        }
+
+        $students = $students->get();
+        abort_if($students->isEmpty(), 404);
+
+        $group = Group::with('study_class')->find($groupId);
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'default_font' => 'dejavusans',
+            'tempDir' => storage_path('tmp'),
+            'simpleTables' => true,
+            'packTableData' => true,
+        ]);
+
+        $pageIndex = 0;
+
+        foreach ($students as $student) {
+            $gradesQuery = ExamGrades::with([
+                    'exam_enrollment.group',
+                    'exam_enrollment.subject.grades',
+                    'exam_enrollment.teacher',
+                    'exam_enrollment.subject',
+                    'exam_enrollment.grades.grade_settings',
+                    'student',
+                ])
+                ->where('student_id', $student->id)
+                ->where('academic_year_id', $academicYearId)
+                ->whereHas('exam_enrollment', function ($query) use ($academicYearId, $groupId, $month) {
+                    $query->where('group_id', $groupId)
+                        ->where('academic_year_id', $academicYearId);
+
+                    if ($month) {
+                        $query->whereYear('test_date', $month->year)
+                            ->whereMonth('test_date', $month->month);
+                    }
+                });
+
+            $grades = $gradesQuery->get()->map(function ($examGrade) {
+                $subject = $examGrade->exam_enrollment?->subject;
+                $grading = $examGrade->grade === null
+                    ? ['color' => '#ffffff', 'name' => __('the student did not attend the exam')]
+                    : ($subject?->calcGrade($examGrade->grade) ?? ['color' => null, 'name' => null]);
+                $gradeName = null;
+                $gradeColor = null;
+
+                foreach ($examGrade->exam_enrollment?->grades ?? [] as $grade) {
+                    if ($examGrade->grade !== null && $examGrade->grade >= $grade->min_value && $examGrade->grade <= $grade->max_value) {
+                        $gradeName = $grade->grade_settings?->translations->first()?->name;
+                        $gradeColor = $grade->grade_settings?->color;
+                        break;
+                    }
+                }
+
+                return (object) [
+                    'exam_grade' => $examGrade,
+                    'grade_color' => $gradeColor ?? $grading['color'],
+                    'grade_name' => $gradeName ?? $grading['name'],
+                    'student' => $examGrade->student,
+                    'exam_date' => $examGrade->exam_enrollment?->test_date,
+                    'grade_value' => $examGrade->grade ?? 0,
+                ];
+            });
+
+            $sessionsQuery = GroupSession::with([
+                    'student_attendance' => fn ($query) => $query->where('student_id', $student->id),
+                    'daily_follow_up' => fn ($query) => $query->where('student_id', $student->id),
+                    'daily_follow_up.homeworkStatus',
+                    'daily_follow_up.studentBehavior',
+                    'daily_follow_up.dailyStudy',
+                    'teacher' => fn ($query) => $query->withTrashed(),
+                    'subject' => fn ($query) => $query->withTrashed(),
+                ])
+                ->where('academic_year_id', $academicYearId)
+                ->where('group_id', $groupId)
+                ->orderBy('session_date');
+
+            if ($month) {
+                $sessionsQuery->whereYear('session_date', $month->year)
+                    ->whereMonth('session_date', $month->month);
+            }
+
+            $studentHasPage = false;
+
+            $sessionsQuery->chunk(50, function ($sessions) use (
+                $student,
+                $grades,
+                $group,
+                $month,
+                $mpdf,
+                &$pageIndex,
+                &$studentHasPage
+            ) {
+                $formattedSessions = $sessions->map(fn ($session) => [
+                    'session_date' => $session->session_date,
+                    'teacher' => $session->teacher,
+                    'subject' => $session->subject,
+                    'student' => $student,
+                    'attendance' => $session->student_attendance->first(),
+                    'daily_follow_up' => $session->daily_follow_up->first(),
+                ]);
+
+                if ($pageIndex > 0) {
+                    $mpdf->AddPage();
+                }
+
+                $mpdf->WriteHTML(view('admin.pages.reports.print.full-report', [
+                    'student' => $student,
+                    'sessions' => $formattedSessions,
+                    'grades' => $studentHasPage ? collect() : $grades,
+                    'group' => $group,
+                    'title' => __('Full Student Report'),
+                    'username' => auth()->user()->name,
+                    'selectedMonth' => $month?->format('Y-m'),
+                ])->render());
+
+                $studentHasPage = true;
+                $pageIndex++;
+            });
+
+            if (!$studentHasPage && $grades->isNotEmpty()) {
+                if ($pageIndex > 0) {
+                    $mpdf->AddPage();
+                }
+
+                $mpdf->WriteHTML(view('admin.pages.reports.print.full-report', [
+                    'student' => $student,
+                    'sessions' => collect(),
+                    'grades' => $grades,
+                    'group' => $group,
+                    'title' => __('Full Student Report'),
+                    'username' => auth()->user()->name,
+                    'selectedMonth' => $month?->format('Y-m'),
+                ])->render());
+
+                $pageIndex++;
+            }
+        }
+
+        abort_if($pageIndex === 0, 404);
+
+        return response($mpdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="full-student-report.pdf"',
+        ]);
     }
 
     public function stidentReportInAllGroups(): View

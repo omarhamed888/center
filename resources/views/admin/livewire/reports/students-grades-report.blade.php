@@ -80,8 +80,10 @@
         </div>
     </div>
 
-    @if (count($gradesRecords) > 0)
-        @livewire('admin.reports.print-group-pdf', ['title' => __('Students Grades Report'), 'view' => 'admin.pages.reports.print.students-grades', 'data' => $gradesRecords->toArray()])
+    @if ($hasGrades)
+        <button class="no-print btn btn-primary" wire:click="generatePdf" wire:loading.attr="disabled" wire:target="generatePdf">
+            <i class="fas fa-print ml-2"></i>{{ __('Print PDF') }}
+        </button>
         <div class="col-12 table-responsive mt-4">
             <table class="table table-bordered mg-b-0 text-md-nowrap">
                 <thead>
@@ -98,11 +100,11 @@
                 <tbody>
                     @forelse ($paginatedGradesRecords as $record)
                         <tr>
-                            <td>{{ $record->exam_grade->exam_enrollment->name ?? '-' }}</td>
+                            <td>{{ $record->exam_grade?->exam_enrollment?->name ?? '-' }}</td>
                             <td>{{ $record->exam_date ?? '-' }}</td>
-                            <td>{{ $record->exam_grade->exam_enrollment->teacher->name ?? '-' }}</td>
-                            <td>{{ $record->exam_grade->exam_enrollment->subject->name ?? '-' }}</td>
-                            <td>{{ $record->student->name ?? '-' }}</td>
+                            <td>{{ $record->exam_grade?->exam_enrollment?->teacher?->name ?? '-' }}</td>
+                            <td>{{ $record->exam_grade?->exam_enrollment?->subject?->name ?? '-' }}</td>
+                            <td>{{ $record->student?->name ?? '-' }}</td>
                             <td>{{ $record->grade_value ?? '-' }}</td>
                             <td>
                                 <span class="badge-dynamic" style="background-color: {{ $record->grade_color ?? '#ffffff' }}">
