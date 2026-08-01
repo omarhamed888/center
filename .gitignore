@@ -3,6 +3,8 @@
 /public/build
 /public/hot
 /public/storage
+/apps/api/node_modules
+/apps/api/dist
 /storage/*.key
 /storage/pail
 /vendor

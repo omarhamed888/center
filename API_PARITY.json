@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "source": {
+    "framework": "Laravel 11 / Livewire 3",
+    "evidence": ["routes/public_routes.php", "routes/admin.php", "routes/teacher.php", "routes/student.php", "Modules/AdminRoleAuthModule/routes"]
+  },
+  "verification": "Static source inventory complete; Laravel artisan route:list is pending because Composer is unavailable.",
+  "parity": { "migrated": 0, "total": null },
+  "legacySurface": [
+    { "prefixes": ["/admin", "/teacher", "/student"], "auth": "session guard + password confirmation + locale", "routes": ["dashboard/calendar/events", "settings/*", "student-affairs/*", "financial-management/*", "reports/*", "sheets-management/*", "users/*", "notifications/mark-as-seen/{id}"], "evidence": "routes/public_routes.php" },
+    { "prefixes": ["/admin", "/teacher"], "auth": "session guard", "routes": ["users/admins", "users/roles", "settings/general-settings", "settings/smtp-settings", "settings/firebase-settings", "settings/languages", "settings/file-manager", "login", "forgot-password", "reset-password", "logout"], "evidence": "Modules/AdminRoleAuthModule/routes/*.php" },
+    { "prefix": "/api/v1", "auth": "sanctum", "routes": ["adminroleauthmodule (apiResource)"], "evidence": "Modules/AdminRoleAuthModule/routes/api.php" }
+  ],
+  "nonHttpSurface": [
+    { "type": "uploads", "routes": ["student upload-excel", "upload-exam-grades"], "evidence": "routes/public_routes.php; app/Imports" },
+    { "type": "downloads/exports", "routes": ["exam enrollment download", "grade Excel", "signed PDF report exports"], "evidence": "routes/public_routes.php; app/Exports" },
+    { "type": "jobs/schedule", "routes": ["create-sessions", "create-teacher-payments", "create-student-payments"], "state": "scheduler declarations are commented out", "evidence": "routes/console.php; app/Console/Commands" },
+    { "type": "events/integrations", "routes": ["NewMessageNotification", "Pusher/Echo", "SMTP", "Firebase", "file manager"], "evidence": "app/Events; resources/js/echo.js; composer.json; Modules/AdminRoleAuthModule" }
+  ],
+  "nestFoundation": ["GET /health"],
+  "nextVerification": ["Run php artisan route:list --json after Composer is installed", "Expand each Laravel resource to method/path entries", "Capture Livewire request payloads and response/error shapes against a sanitized environment"]
+}
