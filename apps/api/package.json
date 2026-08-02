@@ -11,7 +11,9 @@
     "test:e2e": "jest --config test/jest-e2e.json --runInBand",
     "schema:identity": "node -r reflect-metadata -r ts-node/register scripts/assert-identity-schema.ts",
     "migration:auth-sessions": "node -r ts-node/register scripts/migrate-auth-sessions.ts",
-    "test:e2e:auth": "jest --config test/jest-e2e.json --runInBand auth.disposable.e2e-spec.ts"
+    "test:e2e:auth": "jest --config test/jest-e2e.json --runInBand auth.disposable.e2e-spec.ts",
+    "migration:authorization": "node -r ts-node/register scripts/migrate-authorization.ts",
+    "test:e2e:authorization": "jest --config test/jest-e2e.json --runInBand authorization.disposable.e2e-spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

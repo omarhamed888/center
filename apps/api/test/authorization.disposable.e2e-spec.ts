@@ -1,0 +1,321 @@
+import 'reflect-metadata';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { createConnection, type Connection } from 'mysql2/promise';
+import { DataSource } from 'typeorm';
+import { AuthorizationAuditWriter } from '../src/authorization/audit/authorization-audit.writer';
+import { resolveAuthorization } from '../src/authorization/domain/authorization-resolver';
+import {
+  AUTHORIZATION_MIGRATION_DATABASE,
+  createAuthorizationMigrationDataSource,
+  dropAuthorizationDisposableSchema,
+} from '../src/authorization/migration/authorization-migration.data-source';
+import { AuthorizationMutationAuthorityPort } from '../src/authorization/mutation/authorization-mutation-authority.port';
+import { AuthorizationMutationError, AuthorizationTransactionService } from '../src/authorization/mutation/authorization-transaction.service';
+import { authorizationTableNames } from '../src/authorization/migration/1720000000000-create-authorization-kernel';
+import { AuthorizationSnapshotRepository } from '../src/authorization/persistence/authorization-snapshot.repository';
+import { CreateAuthSessions1710000000000 } from '../src/database/migrations/1710000000000-create-auth-sessions';
+
+const schema = AUTHORIZATION_MIGRATION_DATABASE;
+const sharedSchema = 'courses_nestjs_dev';
+const enabled = process.env.AUTHZ_E2E_DB_ENABLED === 'true';
+const describeDisposable = enabled ? describe : describe.skip;
+
+type Raw = Record<string, unknown>;
+
+describeDisposable('authorization kernel disposable-schema E2E', () => {
+  let root: Connection;
+  let source: DataSource;
+  let sharedFingerprintBefore: string;
+  let sharedTablesBefore: string[];
+  let dropped = false;
+  const host = process.env.AUTHZ_E2E_DB_HOST;
+  const port = Number(process.env.AUTHZ_E2E_DB_PORT);
+  const password = process.env.AUTHZ_E2E_ROOT_PASSWORD;
+
+  beforeAll(async () => {
+    assertSafetyEnvironment(host, port, password);
+    assertExactDockerTarget();
+    root = await createConnection({ host, port, user: 'root', password, timezone: 'Z', multipleStatements: false });
+    sharedTablesBefore = await baseTables(root, sharedSchema);
+    expect(sharedTablesBefore).toHaveLength(73);
+    sharedFingerprintBefore = await schemaFingerprint(root, sharedSchema);
+
+    await root.query(`DROP DATABASE IF EXISTS \`${schema}\``);
+    await root.query(`CREATE DATABASE \`${schema}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    for (const table of sharedTablesBefore) await root.query(`CREATE TABLE \`${schema}\`.\`${table}\` LIKE \`${sharedSchema}\`.\`${table}\``);
+
+    const phaseFour = new DataSource({
+      type: 'mysql', host, port, username: 'root', password, database: schema, timezone: 'Z', synchronize: false, migrationsRun: false,
+      migrations: [CreateAuthSessions1710000000000], migrationsTableName: 'nest_migrations',
+    });
+    await phaseFour.initialize();
+    try { await phaseFour.runMigrations({ transaction: 'all' }); } finally { await phaseFour.destroy(); }
+
+    source = createAuthorizationMigrationDataSource('run');
+    await source.initialize();
+    await source.runMigrations({ transaction: 'all' });
+    await seedSyntheticAuthorizationCatalog(source);
+  }, 120_000);
+
+  afterAll(async () => {
+    if (source?.isInitialized) await source.destroy();
+    if (root) {
+      try {
+        if (!dropped) await root.query(`DROP DATABASE IF EXISTS \`${schema}\``);
+        expect(await baseTables(root, sharedSchema)).toEqual(sharedTablesBefore);
+        expect(await schemaFingerprint(root, sharedSchema)).toBe(sharedFingerprintBefore);
+      } finally { await root.end(); }
+    }
+  }, 120_000);
+
+  it('creates the exact 18-table contract, independent ledgers, binary keys, generated slots, FKs, checks, and triggers', async () => {
+    const [tables] = await root.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = ? AND table_name LIKE 'authz\\_%' ORDER BY table_name`, [schema]);
+    expect(normalize(tables).map((row) => row.table_name)).toEqual([...authorizationTableNames].sort());
+
+    const [ledgers] = await root.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = ?
+      AND table_name IN ('migrations','nest_migrations','nest_authz_migrations') ORDER BY table_name`, [schema]);
+    expect(normalize(ledgers).map((row) => row.table_name)).toEqual(['migrations', 'nest_authz_migrations', 'nest_migrations']);
+
+    const [columns] = await root.query(`SELECT table_name,column_name,column_type,collation_name,extra,datetime_precision
+      FROM information_schema.columns WHERE table_schema = ? AND (
+        (table_name = 'authz_resources' AND column_name = 'resource_key') OR
+        (table_name = 'authz_resource_actions' AND column_name = 'permission_key') OR
+        (table_name = 'authz_assignment_scope_values' AND column_name = 'scope_value') OR
+        (table_name = 'authz_roles' AND column_name = 'super_slot') OR
+        (table_name = 'authz_principal_role_assignments' AND column_name IN ('open_role_slot','open_primary_slot')) OR
+        (table_name = 'authz_audit_events' AND column_name = 'occurred_at')) ORDER BY table_name,column_name`, [schema]);
+    const normalizedColumns = normalize(columns);
+    expect(normalizedColumns.find((row) => row.column_name === 'resource_key')?.collation_name).toBe('ascii_bin');
+    expect(normalizedColumns.find((row) => row.column_name === 'permission_key')?.collation_name).toBe('ascii_bin');
+    expect(normalizedColumns.find((row) => row.column_name === 'scope_value')?.collation_name).toBe('utf8mb4_bin');
+    expect(normalizedColumns.filter((row) => ['super_slot', 'open_role_slot', 'open_primary_slot'].includes(String(row.column_name)))
+      .every((row) => String(row.extra).includes('STORED GENERATED'))).toBe(true);
+    expect(Number(normalizedColumns.find((row) => row.column_name === 'occurred_at')?.datetime_precision)).toBe(3);
+
+    const [triggers] = await root.query(`SELECT trigger_name FROM information_schema.triggers WHERE trigger_schema = ? ORDER BY trigger_name`, [schema]);
+    expect(normalize(triggers).map((row) => String(row.trigger_name)).sort()).toEqual([
+      'authz_actions_key_immutable', 'authz_audit_events_no_delete', 'authz_audit_events_no_update',
+      'authz_job_titles_key_immutable', 'authz_resource_actions_immutable', 'authz_resource_actions_validate_insert',
+      'authz_resources_key_immutable', 'authz_resources_validate_insert', 'authz_roles_key_immutable', 'authz_scope_keys_immutable',
+    ].sort());
+    const [checks] = await root.query(`SELECT constraint_name FROM information_schema.table_constraints WHERE table_schema = ? AND constraint_type = 'CHECK' AND table_name LIKE 'authz\\_%'`, [schema]);
+    expect((checks as Raw[]).length).toBeGreaterThanOrEqual(16);
+    const [foreignKeys] = await root.query(`SELECT constraint_name,delete_rule,update_rule FROM information_schema.referential_constraints
+      WHERE constraint_schema = ? AND table_name LIKE 'authz\\_%'`, [schema]);
+    expect((foreignKeys as Raw[]).length).toBeGreaterThanOrEqual(20);
+    expect(normalize(foreignKeys).every((row) => row.update_rule === 'RESTRICT')).toBe(true);
+
+    await expect(source.query(`UPDATE authz_resources SET resource_key = 'renamed' WHERE id = 1`)).rejects.toThrow('immutable');
+    await expect(source.query(`INSERT INTO authz_resource_actions (resource_id,action_id,permission_key,status,row_version,created_at,updated_at)
+      VALUES (2,1,'wrong:key','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`)).rejects.toThrow('permission_key');
+    await source.query(`INSERT INTO authz_audit_events
+      (transaction_id,occurred_at,category,event_type,outcome,target_type,target_key,schema_version)
+      VALUES (UNHEX(REPEAT('00',16)),UTC_TIMESTAMP(3),'authorization.test','append_only.created','succeeded','test','fixture',1)`);
+    const auditId = await scalar(source, `SELECT id value FROM authz_audit_events WHERE event_type = 'append_only.created'`);
+    await expect(source.query(`UPDATE authz_audit_events SET event_type = 'changed' WHERE id = ?`, [auditId])).rejects.toThrow('append-only');
+    await expect(source.query(`DELETE FROM authz_audit_events WHERE id = ?`, [auditId])).rejects.toThrow('append-only');
+  });
+
+  it('loads a plain persistence snapshot and resolves inherited, scoped access without legacy provenance', async () => {
+    const snapshot = await new AuthorizationSnapshotRepository(source).load('teacher', '11', 'courses', 'update', Date.now());
+    expect(snapshot).not.toBeNull();
+    expect(resolveAuthorization(snapshot!)).toEqual({
+      allowed: true, reason: 'allowed_by_role',
+      scopePlan: { contributions: [{ dimensions: [{ scopeKey: 'campus', providerKey: 'campus.ids', values: ['7'] }] }] },
+    });
+    await source.query(`INSERT INTO authz_principal_exceptions
+      (principal_type,principal_id,resource_action_id,effect,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at,updated_at)
+      VALUES ('teacher',11,3,'deny',UTC_TIMESTAMP(3),NULL,NULL,NULL,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    const denied = await new AuthorizationSnapshotRepository(source).load('teacher', '11', 'courses', 'update', Date.now());
+    expect(resolveAuthorization(denied!)).toMatchObject({ allowed: false, reason: 'principal_exception_deny' });
+    await source.query(`UPDATE authz_principal_exceptions SET revoked_at = UTC_TIMESTAMP(3), revoke_reason = 'test_cleanup' WHERE principal_type = 'teacher' AND principal_id = 11`);
+  });
+
+  it('changes a primary job title atomically, revokes the prior derived assignment, bumps versions, audits, and evicts after commit', async () => {
+    const cache = { evictPrincipal: jest.fn().mockResolvedValue(undefined) };
+    const service = transactionService(source, cache);
+    const globalVersion = await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1');
+    const principalVersion = await scalar(source, `SELECT authorization_version value FROM authz_principals WHERE principal_type = 'teacher' AND principal_id = 10`);
+    await service.changePrimaryJobTitle({ actor: { principalType: 'admin', principalId: '2' }, subject: { principalType: 'teacher', principalId: '10' },
+      newJobTitleId: '3', expectedGlobalVersion: globalVersion, expectedPrincipalVersion: principalVersion, reasonCode: 'test_job_change' });
+    const assignments = await source.query(`SELECT role_id,job_title_id,revoked_at FROM authz_principal_role_assignments
+      WHERE principal_type = 'teacher' AND principal_id = 10 ORDER BY id`) as Raw[];
+    expect(assignments).toHaveLength(2);
+    expect(assignments[0].revoked_at).not.toBeNull();
+    expect(String(assignments[1].job_title_id)).toBe('3');
+    expect(await scalar(source, `SELECT primary_job_title_id value FROM authz_principals WHERE principal_type = 'teacher' AND principal_id = 10`)).toBe('3');
+    expect(await scalar(source, `SELECT authorization_version value FROM authz_principals WHERE principal_type = 'teacher' AND principal_id = 10`)).toBe(String(BigInt(principalVersion) + 1n));
+    expect(cache.evictPrincipal).toHaveBeenCalledWith('teacher', '10');
+    expect(Number(await scalar(source, `SELECT COUNT(*) value FROM authz_audit_events WHERE event_type = 'primary_job_title.changed'`))).toBe(1);
+  });
+
+  it('rolls back mutations and version bumps when the same-transaction audit append fails', async () => {
+    await source.query(`CREATE TRIGGER authz_audit_fail_insert BEFORE INSERT ON authz_audit_events FOR EACH ROW
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'forced audit failure'`);
+    const globalVersion = await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1');
+    const roleVersion = await scalar(source, 'SELECT row_version value FROM authz_roles WHERE id = 3');
+    const beforeEffect = await scalar(source, 'SELECT effect value FROM authz_role_decisions WHERE role_id = 3 AND resource_action_id = 3');
+    try {
+      await expect(transactionService(source).setRoleDecision({ actor: { principalType: 'admin', principalId: '2' }, roleId: '3',
+        resourceActionId: '3', effect: 'deny', expectedGlobalVersion: globalVersion, expectedRoleVersion: roleVersion, reasonCode: 'test_rollback' }))
+        .rejects.toThrow('forced audit failure');
+      expect(await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1')).toBe(globalVersion);
+      expect(await scalar(source, 'SELECT row_version value FROM authz_roles WHERE id = 3')).toBe(roleVersion);
+      expect(await scalar(source, 'SELECT effect value FROM authz_role_decisions WHERE role_id = 3 AND resource_action_id = 3')).toBe(beforeEffect);
+    } finally { await source.query('DROP TRIGGER authz_audit_fail_insert'); }
+  });
+
+  it('enforces protected and last-super invariants', async () => {
+    const service = transactionService(source);
+    let globalVersion = await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1');
+    let principalVersion = await scalar(source, `SELECT authorization_version value FROM authz_principals WHERE principal_type = 'admin' AND principal_id = 1`);
+    await expect(service.suspendPrincipal({ actor: { principalType: 'admin', principalId: '2' }, subject: { principalType: 'admin', principalId: '1' },
+      expectedGlobalVersion: globalVersion, expectedPrincipalVersion: principalVersion, reasonCode: 'test_protected' }))
+      .rejects.toMatchObject({ code: 'protected_target' });
+
+    await source.query(`UPDATE authz_principals SET is_protected = 0 WHERE principal_type = 'admin' AND principal_id = 1`);
+    globalVersion = await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1');
+    principalVersion = await scalar(source, `SELECT authorization_version value FROM authz_principals WHERE principal_type = 'admin' AND principal_id = 1`);
+    await expect(service.suspendPrincipal({ actor: { principalType: 'admin', principalId: '2' }, subject: { principalType: 'admin', principalId: '1' },
+      expectedGlobalVersion: globalVersion, expectedPrincipalVersion: principalVersion, reasonCode: 'test_last_super' }))
+      .rejects.toMatchObject({ code: 'last_super_administrator' } satisfies Partial<AuthorizationMutationError>);
+    await source.query(`UPDATE authz_principals SET is_protected = 1 WHERE principal_type = 'admin' AND principal_id = 1`);
+  });
+
+  it('allows exactly one winner across two pools using the same optimistic versions', async () => {
+    const second = createAuthorizationMigrationDataSource('run');
+    await second.initialize();
+    try {
+      const globalVersion = await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1');
+      const roleVersion = await scalar(source, 'SELECT row_version value FROM authz_roles WHERE id = 3');
+      const command = { actor: { principalType: 'admin' as const, principalId: '2' }, roleId: '3', resourceActionId: '2', effect: 'allow' as const,
+        expectedGlobalVersion: globalVersion, expectedRoleVersion: roleVersion, reasonCode: 'test_concurrency' };
+      const results = await Promise.allSettled([transactionService(source).setRoleDecision(command), transactionService(second).setRoleDecision(command)]);
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      const rejected = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+      expect(rejected?.reason).toMatchObject({ code: 'version_conflict' });
+    } finally { await second.destroy(); }
+  });
+
+  it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
+    const legacyBefore = await legacySurface(source);
+    await source.undoLastMigration({ transaction: 'all' });
+    const [remainingAuthz] = await root.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = ? AND table_name LIKE 'authz\\_%'`, [schema]);
+    expect(remainingAuthz).toEqual([]);
+    expect(await legacySurface(source)).toEqual(legacyBefore);
+    await source.runMigrations({ transaction: 'all' });
+    expect((await baseTables(root, schema)).filter((table) => table.startsWith('authz_'))).toHaveLength(18);
+    await source.destroy();
+    const dropSource = createAuthorizationMigrationDataSource('drop');
+    await dropSource.initialize();
+    try { await dropAuthorizationDisposableSchema(dropSource); } finally { await dropSource.destroy(); }
+    dropped = true;
+    const [gone] = await root.query(`SELECT schema_name FROM information_schema.schemata WHERE schema_name = ?`, [schema]);
+    expect(gone).toEqual([]);
+    expect(await schemaFingerprint(root, sharedSchema)).toBe(sharedFingerprintBefore);
+  }, 120_000);
+});
+
+function assertSafetyEnvironment(host: string | undefined, port: number, password: string | undefined): asserts password is string {
+  if (host !== '127.0.0.1' || port !== 33307 || !password) throw new Error('Authorization E2E is locked to explicit disposable credentials on 127.0.0.1:33307.');
+  const expected: Record<string, string> = {
+    AUTHZ_E2E_SCHEMA_ACK: schema,
+    AUTHZ_E2E_CREATE_ACK: `create-${schema}`,
+    AUTHZ_E2E_DROP_ACK: `drop-${schema}`,
+    AUTHZ_MIGRATIONS_ALLOWED: 'true',
+    AUTHZ_MIGRATIONS_TARGET_ACK: schema,
+    AUTHZ_MIGRATIONS_RUN_ACK: `run-${schema}`,
+    AUTHZ_MIGRATIONS_REVERT_ACK: `revert-${schema}`,
+    AUTHZ_MIGRATIONS_DROP_ACK: `drop-${schema}`,
+    AUTHZ_DB_HOST: '127.0.0.1', AUTHZ_DB_PORT: '33307', AUTHZ_DB_DATABASE: schema, AUTHZ_DB_USERNAME: 'root', AUTHZ_DB_SSL: 'false',
+  };
+  for (const [key, value] of Object.entries(expected)) if (process.env[key] !== value) throw new Error(`Missing exact ${key} disposable acknowledgement.`);
+  if (process.env.AUTHZ_DB_PASSWORD !== password) throw new Error('Authorization migration and E2E credentials must identify the same disposable target.');
+}
+
+function assertExactDockerTarget(): void {
+  const inspected = JSON.parse(execFileSync('docker', ['inspect', 'courses-nestjs-dev-db', '--format', '{{json .}}'], { encoding: 'utf8' })) as {
+    State?: { Running?: boolean }; HostConfig?: { PortBindings?: Record<string, Array<{ HostIp?: string; HostPort?: string }>> };
+  };
+  const binding = inspected.HostConfig?.PortBindings?.['3306/tcp'];
+  if (inspected.State?.Running !== true || binding?.length !== 1 || binding[0].HostIp !== '127.0.0.1' || binding[0].HostPort !== '33307') {
+    throw new Error('The exact courses-nestjs-dev-db container/loopback port binding was not verified.');
+  }
+}
+
+async function seedSyntheticAuthorizationCatalog(source: DataSource): Promise<void> {
+  await source.query(`INSERT INTO authz_resources (id,resource_key,parent_resource_id,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
+    (1,'root',NULL,'Root','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(2,'courses',1,'Courses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (1,1,0),(2,2,0),(1,2,1)`);
+  await source.query(`INSERT INTO authz_actions (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
+    (1,'read','Read','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(2,'update','Update','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_actions (id,resource_id,action_id,permission_key,status,row_version,created_at,updated_at) VALUES
+    (1,1,1,'root:read','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (2,2,1,'courses:read','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (3,2,2,'courses:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_scope_definitions (id,scope_key,provider_key,value_kind,status,row_version,created_at,updated_at)
+    VALUES (1,'campus','campus.ids','uint64','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_action_scopes VALUES (3,1)`);
+  await source.query(`INSERT INTO authz_roles
+    (id,role_key,principal_type,display_name,role_kind,status,valid_from,expires_at,is_super_administrator,is_protected,row_version,created_at,updated_at) VALUES
+    (1,'admin.super','admin','Super','job_title_primary','active','2020-01-01',NULL,1,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (2,'teacher.base','teacher','Teacher','job_title_primary','active','2020-01-01',NULL,0,0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (3,'teacher.reader','teacher','Reader','additional','active','2020-01-01',NULL,0,0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (4,'teacher.lead','teacher','Lead','job_title_primary','active','2020-01-01',NULL,0,0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_job_titles (id,job_title_key,principal_type,display_name,primary_role_id,status,is_protected,row_version,created_at,updated_at) VALUES
+    (1,'admin.super','admin','Super',1,'active',1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (2,'teacher.base','teacher','Teacher',2,'active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (3,'teacher.lead','teacher','Lead',4,'active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_principals
+    (principal_type,principal_id,primary_job_title_id,authorization_status,is_protected,authorization_version,row_version,created_at,updated_at) VALUES
+    ('admin',1,1,'active',1,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),('admin',2,NULL,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    ('teacher',10,2,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),('teacher',11,NULL,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_principal_role_assignments
+    (id,principal_type,principal_id,role_id,assignment_kind,job_title_id,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at) VALUES
+    (1,'admin',1,1,'primary',1,'2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3)),
+    (2,'teacher',10,2,'primary',2,'2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3)),
+    (3,'teacher',11,3,'additional',NULL,'2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
+    (1,1,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(2,2,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(3,3,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_assignment_scope_values VALUES (3,1,'7')`);
+}
+
+function transactionService(source: DataSource, cache = { evictPrincipal: async () => undefined }): AuthorizationTransactionService {
+  const authority: AuthorizationMutationAuthorityPort = { recompute: async () => ({ allowed: true, actorScopePlan: [{ dimensions: [] }] }) };
+  return new AuthorizationTransactionService(source, new AuthorizationAuditWriter(), authority, cache);
+}
+
+async function scalar(source: DataSource, sql: string): Promise<string> {
+  const rows = await source.query(sql) as Raw[];
+  return String(rows[0].value);
+}
+
+async function legacySurface(source: DataSource): Promise<unknown> {
+  return source.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()
+    AND (table_name IN ('migrations','nest_migrations','auth_sessions','auth_login_attempts') OR table_name NOT LIKE 'authz\\_%') ORDER BY table_name`);
+}
+
+async function baseTables(connection: Connection, database: string): Promise<string[]> {
+  const [rows] = await connection.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = ? AND table_type = 'BASE TABLE' ORDER BY table_name`, [database]);
+  return normalize(rows).map((row) => String(row.table_name));
+}
+
+async function schemaFingerprint(connection: Connection, database: string): Promise<string> {
+  const queries = [
+    `SELECT 'table' kind,table_name a,engine b,table_collation c,NULL d,NULL e FROM information_schema.tables WHERE table_schema = ?`,
+    `SELECT 'column' kind,table_name a,column_name b,column_type c,is_nullable d,COALESCE(column_default,'<NULL>') e FROM information_schema.columns WHERE table_schema = ?`,
+    `SELECT 'index' kind,table_name a,index_name b,seq_in_index c,column_name d,non_unique e FROM information_schema.statistics WHERE table_schema = ?`,
+    `SELECT 'fk' kind,table_name a,constraint_name b,referenced_table_name c,delete_rule d,update_rule e FROM information_schema.referential_constraints WHERE constraint_schema = ?`,
+    `SELECT 'check' kind,tc.table_name a,tc.constraint_name b,cc.check_clause c,NULL d,NULL e FROM information_schema.table_constraints tc JOIN information_schema.check_constraints cc ON cc.constraint_schema=tc.constraint_schema AND cc.constraint_name=tc.constraint_name WHERE tc.table_schema = ? AND tc.constraint_type='CHECK'`,
+    `SELECT 'trigger' kind,event_object_table a,trigger_name b,event_manipulation c,action_timing d,action_statement e FROM information_schema.triggers WHERE trigger_schema = ?`,
+  ];
+  const all: Raw[] = [];
+  for (const query of queries) { const [rows] = await connection.query(query, [database]); all.push(...normalize(rows)); }
+  all.sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));
+  return createHash('sha256').update(JSON.stringify(all)).digest('hex');
+}
+
+function normalize(rows: unknown): Raw[] {
+  return (rows as Raw[]).map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key.toLowerCase(), value])));
+}
