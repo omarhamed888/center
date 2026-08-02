@@ -5,9 +5,9 @@ import { resolve } from 'path';
 import { validateEnvironment } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
-import { IdentityPersistenceModule } from './identity/identity-persistence.module';
 import { StructuredLogger } from './observability/structured-logger.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import { AuthModule } from './auth/auth.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -20,7 +20,7 @@ loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
       validate: validateEnvironment,
     }),
     DatabaseModule.register(process.env.NEST_DB_ENABLED === 'true'),
-    IdentityPersistenceModule.register(process.env.NEST_DB_ENABLED === 'true'),
+    AuthModule.register(process.env.NEST_DB_ENABLED === 'true'),
     HealthModule,
   ],
   providers: [StructuredLogger],

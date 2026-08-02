@@ -9,7 +9,9 @@
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "test:e2e": "jest --config test/jest-e2e.json --runInBand",
-    "schema:identity": "node -r reflect-metadata -r ts-node/register scripts/assert-identity-schema.ts"
+    "schema:identity": "node -r reflect-metadata -r ts-node/register scripts/assert-identity-schema.ts",
+    "migration:auth-sessions": "node -r ts-node/register scripts/migrate-auth-sessions.ts",
+    "test:e2e:auth": "jest --config test/jest-e2e.json --runInBand auth.disposable.e2e-spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -18,6 +20,8 @@
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/terminus": "^11.0.0",
     "@nestjs/typeorm": "^11.0.0",
+    "@types/bcryptjs": "^2.4.6",
+    "bcryptjs": "^2.4.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "dotenv": "^17.4.1",

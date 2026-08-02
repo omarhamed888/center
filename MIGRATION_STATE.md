@@ -15,4 +15,6 @@ Phase 3 identity foundation: deterministic legacy test settings now require `tes
 
 Identity review hardening: PHPUnit forces all test environment values and rejects unsafe process state before boot. Identity lookup limits each source to two rows and fails closed on per-table ambiguity. `npm --prefix apps/api run schema:identity` is explicit opt-in and restricted to the target-only `127.0.0.1:33307/courses_nestjs_dev` database; it verifies entity columns, types, nullability, defaults, collations, and primary-key order without writes.
 
+Phase 4A auth: an opaque `auth_sessions` TypeORM migration/entity is present but has not been applied to the shared baseline schema. Migration execution requires `NEST_MIGRATIONS_ALLOWED=true`; disposable E2E additionally uses an exact, temporary schema and drops it after up/down/up verification. Login selects a legacy password hash only internally, verifies PHP `$2y$` bcrypt compatibility, persists SHA-256 token hashes only, and applies generic errors plus socket-IP/normalized-identifier limits. Compatibility choices are documented in `apps/api/docs/auth-compatibility.md`.
+
 Next: reconcile individual runtime contracts and start Phase 3 persistence mapping; do not use the source or production database.

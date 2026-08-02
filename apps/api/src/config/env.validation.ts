@@ -29,6 +29,9 @@ const schema = Joi.object({
   NEST_DB_PASSWORD: Joi.string().allow('').default(''),
   NEST_DB_SSL: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_CORS_ORIGINS: Joi.string().default('http://localhost:8000,http://localhost:5173'),
+  NEST_AUTH_SESSION_TTL_SECONDS: Joi.number().integer().min(60).default(7200),
+  NEST_AUTH_REMEMBER_TTL_SECONDS: Joi.number().integer().min(60).default(34560000),
+  NEST_AUTH_PASSWORD_CONFIRM_TTL_SECONDS: Joi.number().integer().min(60).default(10800),
 }).unknown();
 
 export function validateEnvironment(input: Record<string, unknown>): Record<string, unknown> {
