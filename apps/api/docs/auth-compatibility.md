@@ -1,4 +1,4 @@
-# Phase 4A authentication compatibility choices
+# Phase 4 authentication compatibility choices
 
 - Laravel `config/session.php` defaults `SESSION_LIFETIME` to 120 minutes. Nest normal session TTL is therefore `7200` seconds.
 - Laravel's `SessionGuard::$rememberDuration` is `576000` minutes (400 days). Nest remember TTL is `34560000` seconds.
@@ -7,3 +7,11 @@
 Nest stores the actual confirmation timestamp and accepts it for `10800` seconds. The helper rejects future values and is used for confirmation checks. Tokens are independent opaque 256-bit bearer values; only their SHA-256 binary hash is persisted. Sessions additionally store a SHA-256 fingerprint of the stored legacy bcrypt credential, so a password change invalidates every prior session. Non-remember sessions slide for Laravel's 120-minute idle lifetime; remember sessions retain their configured absolute expiry. Session touch and password confirmation compare the loaded session and authorization versions exactly, so a concurrent version bump fails closed.
 
 Failed login limiting is MySQL-backed and shared across processes: only a SHA-256 fingerprint of socket-IP plus normalized identifier is stored, never the identifier or address itself. The table is migration-owned and expiry cleanup is bounded. Laravel bcrypt hashes are accepted only with rounds `4` through `31`; unknown, inactive, malformed, out-of-range, or exceptional comparisons fail generically and consume cost-12 dummy work where credential verification is allowed. Runtime, migration, and readiness MySQL clients use UTC explicitly so timestamp comparisons do not depend on the host timezone.
+
+## Phase 4B Laravel bridge
+
+`API_MODE` is exact and fail-closed: `legacy` is the default, and only `legacy` or `nest` is accepted. Nest mode requires an explicit `http://127.0.0.1:<port>/api/v1` or IPv6 loopback equivalent. Redirects and retries are disabled, connect/request timeouts are bounded, and any connection, non-contract status, content type, shape, identifier, or timestamp failure becomes a controlled generic service-unavailable response. A Nest `401` is a generic authentication failure; `/auth/me` `401` also clears the local token, while transient failures retain it for a later request.
+
+Laravel sends login with `remember: false` regardless of the legacy checkbox, so the bridge does not create a long-lived browser credential. After login it treats `/auth/me` as authoritative, requires the issued login metadata to match, and requires an active, non-deleted Laravel profile of the same principal type and ID before allowing the existing policy/Spatie authorization layer to run. If this adapter check fails after token issuance, Laravel makes a best-effort compensating logout.
+
+The 256-bit bearer token is encrypted with Laravel's encrypter before it enters the server-side session. Cookie sessions are forbidden in Nest mode; the array driver is restricted to tests. The custom guards support read-only authentication state and deliberately reject local `validate` and `setUser` paths. Password confirmation posts to Nest, then reloads `/auth/me`; protected Laravel routes use that returned confirmation timestamp and the shared 10,800-second TTL instead of Laravel's local confirmation key. Logout always invalidates the Laravel session and CSRF token and removes the encrypted bearer token, including when Nest returns an error.

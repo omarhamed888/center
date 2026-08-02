@@ -3,7 +3,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\AdminRoleAuthModule\Http\Controllers\Auth\ConfirmablePasswordController;
 use Modules\AdminRoleAuthModule\Http\Controllers\Auth\AuthenticatedSessionController;
 
-Route::group(['middleware' => ['auth:teacher', 'password.confirm:teacher.password.confirm,1', 'LocaleMiddleware']], function () {
+Route::group(['middleware' => ['auth:teacher', 'identity.password.confirm:teacher.password.confirm,1', 'LocaleMiddleware']], function () {
 
     require __DIR__ . '/../Modules/AdminRoleAuthModule/routes/module_routes.php';
     require __DIR__ . '/public_routes.php';

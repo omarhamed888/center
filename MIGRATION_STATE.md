@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 2 foundation complete; Phase 1 runtime verification incomplete (Phase 3 not started).
+Phase: 4B Laravel-to-Nest authentication bridge complete; Phase 5 not started.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -17,4 +17,6 @@ Identity review hardening: PHPUnit forces all test environment values and reject
 
 Phase 4A auth: an opaque `auth_sessions` TypeORM migration/entity plus shared `auth_login_attempts` storage is present but has not been applied to the shared baseline schema. Migration execution is hard-locked to `127.0.0.1:33307/courses_nestjs_auth_e2e`, requires both an explicit target acknowledgement and a separate revert acknowledgement, creates Laravel's `migrations` ledger before the independent `nest_migrations` ledger, and validates explicit TLS selection. Disposable E2E creates and removes only that schema after up/down/up information-schema verification. Every limiter-allowed credential attempt makes one cost-matched bcrypt comparison (including dummy work for unknown or malformed credentials); blocked attempts stop before credential lookup. Login persists only SHA-256 token/key/credential fingerprints, has generic failures, and uses an atomic shared MySQL five-failed-attempt limiter. Sessions invalidate on active/deleted/password changes, non-remember sessions slide for 120-minute idleness, and confirmation updates conditionally fail on revoke/expiry races. Compatibility choices are documented in `apps/api/docs/auth-compatibility.md`.
 
-Next: reconcile individual runtime contracts and start Phase 3 persistence mapping; do not use the source or production database.
+Phase 4B auth bridge: Laravel remains the frontend and local authorization/profile layer while `API_MODE=nest` makes Nest the sole credential and session authority for the admin, teacher, and student guards. `API_MODE=legacy` remains the strict default. The adapter accepts only the explicit loopback `/api/v1` base URL, uses bounded requests without redirects or retries, validates exact response shapes and canonical identifiers/timestamps, encrypts the opaque Nest token inside the server-side Laravel session, and never places it in Blade or Vite state. Guard resolution rechecks an active, non-deleted local profile without local credential APIs. Password confirmation is authoritative from Nest `/auth/me`; logout removes local token state even if Nest is unavailable. The bridge preserves all 816 Laravel routes in both modes. PHPUnit is isolated to SQLite `:memory:` and covers the bridge for all three principal types; no MySQL schema was contacted or changed for Phase 4B.
+
+Next: begin Phase 5 only after explicit approval; do not use the source or production database.

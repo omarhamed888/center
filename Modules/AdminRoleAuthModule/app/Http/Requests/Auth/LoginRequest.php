@@ -40,7 +40,7 @@ class LoginRequest extends FormRequest
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function authenticate()//: void
+    public function authenticateLegacy()//: void
     {
         $this->ensureIsNotRateLimited();
 

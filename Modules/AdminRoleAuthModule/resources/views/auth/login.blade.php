@@ -37,11 +37,13 @@
                                                     <label>{{__('Password')}}</label> 
                                                     <input value="{{old('password')}}" class="form-control" placeholder="{{__('Enter your password')}}" type="password" name="password" required>
                                                 </div>
-                                                <div class="form-group justify-content-end">
-                                                    <label class="ckbox">
-                                                        <input name="remember" type="checkbox" data-checkboxes="mygroup"  id="checkbox-2" {{old('remember')?'checked':''}}><span class="tx-13">{{__('Remember me on this device')}}</span>
-                                                    </label>
-                                                </div>
+                                                @if (config('identity.mode') === 'legacy')
+                                                    <div class="form-group justify-content-end">
+                                                        <label class="ckbox">
+                                                            <input name="remember" type="checkbox" data-checkboxes="mygroup" id="checkbox-2" {{old('remember')?'checked':''}}><span class="tx-13">{{__('Remember me on this device')}}</span>
+                                                        </label>
+                                                    </div>
+                                                @endif
                                                 <button class="btn btn-main-primary btn-block" type="submit">{{__('Sign In')}}</button>
                                             </form>
                                             @feature('smtp-feature')

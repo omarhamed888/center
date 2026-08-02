@@ -1,5 +1,7 @@
 <?php
 
+$identityGuardDriver = env('API_MODE', 'legacy') === 'nest' ? 'nest-session' : 'session';
+
 return [
 
     /*
@@ -41,15 +43,15 @@ return [
             'provider' => 'users',
         ],
         'admin' => [
-            'driver' => 'session',
+            'driver' => $identityGuardDriver,
             'provider' => 'admins',
         ],
         'teacher' => [
-            'driver' => 'session',
+            'driver' => $identityGuardDriver,
             'provider' => 'teachers',
         ],
         'student' => [
-            'driver' => 'session',
+            'driver' => $identityGuardDriver,
             'provider' => 'students',
         ],
     ],

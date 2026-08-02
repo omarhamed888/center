@@ -15,6 +15,10 @@ pest()->extend(Tests\TestCase::class)
  // ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Feature');
 
+beforeEach(function () {
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+})->in('Feature');
+
 /*
 |--------------------------------------------------------------------------
 | Expectations

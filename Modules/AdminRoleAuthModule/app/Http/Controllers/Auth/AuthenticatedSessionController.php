@@ -2,14 +2,17 @@
 
 namespace Modules\AdminRoleAuthModule\Http\Controllers\Auth;
 
+use App\Contracts\IdentityGateway;
 use App\Http\Controllers\Controller;
+use App\Identity\Exceptions\IdentityAuthenticationFailed;
+use App\Identity\IdentityMode;
 use Modules\AdminRoleAuthModule\Http\Requests\Auth\LoginRequest;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -24,15 +27,23 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, IdentityGateway $identity): RedirectResponse
     {
-        $auth = $request->authenticate();
+        try {
+            $login = $identity->login($request);
+        } catch (IdentityAuthenticationFailed) {
+            throw ValidationException::withMessages(['code' => trans('auth.failed')]);
+        }
+
+        $auth = $login->type->value;
 
         if ($auth) {
-
-            $request->session()->put('auth.password_confirmed_at', time() + 10800);
-
-            RateLimiter::clear($request->throttleKey());
+            if ($login->mode === IdentityMode::Legacy) {
+                $request->session()->put('auth.password_confirmed_at', time() + 10800);
+                RateLimiter::clear($request->throttleKey());
+            } else {
+                $request->session()->forget('auth.password_confirmed_at');
+            }
 
             $request->session()->regenerate();
 
@@ -54,15 +65,14 @@ class AuthenticatedSessionController extends Controller
     /**
      * Destroy an authenticated session.
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, IdentityGateway $identity): RedirectResponse
     {
-        Auth::guard('admin')->logout();
-        Auth::guard('teacher')->logout();
-        Auth::guard('student')->logout();
-
-        $request->session()->invalidate();
-
-        $request->session()->regenerateToken();
+        try {
+            $identity->logout($request);
+        } finally {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return redirect()->route('admin.login');
     }

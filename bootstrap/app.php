@@ -1,8 +1,10 @@
 <?php
 
+use App\Identity\Exceptions\IdentityServiceUnavailable;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
             'auth' => \App\Http\Middleware\Authenticate::class,
+            'identity.password.confirm' => \App\Http\Middleware\IdentityPasswordConfirmationMiddleware::class,
             'LocaleMiddleware' => \App\Http\Middleware\LocaleMiddleware::class,
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
@@ -22,5 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (IdentityServiceUnavailable $exception, Request $request) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Service unavailable.'], 503)
+                : response()->view('errors.503', [], 503);
+        });
     })->create();
