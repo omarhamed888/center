@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "generatedAt": "2026-08-02T00:40:49.346Z",
+  "generatedAt": "2026-08-02T01:05:09.775Z",
   "source": {
     "framework": "Laravel 11 / Livewire 3",
     "runtimeVerification": "verified by target-only artisan route:list --json with SQLite in-memory process overrides"
@@ -9,7 +9,7 @@
     "migrated": 0,
     "runtimeHttpTotal": 816,
     "staticCandidateTotal": 1204,
-    "verifiedTotal": true,
+    "verifiedTotal": 816,
     "note": "Runtime HTTP routes are verified; Livewire candidates and non-HTTP surfaces remain contract-pending."
   },
   "runtimeRoutes": [

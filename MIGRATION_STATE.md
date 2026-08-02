@@ -11,4 +11,6 @@ Phase: 2 foundation complete; Phase 1 runtime verification incomplete (Phase 3 n
 
 Runtime baseline: verified Composer 2.10.2 was installed under a temporary target-only tool path after SHA-384 installer verification; `package:discover` and `route:list --json` completed with SQLite in-memory process overrides. API parity now includes 816 authoritative runtime routes. A new isolated MySQL 8.4 container `courses-nestjs-dev-db` is bound only to `127.0.0.1:33307`; legacy migrations completed there (73 tables). Credentials remain only in ignored target `.env`.
 
+Phase 3 identity foundation: deterministic legacy test settings now require `testing` plus SQLite `:memory:` before feature tests run. Nest has opt-in, read-only mappings for admins/teachers/students and Spatie role/permission pivots; they are not registered when `NEST_DB_ENABLED=false`, never map `users`, make no migrations, and expose no auth endpoint. Lookup keeps admin → teacher → student precedence, soft-delete filtering, explicit activity handling, `utf8mb4_unicode_ci` comparison, and collision logs limited to types/count.
+
 Next: reconcile individual runtime contracts and start Phase 3 persistence mapping; do not use the source or production database.
