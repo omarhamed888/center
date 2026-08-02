@@ -15,7 +15,9 @@ async function parseRoutes(relativeFile, mounts) {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index]; const trim = line.trim(); if (trim.startsWith('//')) continue;
     const prefix = trim.match(/Route::prefix\('([^']+)'\)->group\(function/);
-    if (/->group\(function/.test(trim)) { groups.push(prefix?.[1] ?? null); continue; }
+    // Preserve nesting for every group form. A generic middleware/feature group
+    // carries no path segment, but its close must not pop an enclosing prefix.
+    if (/->group\(function/.test(trim) || /Route::group\(.*function\s*\(/.test(trim)) { groups.push(prefix?.[1] ?? null); continue; }
     if (trim === '});' && groups.length) { groups.pop(); continue; }
     const evidence = { file: relativeFile, line: index + 1, snippet: trim };
     const resource = trim.match(/Route::(api)?resource\('([^']+)'/); const modifier = trim.match(/->(only|except)\((\[[^)]*\])\)/);
