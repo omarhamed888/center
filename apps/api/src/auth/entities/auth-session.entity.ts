@@ -8,6 +8,7 @@ import { legacyIdentityCollation } from '../../identity/entities/identity-schema
 export class AuthSessionEntity {
   @PrimaryColumn({ name: 'id', type: 'char', length: 36, collation: legacyIdentityCollation }) id!: string;
   @Column({ name: 'token_hash', type: 'binary', length: 32, unique: true }) tokenHash!: Buffer;
+  @Column({ name: 'credential_fingerprint', type: 'binary', length: 32 }) credentialFingerprint!: Buffer;
   @Column({ name: 'principal_type', type: 'enum', enum: ['admin', 'teacher', 'student'] }) principalType!: 'admin' | 'teacher' | 'student';
   @Column({ name: 'principal_id', type: 'bigint', unsigned: true, transformer: bigintStringTransformer }) principalId!: string;
   @Column({ name: 'remember', type: 'tinyint', width: 1, default: () => '0' }) remember!: boolean;

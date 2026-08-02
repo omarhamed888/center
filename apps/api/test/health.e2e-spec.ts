@@ -18,6 +18,10 @@ describe('HTTP foundation (e2e)', () => {
     });
   });
 
+  it('does not register auth routes while the isolated database is disabled', async () => {
+    await request(app.getHttpServer()).post('/api/v1/auth/login').send({ identifier: 'x', password: 'x' }).expect(404);
+  });
+
   it('sets Helmet headers and allows only configured credentialed CORS origins', async () => {
     await request(app.getHttpServer()).get('/health').set('Origin', 'http://localhost:8000').expect(200).expect('access-control-allow-origin', 'http://localhost:8000').expect('access-control-allow-credentials', 'true').expect('x-content-type-options', 'nosniff');
     await request(app.getHttpServer()).get('/health').set('Origin', 'https://not-allowed.example').expect(200).expect(({ headers }) => expect(headers['access-control-allow-origin']).toBeUndefined());

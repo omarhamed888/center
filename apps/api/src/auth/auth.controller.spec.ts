@@ -13,7 +13,9 @@ describe('AuthController', () => {
     const auth = { logout: jest.fn().mockResolvedValue(undefined) } as any;
     const controller = new AuthController(auth);
     await expect(controller.logout({ headers: {} } as any)).resolves.toBeUndefined();
-    await expect(controller.logout({ headers: { authorization: 'Bearer opaque' } } as any)).resolves.toBeUndefined();
-    expect(auth.logout).toHaveBeenCalledWith('opaque');
+    const token = 'a'.repeat(43);
+    await expect(controller.logout({ headers: { authorization: `bEaReR ${token}` } } as any)).resolves.toBeUndefined();
+    await expect(controller.logout({ headers: { authorization: `Bearer ${token} extra` } } as any)).resolves.toBeUndefined();
+    expect(auth.logout).toHaveBeenCalledWith(token);
   });
 });

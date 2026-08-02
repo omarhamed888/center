@@ -7,13 +7,17 @@ import { IdentityRepository, IdentityType } from '../identity/identity.repositor
 import { AuthSessionEntity } from './entities/auth-session.entity';
 import { AUTH_RATE_LIMITER, AuthRateLimitAdapter } from './auth-rate-limit.adapter';
 
-export interface AuthenticatedSession { id: string; principalType: IdentityType; principalId: string; issuedAt: Date; expiresAt: Date; confirmedAt: Date | null; }
+export interface AuthenticatedSession { id: string; principalType: IdentityType; principalId: string; issuedAt: Date; expiresAt: Date; confirmedAt: Date | null; credentialFingerprint: Buffer; remember: boolean; }
 export interface LoginResult extends AuthenticatedSession { token: string; }
 
 const invalidCredentials = 'Invalid credentials.';
 const normalizeIdentifier = (value: string): string => value.trim().normalize('NFKC').toLocaleLowerCase('en-US');
 const tokenHash = (token: string): Buffer => createHash('sha256').update(token).digest();
 const mysqlBcrypt = (hash: string): string => hash.startsWith('$2y$') ? `$2b$${hash.slice(4)}` : hash;
+const credentialFingerprint = (hash: string): Buffer => createHash('sha256').update(hash).digest();
+// Deliberately valid, cost-12 bcrypt hash: every login path runs one comparison.
+const dummyBcryptHash = '$2b$12$FiRUwi1V2QGBqJk0VE7Y1ugCB6exFb4rj7AQxdUg8jVpf0BV5PLbi';
+const usableBcryptHash = (hash: string | undefined): hash is string => typeof hash === 'string' && /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(hash);
 
 @Injectable()
 export class AuthService {
@@ -25,31 +29,47 @@ export class AuthService {
 
   async login(identifier: string, password: string, remember: boolean, socketIp: string | undefined): Promise<LoginResult> {
     const normalized = normalizeIdentifier(identifier);
-    if (!this.limiter.consume(`${socketIp ?? 'unknown'}:${normalized}`, Date.now())) throw new UnauthorizedException(invalidCredentials);
+    const limiterKey = `${socketIp ?? 'unknown'}\u0000${normalized}`;
+    const allowed = await this.limiter.consume(limiterKey, Date.now());
+    if (!allowed) throw new UnauthorizedException(invalidCredentials);
     const credential = await this.identities.findCredentialByCodeOrUsername(normalized);
-    if (!credential || !(await bcrypt.compare(password, mysqlBcrypt(credential.passwordHash)))) throw new UnauthorizedException(invalidCredentials);
+    const hasUsableCredential = credential?.active === true && usableBcryptHash(credential.passwordHash);
+    const bcryptHash = hasUsableCredential ? mysqlBcrypt(credential.passwordHash) : dummyBcryptHash;
+    let passwordMatches = false;
+    try { passwordMatches = await bcrypt.compare(password, bcryptHash); } catch { passwordMatches = false; }
+    if (!hasUsableCredential || !passwordMatches) throw new UnauthorizedException(invalidCredentials);
 
     const now = new Date(); const expiresAt = new Date(now.getTime() + (remember ? this.rememberTtlMs() : this.sessionTtlMs()));
     const token = randomBytes(32).toString('base64url');
-    const session = this.sessions.create({ id: randomUUID(), tokenHash: tokenHash(token), principalType: credential.type, principalId: credential.id, remember, issuedAt: now, lastSeenAt: now, expiresAt, confirmedAt: null, revokedAt: null, revokeReason: null, sessionVersion: 1, authorizationVersion: 1 });
+    // Legacy login establishes a roughly three-hour password-confirmation window.
+    const session = this.sessions.create({ id: randomUUID(), tokenHash: tokenHash(token), credentialFingerprint: credentialFingerprint(credential.passwordHash), principalType: credential.type, principalId: credential.id, remember, issuedAt: now, lastSeenAt: now, expiresAt, confirmedAt: now, revokedAt: null, revokeReason: null, sessionVersion: 1, authorizationVersion: 1 });
     await this.sessions.save(session);
+    await this.limiter.clear(limiterKey);
     return { token, ...this.toAuthenticated(session) };
   }
 
   async authenticate(token: string): Promise<AuthenticatedSession | undefined> {
     const now = new Date();
     const session = await this.sessions.createQueryBuilder('session').where('session.token_hash = :tokenHash', { tokenHash: tokenHash(token) }).andWhere('session.revoked_at IS NULL').andWhere('session.expires_at > :now', { now }).andWhere('session.session_version > 0').andWhere('session.authorization_version > 0').getOne();
-    if (!session || !(await this.identities.isActiveByCompositeId(session.principalType, session.principalId))) return undefined;
-    await this.sessions.update({ id: session.id }, { lastSeenAt: now });
-    session.lastSeenAt = now;
+    if (!session) return undefined;
+    const credential = await this.identities.findActiveCredentialByCompositeId(session.principalType, session.principalId);
+    if (credential?.active !== true || !credentialFingerprint(credential.passwordHash).equals(session.credentialFingerprint)) return undefined;
+    const nextExpiry = session.remember ? session.expiresAt : new Date(now.getTime() + this.sessionTtlMs());
+    const touched = await this.sessions.createQueryBuilder().update(AuthSessionEntity).set({ lastSeenAt: now, expiresAt: nextExpiry }).where('id = :id', { id: session.id }).andWhere('revoked_at IS NULL').andWhere('expires_at > :now', { now }).andWhere('session_version > 0').andWhere('authorization_version > 0').andWhere('credential_fingerprint = :credentialFingerprint', { credentialFingerprint: session.credentialFingerprint }).execute();
+    if (touched.affected !== 1) return undefined;
+    session.lastSeenAt = now; session.expiresAt = nextExpiry;
     return this.toAuthenticated(session);
   }
 
   async confirmPassword(session: AuthenticatedSession, password: string): Promise<AuthenticatedSession> {
     const credential = await this.identities.findActiveCredentialByCompositeId(session.principalType, session.principalId);
-    if (!credential || !(await bcrypt.compare(password, mysqlBcrypt(credential.passwordHash)))) throw new UnauthorizedException(invalidCredentials);
+    if (credential?.active !== true || !credentialFingerprint(credential.passwordHash).equals(session.credentialFingerprint)) throw new UnauthorizedException(invalidCredentials);
+    let passwordMatches = false;
+    try { passwordMatches = await bcrypt.compare(password, mysqlBcrypt(credential.passwordHash)); } catch { passwordMatches = false; }
+    if (!passwordMatches) throw new UnauthorizedException(invalidCredentials);
     const confirmedAt = new Date();
-    await this.sessions.update({ id: session.id }, { confirmedAt });
+    const updated = await this.sessions.createQueryBuilder().update(AuthSessionEntity).set({ confirmedAt }).where('id = :id', { id: session.id }).andWhere('revoked_at IS NULL').andWhere('expires_at > :now', { now: confirmedAt }).andWhere('session_version > 0').andWhere('authorization_version > 0').andWhere('credential_fingerprint = :credentialFingerprint', { credentialFingerprint: session.credentialFingerprint }).execute();
+    if (updated.affected !== 1) throw new UnauthorizedException(invalidCredentials);
     return { ...session, confirmedAt };
   }
 
@@ -58,11 +78,11 @@ export class AuthService {
   }
 
   isPasswordConfirmationValid(session: AuthenticatedSession, now = new Date()): boolean {
-    return session.confirmedAt !== null && now.getTime() - session.confirmedAt.getTime() <= this.passwordConfirmTtlMs();
+    return session.confirmedAt !== null && session.confirmedAt.getTime() <= now.getTime() && now.getTime() - session.confirmedAt.getTime() <= this.passwordConfirmTtlMs();
   }
 
   private sessionTtlMs(): number { return Number(process.env.NEST_AUTH_SESSION_TTL_SECONDS ?? 7200) * 1000; }
   private rememberTtlMs(): number { return Number(process.env.NEST_AUTH_REMEMBER_TTL_SECONDS ?? 34_560_000) * 1000; }
   private passwordConfirmTtlMs(): number { return Number(process.env.NEST_AUTH_PASSWORD_CONFIRM_TTL_SECONDS ?? 10_800) * 1000; }
-  private toAuthenticated(session: AuthSessionEntity): AuthenticatedSession { return { id: session.id, principalType: session.principalType, principalId: session.principalId, issuedAt: session.issuedAt, expiresAt: session.expiresAt, confirmedAt: session.confirmedAt }; }
+  private toAuthenticated(session: AuthSessionEntity): AuthenticatedSession { return { id: session.id, principalType: session.principalType, principalId: session.principalId, issuedAt: session.issuedAt, expiresAt: session.expiresAt, confirmedAt: session.confirmedAt, credentialFingerprint: session.credentialFingerprint, remember: session.remember }; }
 }

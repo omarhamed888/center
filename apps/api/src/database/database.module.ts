@@ -10,7 +10,7 @@ export function createTypeOrmOptions(config: ConfigService): TypeOrmModuleOption
     type: 'mysql', host: config.getOrThrow<string>('NEST_DB_HOST'), port: config.getOrThrow<number>('NEST_DB_PORT'),
     username: config.getOrThrow<string>('NEST_DB_USERNAME'), password: config.getOrThrow<string>('NEST_DB_PASSWORD'),
     database: config.getOrThrow<string>('NEST_DB_DATABASE'), autoLoadEntities: true, synchronize: false,
-    migrationsRun: false, migrations: ['dist/database/migrations/*.js'], ssl: ssl ? { rejectUnauthorized: true } : undefined,
+    migrationsRun: false, migrations: ['dist/database/migrations/*.js'], migrationsTableName: 'nest_migrations', timezone: 'Z', ssl: ssl ? { rejectUnauthorized: true } : undefined,
   };
 }
 
@@ -26,7 +26,7 @@ export class DatabaseReadinessIndicator {
         host: this.config.getOrThrow<string>('NEST_DB_HOST'), port: this.config.getOrThrow<number>('NEST_DB_PORT'),
         user: this.config.getOrThrow<string>('NEST_DB_USERNAME'), password: this.config.getOrThrow<string>('NEST_DB_PASSWORD'),
         database: this.config.getOrThrow<string>('NEST_DB_DATABASE'), connectTimeout: 3000,
-        ssl: this.config.getOrThrow<boolean>('NEST_DB_SSL') ? { rejectUnauthorized: true } : undefined,
+        timezone: 'Z', ssl: this.config.getOrThrow<boolean>('NEST_DB_SSL') ? { rejectUnauthorized: true } : undefined,
       });
       await connection.query('SELECT 1');
       return this.indicator.check(key).up();

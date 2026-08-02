@@ -4,6 +4,7 @@ import { AuthService, AuthenticatedSession } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { PasswordConfirmDto } from './dto/password-confirm.dto';
 import { AuthSessionGuard } from './auth-session.guard';
+import { parseBearerToken } from './bearer-token';
 
 type AuthRequest = Request & { authSession?: AuthenticatedSession };
 
@@ -32,7 +33,8 @@ export class AuthController {
   @Post('logout') @HttpCode(204)
   async logout(@Req() request: Request): Promise<void> {
     const value = request.headers.authorization;
-    if (value?.startsWith('Bearer ')) await this.auth.logout(value.slice(7));
+    const token = parseBearerToken(value);
+    if (token) await this.auth.logout(token);
   }
 
   private requiredSession(request: AuthRequest): AuthenticatedSession {
