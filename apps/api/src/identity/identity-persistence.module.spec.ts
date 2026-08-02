@@ -36,5 +36,10 @@ describe('IdentityPersistenceModule', () => {
     }
     const salary = metadata.columns.find((column) => column.target === TeacherEntity && column.propertyName === 'salary');
     expect(salary?.options).toMatchObject({ type: 'decimal', precision: 8, scale: 2 });
+    expect(metadata.columns.find((column) => column.target === TeacherEntity && column.propertyName === 'address')?.options).toMatchObject({ type: 'varchar', length: 255, nullable: true });
+    expect(metadata.columns.find((column) => column.target === TeacherEntity && column.propertyName === 'employmentType')?.options).toMatchObject({ nullable: true, default: 'full_time' });
+    expect(metadata.columns.find((column) => column.target === StudentEntity && column.propertyName === 'address')?.options).toMatchObject({ type: 'varchar', length: 255, nullable: true });
+    expect(metadata.columns.filter((column) => column.target === ModelHasRoleEntity && column.options.primary).map((column) => column.options.name)).toEqual(['role_id', 'model_id', 'model_type']);
+    expect(metadata.columns.filter((column) => column.target === ModelHasPermissionEntity && column.options.primary).map((column) => column.options.name)).toEqual(['permission_id', 'model_id', 'model_type']);
   });
 });

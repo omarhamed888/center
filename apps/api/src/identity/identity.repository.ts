@@ -31,10 +31,16 @@ export class IdentityRepository {
       this.findCandidates('teacher', this.teachers, identifier),
       this.findCandidates('student', this.students, identifier),
     ]);
+    const ambiguous = candidates.find((matches) => matches.length > 1);
+    if (ambiguous) {
+      this.logger.warn({ event: 'identity_table_ambiguity', type: ambiguous[0].type, count: ambiguous.length }, IdentityRepository.name);
+      return undefined;
+    }
+
     const matched = candidates.flat();
     const types = [...new Set(matched.map((candidate) => candidate.type))];
     if (types.length > 1) {
-      this.logger.warn({ event: 'identity_cross_table_collision', types, count: types.length }, IdentityRepository.name);
+      this.logger.warn({ event: 'identity_cross_table_collision', types, count: matched.length }, IdentityRepository.name);
     }
 
     // Legacy guard precedence is intentional: an inactive earlier match never falls through.
@@ -46,6 +52,7 @@ export class IdentityRepository {
     const rows = await repository.createQueryBuilder('identity')
       .select(['identity.id', 'identity.active'])
       .where('(identity.code COLLATE utf8mb4_unicode_ci = :identifier OR identity.user_name COLLATE utf8mb4_unicode_ci = :identifier)', { identifier })
+      .limit(2)
       .getMany();
     return rows.map((row) => {
       const active = row.active as unknown;

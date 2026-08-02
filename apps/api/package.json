@@ -8,7 +8,8 @@
     "start:dev": "ts-node src/main.ts",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
-    "test:e2e": "jest --config test/jest-e2e.json --runInBand"
+    "test:e2e": "jest --config test/jest-e2e.json --runInBand",
+    "schema:identity": "node -r reflect-metadata -r ts-node/register scripts/assert-identity-schema.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

@@ -13,4 +13,6 @@ Runtime baseline: verified Composer 2.10.2 was installed under a temporary targe
 
 Phase 3 identity foundation: deterministic legacy test settings now require `testing` plus SQLite `:memory:` before feature tests run. Nest has opt-in, read-only mappings for admins/teachers/students and Spatie role/permission pivots; they are not registered when `NEST_DB_ENABLED=false`, never map `users`, make no migrations, and expose no auth endpoint. Lookup keeps admin → teacher → student precedence, soft-delete filtering, explicit activity handling, `utf8mb4_unicode_ci` comparison, and collision logs limited to types/count.
 
+Identity review hardening: PHPUnit forces all test environment values and rejects unsafe process state before boot. Identity lookup limits each source to two rows and fails closed on per-table ambiguity. `npm --prefix apps/api run schema:identity` is explicit opt-in and restricted to the target-only `127.0.0.1:33307/courses_nestjs_dev` database; it verifies entity columns, types, nullability, defaults, collations, and primary-key order without writes.
+
 Next: reconcile individual runtime contracts and start Phase 3 persistence mapping; do not use the source or production database.

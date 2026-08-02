@@ -5,6 +5,7 @@ function repository(rows: Row[]) {
   const query = {
     select: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
     getMany: jest.fn().mockResolvedValue(rows),
   };
   return { createQueryBuilder: jest.fn(() => query), query };
@@ -25,6 +26,7 @@ describe('IdentityRepository', () => {
         '(identity.code COLLATE utf8mb4_unicode_ci = :identifier OR identity.user_name COLLATE utf8mb4_unicode_ci = :identifier)',
         { identifier: 'shared-code' },
       );
+      expect(source.query.limit).toHaveBeenCalledWith(2);
       expect((source.query as Record<string, unknown>).withDeleted).toBeUndefined();
     }
   });
@@ -37,6 +39,23 @@ describe('IdentityRepository', () => {
       { warn: jest.fn() } as any,
     );
     await expect(subject.findActiveByCodeOrUsername('same')).resolves.toBeUndefined();
+  });
+
+  it('fails closed when one identity table has an ambiguous code-or-username match', async () => {
+    const logger = { warn: jest.fn() } as any;
+    const subject = new IdentityRepository(
+      repository([{ id: '1', active: true }, { id: '2', active: true }]) as any,
+      repository([{ id: '3', active: true }]) as any,
+      repository([]) as any,
+      logger,
+    );
+
+    await expect(subject.findActiveByCodeOrUsername('ambiguous')).resolves.toBeUndefined();
+    expect(logger.warn).toHaveBeenCalledWith(
+      { event: 'identity_table_ambiguity', type: 'admin', count: 2 },
+      IdentityRepository.name,
+    );
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('ambiguous');
   });
 
   it('logs collisions with types and count only, never identifier or personal data', async () => {
