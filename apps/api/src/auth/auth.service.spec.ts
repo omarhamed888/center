@@ -13,6 +13,8 @@ function identity(credential: any = { type: 'admin', id: '9007199254740993', act
 }
 
 describe('AuthService', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('verifies a real PHP/Laravel $2y$ bcrypt fixture and stores only a SHA-256 token hash', async () => {
     const sessions = sessionRepository(); const service = new AuthService(sessions, identity(), new InMemoryAuthRateLimitAdapter());
     const result = await service.login('  ADMIN-1 ', 'nest-php-laravel-fixture', false, '127.0.0.1');
@@ -46,14 +48,14 @@ describe('AuthService', () => {
   });
 
   it('checks session and active non-deleted composite principal validity before authenticating', async () => {
-    const valid = { id: 'session-id', principalType: 'teacher', principalId: '2', issuedAt: new Date(), expiresAt: new Date(Date.now() + 60_000), confirmedAt: null, credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false };
+    const valid = { id: 'session-id', principalType: 'teacher', principalId: '2', issuedAt: new Date(), expiresAt: new Date(Date.now() + 60_000), confirmedAt: null, credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false, sessionVersion: 3, authorizationVersion: 4 };
     const sessions = sessionRepository(valid); const identities = identity(); const service = new AuthService(sessions, identities, new InMemoryAuthRateLimitAdapter());
-    await expect(service.authenticate('opaque')).resolves.toMatchObject({ principalType: 'teacher', principalId: '2' });
+    await expect(service.authenticate('opaque')).resolves.toMatchObject({ principalType: 'teacher', principalId: '2', sessionVersion: 3, authorizationVersion: 4 });
     expect(identities.findActiveCredentialByCompositeId).toHaveBeenCalledWith('teacher', '2');
   });
 
   it('fails closed for inactive/deleted or password-changed principals and conditional revoke/expiry races', async () => {
-    const session = { id: 'session-id', principalType: 'admin' as const, principalId: '1', issuedAt: new Date(), expiresAt: new Date(Date.now() + 60_000), confirmedAt: null, credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false };
+    const session = { id: 'session-id', principalType: 'admin' as const, principalId: '1', issuedAt: new Date(), expiresAt: new Date(Date.now() + 60_000), confirmedAt: null, credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false, sessionVersion: 7, authorizationVersion: 9 };
     const deleted = { findActiveCredentialByCompositeId: jest.fn().mockResolvedValue(undefined) } as any; const sessions = sessionRepository(session);
     await expect(new AuthService(sessions, deleted, new InMemoryAuthRateLimitAdapter()).authenticate('opaque')).resolves.toBeUndefined();
     const inactive = identity({ type: 'admin', id: '1', active: false, passwordHash: phpBcryptFixture });
@@ -62,11 +64,13 @@ describe('AuthService', () => {
     await expect(new AuthService(sessionRepository(session), changed, new InMemoryAuthRateLimitAdapter()).authenticate('opaque')).resolves.toBeUndefined();
     const raced = sessionRepository(session); raced.query.execute.mockResolvedValue({ affected: 0 });
     await expect(new AuthService(raced, identity({ type: 'admin', id: '1', active: true, passwordHash: phpBcryptFixture }), new InMemoryAuthRateLimitAdapter()).authenticate('opaque')).resolves.toBeUndefined();
+    expect(raced.query.andWhere).toHaveBeenCalledWith('session_version = :sessionVersion', { sessionVersion: 7 });
+    expect(raced.query.andWhere).toHaveBeenCalledWith('authorization_version = :authorizationVersion', { authorizationVersion: 9 });
   });
 
   it('slides only non-remember idle expiry and rejects future confirmation timestamps', async () => {
     const expiry = new Date(Date.now() + 60_000);
-    const session = { id: 'session-id', principalType: 'admin' as const, principalId: '1', issuedAt: new Date(), expiresAt: expiry, confirmedAt: new Date(Date.now() + 60_000), credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false };
+    const session = { id: 'session-id', principalType: 'admin' as const, principalId: '1', issuedAt: new Date(), expiresAt: expiry, confirmedAt: new Date(Date.now() + 60_000), credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false, sessionVersion: 1, authorizationVersion: 1 };
     const sessions = sessionRepository(session); const service = new AuthService(sessions, identity(), new InMemoryAuthRateLimitAdapter());
     await expect(service.authenticate('opaque')).resolves.toBeDefined();
     expect(sessions.query.set).toHaveBeenCalledWith(expect.objectContaining({ expiresAt: expect.any(Date) }));
@@ -80,7 +84,7 @@ describe('AuthService', () => {
   });
 
   it('stores the actual confirmation time and applies the configured 10,800-second compatibility window', async () => {
-    const session = { id: 's', principalType: 'admin' as const, principalId: '1', issuedAt: new Date(), expiresAt: new Date(Date.now() + 60_000), confirmedAt: null, credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false };
+    const session = { id: 's', principalType: 'admin' as const, principalId: '1', issuedAt: new Date(), expiresAt: new Date(Date.now() + 60_000), confirmedAt: null, credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false, sessionVersion: 1, authorizationVersion: 1 };
     const sessions = sessionRepository(); const service = new AuthService(sessions, identity(), new InMemoryAuthRateLimitAdapter());
     const confirmed = await service.confirmPassword(session, 'nest-php-laravel-fixture');
     expect(confirmed.confirmedAt).toBeInstanceOf(Date);
@@ -90,21 +94,40 @@ describe('AuthService', () => {
   });
 
   it('fails password confirmation when logout or expiry wins the conditional update race', async () => {
-    const session = { id: 's', principalType: 'admin' as const, principalId: '1', issuedAt: new Date(), expiresAt: new Date(Date.now() + 60_000), confirmedAt: null, credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false };
+    const session = { id: 's', principalType: 'admin' as const, principalId: '1', issuedAt: new Date(), expiresAt: new Date(Date.now() + 60_000), confirmedAt: null, credentialFingerprint: require('crypto').createHash('sha256').update(phpBcryptFixture).digest(), remember: false, sessionVersion: 5, authorizationVersion: 6 };
     const sessions = sessionRepository(); sessions.query.execute.mockResolvedValue({ affected: 0 });
     const service = new AuthService(sessions, identity(), new InMemoryAuthRateLimitAdapter());
     await expect(service.confirmPassword(session, 'nest-php-laravel-fixture')).rejects.toEqual(expect.objectContaining({ message: 'Invalid credentials.' }));
     expect(sessions.query.andWhere).toHaveBeenCalledWith('revoked_at IS NULL');
     expect(sessions.query.andWhere).toHaveBeenCalledWith('expires_at > :now', expect.objectContaining({ now: expect.any(Date) }));
+    expect(sessions.query.andWhere).toHaveBeenCalledWith('session_version = :sessionVersion', { sessionVersion: 5 });
+    expect(sessions.query.andWhere).toHaveBeenCalledWith('authorization_version = :authorizationVersion', { authorizationVersion: 6 });
   });
 
-  it('uses one dummy bcrypt comparison for unknown or malformed credentials and clears failures after success', async () => {
-    const limiter = new InMemoryAuthRateLimitAdapter();
-    const malformed = { type: 'admin', id: '1', active: true, passwordHash: 'not-a-bcrypt-hash' };
-    await expect(new AuthService(sessionRepository(), identity(null), limiter).login('unknown', 'bad', false, '127.0.0.1')).rejects.toBeInstanceOf(UnauthorizedException);
-    await expect(new AuthService(sessionRepository(), identity(malformed), limiter).login('malformed', 'bad', false, '127.0.0.1')).rejects.toBeInstanceOf(UnauthorizedException);
-    await expect(new AuthService(sessionRepository(), identity(malformed), limiter).login('malformed-known-dummy', 'nest-php-laravel-fixture', false, '127.0.0.1')).rejects.toBeInstanceOf(UnauthorizedException);
-    await expect(new AuthService(sessionRepository(), identity(), limiter).login('admin', 'nest-php-laravel-fixture', false, '127.0.0.1')).resolves.toMatchObject({ confirmedAt: expect.any(Date) });
+  it.each([
+    ['unknown', null],
+    ['inactive', { type: 'admin', id: '1', active: false, passwordHash: phpBcryptFixture }],
+    ['malformed', { type: 'admin', id: '1', active: true, passwordHash: 'not-a-bcrypt-hash' }],
+    ['invalid-cost', { type: 'admin', id: '1', active: true, passwordHash: `$2y$99$${'A'.repeat(53)}` }],
+  ])('performs one cost-12 dummy comparison and rejects generic %s credentials even if the dummy matches', async (_label, credential) => {
+    const compare = jest.spyOn(require('bcryptjs'), 'compare').mockImplementation(async () => true);
+    const service = new AuthService(sessionRepository(), identity(credential), new InMemoryAuthRateLimitAdapter());
+    await expect(service.login('person', 'known-dummy-password', false, '127.0.0.1')).rejects.toEqual(expect.objectContaining({ message: 'Invalid credentials.' }));
+    expect(compare).toHaveBeenCalledTimes(1);
+    expect(compare.mock.calls[0][1]).toMatch(/^\$2b\$12\$/);
+  });
+
+  it('performs a cost-12 dummy comparison after a credential compare exception and still rejects generically', async () => {
+    const credentialHash = `$2y$12$${'A'.repeat(53)}`;
+    const compare = jest.spyOn(require('bcryptjs'), 'compare')
+      .mockImplementationOnce(async () => { throw new Error('bcrypt failure'); })
+      .mockImplementationOnce(async () => true);
+    const service = new AuthService(sessionRepository(), identity({ type: 'admin', id: '1', active: true, passwordHash: credentialHash }), new InMemoryAuthRateLimitAdapter());
+    await expect(service.login('person', 'known-dummy-password', false, '127.0.0.1')).rejects.toEqual(expect.objectContaining({ message: 'Invalid credentials.' }));
+    expect(compare).toHaveBeenCalledTimes(2);
+    expect(compare.mock.calls[0][1]).toBe(`$2b$12$${'A'.repeat(53)}`);
+    expect(compare.mock.calls[1][1]).toMatch(/^\$2b\$12\$/);
+    expect(compare.mock.calls[1][1]).not.toBe(compare.mock.calls[0][1]);
   });
 
   it('clears the limiter only after the session has been persisted successfully', async () => {
