@@ -25,7 +25,8 @@ function exception(overrides: Partial<PrincipalExceptionSnapshot> = {}): Princip
 }
 
 function decision(overrides: Partial<RoleDecisionSnapshot> = {}): RoleDecisionSnapshot {
-  return { roleId: '10', resourceId: '100', actionId: '200', effect: 'allow', ...overrides };
+  return { roleId: '10', resourceId: '100', actionId: '200', effect: 'allow', resourceStatus: 'active',
+    actionStatus: 'active', resourceActionStatus: 'active', ...overrides };
 }
 
 function input(overrides: Partial<AuthorizationResolverInput> = {}): AuthorizationResolverInput {
@@ -36,7 +37,8 @@ function input(overrides: Partial<AuthorizationResolverInput> = {}): Authorizati
       resourceId: '100', actionId: '200', resourceActionId: '500', resourceStatus: 'active', actionStatus: 'active',
       resourceActionStatus: 'active', applicable: true, requiredScopes: [],
     },
-    resourcePath: ['100', '90', '1'], assignments: [], roleDecisions: [], principalExceptions: [], ...overrides,
+    resourcePath: [{ resourceId: '100', status: 'active' }, { resourceId: '90', status: 'active' }, { resourceId: '1', status: 'active' }],
+    assignments: [], roleDecisions: [], principalExceptions: [], ...overrides,
   };
 }
 
@@ -60,6 +62,15 @@ describe('resolveAuthorization', () => {
       ],
     }));
     expect(result).toMatchObject({ allowed: true, reason: 'allowed_by_role' });
+  });
+
+  it('never authorizes through an inactive ancestor or inactive nearest catalog cell', () => {
+    expect(resolveAuthorization(input({ assignments: [assignment()], roleDecisions: [decision({ resourceId: '1' })],
+      resourcePath: [{ resourceId: '100', status: 'active' }, { resourceId: '90', status: 'inactive' }, { resourceId: '1', status: 'active' }] })))
+      .toMatchObject({ allowed: false, reason: 'target_inactive' });
+    expect(resolveAuthorization(input({ assignments: [assignment()], roleDecisions: [
+      decision({ resourceId: '90', resourceActionStatus: 'inactive' }), decision({ resourceId: '1' }),
+    ] }))).toMatchObject({ allowed: false, reason: 'no_applicable_allow' });
   });
 
   it('applies exact user allow after roles and exact user deny last, without inheritance', () => {
@@ -136,10 +147,35 @@ describe('resolveAuthorization', () => {
 
   it.each([
     { principal: { ...input().principal, principalId: '01' } },
-    { resourcePath: ['100', '90', '100'] },
+    { resourcePath: [{ resourceId: '100', status: 'active' }, { resourceId: '90', status: 'active' }, { resourceId: '100', status: 'active' }] },
     { nowEpochMs: Number.NaN },
     { target: { ...input().target, requiredScopes: [{ scopeDefinitionId: '31', scopeKey: 'Campus', providerKey: 'campus.ids', valueKind: 'uint64' as const, status: 'active' as const }] } },
   ])('fails closed for malformed canonical input', (override) => {
     expect(resolveAuthorization(input(override as Partial<AuthorizationResolverInput>))).toMatchObject({ allowed: false, reason: 'invalid_input' });
+  });
+
+  it('is deterministic at every half-open time boundary and rejects invalid lifecycle ordering', () => {
+    for (const delta of [-1, 0, 1]) {
+      const candidate = assignment({ validFromEpochMs: now, expiresAtEpochMs: now + 1 });
+      const result = resolveAuthorization(input({ nowEpochMs: now + delta, assignments: [candidate], roleDecisions: [decision()] }));
+      expect(result.allowed).toBe(delta >= 0 && delta < 1);
+    }
+    expect(resolveAuthorization(input({ assignments: [assignment({ validFromEpochMs: now, revokedAtEpochMs: now - 1 })], roleDecisions: [decision()] })))
+      .toMatchObject({ allowed: false, reason: 'invalid_input' });
+    const primary = assignment({ assignmentKind: 'primary', jobTitleId: '30', expiresAtEpochMs: now + 10,
+      role: { ...assignment().role, roleKind: 'job_title_primary' },
+      jobTitle: { jobTitleId: '30', principalType: 'admin', primaryRoleId: '10', status: 'active' } });
+    expect(resolveAuthorization(input({ principal: { ...input().principal, primaryJobTitleId: '30' }, assignments: [primary], roleDecisions: [decision()] })))
+      .toMatchObject({ allowed: false, reason: 'invalid_input' });
+  });
+
+  it('fails closed at deterministic cardinality boundaries', () => {
+    const atLimit = Array.from({ length: 64 }, (_, index) => ({ resourceId: String(index + 1), status: 'active' as const })).reverse();
+    atLimit[0] = { resourceId: '100', status: 'active' };
+    expect(resolveAuthorization(input({ resourcePath: atLimit })).reason).toBe('no_applicable_allow');
+    expect(resolveAuthorization(input({ resourcePath: [...atLimit, { resourceId: '999', status: 'active' }] }))).toMatchObject({ allowed: false, reason: 'invalid_input' });
+
+    const decisions = Array.from({ length: 2_049 }, (_, index) => decision({ roleId: String(index + 1) }));
+    expect(resolveAuthorization(input({ roleDecisions: decisions }))).toMatchObject({ allowed: false, reason: 'invalid_input' });
   });
 });

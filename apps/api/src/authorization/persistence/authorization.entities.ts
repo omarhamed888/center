@@ -185,7 +185,9 @@ export class AuthorizationExceptionScopeValueEntity {
 
 @Entity({ name: 'authz_legacy_role_maps' })
 export class AuthorizationLegacyRoleMapEntity {
+  @PrimaryColumn({ name: 'legacy_guard_name', type: 'varchar', length: 64, charset: 'ascii', collation: 'ascii_bin' }) legacyGuardName!: string;
   @PrimaryColumn({ name: 'legacy_role_id', type: 'bigint', unsigned: true }) legacyRoleId!: string;
+  @Column({ name: 'legacy_role_name', type: 'varchar', length: 255, collation: 'utf8mb4_bin' }) legacyRoleName!: string;
   @Column({ name: 'new_role_id', type: 'bigint', unsigned: true }) newRoleId!: string;
   @Column({ name: 'source_fingerprint', type: 'binary', length: 32 }) sourceFingerprint!: Buffer;
   @Column({ name: 'manifest_version', type: 'varchar', length: 64, charset: 'ascii', collation: 'ascii_bin' }) manifestVersion!: string;
@@ -194,7 +196,9 @@ export class AuthorizationLegacyRoleMapEntity {
 
 @Entity({ name: 'authz_legacy_permission_maps' })
 export class AuthorizationLegacyPermissionMapEntity {
+  @PrimaryColumn({ name: 'legacy_guard_name', type: 'varchar', length: 64, charset: 'ascii', collation: 'ascii_bin' }) legacyGuardName!: string;
   @PrimaryColumn({ name: 'legacy_permission_id', type: 'bigint', unsigned: true }) legacyPermissionId!: string;
+  @Column({ name: 'legacy_permission_name', type: 'varchar', length: 255, collation: 'utf8mb4_bin' }) legacyPermissionName!: string;
   @Column({ name: 'resource_action_id', type: 'bigint', unsigned: true }) resourceActionId!: string;
   @Column({ name: 'source_fingerprint', type: 'binary', length: 32 }) sourceFingerprint!: Buffer;
   @Column({ name: 'manifest_version', type: 'varchar', length: 64, charset: 'ascii', collation: 'ascii_bin' }) manifestVersion!: string;

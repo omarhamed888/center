@@ -84,6 +84,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         (table_name = 'authz_assignment_scope_values' AND column_name = 'scope_value') OR
         (table_name = 'authz_roles' AND column_name = 'super_slot') OR
         (table_name = 'authz_principal_role_assignments' AND column_name IN ('open_role_slot','open_primary_slot')) OR
+        (table_name IN ('authz_legacy_role_maps','authz_legacy_permission_maps') AND column_name IN ('legacy_guard_name','legacy_role_name','legacy_permission_name')) OR
         (table_name = 'authz_audit_events' AND column_name = 'occurred_at')) ORDER BY table_name,column_name`, [schema]);
     const normalizedColumns = normalize(columns);
     expect(normalizedColumns.find((row) => row.column_name === 'resource_key')?.collation_name).toBe('ascii_bin');
@@ -92,6 +93,9 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(normalizedColumns.filter((row) => ['super_slot', 'open_role_slot', 'open_primary_slot'].includes(String(row.column_name)))
       .every((row) => String(row.extra).includes('STORED GENERATED'))).toBe(true);
     expect(Number(normalizedColumns.find((row) => row.column_name === 'occurred_at')?.datetime_precision)).toBe(3);
+    expect(normalizedColumns.filter((row) => row.column_name === 'legacy_guard_name').every((row) => row.collation_name === 'ascii_bin')).toBe(true);
+    expect(normalizedColumns.filter((row) => ['legacy_role_name', 'legacy_permission_name'].includes(String(row.column_name)))
+      .every((row) => row.collation_name === 'utf8mb4_bin')).toBe(true);
 
     const [triggers] = await root.query(`SELECT trigger_name FROM information_schema.triggers WHERE trigger_schema = ? ORDER BY trigger_name`, [schema]);
     expect(normalize(triggers).map((row) => String(row.trigger_name)).sort()).toEqual([
@@ -115,10 +119,39 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     const auditId = await scalar(source, `SELECT id value FROM authz_audit_events WHERE event_type = 'append_only.created'`);
     await expect(source.query(`UPDATE authz_audit_events SET event_type = 'changed' WHERE id = ?`, [auditId])).rejects.toThrow('append-only');
     await expect(source.query(`DELETE FROM authz_audit_events WHERE id = ?`, [auditId])).rejects.toThrow('append-only');
+
+    await source.query(`INSERT INTO authz_legacy_role_maps
+      (legacy_guard_name,legacy_role_id,legacy_role_name,new_role_id,source_fingerprint,manifest_version,mapped_at) VALUES
+      ('teacher',2,'Reader',3,UNHEX(SHA2('synthetic',256)),'test.v1',UTC_TIMESTAMP(3)),
+      ('web',9,'Reader Web',3,UNHEX(SHA2('synthetic',256)),'test.v1',UTC_TIMESTAMP(3))`);
+    await source.query(`INSERT INTO authz_legacy_permission_maps
+      (legacy_guard_name,legacy_permission_id,legacy_permission_name,resource_action_id,source_fingerprint,manifest_version,mapped_at) VALUES
+      ('teacher',11,'Read',2,UNHEX(SHA2('synthetic',256)),'test.v1',UTC_TIMESTAMP(3)),
+      ('web',11,'Read Web',2,UNHEX(SHA2('synthetic',256)),'test.v1',UTC_TIMESTAMP(3))`);
+    expect(Number(await scalar(source, 'SELECT COUNT(*) value FROM authz_legacy_role_maps WHERE new_role_id = 3'))).toBe(2);
+    expect(Number(await scalar(source, 'SELECT COUNT(*) value FROM authz_legacy_permission_maps WHERE resource_action_id = 2'))).toBe(2);
+    await expect(source.query(`INSERT INTO authz_legacy_role_maps
+      (legacy_guard_name,legacy_role_id,legacy_role_name,new_role_id,source_fingerprint,manifest_version,mapped_at)
+      VALUES ('teacher',2,'Duplicate',3,UNHEX(SHA2('synthetic',256)),'test.v1',UTC_TIMESTAMP(3))`)).rejects.toThrow();
+  });
+
+  it('enforces non-expiring primary assignments and coherent revocation ordering in MySQL', async () => {
+    await expect(source.query(`INSERT INTO authz_principal_role_assignments
+      (principal_type,principal_id,role_id,assignment_kind,job_title_id,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at)
+      VALUES ('admin',2,1,'primary',1,'2026-01-01','2030-01-01',NULL,NULL,1,UTC_TIMESTAMP(3))`))
+      .rejects.toThrow('authz_assignments_kind_check');
+    await expect(source.query(`INSERT INTO authz_principal_role_assignments
+      (principal_type,principal_id,role_id,assignment_kind,job_title_id,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at)
+      VALUES ('teacher',12,5,'additional',NULL,'2030-01-01',NULL,'2029-01-01','invalid_order',1,UTC_TIMESTAMP(3))`))
+      .rejects.toThrow('authz_assignments_revoke_time_check');
+    await expect(source.query(`INSERT INTO authz_principal_exceptions
+      (principal_type,principal_id,resource_action_id,effect,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at,updated_at)
+      VALUES ('teacher',12,2,'allow','2030-01-01',NULL,'2029-01-01','invalid_order',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`))
+      .rejects.toThrow('authz_exceptions_revoke_time_check');
   });
 
   it('loads a plain persistence snapshot and resolves inherited, scoped access without legacy provenance', async () => {
-    const snapshot = await new AuthorizationSnapshotRepository(source).load('teacher', '11', 'courses', 'update', Date.now());
+    const snapshot = await new AuthorizationSnapshotRepository(source).load('teacher', '11', 'courses', 'update');
     expect(snapshot).not.toBeNull();
     expect(resolveAuthorization(snapshot!)).toEqual({
       allowed: true, reason: 'allowed_by_role',
@@ -127,9 +160,42 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await source.query(`INSERT INTO authz_principal_exceptions
       (principal_type,principal_id,resource_action_id,effect,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at,updated_at)
       VALUES ('teacher',11,3,'deny',UTC_TIMESTAMP(3),NULL,NULL,NULL,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-    const denied = await new AuthorizationSnapshotRepository(source).load('teacher', '11', 'courses', 'update', Date.now());
+    const denied = await new AuthorizationSnapshotRepository(source).load('teacher', '11', 'courses', 'update');
     expect(resolveAuthorization(denied!)).toMatchObject({ allowed: false, reason: 'principal_exception_deny' });
     await source.query(`UPDATE authz_principal_exceptions SET revoked_at = UTC_TIMESTAMP(3), revoke_reason = 'test_cleanup' WHERE principal_type = 'teacher' AND principal_id = 11`);
+  });
+
+  it('blocks inheritance through inactive ancestors and never falls through an inactive nearest decision cell', async () => {
+    const snapshots = new AuthorizationSnapshotRepository(source);
+    expect(resolveAuthorization((await snapshots.load('teacher', '11', 'course.lessons', 'update'))!)).toMatchObject({ allowed: true });
+    try {
+      await source.query(`UPDATE authz_resources SET status = 'inactive' WHERE id = 2`);
+      expect(resolveAuthorization((await snapshots.load('teacher', '11', 'course.lessons', 'update'))!))
+        .toMatchObject({ allowed: false, reason: 'target_inactive' });
+    } finally { await source.query(`UPDATE authz_resources SET status = 'active' WHERE id = 2`); }
+
+    try {
+      await source.query(`UPDATE authz_resource_actions SET status = 'inactive' WHERE id = 3`);
+      expect(resolveAuthorization((await snapshots.load('teacher', '11', 'course.lessons', 'update'))!))
+        .toMatchObject({ allowed: false, reason: 'no_applicable_allow' });
+    } finally { await source.query(`UPDATE authz_resource_actions SET status = 'active' WHERE id = 3`); }
+  });
+
+  it('accepts 64 required scopes and fails closed when the sentinel 65th scope exists', async () => {
+    await source.query(`INSERT INTO authz_actions (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at)
+      VALUES (3,'boundary','Boundary','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    await source.query(`INSERT INTO authz_resource_actions (id,resource_id,action_id,permission_key,status,row_version,created_at,updated_at)
+      VALUES (6,3,3,'course.lessons:boundary','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    const definitions = Array.from({ length: 65 }, (_, index) => [String(index + 100), `boundary_${index}`, `boundary.provider_${index}`]);
+    await source.query(`INSERT INTO authz_scope_definitions
+      (id,scope_key,provider_key,value_kind,status,row_version,created_at,updated_at) VALUES
+      ${definitions.map(() => "(?,?,?,'uint64','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))").join(',')}`, definitions.flat());
+    await source.query(`INSERT INTO authz_resource_action_scopes (resource_action_id,scope_definition_id) VALUES
+      ${definitions.slice(0, 64).map(() => '(6,?)').join(',')}`, definitions.slice(0, 64).map(([id]) => id));
+    const snapshots = new AuthorizationSnapshotRepository(source);
+    await expect(snapshots.load('teacher', '11', 'course.lessons', 'boundary')).resolves.not.toBeNull();
+    await source.query('INSERT INTO authz_resource_action_scopes (resource_action_id,scope_definition_id) VALUES (6,164)');
+    await expect(snapshots.load('teacher', '11', 'course.lessons', 'boundary')).resolves.toBeNull();
   });
 
   it('changes a primary job title atomically, revokes the prior derived assignment, bumps versions, audits, and evicts after commit', async () => {
@@ -198,6 +264,35 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     } finally { await second.destroy(); }
   });
 
+  it('derives every affected assignee scope under lock and rejects partial or empty broadening impact', async () => {
+    const restrictedAuthority: AuthorizationMutationAuthorityPort = {
+      recompute: async () => ({
+        allowed: true,
+        actorScopePlan: [{ dimensions: [
+          { scopeKey: 'campus', providerKey: 'campus.ids', values: ['7'] },
+          { scopeKey: 'principal_id', providerKey: 'authz.principal.ids', values: ['11'] },
+          { scopeKey: 'principal_type', providerKey: 'authz.principal.types', values: ['teacher'] },
+        ] }],
+      }),
+    };
+    const service = transactionService(source, undefined, restrictedAuthority);
+    let globalVersion = await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1');
+    const roleVersion = await scalar(source, 'SELECT row_version value FROM authz_roles WHERE id = 3');
+    await expect(service.setRoleDecision({ actor: { principalType: 'admin', principalId: '2' }, roleId: '3',
+      resourceActionId: '4', effect: 'allow', expectedGlobalVersion: globalVersion, expectedRoleVersion: roleVersion,
+      reasonCode: 'test_multi_assignee_scope' })).rejects.toMatchObject({ code: 'scope_escalation' });
+    expect(await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1')).toBe(globalVersion);
+    expect(Number(await scalar(source, 'SELECT COUNT(*) value FROM authz_role_decisions WHERE role_id = 3 AND resource_action_id = 4'))).toBe(0);
+
+    globalVersion = await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1');
+    const unassignedRoleVersion = await scalar(source, 'SELECT row_version value FROM authz_roles WHERE id = 5');
+    await expect(service.setRoleDecision({ actor: { principalType: 'admin', principalId: '2' }, roleId: '5',
+      resourceActionId: '2', effect: 'allow', expectedGlobalVersion: globalVersion, expectedRoleVersion: unassignedRoleVersion,
+      reasonCode: 'test_empty_impact' })).rejects.toMatchObject({ code: 'scope_escalation' });
+    expect(await scalar(source, 'SELECT global_version value FROM authz_system_state WHERE singleton_id = 1')).toBe(globalVersion);
+    expect(Number(await scalar(source, 'SELECT COUNT(*) value FROM authz_role_decisions WHERE role_id = 5 AND resource_action_id = 2'))).toBe(0);
+  });
+
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
     const legacyBefore = await legacySurface(source);
     await source.undoLastMigration({ transaction: 'all' });
@@ -246,23 +341,28 @@ function assertExactDockerTarget(): void {
 
 async function seedSyntheticAuthorizationCatalog(source: DataSource): Promise<void> {
   await source.query(`INSERT INTO authz_resources (id,resource_key,parent_resource_id,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
-    (1,'root',NULL,'Root','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(2,'courses',1,'Courses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (1,1,0),(2,2,0),(1,2,1)`);
+    (1,'root',NULL,'Root','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (2,'courses',1,'Courses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (3,'course.lessons',2,'Course lessons','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (1,1,0),(2,2,0),(1,2,1),(3,3,0),(2,3,1),(1,3,2)`);
   await source.query(`INSERT INTO authz_actions (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (1,'read','Read','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(2,'update','Update','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_resource_actions (id,resource_id,action_id,permission_key,status,row_version,created_at,updated_at) VALUES
     (1,1,1,'root:read','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (2,2,1,'courses:read','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (3,2,2,'courses:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (3,2,2,'courses:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (4,3,2,'course.lessons:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (5,1,2,'root:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_scope_definitions (id,scope_key,provider_key,value_kind,status,row_version,created_at,updated_at)
     VALUES (1,'campus','campus.ids','uint64','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_action_scopes VALUES (3,1)`);
+  await source.query(`INSERT INTO authz_resource_action_scopes VALUES (3,1),(4,1)`);
   await source.query(`INSERT INTO authz_roles
     (id,role_key,principal_type,display_name,role_kind,status,valid_from,expires_at,is_super_administrator,is_protected,row_version,created_at,updated_at) VALUES
     (1,'admin.super','admin','Super','job_title_primary','active','2020-01-01',NULL,1,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (2,'teacher.base','teacher','Teacher','job_title_primary','active','2020-01-01',NULL,0,0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (3,'teacher.reader','teacher','Reader','additional','active','2020-01-01',NULL,0,0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (4,'teacher.lead','teacher','Lead','job_title_primary','active','2020-01-01',NULL,0,0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (4,'teacher.lead','teacher','Lead','job_title_primary','active','2020-01-01',NULL,0,0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (5,'teacher.unassigned','teacher','Unassigned','additional','active','2020-01-01',NULL,0,0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_job_titles (id,job_title_key,principal_type,display_name,primary_role_id,status,is_protected,row_version,created_at,updated_at) VALUES
     (1,'admin.super','admin','Super',1,'active',1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (2,'teacher.base','teacher','Teacher',2,'active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -270,19 +370,26 @@ async function seedSyntheticAuthorizationCatalog(source: DataSource): Promise<vo
   await source.query(`INSERT INTO authz_principals
     (principal_type,principal_id,primary_job_title_id,authorization_status,is_protected,authorization_version,row_version,created_at,updated_at) VALUES
     ('admin',1,1,'active',1,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),('admin',2,NULL,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    ('teacher',10,2,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),('teacher',11,NULL,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    ('teacher',10,2,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),('teacher',11,NULL,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    ('teacher',12,NULL,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_principal_role_assignments
     (id,principal_type,principal_id,role_id,assignment_kind,job_title_id,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at) VALUES
     (1,'admin',1,1,'primary',1,'2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3)),
     (2,'teacher',10,2,'primary',2,'2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3)),
-    (3,'teacher',11,3,'additional',NULL,'2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3))`);
+    (3,'teacher',11,3,'additional',NULL,'2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3)),
+    (4,'teacher',12,3,'additional',NULL,'2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
-    (1,1,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(2,2,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(3,3,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_assignment_scope_values VALUES (3,1,'7')`);
+    (1,1,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(1,5,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (2,2,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (3,3,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(3,5,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_assignment_scope_values VALUES (3,1,'7'),(4,1,'8')`);
 }
 
-function transactionService(source: DataSource, cache = { evictPrincipal: async () => undefined }): AuthorizationTransactionService {
-  const authority: AuthorizationMutationAuthorityPort = { recompute: async () => ({ allowed: true, actorScopePlan: [{ dimensions: [] }] }) };
+function transactionService(
+  source: DataSource,
+  cache = { evictPrincipal: async () => undefined },
+  authority: AuthorizationMutationAuthorityPort = { recompute: async () => ({ allowed: true, actorScopePlan: [{ dimensions: [] }] }) },
+): AuthorizationTransactionService {
   return new AuthorizationTransactionService(source, new AuthorizationAuditWriter(), authority, cache);
 }
 

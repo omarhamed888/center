@@ -50,6 +50,14 @@ export interface RoleDecisionSnapshot {
   readonly resourceId: string;
   readonly actionId: string;
   readonly effect: AuthorizationEffect;
+  readonly resourceStatus: 'active' | 'inactive';
+  readonly actionStatus: 'active' | 'inactive';
+  readonly resourceActionStatus: 'active' | 'inactive';
+}
+
+export interface ResourcePathNodeSnapshot {
+  readonly resourceId: string;
+  readonly status: 'active' | 'inactive';
 }
 
 export interface PrincipalExceptionSnapshot {
@@ -83,7 +91,7 @@ export interface AuthorizationResolverInput {
     readonly requiredScopes: readonly ScopeDefinitionSnapshot[];
   };
   /** Ordered strictly from the target resource to the root. */
-  readonly resourcePath: readonly string[];
+  readonly resourcePath: readonly ResourcePathNodeSnapshot[];
   readonly assignments: readonly AuthorizationAssignmentSnapshot[];
   readonly roleDecisions: readonly RoleDecisionSnapshot[];
   readonly principalExceptions: readonly PrincipalExceptionSnapshot[];

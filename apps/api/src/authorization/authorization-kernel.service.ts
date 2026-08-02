@@ -7,8 +7,8 @@ import { AuthorizationSnapshotRepository } from './persistence/authorization-sna
 export class AuthorizationKernelService {
   constructor(private readonly snapshots: AuthorizationSnapshotRepository) {}
 
-  async resolve(principalType: PrincipalType, principalId: string, resourceKey: string, actionKey: string, nowEpochMs: number) {
-    const snapshot = await this.snapshots.load(principalType, principalId, resourceKey, actionKey, nowEpochMs);
+  async resolve(principalType: PrincipalType, principalId: string, resourceKey: string, actionKey: string) {
+    const snapshot = await this.snapshots.load(principalType, principalId, resourceKey, actionKey);
     return snapshot === null
       ? { allowed: false as const, reason: 'invalid_input' as const, scopePlan: { contributions: [] as const } }
       : resolveAuthorization(snapshot);

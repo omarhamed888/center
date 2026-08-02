@@ -9,10 +9,12 @@ import type {
 } from './authorization.types';
 
 const MAX_UINT64 = 18_446_744_073_709_551_615n;
-const MAX_PATH_LENGTH = 64;
-const MAX_INPUT_ROWS = 2_048;
-const MAX_CONTRIBUTIONS = 64;
-const MAX_VALUES_PER_DIMENSION = 128;
+export const AUTHORIZATION_RESOLVER_LIMITS = Object.freeze({
+  pathLength: 64,
+  inputRows: 2_048,
+  contributions: 64,
+  valuesPerDimension: 128,
+});
 const stableKeyPattern = /^[a-z][a-z0-9_.-]{0,127}$/;
 const scopeKeyPattern = /^[a-z][a-z0-9_.-]{0,95}$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -46,17 +48,21 @@ function inputIsStructurallyValid(input: AuthorizationResolverInput): boolean {
   if (!Number.isSafeInteger(input.nowEpochMs) || input.nowEpochMs < 0) return false;
   if (!validId(input.principal.principalId) || !validId(input.target.resourceId)
     || !validId(input.target.actionId) || !validId(input.target.resourceActionId)) return false;
-  if (input.resourcePath.length === 0 || input.resourcePath.length > MAX_PATH_LENGTH
-    || input.resourcePath[0] !== input.target.resourceId
-    || new Set(input.resourcePath).size !== input.resourcePath.length
-    || input.resourcePath.some((id) => !validId(id))) return false;
-  if (input.assignments.length > MAX_INPUT_ROWS || input.roleDecisions.length > MAX_INPUT_ROWS
-    || input.principalExceptions.length > MAX_INPUT_ROWS || input.target.requiredScopes.length > MAX_PATH_LENGTH) return false;
+  const pathIds = input.resourcePath.map((node) => node.resourceId);
+  if (input.resourcePath.length === 0 || input.resourcePath.length > AUTHORIZATION_RESOLVER_LIMITS.pathLength
+    || input.resourcePath[0].resourceId !== input.target.resourceId
+    || new Set(pathIds).size !== input.resourcePath.length
+    || input.resourcePath.some((node) => !validId(node.resourceId) || !['active', 'inactive'].includes(node.status))) return false;
+  if (input.assignments.length > AUTHORIZATION_RESOLVER_LIMITS.inputRows
+    || input.roleDecisions.length > AUTHORIZATION_RESOLVER_LIMITS.inputRows
+    || input.principalExceptions.length > AUTHORIZATION_RESOLVER_LIMITS.inputRows
+    || input.target.requiredScopes.length > AUTHORIZATION_RESOLVER_LIMITS.pathLength) return false;
 
   const scopeIds = new Set<string>();
   for (const scope of input.target.requiredScopes) {
     if (!validId(scope.scopeDefinitionId) || !scopeKeyPattern.test(scope.scopeKey)
-      || !stableKeyPattern.test(scope.providerKey)
+      || !stableKeyPattern.test(scope.providerKey) || !['uint64', 'uuid', 'ascii_key'].includes(scope.valueKind)
+      || !['active', 'inactive'].includes(scope.status)
       || scopeIds.has(scope.scopeDefinitionId)) return false;
     scopeIds.add(scope.scopeDefinitionId);
   }
@@ -67,7 +73,14 @@ function inputIsStructurallyValid(input: AuthorizationResolverInput): boolean {
       || !validId(assignment.role.roleId) || assignment.roleId !== assignment.role.roleId
       || !validTime(assignment.validFromEpochMs) || !validTime(assignment.expiresAtEpochMs)
       || !validTime(assignment.revokedAtEpochMs) || !validTime(assignment.role.validFromEpochMs)
-      || !validTime(assignment.role.expiresAtEpochMs) || assignment.scopeValues.length > MAX_INPUT_ROWS
+      || !validTime(assignment.role.expiresAtEpochMs) || assignment.scopeValues.length > AUTHORIZATION_RESOLVER_LIMITS.inputRows
+      || (assignment.expiresAtEpochMs !== null && assignment.expiresAtEpochMs <= assignment.validFromEpochMs)
+      || (assignment.role.expiresAtEpochMs !== null && assignment.role.expiresAtEpochMs <= assignment.role.validFromEpochMs)
+      || (assignment.revokedAtEpochMs !== null && assignment.revokedAtEpochMs < assignment.validFromEpochMs)
+      || (assignment.assignmentKind === 'primary' && assignment.expiresAtEpochMs !== null)
+      || !['primary', 'additional'].includes(assignment.assignmentKind)
+      || !['job_title_primary', 'additional'].includes(assignment.role.roleKind)
+      || !['active', 'inactive'].includes(assignment.role.status)
       || assignmentIds.has(assignment.assignmentId)) return false;
     assignmentIds.add(assignment.assignmentId);
     if (assignment.jobTitleId !== null && !validId(assignment.jobTitleId)) return false;
@@ -77,14 +90,21 @@ function inputIsStructurallyValid(input: AuthorizationResolverInput): boolean {
   const decisionKeys = new Set<string>();
   for (const decision of input.roleDecisions) {
     const key = `${decision.roleId}:${decision.resourceId}:${decision.actionId}`;
-    if (!validId(decision.roleId) || !validId(decision.resourceId) || !validId(decision.actionId) || decisionKeys.has(key)) return false;
+    if (!validId(decision.roleId) || !validId(decision.resourceId) || !validId(decision.actionId) || decisionKeys.has(key)
+      || !['allow', 'deny'].includes(decision.effect)
+      || !['active', 'inactive'].includes(decision.resourceStatus)
+      || !['active', 'inactive'].includes(decision.actionStatus)
+      || !['active', 'inactive'].includes(decision.resourceActionStatus)) return false;
     decisionKeys.add(key);
   }
   const exceptionIds = new Set<string>();
   for (const exception of input.principalExceptions) {
     if (!validId(exception.exceptionId) || !validId(exception.principalId) || !validId(exception.resourceActionId)
       || !validTime(exception.validFromEpochMs) || !validTime(exception.expiresAtEpochMs)
-      || !validTime(exception.revokedAtEpochMs) || exception.scopeValues.length > MAX_INPUT_ROWS
+      || !validTime(exception.revokedAtEpochMs) || exception.scopeValues.length > AUTHORIZATION_RESOLVER_LIMITS.inputRows
+      || (exception.expiresAtEpochMs !== null && exception.expiresAtEpochMs <= exception.validFromEpochMs)
+      || (exception.revokedAtEpochMs !== null && exception.revokedAtEpochMs < exception.validFromEpochMs)
+      || !['allow', 'deny'].includes(exception.effect)
       || exceptionIds.has(exception.exceptionId)) return false;
     exceptionIds.add(exception.exceptionId);
   }
@@ -129,7 +149,7 @@ function contributionFor(
         && candidate.scopeKey === definition.scopeKey && candidate.providerKey === definition.providerKey)
       .map((candidate) => candidate.value))]
       .sort();
-    if (matches.length === 0 || matches.length > MAX_VALUES_PER_DIMENSION
+    if (matches.length === 0 || matches.length > AUTHORIZATION_RESOLVER_LIMITS.valuesPerDimension
       || matches.some((value) => !validScopeValue(definition.valueKind, value))) return null;
     return { scopeKey: definition.scopeKey, providerKey: definition.providerKey, values: matches };
   });
@@ -143,7 +163,7 @@ function contributionFor(
 function canonicalContributions(contributions: readonly ScopeContributionPlan[]): readonly ScopeContributionPlan[] | null {
   const keyed = new Map<string, ScopeContributionPlan>();
   for (const contribution of contributions) keyed.set(JSON.stringify(contribution), contribution);
-  if (keyed.size > MAX_CONTRIBUTIONS) return null;
+  if (keyed.size > AUTHORIZATION_RESOLVER_LIMITS.contributions) return null;
   return [...keyed.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([, contribution]) => contribution);
 }
 
@@ -155,13 +175,14 @@ export function resolveAuthorization(input: AuthorizationResolverInput): Authori
   if (!inputIsStructurallyValid(input)) return deny('invalid_input');
   if (input.principal.authorizationStatus !== 'active') return deny('principal_suspended');
   if (input.target.resourceStatus !== 'active' || input.target.actionStatus !== 'active'
-    || input.target.resourceActionStatus !== 'active' || input.target.requiredScopes.some((scope) => scope.status !== 'active')) return deny('target_inactive');
+    || input.target.resourceActionStatus !== 'active' || input.target.requiredScopes.some((scope) => scope.status !== 'active')
+    || input.resourcePath.some((node) => node.status !== 'active')) return deny('target_inactive');
   if (!input.target.applicable) return deny('action_not_applicable');
 
   const activeExceptions = input.principalExceptions.filter((exception) => exceptionIsActive(input, exception));
   if (activeExceptions.some((exception) => exception.effect === 'deny')) return deny('principal_exception_deny');
 
-  const pathRank = new Map(input.resourcePath.map((resourceId, index) => [resourceId, index]));
+  const pathRank = new Map(input.resourcePath.map((node, index) => [node.resourceId, index]));
   const roleContributions: ScopeContributionPlan[] = [];
   let hadApplicableAllow = false;
   for (const assignment of input.assignments.filter((candidate) => assignmentIsActive(input, candidate))) {
@@ -169,7 +190,8 @@ export function resolveAuthorization(input: AuthorizationResolverInput): Authori
       .filter((decision) => decision.roleId === assignment.roleId && decision.actionId === input.target.actionId
         && pathRank.has(decision.resourceId))
       .sort((left, right) => (pathRank.get(left.resourceId) as number) - (pathRank.get(right.resourceId) as number))[0];
-    if (nearestDecision?.effect !== 'allow') continue;
+    if (nearestDecision?.effect !== 'allow' || nearestDecision.resourceStatus !== 'active'
+      || nearestDecision.actionStatus !== 'active' || nearestDecision.resourceActionStatus !== 'active') continue;
     hadApplicableAllow = true;
     const contribution = contributionFor(input.target.requiredScopes, assignment.scopeValues);
     if (contribution !== null) roleContributions.push(contribution);

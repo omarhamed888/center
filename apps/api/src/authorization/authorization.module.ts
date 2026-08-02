@@ -5,7 +5,7 @@ import { AUTHORIZATION_VERSION_CACHE, NoopAuthorizationVersionCache } from './ca
 import { AuthorizationKernelService } from './authorization-kernel.service';
 import {
   AUTHORIZATION_MUTATION_AUTHORITY,
-  DenyAllAuthorizationMutationAuthority,
+  DatabaseAuthorizationMutationAuthority,
 } from './mutation/authorization-mutation-authority.port';
 import { AuthorizationTransactionService } from './mutation/authorization-transaction.service';
 import { authorizationEntities } from './persistence/authorization.entities';
@@ -19,7 +19,7 @@ import { AuthorizationSnapshotRepository } from './persistence/authorization-sna
     AuthorizationAuditWriter,
     AuthorizationTransactionService,
     AuthorizationKernelService,
-    { provide: AUTHORIZATION_MUTATION_AUTHORITY, useClass: DenyAllAuthorizationMutationAuthority },
+    { provide: AUTHORIZATION_MUTATION_AUTHORITY, useClass: DatabaseAuthorizationMutationAuthority },
     { provide: AUTHORIZATION_VERSION_CACHE, useClass: NoopAuthorizationVersionCache },
   ],
   exports: [AuthorizationKernelService],

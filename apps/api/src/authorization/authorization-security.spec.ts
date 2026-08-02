@@ -1,4 +1,4 @@
-import { sanitizeAuditMetadata } from './audit/authorization-audit.writer';
+import { assertValidAuditIdentifiers, sanitizeAuditPayload } from './audit/authorization-audit.writer';
 import { authorizationCacheKey } from './cache/authorization-version-cache.port';
 import { ScopeContributionPlan } from './domain/authorization.types';
 import { scopePlanIsSubset } from './mutation/authorization-mutation-authority.port';
@@ -8,12 +8,18 @@ describe('authorization security helpers', () => {
     expect(authorizationCacheKey('9', 'teacher', '42', '7')).toBe('authz:9:teacher:42:7');
   });
 
-  it('allowlists metadata and removes token, cookie, network, and PII-shaped fields recursively', () => {
-    expect(sanitizeAuditMetadata({
-      operation: 'set_role', changedFields: ['effect'], count: 1,
-      accessToken: 'never', email: 'never', arbitrary: 'never',
-      scopeKeys: [{ key: 'campus', cookie: 'never', ip_address: 'never' }],
-    })).toEqual({ operation: 'set_role', changedFields: ['effect'], count: 1, scopeKeys: [{ key: 'campus' }] });
+  it('uses per-event allowlists and rejects every non-allowlisted before/after/metadata field', () => {
+    expect(sanitizeAuditPayload('role_decision.set', 'metadata', { operation: 'set_role_decision', count: 1 }))
+      .toEqual({ operation: 'set_role_decision', count: 1 });
+    expect(() => sanitizeAuditPayload('role_decision.set', 'metadata', { operation: 'set_role', accessToken: 'never' })).toThrow('non-allowlisted');
+    expect(() => sanitizeAuditPayload('primary_job_title.changed', 'before', { email: 'never' })).toThrow('non-allowlisted');
+    expect(() => sanitizeAuditPayload('unknown.event', 'metadata', {})).toThrow('Unsupported');
+  });
+
+  it('strictly validates bounded reason and request identifiers', () => {
+    expect(() => assertValidAuditIdentifiers('approved_change.v1', 'req-123:abc')).not.toThrow();
+    expect(() => assertValidAuditIdentifiers('contains space')).toThrow('reasonCode');
+    expect(() => assertValidAuditIdentifiers('ok', `r${'x'.repeat(128)}`)).toThrow('requestId');
   });
 
   it('accepts only requested DNF contributions covered by an actor contribution', () => {

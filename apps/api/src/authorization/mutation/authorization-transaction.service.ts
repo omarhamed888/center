@@ -1,22 +1,26 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { DataSource, QueryRunner } from 'typeorm';
-import { AuthorizationAuditWriter } from '../audit/authorization-audit.writer';
+import { assertValidAuditIdentifiers, AuthorizationAuditWriter } from '../audit/authorization-audit.writer';
 import { AUTHORIZATION_VERSION_CACHE, AuthorizationVersionCachePort } from '../cache/authorization-version-cache.port';
-import type { PrincipalType, ScopeContributionPlan } from '../domain/authorization.types';
+import { AUTHORIZATION_RESOLVER_LIMITS } from '../domain/authorization-resolver';
+import type { PrincipalType, ScopeContributionPlan, ScopeDimensionPlan } from '../domain/authorization.types';
 import {
   AUTHORIZATION_MUTATION_AUTHORITY,
   AuthorizationMutationAuthorityPort,
+  AuthorizationMutationOperation,
   scopePlanIsSubset,
 } from './authorization-mutation-authority.port';
 
-const MAX_AFFECTED_PRINCIPALS = 100;
+const MAX_AFFECTED_PRINCIPALS = AUTHORIZATION_RESOLVER_LIMITS.contributions;
+const canonicalId = /^[1-9][0-9]*$/;
+const MAX_UINT64 = 18_446_744_073_709_551_615n;
 type PrincipalRef = { principalType: PrincipalType; principalId: string };
 type Raw = Record<string, unknown>;
 
 export class AuthorizationMutationError extends Error {
   constructor(readonly code: 'not_authorized' | 'scope_escalation' | 'version_conflict' | 'protected_target'
-  | 'self_lockout' | 'last_super_administrator' | 'fanout_limit' | 'not_found' | 'invalid_target') {
+  | 'self_lockout' | 'last_super_administrator' | 'fanout_limit' | 'not_found' | 'invalid_target' | 'invalid_command') {
     super(code);
   }
 }
@@ -26,7 +30,6 @@ interface MutationBase {
   readonly expectedGlobalVersion: string;
   readonly reasonCode: string;
   readonly requestId?: string;
-  readonly requestedScopePlan?: readonly ScopeContributionPlan[];
 }
 
 export interface ChangePrimaryJobTitleCommand extends MutationBase {
@@ -63,6 +66,7 @@ export class AuthorizationTransactionService {
   ) {}
 
   async changePrimaryJobTitle(command: ChangePrimaryJobTitleCommand): Promise<void> {
+    this.validateBase(command, [command.subject, command.actor], [command.newJobTitleId, command.expectedPrincipalVersion]);
     const runner = await this.begin();
     let committed = false;
     try {
@@ -74,7 +78,9 @@ export class AuthorizationTransactionService {
       if (this.samePrincipal(command.actor, command.subject)) throw new AuthorizationMutationError('self_lockout');
 
       const preAssignments = await runner.query(`SELECT role_id FROM authz_principal_role_assignments
-        WHERE principal_type = ? AND principal_id = ? AND revoked_at IS NULL ORDER BY id`, [command.subject.principalType, command.subject.principalId]) as Raw[];
+        WHERE principal_type = ? AND principal_id = ? AND revoked_at IS NULL ORDER BY id LIMIT ${MAX_AFFECTED_PRINCIPALS + 1}`,
+      [command.subject.principalType, command.subject.principalId]) as Raw[];
+      if (preAssignments.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
       const jobTitleIds = [...new Set([subject.primary_job_title_id, command.newJobTitleId].filter((id) => id !== null).map(String))].sort(this.numericSort);
       const jobTitles = await runner.query(`SELECT * FROM authz_job_titles WHERE id IN (${jobTitleIds.map(() => '?').join(',')}) ORDER BY id FOR UPDATE`, jobTitleIds) as Raw[];
       const newJobTitle = jobTitles.find((row) => String(row.id) === command.newJobTitleId);
@@ -85,33 +91,42 @@ export class AuthorizationTransactionService {
       const roleIds = [...new Set([...preAssignments.map((row) => String(row.role_id)), roleId])].sort(this.numericSort);
       const roles = await runner.query(`SELECT * FROM authz_roles WHERE id IN (${roleIds.map(() => '?').join(',')}) ORDER BY id FOR UPDATE`, roleIds) as Raw[];
       const newRole = roles.find((row) => String(row.id) === roleId);
-      if (!newRole || newRole.status !== 'active' || newRole.role_kind !== 'job_title_primary') {
+      if (!newRole || newRole.status !== 'active' || newRole.role_kind !== 'job_title_primary'
+        || newRole.expires_at !== null || new Date(newRole.valid_from as string | Date) > state.occurredAt) {
         throw new AuthorizationMutationError('invalid_target');
       }
       const assignments = await runner.query(`SELECT a.*, r.is_super_administrator FROM authz_principal_role_assignments a
-        JOIN authz_roles r ON r.id = a.role_id WHERE a.principal_type = ? AND a.principal_id = ? ORDER BY a.id FOR UPDATE`,
-      [command.subject.principalType, command.subject.principalId]) as Raw[];
-      await runner.query(`SELECT id FROM authz_principal_exceptions WHERE principal_type = ? AND principal_id = ? ORDER BY id FOR UPDATE`,
-      [command.subject.principalType, command.subject.principalId]);
+        JOIN authz_roles r ON r.id = a.role_id WHERE a.principal_type = ? AND a.principal_id = ? AND a.revoked_at IS NULL
+        ORDER BY a.id LIMIT ${MAX_AFFECTED_PRINCIPALS + 1} FOR UPDATE`, [command.subject.principalType, command.subject.principalId]) as Raw[];
+      if (assignments.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
+      const exceptionRows = await runner.query(`SELECT id FROM authz_principal_exceptions WHERE principal_type = ? AND principal_id = ?
+        AND revoked_at IS NULL AND valid_from <= ? AND (expires_at IS NULL OR expires_at > ?)
+        ORDER BY id LIMIT ${MAX_AFFECTED_PRINCIPALS + 1} FOR UPDATE`,
+      [command.subject.principalType, command.subject.principalId, state.occurredAt, state.occurredAt]) as Raw[];
+      if (exceptionRows.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
 
-      await this.assertAuthority(runner, command, 'change_primary_job_title', command.subject, `job_title:${command.newJobTitleId}`);
-      const occurredAt = state.occurredAt;
-      const previousPrimary = assignments.find((row) => row.assignment_kind === 'primary' && row.revoked_at === null);
+      const impact = [this.principalImpact(command.subject)];
+      await this.assertAuthority(runner, command, 'change_primary_job_title', command.subject,
+        `job_title:${command.newJobTitleId}`, state.occurredAt, impact, true);
+      const previousPrimary = assignments.find((row) => row.assignment_kind === 'primary');
+      if (subject.primary_job_title_id !== null && (!previousPrimary
+        || String(previousPrimary.job_title_id) !== String(subject.primary_job_title_id)
+        || new Date(previousPrimary.valid_from as string | Date) > state.occurredAt)) throw new AuthorizationMutationError('invalid_target');
       const replacingSuper = Boolean(previousPrimary?.is_super_administrator) && !Boolean(newRole.is_super_administrator);
-      if (replacingSuper) await this.assertAnotherSuperAdministrator(runner, command.subject, occurredAt);
+      if (replacingSuper) await this.assertAnotherSuperAdministrator(runner, command.subject, state.occurredAt);
 
       if (previousPrimary) await runner.query(`UPDATE authz_principal_role_assignments SET revoked_at = ?, revoke_reason = ?, row_version = row_version + 1 WHERE id = ?`,
-      [occurredAt, command.reasonCode, previousPrimary.id]);
+      [state.occurredAt, command.reasonCode, previousPrimary.id]);
       await runner.query(`INSERT INTO authz_principal_role_assignments
         (principal_type,principal_id,role_id,assignment_kind,job_title_id,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at)
         VALUES (?,?,?,'primary',?,?,NULL,NULL,NULL,1,?)`,
-      [command.subject.principalType, command.subject.principalId, roleId, command.newJobTitleId, occurredAt, occurredAt]);
+      [command.subject.principalType, command.subject.principalId, roleId, command.newJobTitleId, state.occurredAt, state.occurredAt]);
       await runner.query(`UPDATE authz_principals SET primary_job_title_id = ?, authorization_version = authorization_version + 1,
         row_version = row_version + 1, updated_at = ? WHERE principal_type = ? AND principal_id = ?`,
-      [command.newJobTitleId, occurredAt, command.subject.principalType, command.subject.principalId]);
-      await this.bumpGlobal(runner, occurredAt);
+      [command.newJobTitleId, state.occurredAt, command.subject.principalType, command.subject.principalId]);
+      await this.bumpGlobal(runner, state.occurredAt);
       await this.audit.append(runner, {
-        transactionId: state.transactionId, occurredAt, category: 'authorization.mutation', eventType: 'primary_job_title.changed', outcome: 'succeeded',
+        transactionId: state.transactionId, occurredAt: state.occurredAt, category: 'authorization.mutation', eventType: 'primary_job_title.changed', outcome: 'succeeded',
         actor: command.actor, subject: command.subject, targetType: 'job_title', targetKey: command.newJobTitleId,
         reasonCode: command.reasonCode, requestId: command.requestId,
         beforeState: { primaryJobTitleId: subject.primary_job_title_id }, afterState: { primaryJobTitleId: command.newJobTitleId },
@@ -121,51 +136,74 @@ export class AuthorizationTransactionService {
     } catch (error) {
       if (runner.isTransactionActive) await runner.rollbackTransaction();
       throw error;
-    } finally {
-      await runner.release();
-    }
+    } finally { await runner.release(); }
     if (committed) await this.evict([command.subject]);
   }
 
   async setRoleDecision(command: SetRoleDecisionCommand): Promise<void> {
+    this.validateBase(command, [command.actor], [command.roleId, command.resourceActionId, command.expectedRoleVersion]);
+    if (!['allow', 'deny'].includes(command.effect)) throw new AuthorizationMutationError('invalid_command');
     const runner = await this.begin();
     let affected: PrincipalRef[] = [];
     let committed = false;
     try {
       const state = await this.lockState(runner, command.expectedGlobalVersion);
       await this.lockPrincipal(runner, command.actor);
-      const owners = await runner.query(`SELECT DISTINCT principal_type, principal_id FROM authz_principal_role_assignments
-        WHERE role_id = ? AND revoked_at IS NULL ORDER BY principal_type, principal_id LIMIT ?`, [command.roleId, MAX_AFFECTED_PRINCIPALS + 1]) as Raw[];
-      affected = owners.map((row) => ({ principalType: String(row.principal_type) as PrincipalType, principalId: String(row.principal_id) }));
-      if (affected.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
+      const preOwners = await runner.query(`SELECT a.id, a.principal_type, a.principal_id FROM authz_principal_role_assignments a
+        JOIN authz_principals p ON p.principal_type = a.principal_type AND p.principal_id = a.principal_id
+        WHERE a.role_id = ? AND a.revoked_at IS NULL AND a.valid_from <= ? AND (a.expires_at IS NULL OR a.expires_at > ?)
+        AND p.authorization_status = 'active' ORDER BY a.principal_type, a.principal_id
+        LIMIT ${MAX_AFFECTED_PRINCIPALS + 1}`, [command.roleId, state.occurredAt, state.occurredAt]) as Raw[];
+      if (preOwners.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
+      affected = this.distinctPrincipals(preOwners);
       if (command.effect === 'deny' && affected.some((principal) => this.samePrincipal(principal, command.actor))) {
         throw new AuthorizationMutationError('self_lockout');
       }
       for (const principal of this.sortedPrincipals(affected).filter((item) => !this.samePrincipal(item, command.actor))) await this.lockPrincipal(runner, principal);
 
-      const roles = await runner.query(`SELECT * FROM authz_roles WHERE id = ? FOR UPDATE`, [command.roleId]) as Raw[];
+      const roles = await runner.query('SELECT * FROM authz_roles WHERE id = ? FOR UPDATE', [command.roleId]) as Raw[];
       if (roles.length !== 1) throw new AuthorizationMutationError('not_found');
       this.expectVersion(roles[0].row_version, command.expectedRoleVersion);
+      if (roles[0].status !== 'active' || new Date(roles[0].valid_from as string | Date) > state.occurredAt
+        || (roles[0].expires_at !== null && new Date(roles[0].expires_at as string | Date) <= state.occurredAt)) throw new AuthorizationMutationError('invalid_target');
       if (Boolean(roles[0].is_protected) && !Boolean(roles[0].is_super_administrator)) throw new AuthorizationMutationError('protected_target');
-      const cells = await runner.query(`SELECT ra.id, r.parent_resource_id FROM authz_resource_actions ra
-        JOIN authz_resources r ON r.id = ra.resource_id WHERE ra.id = ? FOR UPDATE`, [command.resourceActionId]) as Raw[];
+      const cells = await runner.query(`SELECT ra.id, ra.status resource_action_status, r.parent_resource_id, r.status resource_status, a.status action_status
+        FROM authz_resource_actions ra JOIN authz_resources r ON r.id = ra.resource_id JOIN authz_actions a ON a.id = ra.action_id
+        WHERE ra.id = ? FOR UPDATE`, [command.resourceActionId]) as Raw[];
       if (cells.length !== 1) throw new AuthorizationMutationError('not_found');
+      if (cells[0].resource_action_status !== 'active' || cells[0].resource_status !== 'active' || cells[0].action_status !== 'active') {
+        throw new AuthorizationMutationError('invalid_target');
+      }
       if (Boolean(roles[0].is_super_administrator) && (command.effect !== 'allow' || cells[0].parent_resource_id !== null)) {
         throw new AuthorizationMutationError('protected_target');
       }
-      await runner.query(`SELECT id FROM authz_principal_role_assignments WHERE role_id = ? ORDER BY id FOR UPDATE`, [command.roleId]);
-      await this.assertAuthority(runner, command, 'set_role_decision', undefined, `role:${command.roleId}:cell:${command.resourceActionId}`);
+      const previousRows = await runner.query('SELECT effect FROM authz_role_decisions WHERE role_id = ? AND resource_action_id = ? FOR UPDATE',
+        [command.roleId, command.resourceActionId]) as Raw[];
+      const broadens = command.effect === 'allow' && previousRows[0]?.effect !== 'allow';
+      const assignments = await runner.query(`SELECT a.id, a.principal_type, a.principal_id FROM authz_principal_role_assignments a
+        JOIN authz_principals p ON p.principal_type = a.principal_type AND p.principal_id = a.principal_id
+        WHERE a.role_id = ? AND a.revoked_at IS NULL AND a.valid_from <= ? AND (a.expires_at IS NULL OR a.expires_at > ?)
+        AND p.authorization_status = 'active' ORDER BY a.principal_type, a.principal_id
+        LIMIT ${MAX_AFFECTED_PRINCIPALS + 1} FOR UPDATE`, [command.roleId, state.occurredAt, state.occurredAt]) as Raw[];
+      if (assignments.length > MAX_AFFECTED_PRINCIPALS || JSON.stringify(this.distinctPrincipals(assignments)) !== JSON.stringify(affected)) {
+        throw new AuthorizationMutationError('version_conflict');
+      }
+      const scopeRows = await this.lockAssignmentScopes(runner, assignments.map((row) => String(row.id)));
+      const impact = this.assignmentImpacts(assignments, scopeRows);
+      await this.assertAuthority(runner, command, 'set_role_decision', undefined,
+        `role:${command.roleId}:cell:${command.resourceActionId}`, state.occurredAt, impact, broadens);
 
       await runner.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at)
         VALUES (?,?,?,1,?,?) ON DUPLICATE KEY UPDATE effect = VALUES(effect), row_version = row_version + 1, updated_at = VALUES(updated_at)`,
       [command.roleId, command.resourceActionId, command.effect, state.occurredAt, state.occurredAt]);
-      await runner.query(`UPDATE authz_roles SET row_version = row_version + 1, updated_at = ? WHERE id = ?`, [state.occurredAt, command.roleId]);
+      await runner.query('UPDATE authz_roles SET row_version = row_version + 1, updated_at = ? WHERE id = ?', [state.occurredAt, command.roleId]);
       for (const principal of affected) await this.bumpPrincipal(runner, principal, state.occurredAt);
       await this.bumpGlobal(runner, state.occurredAt);
       await this.audit.append(runner, {
         transactionId: state.transactionId, occurredAt: state.occurredAt, category: 'authorization.mutation', eventType: 'role_decision.set', outcome: 'succeeded',
         actor: command.actor, subject: null, targetType: 'role_decision', targetKey: `${command.roleId}:${command.resourceActionId}`,
-        reasonCode: command.reasonCode, requestId: command.requestId, afterState: { effect: command.effect },
+        reasonCode: command.reasonCode, requestId: command.requestId,
+        beforeState: { effect: previousRows[0]?.effect ?? null }, afterState: { effect: command.effect },
         metadata: { operation: 'set_role_decision', count: affected.length },
       });
       await runner.commitTransaction(); committed = true;
@@ -177,10 +215,12 @@ export class AuthorizationTransactionService {
   }
 
   async suspendPrincipal(command: SuspendPrincipalCommand): Promise<void> {
+    this.validateBase(command, [command.actor, command.subject], [command.expectedPrincipalVersion]);
     await this.disablePrincipalAccess(command, null);
   }
 
   async revokeAssignment(command: RevokeAssignmentCommand): Promise<void> {
+    this.validateBase(command, [command.actor, command.subject], [command.assignmentId, command.expectedPrincipalVersion]);
     await this.disablePrincipalAccess(command, command.assignmentId);
   }
 
@@ -196,23 +236,36 @@ export class AuthorizationTransactionService {
       if (this.samePrincipal(command.actor, command.subject)) throw new AuthorizationMutationError('self_lockout');
 
       const preAssignments = await runner.query(`SELECT role_id, job_title_id FROM authz_principal_role_assignments
-        WHERE principal_type = ? AND principal_id = ? AND revoked_at IS NULL ORDER BY id`, [command.subject.principalType, command.subject.principalId]) as Raw[];
+        WHERE principal_type = ? AND principal_id = ? AND revoked_at IS NULL ORDER BY id LIMIT ${MAX_AFFECTED_PRINCIPALS + 1}`,
+      [command.subject.principalType, command.subject.principalId]) as Raw[];
+      if (preAssignments.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
       const jobTitleIds = [...new Set(preAssignments.map((row) => row.job_title_id).filter((id) => id !== null).map(String))].sort(this.numericSort);
       const roleIds = [...new Set(preAssignments.map((row) => String(row.role_id)))].sort(this.numericSort);
       if (jobTitleIds.length) await runner.query(`SELECT id FROM authz_job_titles WHERE id IN (${jobTitleIds.map(() => '?').join(',')}) ORDER BY id FOR UPDATE`, jobTitleIds);
       if (roleIds.length) await runner.query(`SELECT id FROM authz_roles WHERE id IN (${roleIds.map(() => '?').join(',')}) ORDER BY id FOR UPDATE`, roleIds);
       const assignments = await runner.query(`SELECT a.*, r.is_super_administrator FROM authz_principal_role_assignments a
-        JOIN authz_roles r ON r.id = a.role_id WHERE a.principal_type = ? AND a.principal_id = ? ORDER BY a.id FOR UPDATE`,
-      [command.subject.principalType, command.subject.principalId]) as Raw[];
-      await runner.query(`SELECT id FROM authz_principal_exceptions WHERE principal_type = ? AND principal_id = ? ORDER BY id FOR UPDATE`,
-      [command.subject.principalType, command.subject.principalId]);
-      const selected = assignmentId === null ? null : assignments.find((row) => String(row.id) === assignmentId && row.revoked_at === null);
+        JOIN authz_roles r ON r.id = a.role_id WHERE a.principal_type = ? AND a.principal_id = ? AND a.revoked_at IS NULL
+        ORDER BY a.id LIMIT ${MAX_AFFECTED_PRINCIPALS + 1} FOR UPDATE`, [command.subject.principalType, command.subject.principalId]) as Raw[];
+      if (assignments.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
+      const exceptionRows = await runner.query(`SELECT id FROM authz_principal_exceptions WHERE principal_type = ? AND principal_id = ?
+        AND revoked_at IS NULL AND valid_from <= ? AND (expires_at IS NULL OR expires_at > ?)
+        ORDER BY id LIMIT ${MAX_AFFECTED_PRINCIPALS + 1} FOR UPDATE`,
+      [command.subject.principalType, command.subject.principalId, state.occurredAt, state.occurredAt]) as Raw[];
+      if (exceptionRows.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
+      const selected = assignmentId === null ? null : assignments.find((row) => String(row.id) === assignmentId);
       if (assignmentId !== null && !selected) throw new AuthorizationMutationError('not_found');
+      if (selected && new Date(selected.valid_from as string | Date) > state.occurredAt) throw new AuthorizationMutationError('invalid_target');
 
-      const operation = assignmentId === null ? 'suspend_principal' : 'revoke_assignment';
-      await this.assertAuthority(runner, command, operation, command.subject, assignmentId ?? `${command.subject.principalType}:${command.subject.principalId}`);
+      const activeAssignments = assignments.filter((row) => new Date(row.valid_from as string | Date) <= state.occurredAt
+        && (row.expires_at === null || new Date(row.expires_at as string | Date) > state.occurredAt));
+      const impactedAssignments = assignmentId === null ? activeAssignments : activeAssignments.filter((row) => String(row.id) === assignmentId);
+      const scopeRows = await this.lockAssignmentScopes(runner, impactedAssignments.map((row) => String(row.id)));
+      const impact = impactedAssignments.length > 0 ? this.assignmentImpacts(impactedAssignments, scopeRows) : [this.principalImpact(command.subject)];
+      const operation: AuthorizationMutationOperation = assignmentId === null ? 'suspend_principal' : 'revoke_assignment';
+      await this.assertAuthority(runner, command, operation, command.subject,
+        assignmentId ?? `${command.subject.principalType}:${command.subject.principalId}`, state.occurredAt, impact, false);
       const removesSuper = assignmentId === null
-        ? assignments.some((row) => row.revoked_at === null && Boolean(row.is_super_administrator))
+        ? activeAssignments.some((row) => Boolean(row.is_super_administrator))
         : Boolean(selected?.is_super_administrator);
       if (removesSuper) await this.assertAnotherSuperAdministrator(runner, command.subject, state.occurredAt);
 
@@ -221,8 +274,8 @@ export class AuthorizationTransactionService {
           row_version = row_version + 1, updated_at = ? WHERE principal_type = ? AND principal_id = ?`,
         [state.occurredAt, command.subject.principalType, command.subject.principalId]);
       } else {
-        await runner.query(`UPDATE authz_principal_role_assignments SET revoked_at = ?, revoke_reason = ?, row_version = row_version + 1
-          WHERE id = ?`, [state.occurredAt, command.reasonCode, assignmentId]);
+        await runner.query(`UPDATE authz_principal_role_assignments SET revoked_at = ?, revoke_reason = ?, row_version = row_version + 1 WHERE id = ?`,
+        [state.occurredAt, command.reasonCode, assignmentId]);
         await this.bumpPrincipal(runner, command.subject, state.occurredAt);
       }
       await this.bumpGlobal(runner, state.occurredAt);
@@ -231,7 +284,10 @@ export class AuthorizationTransactionService {
         eventType: assignmentId === null ? 'principal.suspended' : 'assignment.revoked', outcome: 'succeeded', actor: command.actor,
         subject: command.subject, targetType: assignmentId === null ? 'principal' : 'assignment',
         targetKey: assignmentId ?? `${command.subject.principalType}:${command.subject.principalId}`,
-        reasonCode: command.reasonCode, requestId: command.requestId, metadata: { operation, changedFields: [assignmentId === null ? 'authorizationStatus' : 'revokedAt'] },
+        reasonCode: command.reasonCode, requestId: command.requestId,
+        beforeState: assignmentId === null ? { authorizationStatus: subject.authorization_status } : { revokedAt: null },
+        afterState: assignmentId === null ? { authorizationStatus: 'suspended' } : { revokedAt: state.occurredAt.toISOString() },
+        metadata: { operation, changedFields: [assignmentId === null ? 'authorizationStatus' : 'revokedAt'] },
       });
       await runner.commitTransaction(); committed = true;
     } catch (error) {
@@ -239,6 +295,16 @@ export class AuthorizationTransactionService {
       throw error;
     } finally { await runner.release(); }
     if (committed) await this.evict([command.subject]);
+  }
+
+  private validateBase(command: MutationBase, principals: readonly PrincipalRef[], ids: readonly string[]): void {
+    try { assertValidAuditIdentifiers(command.reasonCode, command.requestId); } catch { throw new AuthorizationMutationError('invalid_command'); }
+    if (![command.expectedGlobalVersion, ...ids, ...principals.map((principal) => principal.principalId)].every(this.validId)) {
+      throw new AuthorizationMutationError('invalid_command');
+    }
+    if (principals.some((principal) => !['admin', 'teacher', 'student'].includes(principal.principalType))) {
+      throw new AuthorizationMutationError('invalid_command');
+    }
   }
 
   private async begin(): Promise<QueryRunner> {
@@ -249,33 +315,79 @@ export class AuthorizationTransactionService {
   }
 
   private async lockState(runner: QueryRunner, expectedGlobalVersion: string): Promise<{ occurredAt: Date; transactionId: Buffer }> {
-    const rows = await runner.query(`SELECT global_version, UTC_TIMESTAMP(3) occurred_at FROM authz_system_state WHERE singleton_id = 1 FOR UPDATE`) as Raw[];
+    const rows = await runner.query('SELECT global_version, UTC_TIMESTAMP(3) occurred_at FROM authz_system_state WHERE singleton_id = 1 FOR UPDATE') as Raw[];
     if (rows.length !== 1) throw new AuthorizationMutationError('not_found');
     this.expectVersion(rows[0].global_version, expectedGlobalVersion);
     return { occurredAt: new Date(rows[0].occurred_at as string | Date), transactionId: randomBytes(16) };
   }
 
   private async lockPrincipal(runner: QueryRunner, principal: PrincipalRef): Promise<Raw> {
-    const rows = await runner.query(`SELECT * FROM authz_principals WHERE principal_type = ? AND principal_id = ? FOR UPDATE`,
-    [principal.principalType, principal.principalId]) as Raw[];
+    const rows = await runner.query('SELECT * FROM authz_principals WHERE principal_type = ? AND principal_id = ? FOR UPDATE',
+      [principal.principalType, principal.principalId]) as Raw[];
     if (rows.length !== 1) throw new AuthorizationMutationError('not_found');
     return rows[0];
   }
 
-  private async assertAuthority(runner: QueryRunner, command: MutationBase, operation: string, subject: PrincipalRef | undefined, targetKey: string): Promise<void> {
-    const decision = await this.authority.recompute(runner, { operation, actor: command.actor, subject, targetKey });
+  private async lockAssignmentScopes(runner: QueryRunner, assignmentIds: readonly string[]): Promise<Raw[]> {
+    if (assignmentIds.length === 0) return [];
+    const rows = await runner.query(`SELECT asv.assignment_id, sd.scope_key, sd.provider_key, sd.status, asv.scope_value
+      FROM authz_assignment_scope_values asv JOIN authz_scope_definitions sd ON sd.id = asv.scope_definition_id
+      WHERE asv.assignment_id IN (${assignmentIds.map(() => '?').join(',')})
+      ORDER BY asv.assignment_id, sd.scope_key, asv.scope_value LIMIT ${AUTHORIZATION_RESOLVER_LIMITS.inputRows + 1} FOR UPDATE`, [...assignmentIds]) as unknown as Raw[];
+    if (rows.length > AUTHORIZATION_RESOLVER_LIMITS.inputRows) throw new AuthorizationMutationError('fanout_limit');
+    return rows;
+  }
+
+  private assignmentImpacts(assignments: readonly Raw[], scopeRows: readonly Raw[]): ScopeContributionPlan[] {
+    const impacts = assignments.map((assignment) => {
+      const principal = { principalType: String(assignment.principal_type) as PrincipalType, principalId: String(assignment.principal_id) };
+      const dimensions = [...this.principalImpact(principal).dimensions];
+      const grouped = new Map<string, { scopeKey: string; providerKey: string; values: Set<string> }>();
+      for (const row of scopeRows.filter((candidate) => String(candidate.assignment_id) === String(assignment.id) && candidate.status === 'active')) {
+        const key = `${row.scope_key}\u0000${row.provider_key}`;
+        const group = grouped.get(key) ?? { scopeKey: String(row.scope_key), providerKey: String(row.provider_key), values: new Set<string>() };
+        group.values.add(String(row.scope_value)); grouped.set(key, group);
+      }
+      for (const group of grouped.values()) {
+        if (group.values.size > AUTHORIZATION_RESOLVER_LIMITS.valuesPerDimension) throw new AuthorizationMutationError('fanout_limit');
+        dimensions.push({ scopeKey: group.scopeKey, providerKey: group.providerKey, values: [...group.values].sort() });
+      }
+      return { dimensions: dimensions.sort(this.dimensionSort) };
+    });
+    const deduplicated = [...new Map(impacts.map((impact) => [JSON.stringify(impact), impact])).values()];
+    if (deduplicated.length > AUTHORIZATION_RESOLVER_LIMITS.contributions) throw new AuthorizationMutationError('fanout_limit');
+    return deduplicated;
+  }
+
+  private principalImpact(principal: PrincipalRef): ScopeContributionPlan {
+    return { dimensions: [
+      { scopeKey: 'principal_id', providerKey: 'authz.principal.ids', values: [principal.principalId] },
+      { scopeKey: 'principal_type', providerKey: 'authz.principal.types', values: [principal.principalType] },
+    ] };
+  }
+
+  private async assertAuthority(
+    runner: QueryRunner,
+    command: MutationBase,
+    operation: AuthorizationMutationOperation,
+    subject: PrincipalRef | undefined,
+    targetKey: string,
+    cutoff: Date,
+    impact: readonly ScopeContributionPlan[],
+    broadens: boolean,
+  ): Promise<void> {
+    if (broadens && impact.length === 0) throw new AuthorizationMutationError('scope_escalation');
+    const decision = await this.authority.recompute(runner, { operation, actor: command.actor, subject, targetKey, coherentCutoff: cutoff });
     if (!decision.allowed) throw new AuthorizationMutationError('not_authorized');
-    if (command.requestedScopePlan && !scopePlanIsSubset(command.requestedScopePlan, decision.actorScopePlan ?? [])) {
-      throw new AuthorizationMutationError('scope_escalation');
-    }
+    if (!scopePlanIsSubset(impact, decision.actorScopePlan)) throw new AuthorizationMutationError('scope_escalation');
   }
 
   private async assertAnotherSuperAdministrator(runner: QueryRunner, excluded: PrincipalRef, occurredAt: Date): Promise<void> {
     const rows = await runner.query(`SELECT DISTINCT a.principal_type, a.principal_id FROM authz_principal_role_assignments a
       JOIN authz_roles r ON r.id = a.role_id JOIN authz_principals p ON p.principal_type = a.principal_type AND p.principal_id = a.principal_id
       WHERE r.is_super_administrator = 1 AND r.status = 'active' AND p.authorization_status = 'active'
-      AND a.revoked_at IS NULL AND a.valid_from <= ? AND (a.expires_at IS NULL OR a.expires_at > ?)
-      ORDER BY a.principal_type, a.principal_id FOR UPDATE`, [occurredAt, occurredAt]) as Raw[];
+      AND a.revoked_at IS NULL AND a.valid_from <= ? AND a.expires_at IS NULL
+      ORDER BY a.principal_type, a.principal_id FOR UPDATE`, [occurredAt]) as Raw[];
     const remaining = rows.filter((row) => row.principal_type !== excluded.principalType || String(row.principal_id) !== excluded.principalId);
     if (remaining.length === 0) throw new AuthorizationMutationError('last_super_administrator');
   }
@@ -287,11 +399,16 @@ export class AuthorizationTransactionService {
   }
 
   private async bumpGlobal(runner: QueryRunner, occurredAt: Date): Promise<void> {
-    await runner.query(`UPDATE authz_system_state SET global_version = global_version + 1, row_version = row_version + 1, updated_at = ? WHERE singleton_id = 1`, [occurredAt]);
+    await runner.query('UPDATE authz_system_state SET global_version = global_version + 1, row_version = row_version + 1, updated_at = ? WHERE singleton_id = 1', [occurredAt]);
   }
 
   private expectVersion(actual: unknown, expected: string): void {
     if (String(actual) !== expected) throw new AuthorizationMutationError('version_conflict');
+  }
+
+  private validId(value: string): boolean {
+    if (!canonicalId.test(value)) return false;
+    try { return BigInt(value) <= MAX_UINT64; } catch { return false; }
   }
 
   private samePrincipal(left: PrincipalRef, right: PrincipalRef): boolean {
@@ -300,8 +417,21 @@ export class AuthorizationTransactionService {
 
   private numericSort(left: string, right: string): number { return BigInt(left) < BigInt(right) ? -1 : BigInt(left) > BigInt(right) ? 1 : 0; }
 
+  private dimensionSort(left: ScopeDimensionPlan, right: ScopeDimensionPlan): number {
+    return left.scopeKey.localeCompare(right.scopeKey) || left.providerKey.localeCompare(right.providerKey);
+  }
+
   private sortedPrincipals(principals: readonly PrincipalRef[]): PrincipalRef[] {
     return [...principals].sort((left, right) => left.principalType.localeCompare(right.principalType) || this.numericSort(left.principalId, right.principalId));
+  }
+
+  private distinctPrincipals(rows: readonly Raw[]): PrincipalRef[] {
+    const unique = new Map<string, PrincipalRef>();
+    for (const row of rows) {
+      const principal = { principalType: String(row.principal_type) as PrincipalType, principalId: String(row.principal_id) };
+      unique.set(`${principal.principalType}:${principal.principalId}`, principal);
+    }
+    return this.sortedPrincipals([...unique.values()]);
   }
 
   private async evict(principals: readonly PrincipalRef[]): Promise<void> {

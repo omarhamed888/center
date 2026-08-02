@@ -204,9 +204,10 @@ export class CreateAuthorizationKernel1720000000000 implements MigrationInterfac
       CONSTRAINT authz_assignments_principal_fk FOREIGN KEY (principal_type, principal_id) REFERENCES authz_principals (principal_type, principal_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
       CONSTRAINT authz_assignments_role_fk FOREIGN KEY (role_id, principal_type) REFERENCES authz_roles (id, principal_type) ON DELETE RESTRICT ON UPDATE RESTRICT,
       CONSTRAINT authz_assignments_job_title_fk FOREIGN KEY (job_title_id, principal_type) REFERENCES authz_job_titles (id, principal_type) ON DELETE RESTRICT ON UPDATE RESTRICT,
-      CONSTRAINT authz_assignments_kind_check CHECK ((assignment_kind = 'primary' AND job_title_id IS NOT NULL) OR (assignment_kind = 'additional' AND job_title_id IS NULL)),
+      CONSTRAINT authz_assignments_kind_check CHECK ((assignment_kind = 'primary' AND job_title_id IS NOT NULL AND expires_at IS NULL) OR (assignment_kind = 'additional' AND job_title_id IS NULL)),
       CONSTRAINT authz_assignments_expiry_check CHECK (expires_at IS NULL OR expires_at > valid_from),
-      CONSTRAINT authz_assignments_revoke_check CHECK ((revoked_at IS NULL AND revoke_reason IS NULL) OR (revoked_at IS NOT NULL AND revoke_reason IS NOT NULL))
+      CONSTRAINT authz_assignments_revoke_check CHECK ((revoked_at IS NULL AND revoke_reason IS NULL) OR (revoked_at IS NOT NULL AND revoke_reason IS NOT NULL)),
+      CONSTRAINT authz_assignments_revoke_time_check CHECK (revoked_at IS NULL OR revoked_at >= valid_from)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
     await queryRunner.query(`CREATE TABLE authz_role_decisions (
@@ -241,7 +242,8 @@ export class CreateAuthorizationKernel1720000000000 implements MigrationInterfac
       CONSTRAINT authz_exceptions_principal_fk FOREIGN KEY (principal_type, principal_id) REFERENCES authz_principals (principal_type, principal_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
       CONSTRAINT authz_exceptions_cell_fk FOREIGN KEY (resource_action_id) REFERENCES authz_resource_actions (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
       CONSTRAINT authz_exceptions_expiry_check CHECK (expires_at IS NULL OR expires_at > valid_from),
-      CONSTRAINT authz_exceptions_revoke_check CHECK ((revoked_at IS NULL AND revoke_reason IS NULL) OR (revoked_at IS NOT NULL AND revoke_reason IS NOT NULL))
+      CONSTRAINT authz_exceptions_revoke_check CHECK ((revoked_at IS NULL AND revoke_reason IS NULL) OR (revoked_at IS NOT NULL AND revoke_reason IS NOT NULL)),
+      CONSTRAINT authz_exceptions_revoke_time_check CHECK (revoked_at IS NULL OR revoked_at >= valid_from)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
     await queryRunner.query(`CREATE TABLE authz_assignment_scope_values (
@@ -265,24 +267,30 @@ export class CreateAuthorizationKernel1720000000000 implements MigrationInterfac
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
     await queryRunner.query(`CREATE TABLE authz_legacy_role_maps (
+      legacy_guard_name varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
       legacy_role_id bigint unsigned NOT NULL,
+      legacy_role_name varchar(255) COLLATE utf8mb4_bin NOT NULL,
       new_role_id bigint unsigned NOT NULL,
       source_fingerprint binary(32) NOT NULL,
       manifest_version varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
       mapped_at datetime(3) NOT NULL,
-      PRIMARY KEY (legacy_role_id),
-      UNIQUE KEY authz_legacy_role_maps_new_unique (new_role_id),
+      PRIMARY KEY (legacy_guard_name, legacy_role_id),
+      KEY authz_legacy_role_maps_new_index (new_role_id),
+      CONSTRAINT authz_legacy_role_maps_guard_check CHECK (REGEXP_LIKE(legacy_guard_name, '^[a-z][a-z0-9_.-]{0,63}$', 'c')),
       CONSTRAINT authz_legacy_role_maps_role_fk FOREIGN KEY (new_role_id) REFERENCES authz_roles (id) ON DELETE RESTRICT ON UPDATE RESTRICT
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
     await queryRunner.query(`CREATE TABLE authz_legacy_permission_maps (
+      legacy_guard_name varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
       legacy_permission_id bigint unsigned NOT NULL,
+      legacy_permission_name varchar(255) COLLATE utf8mb4_bin NOT NULL,
       resource_action_id bigint unsigned NOT NULL,
       source_fingerprint binary(32) NOT NULL,
       manifest_version varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
       mapped_at datetime(3) NOT NULL,
-      PRIMARY KEY (legacy_permission_id),
-      UNIQUE KEY authz_legacy_permission_maps_cell_unique (resource_action_id),
+      PRIMARY KEY (legacy_guard_name, legacy_permission_id),
+      KEY authz_legacy_permission_maps_cell_index (resource_action_id),
+      CONSTRAINT authz_legacy_permission_maps_guard_check CHECK (REGEXP_LIKE(legacy_guard_name, '^[a-z][a-z0-9_.-]{0,63}$', 'c')),
       CONSTRAINT authz_legacy_permission_maps_cell_fk FOREIGN KEY (resource_action_id) REFERENCES authz_resource_actions (id) ON DELETE RESTRICT ON UPDATE RESTRICT
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
