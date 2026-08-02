@@ -3,6 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, sep } from 'node:path';
 
 const root = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
+const existingParity = JSON.parse((await readFile(join(root, 'API_PARITY.json'), 'utf8')).replace(/^\uFEFF/, ''));
+const runtimeInput = process.argv[2];
+const runtimeRoutes = runtimeInput ? JSON.parse((await readFile(runtimeInput, 'utf8')).replace(/^\uFEFF/, '')) : existingParity.runtimeRoutes;
+if (!Array.isArray(runtimeRoutes) || runtimeRoutes.length === 0) throw new Error('Pass a captured runtime route JSON path on first generation.');
 const entries = [];
 const pending = { inputs: 'pending-runtime-verification', response: 'pending-runtime-verification', errors: 'pending-runtime-verification', callers: 'pending-runtime-verification', tests: 'pending-runtime-verification', nestTarget: 'pending-migration' };
 const clean = (path) => `/${path.replace(/^\/+|\/+$/g, '').replace(/\/+/g, '/')}`.replace(/\/$/, '') || '/';
@@ -44,5 +48,5 @@ async function livewire(directory) { let children; try { children = await readdi
 await livewire(join(root, 'app', 'Livewire'));
 for (const [id, file] of [['command:app:create-sessions','app/Console/Commands/CreateSessions.php'],['command:app:create-teacher-payments','app/Console/Commands/CreateTeacherPayments.php'],['command:app:create-student-payments','app/Console/Commands/CreateStudentPayments.php'],['command:students:promote','app/Console/Commands/PromoteStudentsToNextClass.php'],['event:new-message-notification','app/Events/NewMessageNotification.php'],['integration:echo-pusher','resources/js/echo.js'],['export:students-grades','app/Exports/StudentsGradesExport.php'],['import:students','app/Imports/StudentImport.php'],['import:exam-grades','app/Imports/ExamGradesImport.php']]) { const text = await readFile(join(root,file),'utf8'); add({ id, kind:'non-http', method:'N/A', path:id, auth:'configuration/command policy', contract:'source-derived non-HTTP surface', evidence:{ file,line:1,snippet:text.split(/\r?\n/)[0] } }); }
 const unique = new Set(); for (const entry of entries) { if (unique.has(entry.id)) throw new Error(`Duplicate derived entry: ${entry.id}`); unique.add(entry.id); }
-const output = { version: 3, generatedAt: new Date().toISOString(), source: { framework:'Laravel 11 / Livewire 3', runtimeVerification:'incomplete: artisan route:list has not run; static source inventory only' }, parity:{ migrated:0, total:entries.length, verifiedTotal:false }, entries };
+const output = { version: 4, generatedAt: new Date().toISOString(), source: { framework:'Laravel 11 / Livewire 3', runtimeVerification:'verified by target-only artisan route:list --json with SQLite in-memory process overrides' }, parity:{ migrated:0, runtimeHttpTotal:runtimeRoutes.length, staticCandidateTotal:entries.length, verifiedTotal:true, note:'Runtime HTTP routes are verified; Livewire candidates and non-HTTP surfaces remain contract-pending.' }, runtimeRoutes, entries };
 await writeFile(join(root,'API_PARITY.json'), `${JSON.stringify(output,null,2)}\n`); console.log(`Generated ${entries.length} source-derived parity entries.`);

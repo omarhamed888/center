@@ -9,4 +9,6 @@ Phase: 2 foundation complete; Phase 1 runtime verification incomplete (Phase 3 n
 - Inventory: Laravel 11 + Livewire, MySQL configuration, session guards `admin`/`teacher`/`student`, Spatie permissions, 76 legacy migrations, reports/downloads/imports, commands including `students:promote`, and Echo/Pusher evidence. `API_PARITY.json` is a numeric static endpoint/Livewire/non-HTTP inventory; runtime verification remains incomplete.
 - NestJS: `apps/api` has validated config, disabled-by-default sanitized MySQL configuration (`synchronize: false`), global validation/error JSON, JSON logging, Helmet/CORS, `/health`, and tests.
 
-Blocker: Composer is unavailable on PATH, so `artisan route:list` and legacy PHP tests still need verification. Next: Phase 3 schema/persistence mapping only after a sanitized MySQL snapshot is supplied.
+Runtime baseline: verified Composer 2.10.2 was installed under a temporary target-only tool path after SHA-384 installer verification; `package:discover` and `route:list --json` completed with SQLite in-memory process overrides. API parity now includes 816 authoritative runtime routes. A new isolated MySQL 8.4 container `courses-nestjs-dev-db` is bound only to `127.0.0.1:33307`; legacy migrations completed there (73 tables). Credentials remain only in ignored target `.env`.
+
+Next: reconcile individual runtime contracts and start Phase 3 persistence mapping; do not use the source or production database.
