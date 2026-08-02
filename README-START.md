@@ -8,4 +8,4 @@ Prerequisites: Node.js/npm, PHP 8.2+ on `PATH`, and Composer on `PATH`. All comm
 
 Useful commands: `npm.cmd run serve:laravel`, `npm.cmd run dev:frontend`, `npm.cmd run dev:api`, `npm.cmd run build`, `npm.cmd run build:api`, `npm.cmd run test:api`, and `npm.cmd run parity:check`.
 
-If Composer is not installed locally, use a target-only container install: `docker run --rm -v "${PWD}:/app" -w /app composer:2 install --no-interaction --no-scripts`. Do not mount, copy, or run commands in the source project. Nest does not touch MySQL unless `NEST_DB_ENABLED=true` has explicit non-placeholder sanitized credentials.
+If Composer is not installed locally, use a target-only container install: `docker run --rm -v "${PWD}:/app" -w /app composer:2 install --no-interaction --no-scripts`, then explicitly run `php artisan package:discover --ansi` and `php artisan route:list --json` from this target. Do not run `artisan migrate`, mount, copy, or execute commands in the source project. Nest does not touch MySQL unless `NEST_DB_ENABLED=true` has explicit non-placeholder sanitized credentials.

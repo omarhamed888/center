@@ -9,4 +9,10 @@ describe('StructuredLogger', () => {
     expect(output.mock.calls[0][0]).not.toContain('raw trace');
     output.mockRestore();
   });
+
+  it('truncates values beyond the recursion limit', () => {
+    let nested: unknown = { safe: 'value' };
+    for (let index = 0; index < 10; index += 1) nested = { nested };
+    expect(JSON.stringify(redact(nested))).toContain('[TRUNCATED]');
+  });
 });

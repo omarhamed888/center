@@ -1,10 +1,15 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { config as loadEnv } from 'dotenv';
+import { resolve } from 'path';
 import { validateEnvironment } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { StructuredLogger } from './observability/structured-logger.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+
+loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
+loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
 
 @Module({
   imports: [
@@ -13,7 +18,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
       envFilePath: ['../../.env', '.env'],
       validate: validateEnvironment,
     }),
-    DatabaseModule,
+    DatabaseModule.register(process.env.NEST_DB_ENABLED === 'true'),
     HealthModule,
   ],
   providers: [StructuredLogger],

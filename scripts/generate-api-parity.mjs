@@ -1,50 +1,46 @@
 import { readFile, writeFile, readdir } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, relative, sep } from 'node:path';
 
-const root = new URL('../', import.meta.url).pathname.replace(/^\/(.:)/, '$1');
-const evidence = 'routes/public_routes.php';
+const root = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const entries = [];
-const add = (entry) => entries.push({ status: 'not-started', verification: 'static-source', ...entry });
-const publicScopes = [{ prefix: '/admin', auth: 'session:admin' }, { prefix: '/teacher', auth: 'session:teacher' }, { prefix: '/student', auth: 'session:student' }];
-const resourceActions = (prefix, auth, name, limited = false) => {
-  const actions = limited ? [['GET', ''], ['POST', ''], ['PUT', '/{id}'], ['DELETE', '/{id}']] : [['GET', ''], ['GET', '/create'], ['POST', ''], ['GET', '/{id}'], ['GET', '/{id}/edit'], ['PUT', '/{id}'], ['DELETE', '/{id}']];
-  for (const [method, suffix] of actions) add({ id: `${prefix}:${method}:${name}${suffix}`, kind: 'endpoint', method, path: `${prefix}/${name}${suffix}`, auth, contract: 'server-rendered Laravel resource', evidence });
-};
-for (const scope of publicScopes) {
-  for (const name of ['departments','study-classes','subjects','classrooms','student-behaviors','daily-studies','types','homework-status','expenses-types','payment-status','academic-years','grade-settings']) resourceActions(`${scope.prefix}/settings`, scope.auth, name, true);
-  for (const name of ['grades','total-grades']) resourceActions(`${scope.prefix}/settings`, scope.auth, name);
-  for (const name of ['departments','study-classes','subjects','classrooms','student-behaviors','daily-studies','types','homework-status','expenses-types','payment-status','academic-years','grade-settings','total-grades']) add({ id: `${scope.prefix}:POST:settings/${name}/changeActive`, kind: 'endpoint', method: 'POST', path: `${scope.prefix}/settings/${name}/changeActive`, auth: scope.auth, contract: 'active-state mutation', evidence });
-  for (const name of ['groups','group-schedules','student-groups','group-sessions','exam-enrollment','exam-grade']) resourceActions(`${scope.prefix}/student-affairs`, scope.auth, name);
-  for (const [method, path, contract] of [['GET','dashboard/calendar/events','calendar JSON'],['GET','dashboard','dashboard view'],['GET','student-affairs/group-schedules/{group_id}/{subject_id}/edit','composite edit'],['PUT','student-affairs/group-schedules/{group_id}/{subject_id}/update','composite update'],['DELETE','student-affairs/group-schedules/{group_id}/{subject_id}','composite delete'],['GET','student-affairs/group-sessions/{id}/dailyFollowUp','daily follow-up'],['POST','student-affairs/group-sessions/student-attendance/{session_id}','attendance mutation'],['POST','student-affairs/group-sessions/daily-follow-up/{session_id}','follow-up mutation'],['GET','student-affairs/exam-enrollment/download/{id}','download'],['GET','student-affairs/download-grade-excel/{examId}','Excel download'],['POST','student-affairs/upload-exam-grades','multipart upload'],['GET','student-affairs/exam-grade/{id}/check-grade','grade check']]) add({ id: `${scope.prefix}:${method}:${path}`, kind: 'endpoint', method, path: `${scope.prefix}/${path}`, auth: scope.auth, contract, evidence });
-  for (const name of ['expences','group-transactions','teacher-group-transactions']) resourceActions(`${scope.prefix}/financial-management`, scope.auth, name);
-  for (const [method,path,contract] of [['GET','financial-management/group-transactions/{id}/print','print'],['GET','financial-management/student-transactions','index'],['GET','financial-management/student-transactions/create','create'],['POST','financial-management/student-transactions/store','store'],['GET','financial-management/student-transactions/edit/{group_id}/{student_id}','edit'],['PUT','financial-management/student-transactions/update/{group_id}/{student_id}','update'],['DELETE','financial-management/student-transactions/{group_id}/{student_id}/{academic_year_id}','destroy'],['GET','financial-management/student-transactions/{group_id}/{student_id}/print','print']]) add({ id: `${scope.prefix}:${method}:${path}`, kind:'endpoint', method, path:`${scope.prefix}/${path}`, auth:scope.auth, contract, evidence });
-  for (const name of ['teachers','students']) resourceActions(`${scope.prefix}/users`, scope.auth, name);
-  for (const [path,contract] of [['teachers/changeActive','active mutation'],['teachers/updateAccount','account mutation'],['teachers/updatePassword','password mutation'],['students/upload-excel','multipart upload'],['students/changeActive','active mutation'],['students/updateAccount','account mutation'],['students/updatePassword','password mutation'],['notifications/mark-as-seen/{id}','notification mutation']]) add({ id:`${scope.prefix}:POST:${path}`,kind:'endpoint',method:'POST',path:`${scope.prefix}/${path}`,auth:scope.auth,contract,evidence });
-  for (const [path,contract] of [['daily-follow-up','report'],['daily-follow-up/export','signed PDF export'],['attendance-absence','report'],['attendance-absence/export','signed PDF export'],['center-expenses','report'],['students-payments','report'],['teachers-payments','report'],['students-without-groups','report'],['students-with-groups','report'],['students-grades','report'],['students','report'],['teachers','report'],['statistics','report'],['schedules','report'],['track-financials','permission-protected report'],['detailes-student-report','report'],['detailes-student-report/export','signed PDF export'],['student-report-in-all-groups','report'],['exam-grades','report'],['monthly-student-report','report'],['print','print']]) add({ id:`${scope.prefix}:GET:reports/${path}`,kind:'endpoint',method:'GET',path:`${scope.prefix}/reports/${path}`,auth:scope.auth,contract,evidence });
-  for (const name of ['transaction-sheet','exam-grades-sheet','attendance-sheet','student-sheet','late-due-sheet','students-codes-sheet']) add({ id:`${scope.prefix}:GET:sheets/${name}`,kind:'endpoint',method:'GET',path:`${scope.prefix}/sheets-management/${name}`,auth:scope.auth,contract:'Livewire sheet view',evidence });
-}
-for (const scope of publicScopes) {
-  for (const name of ['admins','roles','smtp-settings','firebase-settings','file-manager']) resourceActions(`${scope.prefix}/${name === 'admins' || name === 'roles' ? 'users' : 'settings'}`, scope.auth, name);
-  resourceActions(`${scope.prefix}/settings`, scope.auth, 'languages', true);
-  for (const [method,path] of [['POST','users/changeActive'],['POST','users/updateAccount'],['POST','users/updatePassword'],['GET','settings/general-settings'],['PUT','settings/general-settings'],['POST','settings/send-test-email']]) add({ id:`${scope.prefix}:${method}:${path}`,kind:'endpoint',method,path:`${scope.prefix}/${path}`,auth:scope.auth,contract:'module settings/auth',evidence:'Modules/AdminRoleAuthModule/routes/module_routes.php' });
-  for (const path of ['settings/languages/changeActive','settings/languages/changeRtl']) add({ id:`${scope.prefix}:POST:${path}`,kind:'endpoint',method:'POST',path:`${scope.prefix}/${path}`,auth:scope.auth,contract:'language setting mutation',evidence:'Modules/AdminRoleAuthModule/routes/module_routes.php' });
-}
-for (const [method,path] of [['GET','/admin/locale/{locale}'],['GET','/admin/login'],['POST','/admin/login'],['GET','/admin/forgot-password'],['POST','/admin/forgot-password'],['GET','/admin/email-sent'],['GET','/admin/reset-password/{token}'],['POST','/admin/reset-password'],['POST','/admin/firebase-reset-password'],['GET','/admin/confirm-password'],['POST','/admin/confirm-password'],['POST','/admin/logout'],['GET','/teacher/confirm-password'],['POST','/teacher/confirm-password'],['POST','/teacher/logout'],['GET','/student/confirm-password'],['POST','/student/confirm-password'],['POST','/student/logout'],['GET','/']]) add({ id:`admin:${method}:${path}`,kind:'endpoint',method,path,auth:'admin/session lifecycle',contract:'authentication or root view',evidence:path === '/' ? 'routes/web.php' : 'Modules/AdminRoleAuthModule/routes/admin_auth.php' });
-for (const [method,path] of [['GET','/api/v1/adminroleauthmodule'],['POST','/api/v1/adminroleauthmodule'],['GET','/api/v1/adminroleauthmodule/{id}'],['PUT','/api/v1/adminroleauthmodule/{id}'],['DELETE','/api/v1/adminroleauthmodule/{id}']]) add({ id:`sanctum:${method}:${path}`,kind:'endpoint',method,path,auth:'sanctum',contract:'apiResource',evidence:'Modules/AdminRoleAuthModule/routes/api.php' });
+const pending = { inputs: 'pending-runtime-verification', response: 'pending-runtime-verification', errors: 'pending-runtime-verification', callers: 'pending-runtime-verification', tests: 'pending-runtime-verification', nestTarget: 'pending-migration' };
+const clean = (path) => `/${path.replace(/^\/+|\/+$/g, '').replace(/\/+/g, '/')}`.replace(/\/$/, '') || '/';
+const add = (entry) => entries.push({ status: 'not-started', verification: 'static-source-unverified', ...pending, ...entry });
+const resourceActions = { index: [['GET','']], create: [['GET','/create']], store: [['POST','']], show: [['GET','/{id}']], edit: [['GET','/{id}/edit']], update: [['PUT','/{id}'],['PATCH','/{id}']], destroy: [['DELETE','/{id}']] };
+const parseList = (text) => [...text.matchAll(/'([^']+)'/g)].map((match) => match[1]);
 
-async function livewire(directory) {
-  let children; try { children = await readdir(directory, { withFileTypes: true }); } catch { return; }
-  for (const child of children) {
-    const file = join(directory, child.name);
-    if (child.isDirectory()) await livewire(file);
-    else if (child.name.endsWith('.php')) {
-      const content = await readFile(file, 'utf8'); const rel = relative(root, file).split(sep).join('/');
-      for (const match of content.matchAll(/public\s+function\s+(\w+)\s*\(/g)) add({ id:`livewire:${rel}:${match[1]}`,kind:'livewire-action',method:'LIVEWIRE',path:`${rel}#${match[1]}`,auth:'inherited route guard',contract:'component action',evidence:rel });
+async function parseRoutes(relativeFile, mounts) {
+  const content = await readFile(join(root, relativeFile), 'utf8'); const lines = content.split(/\r?\n/); const groups = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]; const trim = line.trim(); if (trim.startsWith('//')) continue;
+    const prefix = trim.match(/Route::prefix\('([^']+)'\)->group\(function/);
+    if (/->group\(function/.test(trim)) { groups.push(prefix?.[1] ?? null); continue; }
+    if (trim === '});' && groups.length) { groups.pop(); continue; }
+    const evidence = { file: relativeFile, line: index + 1, snippet: trim };
+    const resource = trim.match(/Route::(api)?resource\('([^']+)'/); const modifier = trim.match(/->(only|except)\((\[[^)]*\])\)/);
+    if (resource) {
+      const api = Boolean(resource[1]); const name = resource[2]; let actions = Object.keys(resourceActions);
+      if (api) actions = actions.filter((action) => !['create','edit'].includes(action));
+      const selected = parseList(modifier?.[2] ?? ''); if (modifier?.[1] === 'only') actions = actions.filter((action) => selected.includes(action));
+      if (modifier?.[1] === 'except') actions = actions.filter((action) => !selected.includes(action));
+      for (const mount of mounts) for (const action of actions) for (const [method, suffix] of resourceActions[action]) add({ id: `${mount.prefix}:${method}:${clean([mount.prefix,...groups.filter(Boolean),name + suffix].join('/'))}`, kind: 'endpoint', method, path: clean([mount.prefix,...groups.filter(Boolean),name + suffix].join('/')), auth: mount.auth, contract: `Laravel ${api ? 'apiResource' : 'resource'}:${action}`, evidence });
+      continue;
     }
+    const route = trim.match(/Route::(get|post|put|patch|delete)\('([^']+)'/i);
+    if (route) for (const mount of mounts) { const method = route[1].toUpperCase(); const path = clean([mount.prefix,...groups.filter(Boolean),route[2]].join('/')); add({ id: `${mount.prefix}:${method}:${path}`, kind: 'endpoint', method, path, auth: mount.auth, contract: 'Laravel route declaration', evidence }); }
   }
 }
+
+await parseRoutes('routes/public_routes.php', [{ prefix: '/admin', auth: 'session:admin' }, { prefix: '/teacher', auth: 'session:teacher' }, { prefix: '/student', auth: 'session:student' }]);
+await parseRoutes('Modules/AdminRoleAuthModule/routes/module_routes.php', [{ prefix: '/admin', auth: 'session:admin' }, { prefix: '/teacher', auth: 'session:teacher' }, { prefix: '/student', auth: 'session:student' }]);
+await parseRoutes('Modules/AdminRoleAuthModule/routes/admin_auth.php', [{ prefix: '/admin', auth: 'admin session lifecycle' }]);
+await parseRoutes('Modules/AdminRoleAuthModule/routes/api.php', [{ prefix: '/api', auth: 'sanctum' }]);
+await parseRoutes('routes/web.php', [{ prefix: '/', auth: 'public' }]);
+
+async function livewire(directory) { let children; try { children = await readdir(directory, { withFileTypes: true }); } catch { return; } for (const child of children) { const file = join(directory, child.name); if (child.isDirectory()) await livewire(file); else if (child.name.endsWith('.php')) { const content = await readFile(file, 'utf8'); const rel = relative(root, file).split(sep).join('/'); for (const match of content.matchAll(/public\s+function\s+(\w+)\s*\(/g)) { const line = content.slice(0, match.index).split(/\r?\n/).length; add({ id: `livewire:${rel}:${match[1]}`, kind: 'livewire-candidate', method: 'LIVEWIRE', path: `${rel}#${match[1]}`, auth: 'unverified candidate', contract: 'public component method; callable route evidence pending', evidence: { file: rel, line, snippet: match[0] } }); } } } }
 await livewire(join(root, 'app', 'Livewire'));
-for (const [id, contract, file] of [['command:app:create-sessions','scheduled session generation','app/Console/Commands/CreateSessions.php'],['command:app:create-teacher-payments','scheduled payment generation','app/Console/Commands/CreateTeacherPayments.php'],['command:app:create-student-payments','scheduled payment generation','app/Console/Commands/CreateStudentPayments.php'],['command:students:promote','student promotion','app/Console/Commands/PromoteStudentsToNextClass.php'],['event:new-message-notification','broadcast event','app/Events/NewMessageNotification.php'],['integration:echo-pusher','Laravel Echo/Pusher client','resources/js/echo.js'],['integration:smtp','mail integration','config/mail.php'],['integration:firebase','feature-gated Firebase settings','Modules/AdminRoleAuthModule/routes/module_routes.php'],['integration:file-manager','feature-gated storage UI','config/file-manager.php'],['export:students-grades','Excel export','app/Exports/StudentsGradesExport.php'],['import:students','Excel import','app/Imports/StudentImport.php'],['import:exam-grades','Excel import','app/Imports/ExamGradesImport.php']]) add({ id,kind:'non-http',method:'N/A',path:id,auth:'configuration/command policy',contract,evidence:file });
-const output = { version: 2, generatedAt: new Date().toISOString(), source: { framework:'Laravel 11 / Livewire 3', runtimeVerification:'incomplete: Composer unavailable; artifact is static source inventory' }, parity:{ migrated:0, total:entries.length, verifiedTotal:false }, entries };
-await writeFile(join(root, 'API_PARITY.json'), `${JSON.stringify(output, null, 2)}\n`);
-console.log(`Generated ${entries.length} parity entries.`);
+for (const [id, file] of [['command:app:create-sessions','app/Console/Commands/CreateSessions.php'],['command:app:create-teacher-payments','app/Console/Commands/CreateTeacherPayments.php'],['command:app:create-student-payments','app/Console/Commands/CreateStudentPayments.php'],['command:students:promote','app/Console/Commands/PromoteStudentsToNextClass.php'],['event:new-message-notification','app/Events/NewMessageNotification.php'],['integration:echo-pusher','resources/js/echo.js'],['export:students-grades','app/Exports/StudentsGradesExport.php'],['import:students','app/Imports/StudentImport.php'],['import:exam-grades','app/Imports/ExamGradesImport.php']]) { const text = await readFile(join(root,file),'utf8'); add({ id, kind:'non-http', method:'N/A', path:id, auth:'configuration/command policy', contract:'source-derived non-HTTP surface', evidence:{ file,line:1,snippet:text.split(/\r?\n/)[0] } }); }
+const unique = new Set(); for (const entry of entries) { if (unique.has(entry.id)) throw new Error(`Duplicate derived entry: ${entry.id}`); unique.add(entry.id); }
+const output = { version: 3, generatedAt: new Date().toISOString(), source: { framework:'Laravel 11 / Livewire 3', runtimeVerification:'incomplete: artisan route:list has not run; static source inventory only' }, parity:{ migrated:0, total:entries.length, verifiedTotal:false }, entries };
+await writeFile(join(root,'API_PARITY.json'), `${JSON.stringify(output,null,2)}\n`); console.log(`Generated ${entries.length} source-derived parity entries.`);

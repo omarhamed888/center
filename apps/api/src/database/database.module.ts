@@ -1,7 +1,7 @@
-import { Injectable, Module } from '@nestjs/common';
+import { DynamicModule, Injectable, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HealthIndicatorResult, HealthIndicatorService, TerminusModule } from '@nestjs/terminus';
-import { TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { createConnection } from 'mysql2/promise';
 
 export function createTypeOrmOptions(config: ConfigService): TypeOrmModuleOptions {
@@ -36,5 +36,13 @@ export class DatabaseReadinessIndicator {
   }
 }
 
-@Module({ imports: [TerminusModule], providers: [DatabaseReadinessIndicator], exports: [DatabaseReadinessIndicator] })
-export class DatabaseModule {}
+@Module({})
+export class DatabaseModule {
+  static register(enabled: boolean): DynamicModule {
+    return {
+      module: DatabaseModule, global: true,
+      imports: [TerminusModule, ...(enabled ? [TypeOrmModule.forRootAsync({ inject: [ConfigService], useFactory: createTypeOrmOptions })] : [])],
+      providers: [DatabaseReadinessIndicator], exports: [DatabaseReadinessIndicator],
+    };
+  }
+}
