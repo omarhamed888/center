@@ -1,30 +1,17 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { RequestWithId } from '../middleware/request-id.middleware';
 import { StructuredLogger } from '../../observability/structured-logger.service';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   constructor(private readonly logger: StructuredLogger) {}
-
   catch(exception: unknown, host: ArgumentsHost): void {
-    const context = host.switchToHttp();
-    const response = context.getResponse<Response>();
-    const request = context.getRequest<Request>();
-    const known = exception instanceof HttpException;
-    const status = known ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    const exceptionResponse = known ? exception.getResponse() : undefined;
-    const body = typeof exceptionResponse === 'object' && exceptionResponse !== null ? exceptionResponse : {};
-    const message = typeof exceptionResponse === 'string'
-      ? exceptionResponse
-      : (body as { message?: string | string[] }).message ?? 'Internal server error';
-
-    this.logger.error('http_request_failed', known ? undefined : String(exception), 'HttpExceptionFilter');
-    response.status(status).json({
-      statusCode: status,
-      message,
-      error: typeof body === 'object' ? (body as { error?: string }).error : undefined,
-      path: request.originalUrl,
-      timestamp: new Date().toISOString(),
-    });
+    const context = host.switchToHttp(); const response = context.getResponse<Response>(); const request = context.getRequest<RequestWithId>();
+    const known = exception instanceof HttpException; const status = known ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    const source = known ? exception.getResponse() : undefined; const sourceBody = typeof source === 'object' && source !== null ? source as { message?: string | string[]; error?: string } : {};
+    const message = known ? (typeof source === 'string' ? source : sourceBody.message ?? 'Request failed') : 'Internal server error';
+    this.logger.error({ event: 'http_request_failed', requestId: request.requestId, statusCode: status, method: request.method, path: request.originalUrl, exceptionType: exception instanceof Error ? exception.name : 'UnknownException' }, undefined, 'HttpExceptionFilter');
+    response.status(status).json({ statusCode: status, message, error: sourceBody.error, path: request.originalUrl, timestamp: new Date().toISOString(), requestId: request.requestId });
   }
 }

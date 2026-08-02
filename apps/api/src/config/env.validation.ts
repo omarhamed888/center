@@ -1,6 +1,24 @@
 import * as Joi from 'joi';
 
-export const envValidationSchema = Joi.object({
+const placeholderValues = new Set(['', 'change-me', 'password', 'courses_nestjs', 'courses_nestjs_dev']);
+
+export function parseCorsOrigins(value: string): string[] {
+  const origins = value.split(',').map((item) => item.trim()).filter(Boolean);
+  if (origins.length === 0) throw new Error('NEST_CORS_ORIGINS must contain at least one explicit origin.');
+
+  return [...new Set(origins.map((origin) => {
+    if (origin.includes('*')) throw new Error('NEST_CORS_ORIGINS must not contain wildcards.');
+    let url: URL;
+    try { url = new URL(origin); } catch { throw new Error(`Invalid CORS origin: ${origin}`); }
+    const normalized = origin.endsWith('/') ? origin.slice(0, -1) : origin;
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash || url.origin !== normalized) {
+      throw new Error(`CORS origin must be an absolute HTTP(S) origin: ${origin}`);
+    }
+    return url.origin;
+  }))];
+}
+
+const schema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
   NEST_API_PORT: Joi.number().port().default(3001),
   NEST_DB_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
@@ -12,3 +30,17 @@ export const envValidationSchema = Joi.object({
   NEST_DB_SSL: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_CORS_ORIGINS: Joi.string().default('http://localhost:8000,http://localhost:5173'),
 }).unknown();
+
+export function validateEnvironment(input: Record<string, unknown>): Record<string, unknown> {
+  const { error, value } = schema.validate(input, { abortEarly: false, convert: true });
+  if (error) throw new Error(`Invalid environment: ${error.message}`);
+
+  if (value.NEST_DB_ENABLED) {
+    const required = ['NEST_DB_HOST', 'NEST_DB_PORT', 'NEST_DB_DATABASE', 'NEST_DB_USERNAME', 'NEST_DB_PASSWORD', 'NEST_DB_SSL'];
+    const missing = required.filter((key) => input[key] === undefined || placeholderValues.has(String(value[key]).trim().toLowerCase()));
+    if (missing.length) throw new Error(`NEST_DB_ENABLED=true requires explicit non-placeholder settings: ${missing.join(', ')}`);
+  }
+
+  parseCorsOrigins(String(value.NEST_CORS_ORIGINS));
+  return value;
+}

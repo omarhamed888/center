@@ -1,43 +1,40 @@
-import { DynamicModule, Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { Injectable, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { HealthIndicatorResult, HealthIndicatorService, TerminusModule } from '@nestjs/terminus';
+import { TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { createConnection } from 'mysql2/promise';
 
 export function createTypeOrmOptions(config: ConfigService): TypeOrmModuleOptions {
-  const ssl = config.get<boolean>('NEST_DB_SSL', false);
-
+  const ssl = config.getOrThrow<boolean>('NEST_DB_SSL');
   return {
-    type: 'mysql',
-    host: config.getOrThrow<string>('NEST_DB_HOST'),
-    port: config.getOrThrow<number>('NEST_DB_PORT'),
-    username: config.getOrThrow<string>('NEST_DB_USERNAME'),
-    password: config.getOrThrow<string>('NEST_DB_PASSWORD'),
-    database: config.getOrThrow<string>('NEST_DB_DATABASE'),
-    autoLoadEntities: true,
-    synchronize: false,
-    migrationsRun: false,
-    migrations: ['dist/database/migrations/*.js'],
-    ssl: ssl ? { rejectUnauthorized: true } : undefined,
+    type: 'mysql', host: config.getOrThrow<string>('NEST_DB_HOST'), port: config.getOrThrow<number>('NEST_DB_PORT'),
+    username: config.getOrThrow<string>('NEST_DB_USERNAME'), password: config.getOrThrow<string>('NEST_DB_PASSWORD'),
+    database: config.getOrThrow<string>('NEST_DB_DATABASE'), autoLoadEntities: true, synchronize: false,
+    migrationsRun: false, migrations: ['dist/database/migrations/*.js'], ssl: ssl ? { rejectUnauthorized: true } : undefined,
   };
 }
 
-@Module({})
-export class DatabaseModule {
-  static register(): DynamicModule {
-    // A sanitized development database is intentionally opt-in during migration.
-    // Tests and health checks must not open a connection to an inherited database.
-    const enabled = process.env.NEST_DB_ENABLED === 'true';
+@Injectable()
+export class DatabaseReadinessIndicator {
+  constructor(private readonly config: ConfigService, private readonly indicator: HealthIndicatorService) {}
 
-    return {
-      module: DatabaseModule,
-      imports: enabled
-        ? [
-            TypeOrmModule.forRootAsync({
-              imports: [ConfigModule],
-              inject: [ConfigService],
-              useFactory: createTypeOrmOptions,
-            }),
-          ]
-        : [],
-    };
+  async check(key = 'database'): Promise<HealthIndicatorResult> {
+    if (!this.config.getOrThrow<boolean>('NEST_DB_ENABLED')) return this.indicator.check(key).up({ enabled: false });
+    let connection: Awaited<ReturnType<typeof createConnection>> | undefined;
+    try {
+      connection = await createConnection({
+        host: this.config.getOrThrow<string>('NEST_DB_HOST'), port: this.config.getOrThrow<number>('NEST_DB_PORT'),
+        user: this.config.getOrThrow<string>('NEST_DB_USERNAME'), password: this.config.getOrThrow<string>('NEST_DB_PASSWORD'),
+        database: this.config.getOrThrow<string>('NEST_DB_DATABASE'), connectTimeout: 3000,
+        ssl: this.config.getOrThrow<boolean>('NEST_DB_SSL') ? { rejectUnauthorized: true } : undefined,
+      });
+      await connection.query('SELECT 1');
+      return this.indicator.check(key).up();
+    } catch {
+      return this.indicator.check(key).down();
+    } finally { await connection?.end(); }
   }
 }
+
+@Module({ imports: [TerminusModule], providers: [DatabaseReadinessIndicator], exports: [DatabaseReadinessIndicator] })
+export class DatabaseModule {}

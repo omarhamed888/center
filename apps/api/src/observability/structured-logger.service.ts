@@ -1,39 +1,24 @@
 import { Injectable, LoggerService } from '@nestjs/common';
 
-type LogContext = Record<string, unknown>;
+const sensitiveKey = /password|token|secret|authorization|cookie|api[-_]?key|credential/i;
+const redacted = '[REDACTED]';
+
+export function redact(value: unknown, key = '', depth = 0): unknown {
+  if (sensitiveKey.test(key)) return redacted;
+  if (depth > 8 || value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map((item) => redact(item, '', depth + 1));
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([entryKey, item]) => [entryKey, redact(item, entryKey, depth + 1)]));
+}
 
 @Injectable()
 export class StructuredLogger implements LoggerService {
-  log(message: unknown, context?: string): void {
-    this.write('info', message, context);
-  }
+  log(message: unknown, context?: string): void { this.write('info', message, context); }
+  error(message: unknown, _trace?: string, context?: string): void { this.write('error', message, context); }
+  warn(message: unknown, context?: string): void { this.write('warn', message, context); }
+  debug(message: unknown, context?: string): void { this.write('debug', message, context); }
+  verbose(message: unknown, context?: string): void { this.write('verbose', message, context); }
 
-  error(message: unknown, trace?: string, context?: string): void {
-    this.write('error', message, context, trace ? { trace } : undefined);
-  }
-
-  warn(message: unknown, context?: string): void {
-    this.write('warn', message, context);
-  }
-
-  debug(message: unknown, context?: string): void {
-    this.write('debug', message, context);
-  }
-
-  verbose(message: unknown, context?: string): void {
-    this.write('verbose', message, context);
-  }
-
-  private write(level: string, message: unknown, context?: string, extra?: LogContext): void {
-    const payload = {
-      timestamp: new Date().toISOString(),
-      level,
-      context,
-      message: typeof message === 'string' ? message : message,
-      ...extra,
-    };
-
-    // JSON keeps logs queryable while callers remain responsible for excluding secrets.
-    console.log(JSON.stringify(payload));
+  private write(level: string, message: unknown, context?: string): void {
+    console.log(JSON.stringify(redact({ timestamp: new Date().toISOString(), level, context, message })));
   }
 }

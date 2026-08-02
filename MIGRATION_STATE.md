@@ -1,11 +1,12 @@
 # Migration state
 
-Phase: 2 foundation complete (Phase 3 not started).
+Phase: 2 foundation complete; Phase 1 runtime verification incomplete (Phase 3 not started).
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
-- Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning.
+- Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
+- Baseline proof: original remote `https://github.com/Salma0sama/courses.git`; source branch/commit `main` / `d2a9e59139e758bf00e0d5f7980df14bcc79133c`; source status SHA-256 `6B7613334933CA13B8F0186D7F01361937CD7D317F3BBC9658EF4BC64A805342`; source patch SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`; lock SHA-256 composer `5B2606252E300FE37F4ACE5313B23DEFE1F7E722D3325A21B6DF348C56345E51`, root npm `ACC8689477ED17313EBA2264A5AE6C4625FDCD630065DF5DA4CEB8A61BD4D7AC`, API npm `8731270F440C37330393D8DBA5AE95C81739C2787F8AEB029EBA2DB8A80F4C71`; untracked SHA-256 checklist `3D3C154DF96D5BF5CF236524937BE6F6B848C17E67BC0BFB864030C90F6A1EAB`, both `.htaccess` files `5C1029834BACF9E3F8DFDC4B4A32D50F541AC575008F5015E164AE6AF9131A2E`.
 - Excluded: source `.env`/history snapshots, ignored databases, logs, `vendor`, and `node_modules`. No migrations were run.
-- Inventory: Laravel 11 + Livewire, MySQL configuration, session guards `admin`/`teacher`/`student`, Spatie permissions, 76 legacy migrations, reports/downloads/imports, and dormant scheduler commands. See `API_PARITY.json`.
+- Inventory: Laravel 11 + Livewire, MySQL configuration, session guards `admin`/`teacher`/`student`, Spatie permissions, 76 legacy migrations, reports/downloads/imports, commands including `students:promote`, and Echo/Pusher evidence. `API_PARITY.json` is a numeric static endpoint/Livewire/non-HTTP inventory; runtime verification remains incomplete.
 - NestJS: `apps/api` has validated config, disabled-by-default sanitized MySQL configuration (`synchronize: false`), global validation/error JSON, JSON logging, Helmet/CORS, `/health`, and tests.
 
 Blocker: Composer is unavailable on PATH, so `artisan route:list` and legacy PHP tests still need verification. Next: Phase 3 schema/persistence mapping only after a sanitized MySQL snapshot is supplied.

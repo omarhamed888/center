@@ -1,8 +1,11 @@
 # Start the migration workspace
 
-1. Install Node.js, then run `npm.cmd run setup` from this folder.
-2. Copy `.env.example` to a new local `.env` and keep `API_MODE=legacy` until frontend compatibility work begins.
-3. Run `npm.cmd run start` for the Vite frontend and NestJS API together. Frontend only: `npm.cmd run dev:frontend`. API only: `npm.cmd run dev:api`.
-4. Build: `npm.cmd run build` and `npm.cmd run build:api`. Test API: `npm.cmd run test:api`. Check the inventory: `npm.cmd run parity:check`.
+Prerequisites: Node.js/npm, PHP 8.2+ on `PATH`, and Composer on `PATH`. All commands below run only in `D:\1Repos\courses-nestjs`.
 
-The API listens on `127.0.0.1:3001` by default and exposes `GET /health`. It does not connect to MySQL unless `NEST_DB_ENABLED=true` points to a sanitized development database. Never use the original or production database.
+1. Create a safe target-only environment: `Copy-Item .env.example .env`, then run `php artisan key:generate`. Replace database settings only with a sanitized development database; do not run migrations.
+2. Install dependencies: `npm.cmd run setup`. This runs `npm.cmd install`, installs `apps/api`, and runs `composer install --no-interaction`; it does not invoke `artisan migrate`.
+3. Start the reused Blade/Livewire application, Vite assets, and Nest foundation: `npm.cmd run start`. Laravel is at `http://127.0.0.1:8000`, Vite is its development asset server, and Nest listens on `127.0.0.1:3001`.
+
+Useful commands: `npm.cmd run serve:laravel`, `npm.cmd run dev:frontend`, `npm.cmd run dev:api`, `npm.cmd run build`, `npm.cmd run build:api`, `npm.cmd run test:api`, and `npm.cmd run parity:check`.
+
+If Composer is not installed locally, use a target-only container install: `docker run --rm -v "${PWD}:/app" -w /app composer:2 install --no-interaction --no-scripts`. Do not mount, copy, or run commands in the source project. Nest does not touch MySQL unless `NEST_DB_ENABLED=true` has explicit non-placeholder sanitized credentials.
