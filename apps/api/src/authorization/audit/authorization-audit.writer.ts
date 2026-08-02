@@ -15,9 +15,11 @@ const eventAllowlists: Record<string, { before: readonly string[]; after: readon
   'assignment.revoked': { before: ['revokedAt'], after: ['revokedAt'], metadata: ['operation', 'changedFields'] },
 };
 
-export function assertValidAuditIdentifiers(reasonCode: string, requestId?: string): void {
-  if (!stableReason.test(reasonCode)) throw new Error('Invalid authorization audit reasonCode.');
-  if (requestId !== undefined && !safeRequestId.test(requestId)) throw new Error('Invalid authorization audit requestId.');
+export function assertValidAuditIdentifiers(reasonCode: unknown, requestId?: unknown): void {
+  if (typeof reasonCode !== 'string' || !stableReason.test(reasonCode)) throw new Error('Invalid authorization audit reasonCode.');
+  if (requestId !== undefined && (typeof requestId !== 'string' || !safeRequestId.test(requestId))) {
+    throw new Error('Invalid authorization audit requestId.');
+  }
 }
 
 function safeScalar(value: unknown): unknown {
@@ -57,8 +59,8 @@ export interface AuthorizationAuditWrite {
   subject: { principalType: PrincipalType; principalId: string } | null;
   targetType: string;
   targetKey: string;
-  reasonCode?: string | null;
-  requestId?: string | null;
+  reasonCode: string;
+  requestId?: string;
   beforeState?: unknown;
   afterState?: unknown;
   metadata?: Readonly<Record<string, unknown>> | null;
@@ -71,8 +73,7 @@ export class AuthorizationAuditWriter {
       || !stableCategory.test(event.targetType) || !printableTarget.test(event.targetKey)) {
       throw new Error('Invalid authorization audit envelope.');
     }
-    if (event.reasonCode !== undefined && event.reasonCode !== null) assertValidAuditIdentifiers(event.reasonCode, event.requestId ?? undefined);
-    else if (event.requestId !== undefined && event.requestId !== null && !safeRequestId.test(event.requestId)) throw new Error('Invalid authorization audit requestId.');
+    assertValidAuditIdentifiers(event.reasonCode, event.requestId);
     const beforeState = sanitizeAuditPayload(event.eventType, 'before', event.beforeState);
     const afterState = sanitizeAuditPayload(event.eventType, 'after', event.afterState);
     const metadata = sanitizeAuditPayload(event.eventType, 'metadata', event.metadata);
@@ -84,7 +85,7 @@ export class AuthorizationAuditWriter {
       event.transactionId, event.occurredAt, event.category, event.eventType, event.outcome,
       event.actor?.principalType ?? null, event.actor?.principalId ?? null,
       event.subject?.principalType ?? null, event.subject?.principalId ?? null,
-      event.targetType, event.targetKey, event.reasonCode ?? null, event.requestId ?? null,
+      event.targetType, event.targetKey, event.reasonCode, event.requestId ?? null,
       beforeState === null ? null : JSON.stringify(beforeState),
       afterState === null ? null : JSON.stringify(afterState),
       metadata === null ? null : JSON.stringify(metadata),

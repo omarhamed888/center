@@ -76,7 +76,6 @@ function inputIsStructurallyValid(input: AuthorizationResolverInput): boolean {
       || !validTime(assignment.role.expiresAtEpochMs) || assignment.scopeValues.length > AUTHORIZATION_RESOLVER_LIMITS.inputRows
       || (assignment.expiresAtEpochMs !== null && assignment.expiresAtEpochMs <= assignment.validFromEpochMs)
       || (assignment.role.expiresAtEpochMs !== null && assignment.role.expiresAtEpochMs <= assignment.role.validFromEpochMs)
-      || (assignment.revokedAtEpochMs !== null && assignment.revokedAtEpochMs < assignment.validFromEpochMs)
       || (assignment.assignmentKind === 'primary' && assignment.expiresAtEpochMs !== null)
       || !['primary', 'additional'].includes(assignment.assignmentKind)
       || !['job_title_primary', 'additional'].includes(assignment.role.roleKind)

@@ -24,6 +24,11 @@ function manifest(): AuthorizationCatalogManifest {
       { key: 'admin.super', displayName: 'Super Administrator', principalType: 'admin', primaryRoleKey: 'admin.super', protected: true },
       { key: 'teacher.base', displayName: 'Teacher', principalType: 'teacher', primaryRoleKey: 'teacher.base', protected: false },
     ],
+    legacyGuardPrincipalTypes: [
+      { guardName: 'admin', principalType: 'admin' },
+      { guardName: 'teacher', principalType: 'teacher' },
+      { guardName: 'web', principalType: 'teacher' },
+    ],
     legacyRoleMappings: [
       { guardName: 'admin', legacyRoleId: '1', legacyRoleName: 'Super', roleKey: 'admin.super' },
       { guardName: 'teacher', legacyRoleId: '1', legacyRoleName: 'Teacher', roleKey: 'teacher.base' },
@@ -98,6 +103,35 @@ describe('authorization catalog and legacy dry run', () => {
     expect(report.proposed.principalExceptions).toEqual([{ principalType: 'teacher', principalId: '8', permissionKey: 'courses:read', effect: 'allow' }]);
   });
 
+  it('requires explicit guard aliases and blocks cross-type role, super, permission, and principal links', () => {
+    const candidate = manifest();
+    const invalidManifest: AuthorizationCatalogManifest = {
+      ...candidate,
+      legacyRoleMappings: candidate.legacyRoleMappings.map((mapping) => mapping.guardName === 'teacher' && mapping.legacyRoleId === '1'
+        ? { ...mapping, roleKey: 'admin.super' } : mapping),
+      legacyPermissionMappings: [...candidate.legacyPermissionMappings,
+        { guardName: 'ghost', legacyPermissionId: '99', legacyPermissionName: 'ghost', permissionKey: 'courses:read' }],
+      explicitSuperLegacyRoles: [...candidate.explicitSuperLegacyRoles, { guardName: 'teacher', legacyRoleId: '1' }],
+    };
+    expect(validateAuthorizationCatalog(invalidManifest)).toEqual(expect.arrayContaining([
+      'legacy_role.guard_type_mismatch:teacher:1:admin',
+      'legacy_permission.unknown_guard:ghost:99',
+      'legacy_super.invalid_mapping:teacher:1',
+    ]));
+
+    const candidateSource: LegacyAuthorizationSnapshot = {
+      ...source(),
+      principals: [...source().principals, { guardName: 'web', principalType: 'admin', principalId: '99', active: true }],
+      principalRoles: [...source().principalRoles, { guardName: 'web', principalType: 'admin', principalId: '99', roleId: '9' }],
+    };
+    const report = dryRunLegacyAuthorizationMapping(candidate, candidateSource);
+    expect(report.blocked).toBe(true);
+    expect(report.problems.guardTypeMismatches).toEqual(expect.arrayContaining([
+      'principal:web:admin:99', 'principal_role:web:admin:99:9',
+    ]));
+    expect(report.proposed.assignments).not.toEqual(expect.arrayContaining([expect.objectContaining({ principalId: '99' })]));
+  });
+
   it('blocks stale and cross-guard mappings plus active principals missing a primary job title', () => {
     const candidateManifest = manifest();
     const staleManifest: AuthorizationCatalogManifest = { ...candidateManifest,
@@ -133,12 +167,39 @@ describe('authorization catalog and legacy dry run', () => {
 
   it('is deterministic across every source row permutation', () => {
     const first = dryRunLegacyAuthorizationMapping(manifest(), source());
-    const reversed = source();
-    const second = dryRunLegacyAuthorizationMapping(manifest(), {
-      roles: [...reversed.roles].reverse(), permissions: [...reversed.permissions].reverse(), principals: [...reversed.principals].reverse(),
-      rolePermissions: [...reversed.rolePermissions].reverse(), principalRoles: [...reversed.principalRoles].reverse(),
-      directPermissions: [...reversed.directPermissions].reverse(),
-    });
-    expect(second).toEqual(first);
+    const shuffle = <T>(rows: readonly T[], seed: number): T[] => [...rows]
+      .map((value, index) => ({ value, rank: ((index + 1) * 1_103_515_245 + seed * 12_345) >>> 0 }))
+      .sort((left, right) => left.rank - right.rank).map(({ value }) => value);
+    for (let seed = 0; seed < 32; seed += 1) {
+      const candidate = source();
+      expect(dryRunLegacyAuthorizationMapping(manifest(), {
+        roles: shuffle(candidate.roles, seed), permissions: shuffle(candidate.permissions, seed + 1),
+        principals: shuffle(candidate.principals, seed + 2), rolePermissions: shuffle(candidate.rolePermissions, seed + 3),
+        principalRoles: shuffle(candidate.principalRoles, seed + 4), directPermissions: shuffle(candidate.directPermissions, seed + 5),
+      })).toEqual(first);
+    }
+  });
+
+  it('enforces resolver-aligned hierarchy and required-scope caps for every boundary size', () => {
+    for (let pathLength = 2; pathLength <= 65; pathLength += 1) {
+      const candidate = manifest();
+      const resources: AuthorizationCatalogManifest['resources'] = Array.from({ length: pathLength }, (_, index) => ({
+        key: index === 0 ? 'root' : index === 1 ? 'courses' : `node_${index}`,
+        parentKey: index === 0 ? null : index === 1 ? 'root' : index === 2 ? 'courses' : `node_${index - 1}`,
+        displayName: `Node ${index}`,
+      }));
+      const errors = validateAuthorizationCatalog({ ...candidate, resources });
+      expect(errors.some((error) => error.startsWith('resource.path_limit_exceeded:'))).toBe(pathLength > 64);
+    }
+    for (let scopeCount = 0; scopeCount <= 65; scopeCount += 1) {
+      const candidate = manifest();
+      const scopes = Array.from({ length: scopeCount }, (_, index) => ({
+        key: `scope_${index}`, providerKey: `provider.scope_${index}`, valueKind: 'uint64' as const,
+      }));
+      const cells = candidate.cells.map((cell) => cell.permissionKey === 'courses:update'
+        ? { ...cell, requiredScopeKeys: scopes.map((scope) => scope.key) } : cell);
+      const errors = validateAuthorizationCatalog({ ...candidate, scopes, cells });
+      expect(errors.includes('cell.scope_limit_exceeded:courses:update')).toBe(scopeCount > 64);
+    }
   });
 });

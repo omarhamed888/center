@@ -1,3 +1,4 @@
+import { AUTHORIZATION_RESOLVER_LIMITS } from '../domain/authorization-resolver';
 import type { AuthorizationEffect, PrincipalType, ScopeValueKind } from '../domain/authorization.types';
 
 export interface AuthorizationCatalogManifest {
@@ -16,6 +17,7 @@ export interface AuthorizationCatalogManifest {
     decisions: readonly { resourceKey: string; actionKey: string; effect: AuthorizationEffect }[];
   }[];
   readonly jobTitles: readonly { key: string; displayName: string; principalType: PrincipalType; primaryRoleKey: string; protected: boolean }[];
+  readonly legacyGuardPrincipalTypes: readonly { guardName: string; principalType: PrincipalType }[];
   readonly legacyRoleMappings: readonly { guardName: string; legacyRoleId: string; legacyRoleName: string; roleKey: string }[];
   readonly legacyPermissionMappings: readonly { guardName: string; legacyPermissionId: string; legacyPermissionName: string; permissionKey: string }[];
   readonly explicitSuperLegacyRoles: readonly { guardName: string; legacyRoleId: string }[];
@@ -51,6 +53,16 @@ export function validateAuthorizationCatalog(manifest: AuthorizationCatalogManif
   checkKeys('role', manifest.roles.map((item) => item.key), stable128);
   checkKeys('job_title', manifest.jobTitles.map((item) => item.key), stable128);
   if (!stable64.test(manifest.version)) errors.push('manifest.invalid_version');
+  const guardTypes = new Map<string, PrincipalType>();
+  for (const guard of manifest.legacyGuardPrincipalTypes) {
+    if (!stable64.test(guard.guardName) || !['admin', 'teacher', 'student'].includes(guard.principalType)) {
+      errors.push(`legacy_guard.invalid_mapping:${guard.guardName}`);
+    }
+    guardTypes.set(guard.guardName, guard.principalType);
+  }
+  for (const guardName of duplicates(manifest.legacyGuardPrincipalTypes.map((guard) => guard.guardName))) {
+    errors.push(`legacy_guard.duplicate:${guardName}`);
+  }
   for (const item of [...manifest.resources, ...manifest.actions, ...manifest.roles, ...manifest.jobTitles]) {
     if (item.displayName.length === 0 || item.displayName.length > 255) errors.push(`catalog.invalid_display_name:${item.key}`);
   }
@@ -64,9 +76,14 @@ export function validateAuthorizationCatalog(manifest: AuthorizationCatalogManif
     if (resource.parentKey !== null && !resources.has(resource.parentKey)) errors.push(`resource.missing_parent:${resource.key}`);
     const visited = new Set<string>([resource.key]);
     let parent = resource.parentKey;
+    let pathLength = 1;
     while (parent !== null) {
       if (visited.has(parent)) { errors.push(`resource.cycle:${resource.key}`); break; }
-      visited.add(parent); parent = resources.get(parent)?.parentKey ?? null;
+      visited.add(parent); pathLength += 1;
+      if (pathLength > AUTHORIZATION_RESOLVER_LIMITS.pathLength) {
+        errors.push(`resource.path_limit_exceeded:${resource.key}`); break;
+      }
+      parent = resources.get(parent)?.parentKey ?? null;
     }
   }
 
@@ -76,6 +93,7 @@ export function validateAuthorizationCatalog(manifest: AuthorizationCatalogManif
     if (!resources.has(cell.resourceKey)) errors.push(`cell.unknown_resource:${cell.permissionKey}`);
     if (!actions.has(cell.actionKey)) errors.push(`cell.unknown_action:${cell.permissionKey}`);
     if (cell.permissionKey !== `${cell.resourceKey}:${cell.actionKey}` || cell.permissionKey.length > 225) errors.push(`cell.noncanonical_permission:${cell.permissionKey}`);
+    if (cell.requiredScopeKeys.length > AUTHORIZATION_RESOLVER_LIMITS.pathLength) errors.push(`cell.scope_limit_exceeded:${cell.permissionKey}`);
     for (const required of cell.requiredScopeKeys) if (!scopes.has(required)) errors.push(`cell.unknown_scope:${cell.permissionKey}:${required}`);
     for (const duplicate of duplicates(cell.requiredScopeKeys)) errors.push(`cell.duplicate_scope:${cell.permissionKey}:${duplicate}`);
   }
@@ -104,16 +122,18 @@ export function validateAuthorizationCatalog(manifest: AuthorizationCatalogManif
   const superRoles = manifest.roles.filter((role) => role.superAdministrator);
   if (superRoles.length !== 1) errors.push('role.exactly_one_super_required');
   const root = roots[0];
+  if (root) {
+    const descendantActions = new Set(manifest.cells.filter((cell) => cell.resourceKey !== root.key).map((cell) => cell.actionKey));
+    for (const usedAction of descendantActions) {
+      if (!manifest.cells.some((cell) => cell.resourceKey === root.key && cell.actionKey === usedAction)) {
+        errors.push(`cell.missing_root_applicability:${usedAction}`);
+      }
+    }
+  }
   if (superRoles.length === 1) {
     const role = superRoles[0];
     if (role.principalType !== 'admin' || role.kind !== 'job_title_primary' || !role.protected) errors.push('role.invalid_super_invariants');
     if (root) {
-      const descendantActions = new Set(manifest.cells.filter((cell) => cell.resourceKey !== root.key).map((cell) => cell.actionKey));
-      for (const usedAction of descendantActions) {
-        if (!manifest.cells.some((cell) => cell.resourceKey === root.key && cell.actionKey === usedAction)) {
-          errors.push(`cell.missing_root_applicability:${usedAction}`);
-        }
-      }
       for (const rootCell of manifest.cells.filter((cell) => cell.resourceKey === root.key)) {
         if (!role.decisions.some((decision) => decision.resourceKey === rootCell.resourceKey
           && decision.actionKey === rootCell.actionKey && decision.effect === 'allow')) errors.push(`role.super_missing_root_allow:${rootCell.permissionKey}`);
@@ -124,11 +144,15 @@ export function validateAuthorizationCatalog(manifest: AuthorizationCatalogManif
   const explicitSuper = new Set(manifest.explicitSuperLegacyRoles.map((item) => identity(item.guardName, item.legacyRoleId)));
   for (const mapping of manifest.legacyRoleMappings) {
     const sourceIdentity = identity(mapping.guardName, mapping.legacyRoleId);
+    const targetRole = roles.get(mapping.roleKey);
     if (!stable64.test(mapping.guardName) || !canonicalId.test(mapping.legacyRoleId)
-      || mapping.legacyRoleName.length === 0 || mapping.legacyRoleName.length > 255 || !roles.has(mapping.roleKey)) {
+      || mapping.legacyRoleName.length === 0 || mapping.legacyRoleName.length > 255 || !targetRole) {
       errors.push(`legacy_role.invalid_mapping:${sourceIdentity}`);
     }
-    if (roles.get(mapping.roleKey)?.superAdministrator && !explicitSuper.has(sourceIdentity)) errors.push(`legacy_role.implicit_super_forbidden:${sourceIdentity}`);
+    const guardType = guardTypes.get(mapping.guardName);
+    if (!guardType) errors.push(`legacy_role.unknown_guard:${sourceIdentity}`);
+    else if (targetRole && targetRole.principalType !== guardType) errors.push(`legacy_role.guard_type_mismatch:${sourceIdentity}:${targetRole.principalType}`);
+    if (targetRole?.superAdministrator && !explicitSuper.has(sourceIdentity)) errors.push(`legacy_role.implicit_super_forbidden:${sourceIdentity}`);
   }
   for (const sourceIdentity of duplicates(manifest.legacyRoleMappings.map((mapping) => identity(mapping.guardName, mapping.legacyRoleId)))) {
     errors.push(`legacy_role.ambiguous:${sourceIdentity}`);
@@ -140,9 +164,19 @@ export function validateAuthorizationCatalog(manifest: AuthorizationCatalogManif
       || mapping.legacyPermissionName.length === 0 || mapping.legacyPermissionName.length > 255 || !permissions.has(mapping.permissionKey)) {
       errors.push(`legacy_permission.invalid_mapping:${sourceIdentity}`);
     }
+    if (!guardTypes.has(mapping.guardName)) errors.push(`legacy_permission.unknown_guard:${sourceIdentity}`);
   }
   for (const sourceIdentity of duplicates(manifest.legacyPermissionMappings.map((mapping) => identity(mapping.guardName, mapping.legacyPermissionId)))) {
     errors.push(`legacy_permission.ambiguous:${sourceIdentity}`);
+  }
+  for (const item of manifest.explicitSuperLegacyRoles) {
+    const sourceIdentity = identity(item.guardName, item.legacyRoleId);
+    const mapping = manifest.legacyRoleMappings.find((candidate) => identity(candidate.guardName, candidate.legacyRoleId) === sourceIdentity);
+    const targetRole = mapping ? roles.get(mapping.roleKey) : undefined;
+    if (!stable64.test(item.guardName) || !canonicalId.test(item.legacyRoleId) || guardTypes.get(item.guardName) !== 'admin'
+      || targetRole?.principalType !== 'admin' || targetRole.superAdministrator !== true) {
+      errors.push(`legacy_super.invalid_mapping:${sourceIdentity}`);
+    }
   }
   if (manifest.bootstrapSuperAdministrator !== null) {
     const jobTitle = manifest.jobTitles.find((item) => item.key === manifest.bootstrapSuperAdministrator?.jobTitleKey);

@@ -18,6 +18,23 @@ const MAX_UINT64 = 18_446_744_073_709_551_615n;
 type PrincipalRef = { principalType: PrincipalType; principalId: string };
 type Raw = Record<string, unknown>;
 
+export interface AssignmentExposureWindow {
+  readonly authorizationStatus: 'active' | 'suspended';
+  readonly validFromEpochMs: number;
+  readonly expiresAtEpochMs: number | null;
+  readonly revokedAtEpochMs: number | null;
+}
+
+/** Suspended principals require a separate reactivation operation; current and scheduled active holders do not. */
+export function assignmentCanBecomeEffectiveWithoutReauthorization(candidate: AssignmentExposureWindow, cutoffEpochMs: number): boolean {
+  return Number.isSafeInteger(cutoffEpochMs) && cutoffEpochMs >= 0
+    && Number.isSafeInteger(candidate.validFromEpochMs) && candidate.validFromEpochMs >= 0
+    && (candidate.expiresAtEpochMs === null || (Number.isSafeInteger(candidate.expiresAtEpochMs)
+      && candidate.expiresAtEpochMs > cutoffEpochMs && candidate.expiresAtEpochMs > candidate.validFromEpochMs))
+    && candidate.revokedAtEpochMs === null
+    && candidate.authorizationStatus === 'active';
+}
+
 export class AuthorizationMutationError extends Error {
   constructor(readonly code: 'not_authorized' | 'scope_escalation' | 'version_conflict' | 'protected_target'
   | 'self_lockout' | 'last_super_administrator' | 'fanout_limit' | 'not_found' | 'invalid_target' | 'invalid_command') {
@@ -149,14 +166,11 @@ export class AuthorizationTransactionService {
     try {
       const state = await this.lockState(runner, command.expectedGlobalVersion);
       await this.lockPrincipal(runner, command.actor);
-      const preOwners = await runner.query(`SELECT a.id, a.principal_type, a.principal_id FROM authz_principal_role_assignments a
-        JOIN authz_principals p ON p.principal_type = a.principal_type AND p.principal_id = a.principal_id
-        WHERE a.role_id = ? AND a.revoked_at IS NULL AND a.valid_from <= ? AND (a.expires_at IS NULL OR a.expires_at > ?)
-        AND p.authorization_status = 'active' ORDER BY a.principal_type, a.principal_id
-        LIMIT ${MAX_AFFECTED_PRINCIPALS + 1}`, [command.roleId, state.occurredAt, state.occurredAt]) as Raw[];
-      if (preOwners.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
-      affected = this.distinctPrincipals(preOwners);
-      if (command.effect === 'deny' && affected.some((principal) => this.samePrincipal(principal, command.actor))) {
+      const preExposure = await this.loadRoleExposure(runner, command.roleId, state.occurredAt, false);
+      affected = this.distinctPrincipals(preExposure);
+      if (command.effect === 'deny' && preExposure.some((row) => this.samePrincipal(
+        { principalType: String(row.principal_type) as PrincipalType, principalId: String(row.principal_id) }, command.actor)
+        && new Date(row.valid_from as string | Date) <= state.occurredAt)) {
         throw new AuthorizationMutationError('self_lockout');
       }
       for (const principal of this.sortedPrincipals(affected).filter((item) => !this.samePrincipal(item, command.actor))) await this.lockPrincipal(runner, principal);
@@ -180,12 +194,8 @@ export class AuthorizationTransactionService {
       const previousRows = await runner.query('SELECT effect FROM authz_role_decisions WHERE role_id = ? AND resource_action_id = ? FOR UPDATE',
         [command.roleId, command.resourceActionId]) as Raw[];
       const broadens = command.effect === 'allow' && previousRows[0]?.effect !== 'allow';
-      const assignments = await runner.query(`SELECT a.id, a.principal_type, a.principal_id FROM authz_principal_role_assignments a
-        JOIN authz_principals p ON p.principal_type = a.principal_type AND p.principal_id = a.principal_id
-        WHERE a.role_id = ? AND a.revoked_at IS NULL AND a.valid_from <= ? AND (a.expires_at IS NULL OR a.expires_at > ?)
-        AND p.authorization_status = 'active' ORDER BY a.principal_type, a.principal_id
-        LIMIT ${MAX_AFFECTED_PRINCIPALS + 1} FOR UPDATE`, [command.roleId, state.occurredAt, state.occurredAt]) as Raw[];
-      if (assignments.length > MAX_AFFECTED_PRINCIPALS || JSON.stringify(this.distinctPrincipals(assignments)) !== JSON.stringify(affected)) {
+      const assignments = await this.loadRoleExposure(runner, command.roleId, state.occurredAt, true);
+      if (JSON.stringify(assignments.map((row) => String(row.id))) !== JSON.stringify(preExposure.map((row) => String(row.id)))) {
         throw new AuthorizationMutationError('version_conflict');
       }
       const scopeRows = await this.lockAssignmentScopes(runner, assignments.map((row) => String(row.id)));
@@ -243,8 +253,12 @@ export class AuthorizationTransactionService {
       const roleIds = [...new Set(preAssignments.map((row) => String(row.role_id)))].sort(this.numericSort);
       if (jobTitleIds.length) await runner.query(`SELECT id FROM authz_job_titles WHERE id IN (${jobTitleIds.map(() => '?').join(',')}) ORDER BY id FOR UPDATE`, jobTitleIds);
       if (roleIds.length) await runner.query(`SELECT id FROM authz_roles WHERE id IN (${roleIds.map(() => '?').join(',')}) ORDER BY id FOR UPDATE`, roleIds);
-      const assignments = await runner.query(`SELECT a.*, r.is_super_administrator FROM authz_principal_role_assignments a
-        JOIN authz_roles r ON r.id = a.role_id WHERE a.principal_type = ? AND a.principal_id = ? AND a.revoked_at IS NULL
+      const assignments = await runner.query(`SELECT a.*, r.is_super_administrator, r.status role_status,
+        r.valid_from role_valid_from, r.expires_at role_expires_at, jt.status job_status, jt.primary_role_id job_primary_role_id
+        FROM authz_principal_role_assignments a
+        JOIN authz_roles r ON r.id = a.role_id
+        LEFT JOIN authz_job_titles jt ON jt.id = a.job_title_id AND jt.principal_type = a.principal_type
+        WHERE a.principal_type = ? AND a.principal_id = ? AND a.revoked_at IS NULL
         ORDER BY a.id LIMIT ${MAX_AFFECTED_PRINCIPALS + 1} FOR UPDATE`, [command.subject.principalType, command.subject.principalId]) as Raw[];
       if (assignments.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
       const exceptionRows = await runner.query(`SELECT id FROM authz_principal_exceptions WHERE principal_type = ? AND principal_id = ?
@@ -254,19 +268,21 @@ export class AuthorizationTransactionService {
       if (exceptionRows.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
       const selected = assignmentId === null ? null : assignments.find((row) => String(row.id) === assignmentId);
       if (assignmentId !== null && !selected) throw new AuthorizationMutationError('not_found');
-      if (selected && new Date(selected.valid_from as string | Date) > state.occurredAt) throw new AuthorizationMutationError('invalid_target');
-
-      const activeAssignments = assignments.filter((row) => new Date(row.valid_from as string | Date) <= state.occurredAt
-        && (row.expires_at === null || new Date(row.expires_at as string | Date) > state.occurredAt));
-      const impactedAssignments = assignmentId === null ? activeAssignments : activeAssignments.filter((row) => String(row.id) === assignmentId);
+      const openAssignments = assignments.filter((row) => assignmentCanBecomeEffectiveWithoutReauthorization({
+        authorizationStatus: subject.authorization_status as 'active' | 'suspended',
+        validFromEpochMs: new Date(row.valid_from as string | Date).getTime(),
+        expiresAtEpochMs: row.expires_at === null ? null : new Date(row.expires_at as string | Date).getTime(),
+        revokedAtEpochMs: null,
+      }, state.occurredAt.getTime()));
+      const impactedAssignments = assignmentId === null ? openAssignments : selected ? [selected] : [];
       const scopeRows = await this.lockAssignmentScopes(runner, impactedAssignments.map((row) => String(row.id)));
       const impact = impactedAssignments.length > 0 ? this.assignmentImpacts(impactedAssignments, scopeRows) : [this.principalImpact(command.subject)];
       const operation: AuthorizationMutationOperation = assignmentId === null ? 'suspend_principal' : 'revoke_assignment';
       await this.assertAuthority(runner, command, operation, command.subject,
         assignmentId ?? `${command.subject.principalType}:${command.subject.principalId}`, state.occurredAt, impact, false);
       const removesSuper = assignmentId === null
-        ? activeAssignments.some((row) => Boolean(row.is_super_administrator))
-        : Boolean(selected?.is_super_administrator);
+        ? assignments.some((row) => this.isEffectiveSuperProjection(row, subject, state.occurredAt))
+        : selected !== null && selected !== undefined && this.isEffectiveSuperProjection(selected, subject, state.occurredAt);
       if (removesSuper) await this.assertAnotherSuperAdministrator(runner, command.subject, state.occurredAt);
 
       if (assignmentId === null) {
@@ -299,6 +315,9 @@ export class AuthorizationTransactionService {
 
   private validateBase(command: MutationBase, principals: readonly PrincipalRef[], ids: readonly string[]): void {
     try { assertValidAuditIdentifiers(command.reasonCode, command.requestId); } catch { throw new AuthorizationMutationError('invalid_command'); }
+    if (Object.prototype.hasOwnProperty.call(command, 'requestId') && typeof command.requestId !== 'string') {
+      throw new AuthorizationMutationError('invalid_command');
+    }
     if (![command.expectedGlobalVersion, ...ids, ...principals.map((principal) => principal.principalId)].every(this.validId)) {
       throw new AuthorizationMutationError('invalid_command');
     }
@@ -338,6 +357,25 @@ export class AuthorizationTransactionService {
     return rows;
   }
 
+  private async loadRoleExposure(runner: QueryRunner, roleId: string, cutoff: Date, lock: boolean): Promise<Raw[]> {
+    const rows = await runner.query(`SELECT a.id, a.principal_type, a.principal_id, a.valid_from
+      FROM authz_principal_role_assignments a
+      JOIN authz_principals p ON p.principal_type = a.principal_type AND p.principal_id = a.principal_id
+      JOIN authz_roles r ON r.id = a.role_id
+      LEFT JOIN authz_job_titles jt ON jt.id = a.job_title_id AND jt.principal_type = a.principal_type
+      WHERE a.role_id = ? AND a.revoked_at IS NULL AND (a.expires_at IS NULL OR a.expires_at > ?)
+      AND p.authorization_status = 'active'
+      AND r.status = 'active' AND r.valid_from <= ? AND (r.expires_at IS NULL OR r.expires_at > ?)
+      AND (r.expires_at IS NULL OR a.valid_from < r.expires_at)
+      AND ((a.assignment_kind = 'additional' AND r.role_kind = 'additional') OR
+        (a.assignment_kind = 'primary' AND r.role_kind = 'job_title_primary'
+          AND a.job_title_id = p.primary_job_title_id AND jt.status = 'active' AND jt.primary_role_id = a.role_id))
+      ORDER BY a.principal_type, a.principal_id, a.id LIMIT ${MAX_AFFECTED_PRINCIPALS + 1}${lock ? ' FOR UPDATE' : ''}`,
+    [roleId, cutoff, cutoff, cutoff]) as Raw[];
+    if (rows.length > MAX_AFFECTED_PRINCIPALS) throw new AuthorizationMutationError('fanout_limit');
+    return rows;
+  }
+
   private assignmentImpacts(assignments: readonly Raw[], scopeRows: readonly Raw[]): ScopeContributionPlan[] {
     const impacts = assignments.map((assignment) => {
       const principal = { principalType: String(assignment.principal_type) as PrincipalType, principalId: String(assignment.principal_id) };
@@ -366,6 +404,21 @@ export class AuthorizationTransactionService {
     ] };
   }
 
+  private isEffectiveSuperProjection(assignment: Raw, principal: Raw, cutoff: Date): boolean {
+    return principal.authorization_status === 'active'
+      && Boolean(assignment.is_super_administrator)
+      && assignment.assignment_kind === 'primary'
+      && assignment.role_status === 'active'
+      && new Date(assignment.role_valid_from as string | Date) <= cutoff
+      && (assignment.role_expires_at === null || new Date(assignment.role_expires_at as string | Date) > cutoff)
+      && new Date(assignment.valid_from as string | Date) <= cutoff
+      && (assignment.expires_at === null || new Date(assignment.expires_at as string | Date) > cutoff)
+      && assignment.job_title_id !== null
+      && String(assignment.job_title_id) === String(principal.primary_job_title_id)
+      && assignment.job_status === 'active'
+      && String(assignment.job_primary_role_id) === String(assignment.role_id);
+  }
+
   private async assertAuthority(
     runner: QueryRunner,
     command: MutationBase,
@@ -383,11 +436,16 @@ export class AuthorizationTransactionService {
   }
 
   private async assertAnotherSuperAdministrator(runner: QueryRunner, excluded: PrincipalRef, occurredAt: Date): Promise<void> {
-    const rows = await runner.query(`SELECT DISTINCT a.principal_type, a.principal_id FROM authz_principal_role_assignments a
-      JOIN authz_roles r ON r.id = a.role_id JOIN authz_principals p ON p.principal_type = a.principal_type AND p.principal_id = a.principal_id
+    const rows = await runner.query(`SELECT a.id, a.principal_type, a.principal_id FROM authz_principal_role_assignments a
+      JOIN authz_roles r ON r.id = a.role_id
+      JOIN authz_principals p ON p.principal_type = a.principal_type AND p.principal_id = a.principal_id
+      JOIN authz_job_titles jt ON jt.id = a.job_title_id AND jt.principal_type = a.principal_type
       WHERE r.is_super_administrator = 1 AND r.status = 'active' AND p.authorization_status = 'active'
-      AND a.revoked_at IS NULL AND a.valid_from <= ? AND a.expires_at IS NULL
-      ORDER BY a.principal_type, a.principal_id FOR UPDATE`, [occurredAt]) as Raw[];
+      AND r.valid_from <= ? AND (r.expires_at IS NULL OR r.expires_at > ?)
+      AND a.revoked_at IS NULL AND a.valid_from <= ? AND (a.expires_at IS NULL OR a.expires_at > ?)
+      AND a.assignment_kind = 'primary' AND a.job_title_id = p.primary_job_title_id
+      AND jt.status = 'active' AND jt.primary_role_id = r.id
+      ORDER BY a.principal_type, a.principal_id, a.id FOR UPDATE`, [occurredAt, occurredAt, occurredAt, occurredAt]) as Raw[];
     const remaining = rows.filter((row) => row.principal_type !== excluded.principalType || String(row.principal_id) !== excluded.principalId);
     if (remaining.length === 0) throw new AuthorizationMutationError('last_super_administrator');
   }

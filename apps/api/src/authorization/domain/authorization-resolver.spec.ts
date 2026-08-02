@@ -161,7 +161,7 @@ describe('resolveAuthorization', () => {
       expect(result.allowed).toBe(delta >= 0 && delta < 1);
     }
     expect(resolveAuthorization(input({ assignments: [assignment({ validFromEpochMs: now, revokedAtEpochMs: now - 1 })], roleDecisions: [decision()] })))
-      .toMatchObject({ allowed: false, reason: 'invalid_input' });
+      .toMatchObject({ allowed: false, reason: 'no_applicable_allow' });
     const primary = assignment({ assignmentKind: 'primary', jobTitleId: '30', expiresAtEpochMs: now + 10,
       role: { ...assignment().role, roleKind: 'job_title_primary' },
       jobTitle: { jobTitleId: '30', principalType: 'admin', primaryRoleId: '10', status: 'active' } });

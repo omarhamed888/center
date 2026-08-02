@@ -207,7 +207,7 @@ export class CreateAuthorizationKernel1720000000000 implements MigrationInterfac
       CONSTRAINT authz_assignments_kind_check CHECK ((assignment_kind = 'primary' AND job_title_id IS NOT NULL AND expires_at IS NULL) OR (assignment_kind = 'additional' AND job_title_id IS NULL)),
       CONSTRAINT authz_assignments_expiry_check CHECK (expires_at IS NULL OR expires_at > valid_from),
       CONSTRAINT authz_assignments_revoke_check CHECK ((revoked_at IS NULL AND revoke_reason IS NULL) OR (revoked_at IS NOT NULL AND revoke_reason IS NOT NULL)),
-      CONSTRAINT authz_assignments_revoke_time_check CHECK (revoked_at IS NULL OR revoked_at >= valid_from)
+      CONSTRAINT authz_assignments_revoke_time_check CHECK (revoked_at IS NULL OR revoked_at >= created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
     await queryRunner.query(`CREATE TABLE authz_role_decisions (

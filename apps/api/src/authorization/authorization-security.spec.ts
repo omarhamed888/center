@@ -20,6 +20,8 @@ describe('authorization security helpers', () => {
     expect(() => assertValidAuditIdentifiers('approved_change.v1', 'req-123:abc')).not.toThrow();
     expect(() => assertValidAuditIdentifiers('contains space')).toThrow('reasonCode');
     expect(() => assertValidAuditIdentifiers('ok', `r${'x'.repeat(128)}`)).toThrow('requestId');
+    for (const invalid of [undefined, null, 1, true, {}, []]) expect(() => assertValidAuditIdentifiers(invalid)).toThrow('reasonCode');
+    for (const invalid of [null, 1, true, {}, []]) expect(() => assertValidAuditIdentifiers('approved', invalid)).toThrow('requestId');
   });
 
   it('accepts only requested DNF contributions covered by an actor contribution', () => {

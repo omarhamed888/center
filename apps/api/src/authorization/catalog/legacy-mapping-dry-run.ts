@@ -24,6 +24,7 @@ export interface LegacyMappingDryRunReport {
     readonly ambiguousMappings: readonly string[];
     readonly staleMappings: readonly string[];
     readonly crossGuardReferences: readonly string[];
+    readonly guardTypeMismatches: readonly string[];
     readonly orphanReferences: readonly string[];
     readonly unsupportedPrincipals: readonly string[];
     readonly scopeRequiredConversions: readonly string[];
@@ -72,6 +73,7 @@ export function dryRunLegacyAuthorizationMapping(
   }
   const targetRoles = new Map(manifest.roles.map((role) => [role.key, role]));
   const cells = new Map(manifest.cells.map((cell) => [cell.permissionKey, cell]));
+  const guardTypes = new Map(manifest.legacyGuardPrincipalTypes.map((guard) => [guard.guardName, guard.principalType]));
   const activePrincipals = new Map(source.principals.filter((principal) => principal.active)
     .map((principal) => [principalIdentity(principal.guardName, principal.principalType, principal.principalId), principal]));
 
@@ -94,6 +96,7 @@ export function dryRunLegacyAuthorizationMapping(
   const unmappedPermissions = source.permissions.filter((permission) => !permissionMappingGroups.has(sourceIdentity(permission.guardName, permission.id)))
     .map((permission) => sourceIdentity(permission.guardName, permission.id));
   const crossGuardReferences: string[] = [];
+  const guardTypeMismatches: string[] = [];
   const orphanReferences: string[] = [];
   const unsupportedPrincipals: string[] = [];
   const scopeRequiredConversions: string[] = [];
@@ -104,8 +107,18 @@ export function dryRunLegacyAuthorizationMapping(
 
   const existsUnderOtherGuard = <T extends { id: string; guardName: string }>(rows: readonly T[], id: string, guardName: string) =>
     rows.some((row) => row.id === id && row.guardName !== guardName);
+  for (const role of source.roles) if (!guardTypes.has(role.guardName)) guardTypeMismatches.push(`source_role:${role.guardName}:${role.id}`);
+  for (const permission of source.permissions) if (!guardTypes.has(permission.guardName)) guardTypeMismatches.push(`source_permission:${permission.guardName}:${permission.id}`);
+  for (const principal of source.principals) {
+    if (guardTypes.get(principal.guardName) !== principal.principalType) {
+      guardTypeMismatches.push(`principal:${principalIdentity(principal.guardName, principal.principalType, principal.principalId)}`);
+    }
+  }
   for (const link of source.rolePermissions) {
     const roleKey = sourceIdentity(link.guardName, link.roleId); const permissionKey = sourceIdentity(link.guardName, link.permissionId);
+    if (!guardTypes.has(link.guardName)) {
+      guardTypeMismatches.push(`role_permission:${link.guardName}:${link.roleId}:${link.permissionId}`);
+    }
     if (!roles.has(roleKey) || !permissions.has(permissionKey)) {
       if ((!roles.has(roleKey) && existsUnderOtherGuard(source.roles, link.roleId, link.guardName))
         || (!permissions.has(permissionKey) && existsUnderOtherGuard(source.permissions, link.permissionId, link.guardName))) {
@@ -115,7 +128,10 @@ export function dryRunLegacyAuthorizationMapping(
     }
     const mappedRole = roleMappingGroups.get(roleKey)?.[0]?.roleKey;
     const mappedPermission = permissionMappingGroups.get(permissionKey)?.[0]?.permissionKey;
-    if (!mappedRole || !mappedPermission || !targetRoles.has(mappedRole) || !cells.has(mappedPermission)) continue;
+    if (!mappedRole || !mappedPermission || targetRoles.get(mappedRole)?.principalType !== guardTypes.get(link.guardName) || !cells.has(mappedPermission)) {
+      if (mappedRole && targetRoles.has(mappedRole)) guardTypeMismatches.push(`role_permission_target:${link.guardName}:${link.roleId}:${mappedRole}`);
+      continue;
+    }
     if (cells.get(mappedPermission)!.requiredScopeKeys.length > 0) { scopeRequiredConversions.push(`role_permission:${link.guardName}:${link.roleId}:${link.permissionId}`); continue; }
     roleDecisions.push({ roleKey: mappedRole, permissionKey: mappedPermission, effect: 'allow' });
   }
@@ -123,6 +139,9 @@ export function dryRunLegacyAuthorizationMapping(
   for (const link of source.principalRoles) {
     const legacyRoleKey = sourceIdentity(link.guardName, link.roleId);
     const principalKey = principalIdentity(link.guardName, link.principalType, link.principalId);
+    if (guardTypes.get(link.guardName) !== link.principalType) {
+      guardTypeMismatches.push(`principal_role:${principalKey}:${link.roleId}`); continue;
+    }
     if (!roles.has(legacyRoleKey)) {
       if (existsUnderOtherGuard(source.roles, link.roleId, link.guardName)) crossGuardReferences.push(`principal_role:${principalKey}:${link.roleId}`);
       else orphanReferences.push(`principal_role:${principalKey}:${link.roleId}`);
@@ -142,6 +161,9 @@ export function dryRunLegacyAuthorizationMapping(
   for (const link of source.directPermissions) {
     const legacyPermissionKey = sourceIdentity(link.guardName, link.permissionId);
     const principalKey = principalIdentity(link.guardName, link.principalType, link.principalId);
+    if (guardTypes.get(link.guardName) !== link.principalType) {
+      guardTypeMismatches.push(`direct_permission:${principalKey}:${link.permissionId}`); continue;
+    }
     if (!permissions.has(legacyPermissionKey)) {
       if (existsUnderOtherGuard(source.permissions, link.permissionId, link.guardName)) crossGuardReferences.push(`direct_permission:${principalKey}:${link.permissionId}`);
       else orphanReferences.push(`direct_permission:${principalKey}:${link.permissionId}`);
@@ -157,6 +179,7 @@ export function dryRunLegacyAuthorizationMapping(
 
   for (const [key, principal] of activePrincipals) {
     if (!principalTypes.has(principal.principalType)) { unsupportedPrincipals.push(`principal:${key}`); continue; }
+    if (guardTypes.get(principal.guardName) !== principal.principalType) continue;
     const primary = assignments.filter((assignment) => assignment.principalType === principal.principalType
       && assignment.principalId === principal.principalId && assignment.assignmentKind === 'primary');
     const isBootstrap = manifest.bootstrapSuperAdministrator?.principalType === principal.principalType
@@ -169,13 +192,17 @@ export function dryRunLegacyAuthorizationMapping(
   const problems = {
     manifest: manifestErrors, unmappedRoles: uniqueSorted(unmappedRoles), unmappedPermissions: uniqueSorted(unmappedPermissions),
     ambiguousMappings: uniqueSorted(ambiguousMappings), staleMappings: uniqueSorted(staleMappings),
-    crossGuardReferences: uniqueSorted(crossGuardReferences), orphanReferences: uniqueSorted(orphanReferences),
+    crossGuardReferences: uniqueSorted(crossGuardReferences), guardTypeMismatches: uniqueSorted(guardTypeMismatches),
+    orphanReferences: uniqueSorted(orphanReferences),
     unsupportedPrincipals: uniqueSorted(unsupportedPrincipals), scopeRequiredConversions: uniqueSorted(scopeRequiredConversions),
     missingJobTitles: uniqueSorted(missingJobTitles),
   };
-  const roleProvenance = manifest.legacyRoleMappings.filter((mapping) => roles.get(sourceIdentity(mapping.guardName, mapping.legacyRoleId))?.name === mapping.legacyRoleName);
+  const roleProvenance = manifest.legacyRoleMappings.filter((mapping) =>
+    roles.get(sourceIdentity(mapping.guardName, mapping.legacyRoleId))?.name === mapping.legacyRoleName
+    && targetRoles.get(mapping.roleKey)?.principalType === guardTypes.get(mapping.guardName));
   const permissionProvenance = manifest.legacyPermissionMappings.filter((mapping) =>
-    permissions.get(sourceIdentity(mapping.guardName, mapping.legacyPermissionId))?.name === mapping.legacyPermissionName);
+    permissions.get(sourceIdentity(mapping.guardName, mapping.legacyPermissionId))?.name === mapping.legacyPermissionName
+    && guardTypes.has(mapping.guardName));
   return {
     mode: 'dry_run', sourceFingerprint: fingerprint, manifestVersion: manifest.version,
     blocked: Object.values(problems).some((problem) => problem.length > 0),
