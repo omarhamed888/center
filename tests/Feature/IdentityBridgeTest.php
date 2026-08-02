@@ -32,6 +32,50 @@ const IDENTITY_BASE_URL = 'http://127.0.0.1:3001/api/v1';
 const IDENTITY_TOKEN = 'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT';
 const IDENTITY_SESSION_ID = '123e4567-e89b-42d3-a456-426614174000';
 
+final class BridgeRecordingSessionHandler implements SessionHandlerInterface
+{
+    /** @var array<string, string> */
+    public array $payloads = [];
+
+    /** @var list<string> */
+    public array $destroyed = [];
+
+    public function open(string $path, string $name): bool
+    {
+        return true;
+    }
+
+    public function close(): bool
+    {
+        return true;
+    }
+
+    public function read(string $id): string|false
+    {
+        return $this->payloads[$id] ?? '';
+    }
+
+    public function write(string $id, string $data): bool
+    {
+        $this->payloads[$id] = $data;
+
+        return true;
+    }
+
+    public function destroy(string $id): bool
+    {
+        $this->destroyed[] = $id;
+        unset($this->payloads[$id]);
+
+        return true;
+    }
+
+    public function gc(int $max_lifetime): int|false
+    {
+        return 0;
+    }
+}
+
 beforeEach(function () {
     foreach (['admins', 'teachers', 'students'] as $table) {
         Schema::create($table, function (Blueprint $blueprint) {
@@ -68,25 +112,25 @@ function bridgePrincipal(IdentityType $type, string $id = '1'): array
     return ['type' => $type->value, 'id' => $id];
 }
 
-function bridgeLoginPayload(IdentityType $type, string $id = '1', ?string $confirmedAt = null): array
+function bridgeLoginPayload(IdentityType $type, string $id = '1', ?string $confirmedAt = null, ?string $expiresAt = null): array
 {
     return [
         'token' => IDENTITY_TOKEN,
         'tokenType' => 'Bearer',
         'principal' => bridgePrincipal($type, $id),
-        'expiresAt' => bridgeDate(3600),
+        'expiresAt' => $expiresAt ?? bridgeDate(3600),
         'confirmedAt' => $confirmedAt,
     ];
 }
 
-function bridgeMePayload(IdentityType $type, string $id = '1', ?string $confirmedAt = null): array
+function bridgeMePayload(IdentityType $type, string $id = '1', ?string $confirmedAt = null, ?string $expiresAt = null): array
 {
     return [
         'principal' => bridgePrincipal($type, $id),
         'session' => [
             'id' => IDENTITY_SESSION_ID,
             'issuedAt' => bridgeDate(-60),
-            'expiresAt' => bridgeDate(3600),
+            'expiresAt' => $expiresAt ?? bridgeDate(3600),
             'confirmedAt' => $confirmedAt,
         ],
     ];
@@ -140,8 +184,8 @@ it('uses Nest as the credential authority for every legacy principal type', func
     bridgeInsertProfile($type);
     $confirmedAt = bridgeDate(-5);
     Http::fakeSequence()
-        ->push(bridgeLoginPayload($type, '1', $confirmedAt), 201, ['Content-Type' => 'application/json'])
-        ->push(bridgeMePayload($type, '1', $confirmedAt), 200, ['Content-Type' => 'application/json']);
+        ->push(bridgeLoginPayload($type, '1', $confirmedAt, bridgeDate(3600)), 201, ['Content-Type' => 'application/json'])
+        ->push(bridgeMePayload($type, '1', $confirmedAt, bridgeDate(3500)), 200, ['Content-Type' => 'application/json']);
 
     $request = bridgeRequest(['code' => 'operator', 'password' => 'secret', 'remember' => true]);
     $result = bridgeGateway()->login($request);
@@ -166,6 +210,35 @@ it('uses Nest as the credential authority for every legacy principal type', func
     'teacher' => IdentityType::Teacher,
     'student' => IdentityType::Student,
 ]);
+
+it('destroys the pre-login session before persisting encrypted Nest state under a new ID', function () {
+    bridgeInsertProfile(IdentityType::Admin);
+    $handler = new BridgeRecordingSessionHandler;
+    $oldId = str_repeat('a', 40);
+    $session = new Store('identity-persistent-test', $handler, $oldId);
+    $session->start();
+    $session->put('pre_login_marker', 'old-session');
+    $session->save();
+    $request = Request::create('/identity-test', 'POST', ['code' => 'operator', 'password' => 'secret']);
+    $request->setLaravelSession($session);
+    Http::fakeSequence()
+        ->push(bridgeLoginPayload(IdentityType::Admin), 201, ['Content-Type' => 'application/json'])
+        ->push(bridgeMePayload(IdentityType::Admin, '1', null, bridgeDate(3500)), 200, ['Content-Type' => 'application/json']);
+
+    bridgeGateway()->login($request);
+    $newId = $session->getId();
+    $ciphertext = $session->get(NestTokenStore::SESSION_KEY);
+    $session->save();
+
+    expect($newId)->not->toBe($oldId)
+        ->and($handler->destroyed)->toContain($oldId)
+        ->and($handler->payloads)->not->toHaveKey($oldId)
+        ->and($handler->payloads)->toHaveKey($newId)
+        ->and($ciphertext)->toBeString()
+        ->and($ciphertext)->not->toBe(IDENTITY_TOKEN)
+        ->and($handler->payloads[$newId])->toContain($ciphertext)
+        ->and($handler->payloads[$newId])->not->toContain(IDENTITY_TOKEN);
+});
 
 it('returns generic authentication failure without persisting a token', function () {
     Http::fake([IDENTITY_BASE_URL.'/auth/login' => bridgeJson(['message' => 'database detail must not escape'], 401)]);
@@ -296,11 +369,12 @@ it('requires an active non-deleted Laravel authorization profile', function () {
 
 it('uses the authoritative post-confirmation session and no Laravel confirmation timestamp', function () {
     bridgeInsertProfile(IdentityType::Admin);
-    $confirmedAt = bridgeDate(-1);
+    $confirmedAt = bridgeDate(-2);
+    $confirmationResponse = str_replace('.000Z', '.987Z', $confirmedAt);
     $request = bridgeRequest();
     (new NestTokenStore(app(Encrypter::class)))->put($request, IDENTITY_TOKEN);
     Http::fakeSequence()
-        ->push(['confirmedAt' => $confirmedAt], 201, ['Content-Type' => 'application/json'])
+        ->push(['confirmedAt' => $confirmationResponse], 201, ['Content-Type' => 'application/json'])
         ->push(bridgeMePayload(IdentityType::Admin, '1', $confirmedAt), 200, ['Content-Type' => 'application/json']);
 
     $session = bridgeGateway()->confirmPassword($request, 'secret');
@@ -312,6 +386,24 @@ it('uses the authoritative post-confirmation session and no Laravel confirmation
         && $outgoing['password'] === 'secret'
         && $outgoing->hasHeader('Authorization', 'Bearer '.IDENTITY_TOKEN));
 });
+
+it('rejects null stale future or different-second confirmation state from authoritative me', function (Closure $confirmation, Closure $meConfirmation) {
+    $request = bridgeRequest();
+    (new NestTokenStore(app(Encrypter::class)))->put($request, IDENTITY_TOKEN);
+    $confirmationValue = $confirmation();
+    Http::fakeSequence()
+        ->push(['confirmedAt' => $confirmationValue], 201, ['Content-Type' => 'application/json'])
+        ->push(bridgeMePayload(IdentityType::Admin, '1', $meConfirmation()), 200, ['Content-Type' => 'application/json']);
+
+    expect(fn () => bridgeGateway()->confirmPassword($request, 'secret'))
+        ->toThrow(IdentityProtocolException::class);
+    Http::assertSentCount(2);
+})->with([
+    'null' => [fn () => str_replace('.000Z', '.987Z', bridgeDate(-2)), fn () => null],
+    'stale' => [fn () => str_replace('.000Z', '.987Z', bridgeDate(-10801)), fn () => bridgeDate(-10801)],
+    'future' => [fn () => str_replace('.000Z', '.987Z', bridgeDate(-2)), fn () => bridgeDate(30)],
+    'different second' => [fn () => str_replace('.000Z', '.987Z', bridgeDate(-2)), fn () => bridgeDate(-3)],
+]);
 
 it('checks Nest password-confirmation freshness without Laravel credential validation', function () {
     bridgeInsertProfile(IdentityType::Admin);

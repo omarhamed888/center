@@ -1,8 +1,8 @@
 <?php
 
 namespace Modules\AdminRoleAuthModule\Http\Requests\Auth;
+
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Auth;
 
 class ConfirmablePasswordRequest extends FormRequest
 {
@@ -22,8 +22,7 @@ class ConfirmablePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['required']
+            'password' => ['required', 'string', 'max:255'],
         ];
     }
-
 }

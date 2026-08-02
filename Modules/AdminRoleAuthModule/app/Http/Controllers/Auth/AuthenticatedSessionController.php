@@ -41,11 +41,10 @@ class AuthenticatedSessionController extends Controller
             if ($login->mode === IdentityMode::Legacy) {
                 $request->session()->put('auth.password_confirmed_at', time() + 10800);
                 RateLimiter::clear($request->throttleKey());
+                $request->session()->regenerate();
             } else {
                 $request->session()->forget('auth.password_confirmed_at');
             }
-
-            $request->session()->regenerate();
 
             toastr()->success(__('Hello user.'));
 

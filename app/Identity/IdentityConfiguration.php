@@ -22,22 +22,29 @@ final class IdentityConfiguration
         }
 
         $parts = parse_url($value);
-        $allowedHosts = ['127.0.0.1', '::1', '[::1]'];
-        if ($parts === false
-            || ($parts['scheme'] ?? null) !== 'http'
-            || ! in_array($parts['host'] ?? null, $allowedHosts, true)
-            || ! isset($parts['port'])
-            || $parts['port'] < 1
-            || $parts['port'] > 65535
-            || ($parts['path'] ?? null) !== '/api/v1'
+        if ($parts === false) {
+            throw new LogicException('NEST_IDENTITY_BASE_URL must be an exact HTTP loopback or HTTPS /api/v1 URL.');
+        }
+
+        $scheme = $parts['scheme'] ?? null;
+        $host = $parts['host'] ?? null;
+        $port = $parts['port'] ?? null;
+        $loopbackHosts = ['127.0.0.1', '::1', '[::1]'];
+        if (! in_array($scheme, ['http', 'https'], true)
+            || ! is_string($host)
+            || $host === ''
+            || ($scheme === 'http' && ! in_array($host, $loopbackHosts, true))
+            || ($scheme === 'http' && $port === null)
+            || ($port !== null && ($port < 1 || $port > 65535))
+            || ! in_array($parts['path'] ?? null, ['/api/v1', '/api/v1/'], true)
             || isset($parts['user'])
             || isset($parts['pass'])
             || isset($parts['query'])
             || isset($parts['fragment'])) {
-            throw new LogicException('NEST_IDENTITY_BASE_URL must be an exact loopback HTTP /api/v1 URL with an explicit port.');
+            throw new LogicException('NEST_IDENTITY_BASE_URL must be an exact HTTP loopback or HTTPS /api/v1 URL.');
         }
 
-        return $value;
+        return rtrim($value, '/');
     }
 
     public static function timeoutMilliseconds(mixed $value, string $name): int

@@ -12,21 +12,27 @@ it('accepts only the two explicit identity modes', function () {
     }
 });
 
-it('accepts only exact loopback HTTP api v1 base urls', function () {
-    expect(IdentityConfiguration::nestBaseUrl('http://127.0.0.1:3001/api/v1'))->toBe('http://127.0.0.1:3001/api/v1');
+it('accepts normalized loopback HTTP and explicit HTTPS api v1 base urls', function () {
+    expect(IdentityConfiguration::nestBaseUrl('http://127.0.0.1:3001/api/v1'))->toBe('http://127.0.0.1:3001/api/v1')
+        ->and(IdentityConfiguration::nestBaseUrl('http://[::1]:3001/api/v1/'))->toBe('http://[::1]:3001/api/v1')
+        ->and(IdentityConfiguration::nestBaseUrl('https://identity.example.com/api/v1'))->toBe('https://identity.example.com/api/v1')
+        ->and(IdentityConfiguration::nestBaseUrl('https://identity.example.com:8443/api/v1/'))->toBe('https://identity.example.com:8443/api/v1');
 
     foreach ([
-        'https://127.0.0.1:3001/api/v1',
         'http://example.com:3001/api/v1',
         'http://localhost:3001/api/v1',
         'http://user@127.0.0.1:3001/api/v1',
         'http://127.0.0.1/api/v1',
         'http://127.0.0.1:0/api/v1',
-        'http://127.0.0.1:3001/api/v1/',
         'http://127.0.0.1:3001/api/v1?debug=1',
         'http://127.0.0.1:3001/api/v1#fragment',
+        'https://user@identity.example.com/api/v1',
+        'https://identity.example.com/api/v1?debug=1',
+        'https://identity.example.com/api/v1#fragment',
+        'https://identity.example.com:0/api/v1',
+        'ftp://identity.example.com:21/api/v1',
     ] as $invalid) {
-        expect(fn () => IdentityConfiguration::nestBaseUrl($invalid))->toThrow(LogicException::class, 'loopback');
+        expect(fn () => IdentityConfiguration::nestBaseUrl($invalid))->toThrow(LogicException::class, 'HTTP loopback or HTTPS');
     }
 
     foreach ([null, ''] as $missing) {

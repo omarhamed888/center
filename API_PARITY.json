@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "generatedAt": "2026-08-02T10:07:58.474Z",
+  "generatedAt": "2026-08-02T10:34:41.119Z",
   "source": {
     "framework": "Laravel 11 / Livewire 3",
     "runtimeVerification": "verified by target-only artisan route:list --json with SQLite in-memory process overrides"
@@ -550,8 +550,7 @@
       "action": "Modules\\AdminRoleAuthModule\\Http\\Controllers\\Auth\\AuthenticatedSessionController@destroy",
       "middleware": [
         "web",
-        "App\\Http\\Middleware\\LocaleMiddleware",
-        "App\\Http\\Middleware\\Authenticate:admin"
+        "App\\Http\\Middleware\\LocaleMiddleware"
       ]
     },
     {
@@ -4486,8 +4485,7 @@
       "name": "student.logout",
       "action": "Modules\\AdminRoleAuthModule\\Http\\Controllers\\Auth\\AuthenticatedSessionController@destroy",
       "middleware": [
-        "web",
-        "App\\Http\\Middleware\\Authenticate:student"
+        "web"
       ]
     },
     {
@@ -8035,8 +8033,7 @@
       "name": "teacher.logout",
       "action": "Modules\\AdminRoleAuthModule\\Http\\Controllers\\Auth\\AuthenticatedSessionController@destroy",
       "middleware": [
-        "web",
-        "App\\Http\\Middleware\\Authenticate:teacher"
+        "web"
       ]
     },
     {
@@ -29199,7 +29196,7 @@
       "response": "existing role dashboard redirect backed by an encrypted Nest bearer session",
       "errors": "generic credential failure or controlled 503; no upstream detail leakage",
       "callers": "legacy Laravel login form for admin, teacher, and student principals",
-      "tests": "tests/Feature/IdentityBridgeTest.php",
+      "tests": "tests/Feature/NestIdentityRoutesTest.php",
       "nestTarget": "POST /api/v1/auth/login then GET /api/v1/auth/me",
       "id": "/admin:POST:/admin/login",
       "kind": "endpoint",
@@ -29346,7 +29343,7 @@
       "response": "existing Laravel confirmation form with no local authoritative timestamp",
       "errors": "guest redirect or controlled 503 during authoritative session resolution",
       "callers": "password-confirmation middleware for protected Laravel routes",
-      "tests": "tests/Feature/IdentityBridgeTest.php",
+      "tests": "tests/Feature/NestIdentityRoutesTest.php",
       "nestTarget": "GET /api/v1/auth/me for authoritative confirmation freshness",
       "id": "/admin:GET:/admin/confirm-password",
       "kind": "endpoint",
@@ -29367,7 +29364,7 @@
       "response": "existing intended redirect after Nest confirmation and authoritative /auth/me reload",
       "errors": "generic password failure or controlled 503; malformed/future timestamps fail closed",
       "callers": "Laravel password confirmation form",
-      "tests": "tests/Feature/IdentityBridgeTest.php",
+      "tests": "tests/Feature/NestIdentityRoutesTest.php",
       "nestTarget": "POST /api/v1/auth/password/confirm then GET /api/v1/auth/me",
       "id": "/admin:POST:/admin/confirm-password",
       "kind": "endpoint",
@@ -29388,17 +29385,17 @@
       "response": "existing login redirect after Nest and Laravel session invalidation",
       "errors": "controlled 503 while local token/session/CSRF cleanup still runs",
       "callers": "authenticated Laravel role navigation",
-      "tests": "tests/Feature/IdentityBridgeTest.php",
+      "tests": "tests/Feature/NestIdentityRoutesTest.php",
       "nestTarget": "POST /api/v1/auth/logout",
       "id": "/admin:POST:/admin/logout",
       "kind": "endpoint",
       "method": "POST",
       "path": "/admin/logout",
-      "auth": "admin session lifecycle",
+      "auth": "web and CSRF protected teardown without pre-controller identity resolution",
       "contract": "Laravel route declaration",
       "evidence": {
         "file": "Modules/AdminRoleAuthModule/routes/admin_auth.php",
-        "line": 28,
+        "line": 30,
         "snippet": "Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');"
       }
     },

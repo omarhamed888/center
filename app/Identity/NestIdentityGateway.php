@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Http;
 
 final class NestIdentityGateway implements IdentityGateway
 {
+    private const PASSWORD_CONFIRMATION_TTL_SECONDS = 10800;
+
     private const REQUEST_CACHE_KEY = 'identity.nest.authenticated_session';
 
     public function __construct(
@@ -55,15 +57,14 @@ final class NestIdentityGateway implements IdentityGateway
             }
 
             $session = $this->decoder->me($meResponse);
-            if ($session->principal != $login['principal']
-                || $session->expiresAt != $login['expiresAt']
-                || $session->confirmedAt != $login['confirmedAt']) {
+            if ($session->principal != $login['principal']) {
                 throw new IdentityProtocolException;
             }
             if ($this->profiles->resolve($session->principal) === null) {
                 throw new IdentityAuthenticationFailed;
             }
 
+            $request->session()->regenerate(true);
             $this->tokens->put($request, $token);
             $request->attributes->set(self::REQUEST_CACHE_KEY, $session);
 
@@ -131,7 +132,12 @@ final class NestIdentityGateway implements IdentityGateway
             $confirmedAt = $this->decoder->confirmation($response);
             $request->attributes->remove(self::REQUEST_CACHE_KEY);
             $session = $this->current($request);
-            if ($session === null || $session->confirmedAt != $confirmedAt) {
+            $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+            if ($session === null
+                || $session->confirmedAt === null
+                || $session->confirmedAt > $now
+                || ! $session->hasFreshPasswordConfirmation($now, self::PASSWORD_CONFIRMATION_TTL_SECONDS)
+                || $session->confirmedAt->getTimestamp() !== $confirmedAt->getTimestamp()) {
                 throw new IdentityProtocolException;
             }
 
