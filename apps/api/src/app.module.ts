@@ -21,6 +21,7 @@ import { PaymentStatusesModule } from './settings/payment-statuses/payment-statu
 import { StudyClassesModule } from './settings/study-classes/study-classes.module';
 import { SubjectGradesModule } from './settings/subject-grades/subject-grades.module';
 import { SubjectsModule } from './settings/subjects/subjects.module';
+import { TotalGradesModule } from './settings/total-grades/total-grades.module';
 import { TypesModule } from './settings/types/types.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
@@ -53,6 +54,7 @@ const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTING
     GradesModule.register(settingsEnabled),
     DailyStudiesModule.register(settingsEnabled),
     SubjectGradesModule.register(settingsEnabled),
+    TotalGradesModule.register(settingsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
