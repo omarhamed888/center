@@ -2,20 +2,24 @@
 
 namespace App\Http\Controllers\Admin\StudentAffairs;
 
+use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\StudentAffairs\GroupScheduleRequest;
+use App\NestApi\NestAdminApiClient;
+use App\NestApi\NestGroupsAdminBridge;
+use App\RepositoryInterface\GroupScheduleInterface;
+use DataTables;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\RepositoryInterface\GroupScheduleInterface;
-use Illuminate\Http\RedirectResponse;
-use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\App;
 use Illuminate\View\View;
-use Illuminate\Http\Request;
-use App\Models\GroupSchedule;
-use DataTables;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class GroupScheduleController extends Controller implements HasMiddleware
 {
+    use NestGroupsAdminBridge;
+
     protected $groupScheduleRepository;
 
     public static function middleware(): array
@@ -38,8 +42,27 @@ class GroupScheduleController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        if( $request->ajax() ) {
+        if ($request->ajax()) {
+            if ($this->nestGroupsEnabled()) {
+                $data = $this->nestGroupScheduleListRows($request);
+
+                return DataTables::of($data)
+                    ->addColumn('actions', function ($row) {
+                        return view('admin.pages.student-affairs.group-schedules.partials.actions', [
+                            'group_id' => $row->group_id,
+                            'subject_id' => $row->subject_id,
+                            'start_time' => $row->start_time,
+                        ]);
+                    })
+                    ->addColumn('day', function ($schedule) {
+                        return __(WEEK_DAYES[$schedule->day_of_week] ?? 'Unknown');
+                    })
+                    ->rawColumns(['actions'])
+                    ->make(true);
+            }
+
             $data = $this->groupScheduleRepository->getAll();
+
             return DataTables::of($data)
                 ->addColumn('actions', function ($row) {
                     return view('admin.pages.student-affairs.group-schedules.partials.actions', [
@@ -54,6 +77,7 @@ class GroupScheduleController extends Controller implements HasMiddleware
                 ->rawColumns(['actions'])
                 ->make(true);
         }
+
         return view('admin.pages.student-affairs.group-schedules.index');
     }
 
@@ -71,14 +95,30 @@ class GroupScheduleController extends Controller implements HasMiddleware
     public function store(GroupScheduleRequest $request): RedirectResponse
     {
         try {
-            $record = $this->groupScheduleRepository->create($request->validated());
-            if ($record)
+            if ($this->nestGroupsEnabled()) {
+                $created = app(NestAdminApiClient::class)->post(
+                    $request,
+                    'groups/group-schedules',
+                    $this->nestGroupScheduleMutationBody($request->validated()),
+                );
+                $record = [$created['group_id'] ?? $request->validated()['group_id'], $created['subject_id'] ?? $request->validated()['subject_id']];
                 toastr()->success(__('Record successfully created.'));
-            else
-                return redirect()->back();
+            } else {
+                $record = $this->groupScheduleRepository->create($request->validated());
+                if ($record) {
+                    toastr()->success(__('Record successfully created.'));
+                } else {
+                    return redirect()->back();
+                }
+            }
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            //dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
+
+            return redirect()->back();
         }
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.group-schedules.create');
@@ -103,14 +143,27 @@ class GroupScheduleController extends Controller implements HasMiddleware
     public function update(GroupScheduleRequest $request, $group_id, $subject_id): RedirectResponse
     {
         try {
-            $record = $this->groupScheduleRepository->update($group_id, $subject_id, $request->validated());
-            if ($record)
+            if ($this->nestGroupsEnabled()) {
+                app(NestAdminApiClient::class)->put(
+                    $request,
+                    'groups/group-schedules/'.$group_id.'/'.$subject_id,
+                    $this->nestGroupScheduleMutationBody($request->validated()),
+                );
                 toastr()->success(__('Record successfully updated.'));
-            else
-                return redirect()->back();  
+            } else {
+                $record = $this->groupScheduleRepository->update($group_id, $subject_id, $request->validated());
+                if ($record) {
+                    toastr()->success(__('Record successfully updated.'));
+                } else {
+                    return redirect()->back();
+                }
+            }
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            // dd($e->getMessage());
-            toastr()->error(__('Something went wrong.'));  
+            toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.group-schedules.create');
@@ -124,17 +177,28 @@ class GroupScheduleController extends Controller implements HasMiddleware
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($group_id, $subject_id): RedirectResponse
+    public function destroy(Request $request, $group_id, $subject_id): RedirectResponse
     {
         try {
-            $return = $this->groupScheduleRepository->delete($group_id, $subject_id);
-            if (!$return)
-                toastr()->error(__('You cannot delete your own account.'));
-            else 
+            if ($this->nestGroupsEnabled()) {
+                app(NestAdminApiClient::class)->delete($request, 'groups/group-schedules/'.$group_id.'/'.$subject_id);
                 toastr()->success(__('Record successfully deleted.'));
+            } else {
+                $return = $this->groupScheduleRepository->delete($group_id, $subject_id);
+                if (! $return) {
+                    toastr()->error(__('You cannot delete your own account.'));
+                } else {
+                    toastr()->success(__('Record successfully deleted.'));
+                }
+            }
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            toastr()->error(__('Something went wrong.'));  
+            toastr()->error(__('Something went wrong.'));
         }
+
         return redirect()->back();
     }
 }
