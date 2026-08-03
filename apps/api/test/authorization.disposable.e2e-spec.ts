@@ -70,6 +70,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       NEST_DB_ENABLED: 'true', NEST_RUNTIME_AUTHORIZATION_ENABLED: 'true', NEST_RUNTIME_SETTINGS_ENABLED: 'true',
       NEST_RUNTIME_PEOPLE_ENABLED: 'true',
       NEST_RUNTIME_GROUPS_ENABLED: 'true',
+      NEST_RUNTIME_EXAMS_ENABLED: 'true',
       NEST_CORS_ORIGINS: 'http://localhost:8000',
     });
     const { createApplication } = await import('../src/main');
@@ -1572,6 +1573,120 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/settings/classrooms/${sessionClassroom.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/study-classes/${sessionStudyClass.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/academic-years/${sessionYear.body.id}`).set(admin).expect(204);
+
+    const examStamp = Date.now();
+    const examYear = await request(server).post('/api/v1/settings/academic-years').set(admin)
+      .send({
+        name: `Exam Year ${examStamp}`,
+        start_date: '2095-01-01',
+        end_date: '2095-12-31',
+      })
+      .expect(201);
+    const examStudyClass = await request(server).post('/api/v1/settings/study-classes').set(admin)
+      .send({ name: `Exam Class ${examStamp}` })
+      .expect(201);
+    const examClassroom = await request(server).post('/api/v1/settings/classrooms').set(admin)
+      .send({ name: `Exam Room ${examStamp}` })
+      .expect(201);
+    const examSubject = await request(server).post('/api/v1/settings/subjects').set(admin)
+      .send({ name: `Exam Subject ${examStamp}` })
+      .expect(201);
+    const examTeacher = await request(server).post('/api/v1/people/teachers').set(admin)
+      .send({
+        name: `Exam Teacher ${examStamp}`,
+        user_name: `exam_teacher_${examStamp}`,
+        phone: `018${String(examStamp).slice(-8)}`,
+        whatsapp: `019${String(examStamp).slice(-8)}`,
+        employment_type: 'full_time',
+        role: 'Teacher',
+        salary: 900,
+      })
+      .expect(201);
+    const examGrade = await request(server).post('/api/v1/settings/grades').set(admin)
+      .send({ name: `Exam Band ${examStamp}`, color: `#${examStamp.toString(16).slice(-6).padStart(6, '0')}` })
+      .expect(201);
+    const examGradeB = await request(server).post('/api/v1/settings/grades').set(admin)
+      .send({
+        name: `Exam Band B ${examStamp}`,
+        color: `#${(examStamp + 1).toString(16).slice(-6).padStart(6, '0')}`,
+      })
+      .expect(201);
+    const examGroup = await request(server).post('/api/v1/groups/groups').set(admin)
+      .send({
+        name: `Exam Group ${examStamp}`,
+        academic_year_id: examYear.body.id,
+        study_class_id: examStudyClass.body.id,
+        classroom_id: examClassroom.body.id,
+        subject_ids: [examSubject.body.id],
+        teacher_ids: [examTeacher.body.id],
+        payment_student: 100,
+        student_number: 20,
+      })
+      .expect(201);
+    const createdExam = await request(server).post('/api/v1/exams/exam-enrollments').set(admin)
+      .send({
+        name: `Nest Exam ${examStamp}`,
+        test_date: '2095-06-15',
+        group_id: examGroup.body.id,
+        subject_id: examSubject.body.id,
+        final_grade: 100,
+        grading_type: 'percentage',
+        image: 'exams/sample.pdf',
+        grades: [
+          { grade_settings_id: examGrade.body.id, min_value: 0, max_value: 49 },
+          { grade_settings_id: examGradeB.body.id, min_value: 50, max_value: 100 },
+        ],
+      })
+      .expect(201);
+    expect(createdExam.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdExam.body.name).toBe(`Nest Exam ${examStamp}`);
+    expect(createdExam.body.test_date).toMatch(/^2095-06-15/);
+    expect(createdExam.body.group_id).toBe(examGroup.body.id);
+    expect(createdExam.body.subject_id).toBe(examSubject.body.id);
+    expect(createdExam.body.academic_year_id).toBe(examYear.body.id);
+    expect(createdExam.body.teacher_id).toBe(examTeacher.body.id);
+    expect(createdExam.body.final_grade).toBe(100);
+    expect(createdExam.body.grading_type).toBe('percentage');
+    expect(createdExam.body.image).toBe('exams/sample.pdf');
+    expect(createdExam.body.grades).toHaveLength(2);
+    await request(server).get('/api/v1/exams/exam-enrollments').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdExam.body.id)).toBe(true));
+    await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}`).set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.final_grade).toBe(100);
+        expect(body.grades.some((g: { grade_settings_id: string }) => g.grade_settings_id === examGrade.body.id)).toBe(true);
+      });
+    await request(server).put(`/api/v1/exams/exam-enrollments/${createdExam.body.id}`).set(admin)
+      .send({
+        name: `Nest Exam Updated ${examStamp}`,
+        test_date: '2095-07-01',
+        group_id: examGroup.body.id,
+        subject_id: examSubject.body.id,
+        final_grade: 50,
+        grading_type: 'absolute',
+        grades: [
+          { grade_settings_id: examGrade.body.id, min_value: 0, max_value: 50 },
+        ],
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.name).toBe(`Nest Exam Updated ${examStamp}`);
+        expect(body.final_grade).toBe(50);
+        expect(body.grading_type).toBe('absolute');
+        expect(body.grades).toHaveLength(1);
+        expect(body.test_date).toMatch(/^2095-07-01/);
+      });
+    await request(server).delete(`/api/v1/exams/exam-enrollments/${createdExam.body.id}`).set(admin).expect(204);
+    await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}`).set(admin).expect(404);
+    await request(server).get('/api/v1/exams/exam-enrollments').set(teacher).expect(403);
+    await request(server).delete(`/api/v1/groups/groups/${examGroup.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/grades/${examGradeB.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/grades/${examGrade.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/people/teachers/${examTeacher.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/subjects/${examSubject.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/classrooms/${examClassroom.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/study-classes/${examStudyClass.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/academic-years/${examYear.body.id}`).set(admin).expect(204);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -1811,8 +1926,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (200,'groups.groups',NULL,'Groups','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (210,'groups.student-groups',NULL,'Student Groups','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (220,'groups.group-schedules',NULL,'Group Schedules','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (230,'groups.group-sessions',NULL,'Group Sessions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0)`);
+    (230,'groups.group-sessions',NULL,'Group Sessions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (240,'exams.exam-enrollments',NULL,'Exam Enrollments','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1904,7 +2020,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (231,230,30,'groups.group-sessions:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (232,230,2,'groups.group-sessions:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (233,230,31,'groups.group-sessions:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (234,230,32,'groups.group-sessions:attendance','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (234,230,32,'groups.group-sessions:attendance','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (240,240,10,'exams.exam-enrollments:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (241,240,30,'exams.exam-enrollments:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (242,240,2,'exams.exam-enrollments:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (243,240,31,'exams.exam-enrollments:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1990,7 +2110,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,231,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,232,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,233,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,234,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,234,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,240,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,241,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,242,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,243,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(

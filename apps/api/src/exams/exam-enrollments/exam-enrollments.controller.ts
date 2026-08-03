@@ -1,0 +1,57 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
+import { AuthSessionGuard } from '../../auth/auth-session.guard';
+import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
+import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
+import {
+  CreateExamEnrollmentDto,
+  ExamEnrollmentIdParamDto,
+  UpdateExamEnrollmentDto,
+} from './dto/exam-enrollment.dto';
+import { ExamEnrollmentsService } from './exam-enrollments.service';
+
+@Controller('exams/exam-enrollments')
+@UseGuards(AuthSessionGuard, AuthorizationCellGuard)
+export class ExamEnrollmentsController {
+  constructor(private readonly examEnrollments: ExamEnrollmentsService) {}
+
+  @Get()
+  @AuthorizationCell('exams.exam-enrollments', 'view')
+  list() {
+    return this.examEnrollments.list();
+  }
+
+  @Get(':id')
+  @AuthorizationCell('exams.exam-enrollments', 'view')
+  show(@Param() params: ExamEnrollmentIdParamDto) {
+    return this.examEnrollments.show(params.id);
+  }
+
+  @Post()
+  @AuthorizationCell('exams.exam-enrollments', 'create')
+  create(@Body() body: CreateExamEnrollmentDto) {
+    return this.examEnrollments.create(body);
+  }
+
+  @Put(':id')
+  @AuthorizationCell('exams.exam-enrollments', 'update')
+  update(@Param() params: ExamEnrollmentIdParamDto, @Body() body: UpdateExamEnrollmentDto) {
+    return this.examEnrollments.update(params.id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @AuthorizationCell('exams.exam-enrollments', 'delete')
+  async remove(@Param() params: ExamEnrollmentIdParamDto): Promise<void> {
+    await this.examEnrollments.remove(params.id);
+  }
+}

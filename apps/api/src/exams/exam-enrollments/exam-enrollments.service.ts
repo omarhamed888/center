@@ -1,0 +1,263 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, In, Repository } from 'typeorm';
+import { GroupEntity } from '../../groups/groups/entities/group.entity';
+import { GroupTeacherSubjectEntity } from '../../groups/groups/entities/group-teacher-subject.entity';
+import { GradeEntity } from '../../settings/grades/entities/grade.entity';
+import { SubjectEntity } from '../../settings/subjects/entities/subject.entity';
+import type {
+  CreateExamEnrollmentDto,
+  ExamEnrollmentGradeBandDto,
+  UpdateExamEnrollmentDto,
+} from './dto/exam-enrollment.dto';
+import { ExamEnrollmentGradeEntity } from './entities/exam-enrollment-grade.entity';
+import { ExamEnrollmentEntity } from './entities/exam-enrollment.entity';
+
+const DEFAULT_LOCALE = 'ar';
+
+@Injectable()
+export class ExamEnrollmentsService {
+  constructor(
+    private readonly source: DataSource,
+    @InjectRepository(ExamEnrollmentEntity)
+    private readonly enrollments: Repository<ExamEnrollmentEntity>,
+    @InjectRepository(ExamEnrollmentGradeEntity)
+    private readonly grades: Repository<ExamEnrollmentGradeEntity>,
+    @InjectRepository(GroupEntity) private readonly groups: Repository<GroupEntity>,
+    @InjectRepository(GroupTeacherSubjectEntity)
+    private readonly teacherSubjects: Repository<GroupTeacherSubjectEntity>,
+    @InjectRepository(SubjectEntity) private readonly subjects: Repository<SubjectEntity>,
+    @InjectRepository(GradeEntity) private readonly gradeSettings: Repository<GradeEntity>,
+  ) {}
+
+  async list() {
+    try {
+      // Mirror Laravel RecordOrderScope on exam_enrollments.name ASC
+      const rows = await this.enrollments.createQueryBuilder('exam')
+        .leftJoinAndSelect('exam.grades', 'grade')
+        .leftJoinAndSelect('grade.gradeSettings', 'gradeSettings')
+        .leftJoinAndSelect('gradeSettings.translations', 'translation')
+        .orderBy('exam.name', 'ASC')
+        .addOrderBy('grade.id', 'DESC')
+        .getMany();
+      return rows.map((row) => this.map(row));
+    } catch {
+      throw new ServiceUnavailableException('Exam enrollments service unavailable.');
+    }
+  }
+
+  async show(id: string) {
+    try {
+      const row = await this.enrollments.findOne({
+        where: { id },
+        relations: { grades: { gradeSettings: { translations: true } } },
+      });
+      if (!row) throw new NotFoundException('Not found.');
+      return this.map(row);
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new ServiceUnavailableException('Exam enrollments service unavailable.');
+    }
+  }
+
+  async create(body: CreateExamEnrollmentDto) {
+    this.assertDistinctGrades(body.grades);
+    try {
+      await this.assertGradeSettingsExist(body.grades);
+      const resolved = await this.resolveEnrollmentFks(body.group_id, body.subject_id);
+      const testDate = this.defaultTestDate(body.test_date);
+      return await this.source.transaction(async (manager) => {
+        const exam = await manager.save(ExamEnrollmentEntity, {
+          name: body.name.trim(),
+          image: this.normalizeImage(body.image),
+          testDate,
+          groupId: body.group_id,
+          academicYearId: resolved.academicYearId,
+          teacherId: resolved.teacherId,
+          subjectId: body.subject_id,
+          finalGrade: body.final_grade,
+          gradingType: body.grading_type,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+        await this.replaceGrades(manager, String(exam.id), body.grades);
+        const loaded = await manager.findOne(ExamEnrollmentEntity, {
+          where: { id: exam.id },
+          relations: { grades: { gradeSettings: { translations: true } } },
+        });
+        if (!loaded) throw new ServiceUnavailableException('Exam enrollments service unavailable.');
+        return this.map(loaded);
+      });
+    } catch (error) {
+      if (
+        error instanceof BadRequestException
+        || error instanceof NotFoundException
+        || error instanceof ServiceUnavailableException
+      ) {
+        throw error;
+      }
+      throw new ServiceUnavailableException('Exam enrollments service unavailable.');
+    }
+  }
+
+  async update(id: string, body: UpdateExamEnrollmentDto) {
+    this.assertDistinctGrades(body.grades);
+    try {
+      const existing = await this.enrollments.findOne({ where: { id } });
+      if (!existing) throw new NotFoundException('Not found.');
+      await this.assertGradeSettingsExist(body.grades);
+      const resolved = await this.resolveEnrollmentFks(body.group_id, body.subject_id);
+      const testDate = this.defaultTestDate(body.test_date);
+      return await this.source.transaction(async (manager) => {
+        existing.name = body.name.trim();
+        if (body.image !== undefined) existing.image = this.normalizeImage(body.image);
+        existing.testDate = testDate;
+        existing.groupId = body.group_id;
+        existing.academicYearId = resolved.academicYearId;
+        // Mirror intended create rule when group/subject change (Laravel update left teacher stale)
+        existing.teacherId = resolved.teacherId;
+        existing.subjectId = body.subject_id;
+        existing.finalGrade = body.final_grade;
+        existing.gradingType = body.grading_type;
+        existing.updatedAt = new Date();
+        await manager.save(ExamEnrollmentEntity, existing);
+        // Mirror controller: delete then recreate exam_enrollment_grades
+        await manager.delete(ExamEnrollmentGradeEntity, { examEnrollmentsId: id });
+        await this.replaceGrades(manager, id, body.grades);
+        const loaded = await manager.findOne(ExamEnrollmentEntity, {
+          where: { id },
+          relations: { grades: { gradeSettings: { translations: true } } },
+        });
+        if (!loaded) throw new NotFoundException('Not found.');
+        return this.map(loaded);
+      });
+    } catch (error) {
+      if (
+        error instanceof NotFoundException
+        || error instanceof BadRequestException
+        || error instanceof ServiceUnavailableException
+      ) {
+        throw error;
+      }
+      throw new ServiceUnavailableException('Exam enrollments service unavailable.');
+    }
+  }
+
+  async remove(id: string) {
+    try {
+      const existing = await this.enrollments.findOne({ where: { id } });
+      if (!existing) throw new NotFoundException('Not found.');
+      // No SoftDeletes on exam_enrollments — hard delete; grades cascade via FK
+      await this.enrollments.delete({ id });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new ServiceUnavailableException('Exam enrollments service unavailable.');
+    }
+  }
+
+  /** Mirror ExamEnrollment model creating hook: null test_date → today Y-m-d. */
+  defaultTestDate(value: string | null | undefined, now = new Date()): string {
+    if (value !== null && value !== undefined && String(value).trim() !== '') {
+      return String(value).trim();
+    }
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  assertDistinctGrades(grades: ExamEnrollmentGradeBandDto[]) {
+    const mins = grades.map((grade) => grade.min_value);
+    const maxes = grades.map((grade) => grade.max_value);
+    if (new Set(mins).size !== mins.length) {
+      throw new BadRequestException('min_value values must be distinct.');
+    }
+    if (new Set(maxes).size !== maxes.length) {
+      throw new BadRequestException('max_value values must be distinct.');
+    }
+  }
+
+  private async resolveEnrollmentFks(groupId: string, subjectId: string) {
+    const group = await this.groups.findOne({ where: { id: groupId } });
+    if (!group) throw new BadRequestException('group_id is invalid.');
+    const subject = await this.subjects.findOne({ where: { id: subjectId } });
+    if (!subject) throw new BadRequestException('subject_id is invalid.');
+    // Mirror DBExamEnrollmentRepository::create — teacher from group_teacher_subjects when present
+    const link = await this.teacherSubjects.findOne({
+      where: { groupId, subjectId },
+    });
+    return {
+      academicYearId: group.academicYearId,
+      teacherId: link?.teacherId ?? null,
+    };
+  }
+
+  private async assertGradeSettingsExist(grades: ExamEnrollmentGradeBandDto[]) {
+    const ids = [...new Set(grades.map((grade) => grade.grade_settings_id))];
+    const found = await this.gradeSettings.find({ where: { id: In(ids) } });
+    if (found.length !== ids.length) {
+      throw new BadRequestException('grade_settings_id is invalid.');
+    }
+  }
+
+  private async replaceGrades(
+    manager: DataSource['manager'],
+    examId: string,
+    grades: ExamEnrollmentGradeBandDto[],
+  ) {
+    for (const grade of grades) {
+      await manager.save(ExamEnrollmentGradeEntity, {
+        examEnrollmentsId: examId,
+        gradeSettingsId: grade.grade_settings_id,
+        minValue: Math.trunc(Number(grade.min_value)),
+        maxValue: Math.trunc(Number(grade.max_value)),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    }
+  }
+
+  private normalizeImage(value: string | null | undefined): string | null {
+    if (value === null || value === undefined) return null;
+    const trimmed = String(value).trim();
+    return trimmed === '' ? null : trimmed;
+  }
+
+  private map(row: ExamEnrollmentEntity, preferredLocale = DEFAULT_LOCALE) {
+    const grades = [...(row.grades ?? [])].sort((left, right) => Number(right.id) - Number(left.id));
+    return {
+      id: String(row.id),
+      name: row.name,
+      image: row.image,
+      test_date: row.testDate,
+      group_id: row.groupId === null ? null : String(row.groupId),
+      academic_year_id: row.academicYearId === null ? null : String(row.academicYearId),
+      teacher_id: row.teacherId === null ? null : String(row.teacherId),
+      subject_id: row.subjectId === null ? null : String(row.subjectId),
+      final_grade: Number(row.finalGrade),
+      grading_type: row.gradingType,
+      locale: preferredLocale,
+      grades: grades.map((grade) => this.mapGrade(grade, preferredLocale)),
+    };
+  }
+
+  private mapGrade(grade: ExamEnrollmentGradeEntity, preferredLocale = DEFAULT_LOCALE) {
+    const settings = grade.gradeSettings;
+    const translation = settings?.translations?.find((item) => item.locale === preferredLocale)
+      ?? settings?.translations?.[0];
+    return {
+      id: String(grade.id),
+      grade_settings_id: String(grade.gradeSettingsId),
+      grade_settings_name: translation?.name ?? '',
+      grade_settings_color: settings?.color ?? '',
+      min_value: Number(grade.minValue),
+      max_value: Number(grade.maxValue),
+      locale: translation?.locale ?? preferredLocale,
+    };
+  }
+}

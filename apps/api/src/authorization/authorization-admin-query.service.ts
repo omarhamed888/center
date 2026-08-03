@@ -17,7 +17,8 @@ import {
 } from './persistence/authorization.entities';
 
 const DEFAULT_LIMIT = 50;
-const MAX_LIMIT = 100;
+// Phase 7 runtime seeds grant admin.super 100+ cell decisions; keep room for more CRUD slices.
+const MAX_LIMIT = 200;
 const canonicalId = /^[1-9][0-9]*$/;
 
 @Injectable()
