@@ -33,6 +33,33 @@ final class NestAdminApiClient
      * @param  list<int>  $okStatuses
      * @return array<int|string, mixed>
      */
+    public function post(Request $request, string $path, array $body = [], array $okStatuses = [200, 201]): array
+    {
+        return $this->json($request, 'post', $path, [], $body, $okStatuses);
+    }
+
+    /**
+     * @param  list<int>  $okStatuses
+     * @return array<int|string, mixed>
+     */
+    public function put(Request $request, string $path, array $body = [], array $okStatuses = [200]): array
+    {
+        return $this->json($request, 'put', $path, [], $body, $okStatuses);
+    }
+
+    /**
+     * @param  list<int>  $okStatuses
+     * @return array<int|string, mixed>
+     */
+    public function delete(Request $request, string $path, array $okStatuses = [200, 204]): array
+    {
+        return $this->json($request, 'delete', $path, [], null, $okStatuses);
+    }
+
+    /**
+     * @param  list<int>  $okStatuses
+     * @return array<int|string, mixed>
+     */
     private function json(
         Request $request,
         string $method,

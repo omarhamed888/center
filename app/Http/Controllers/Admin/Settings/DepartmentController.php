@@ -5,20 +5,20 @@ namespace App\Http\Controllers\Admin\Settings;
 use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
 use App\Http\Requests\Settings\DepartmentRequest;
 use App\Http\Controllers\Controller;
-use App\Identity\Exceptions\IdentityServiceUnavailable;
-use App\Identity\IdentityConfiguration;
-use App\Identity\IdentityMode;
 use App\NestApi\NestAdminApiClient;
+use App\NestApi\NestSettingsAdminBridge;
 use Illuminate\Http\Request;
-use App\Models\Department;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use DataTables;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class DepartmentController extends Controller implements HasMiddleware
 {
+    use NestSettingsAdminBridge;
+
     protected $departmentRepository;
 
     public static function middleware(): array
@@ -42,8 +42,14 @@ class DepartmentController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if( $request->ajax() ) {
-            if ($this->nestSettingsListEnabled()) {
-                return $this->indexFromNest($request);
+            if ($this->nestSettingsEnabled()) {
+                $departments = $this->nestSettingsListRows($request, 'settings/departments');
+
+                return DataTables::of($departments)
+                    ->addColumn('actions', 'admin.pages.settings.departments.partials.actions')
+                    ->addColumn('active', 'admin.pages.settings.departments.partials.active')
+                    ->rawColumns(['actions', 'active'])
+                    ->make(true);
             }
 
             $departments = $this->departmentRepository->getAll();
@@ -62,11 +68,21 @@ class DepartmentController extends Controller implements HasMiddleware
     public function store(DepartmentRequest $request): RedirectResponse
     {
         try {
-            $this->departmentRepository->create($request->validated());
+            if ($this->nestSettingsEnabled()) {
+                app(NestAdminApiClient::class)->post($request, 'settings/departments', [
+                    'name' => $request->validated()['name'],
+                ]);
+            } else {
+                $this->departmentRepository->create($request->validated());
+            }
             toastr()->success(__('Record successfully created.'));
-            
+
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            toastr()->error(__('Something went wrong.'));  
+            toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
     }
@@ -77,11 +93,22 @@ class DepartmentController extends Controller implements HasMiddleware
     public function update(DepartmentRequest $request, $department): RedirectResponse
     {
         try {
-            $this->departmentRepository->update($department, $request->validated());
+            $validated = $request->validated();
+            if ($this->nestSettingsEnabled()) {
+                app(NestAdminApiClient::class)->put($request, 'settings/departments/'.$department, [
+                    'locale' => $validated['locale'],
+                    'name' => $validated['name'],
+                ]);
+            } else {
+                $this->departmentRepository->update($department, $validated);
+            }
             toastr()->success(__('Record successfully updated.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            // dd($e);
-            toastr()->error(__('Something went wrong.'));  
+            toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
     }
@@ -89,14 +116,21 @@ class DepartmentController extends Controller implements HasMiddleware
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id): RedirectResponse
+    public function destroy(Request $request, $id): RedirectResponse
     {
         try {
-            $this->departmentRepository->delete($id);
+            if ($this->nestSettingsEnabled()) {
+                app(NestAdminApiClient::class)->delete($request, 'settings/departments/'.$id);
+            } else {
+                $this->departmentRepository->delete($id);
+            }
             toastr()->success(__('Record successfully deleted.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            // dd($e->getMessage());
-            toastr()->error(__('Something went wrong.'));  
+            toastr()->error(__('Something went wrong.'));
         }
         return redirect()->back();
     }
@@ -104,51 +138,22 @@ class DepartmentController extends Controller implements HasMiddleware
     public function changeActive(Request $request)
     {
         try {
+            if ($this->nestSettingsEnabled()) {
+                $payload = app(NestAdminApiClient::class)->post($request, 'settings/departments/change-active', [
+                    'id' => (string) $request->id,
+                    'value' => (string) $request->value,
+                ], [200]);
+
+                return response()->json($payload);
+            }
+
             return $this->departmentRepository->active($request->id, $request->value);
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             return response()->json( array('type' => 'error', 'text' => __('Something went wrong.')) );
         }
-    }
-
-    private function nestSettingsListEnabled(): bool
-    {
-        return IdentityConfiguration::mode(config('identity.mode')) === IdentityMode::Nest
-            && config('identity.nest.runtime_settings_enabled') === true;
-    }
-
-    private function indexFromNest(Request $request)
-    {
-        try {
-            $payload = app(NestAdminApiClient::class)->get($request, 'settings/departments');
-        } catch (NestAuthorizationSessionRejected) {
-            abort(401, 'Unauthenticated.');
-        } catch (IdentityServiceUnavailable) {
-            abort(503);
-        }
-
-        if (! array_is_list($payload)) {
-            abort(503);
-        }
-
-        $departments = collect($payload)->map(function (mixed $row) {
-            if (! is_array($row)
-                || ! array_key_exists('id', $row)
-                || ! array_key_exists('name', $row)
-                || ! array_key_exists('active', $row)) {
-                abort(503);
-            }
-
-            return (object) [
-                'id' => $row['id'],
-                'name' => is_string($row['name']) ? $row['name'] : '',
-                'active' => $row['active'] ? 1 : 0,
-            ];
-        });
-
-        return DataTables::of($departments)
-            ->addColumn('actions', 'admin.pages.settings.departments.partials.actions')
-            ->addColumn('active', 'admin.pages.settings.departments.partials.active')
-            ->rawColumns(['actions', 'active'])
-            ->make(true);
     }
 }
