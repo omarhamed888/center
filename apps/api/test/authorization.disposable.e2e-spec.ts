@@ -25,6 +25,14 @@ import { authorizationTableNames } from '../src/authorization/migration/17200000
 import { AuthorizationSnapshotRepository } from '../src/authorization/persistence/authorization-snapshot.repository';
 import { CreateAuthSessions1710000000000 } from '../src/database/migrations/1710000000000-create-auth-sessions';
 
+/**
+ * Phase 10 domain disposable E2E coverage note:
+ * This suite (when AUTHZ_E2E_DB_ENABLED + migration acks) already exercises Nest domain
+ * CRUD HTTP under the authz seed for settings, people, groups, exams, financials, and
+ * reports (happy-path create/list/show/update/delete + teacher deny / 401 where applicable).
+ * That satisfies Phase 10 “domain disposable E2E” without a separate domain.disposable suite.
+ * CRUD list pagination bounds are asserted on settings/departments (?limit=1 / ?limit=201).
+ */
 const schema = AUTHORIZATION_MIGRATION_DATABASE;
 const sharedSchema = 'courses_nestjs_dev';
 const enabled = process.env.AUTHZ_E2E_DB_ENABLED === 'true';
@@ -57,6 +65,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
 
     await root.query(`DROP DATABASE IF EXISTS \`${schema}\``);
     await root.query(`CREATE DATABASE \`${schema}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    await root.query(`USE \`${schema}\``);
     for (const table of sharedTablesBefore) await root.query(`CREATE TABLE \`${schema}\`.\`${table}\` LIKE \`${sharedSchema}\`.\`${table}\``);
 
     const phaseFour = new DataSource({
@@ -598,6 +607,13 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(created.body.active).toBe(true);
     await request(server).get('/api/v1/settings/departments').set(admin).expect(200)
       .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === created.body.id)).toBe(true));
+    // Phase 10 CRUD list pagination: array responses stay lists; limit/page are bounded (MAX=200).
+    await request(server).get('/api/v1/settings/departments?limit=1').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(Array.isArray(body)).toBe(true);
+        expect(body.length).toBeLessThanOrEqual(1);
+      });
+    await request(server).get('/api/v1/settings/departments?limit=201').set(admin).expect(400);
     await request(server).post('/api/v1/settings/departments/change-active').set(admin)
       .send({ id: created.body.id, value: 'false' })
       .expect(200)
