@@ -23,7 +23,7 @@ Master goal (compact): contract, unit, integration, E2E, migration rollback, dir
 
 ### A. Unit
 
-- [ ] `npm run test:phase10:smoke` (default) green — aggregates auth, authz, backfill, key domain unit specs + Nest surface contract.
+- [x] `npm run test:phase10:smoke` (default) green — aggregates auth, authz, backfill, key domain unit specs + Nest surface contract + unauthorized/cell inventory matrix.
 - [ ] Full `npm test` (apps/api) green when closing Phase 10.
 - [ ] Anti-escalation / authority helpers covered (`authorization-mutation-authority`, security allowlists).
 - [ ] Auth bcrypt/limiter/session fingerprint unit coverage remains green.
@@ -38,15 +38,16 @@ Master goal (compact): contract, unit, integration, E2E, migration rollback, dir
 ### C. Contract
 
 - [ ] `npm run parity:check` (root) — inventory integrity.
-- [ ] Nest `nestApiSurfaces` ↔ controller static contract (`src/parity/nest-api-surfaces.contract.spec.ts`).
+- [x] Nest `nestApiSurfaces` ↔ controller static contract (`src/parity/nest-api-surfaces.contract.spec.ts`).
+- [x] Nest `@AuthorizationCell` inventory ↔ Phase 7 `nestApiSurfaces.cells` patterns (`src/parity/authorization-cell-inventory.contract.spec.ts`).
 - [ ] Frontend Nest-mode pilots (Laravel Pest) still pass for bridged pages without inventing new Laravel route migrations.
 
 ### D. Unauthorized / authz denial
 
-- [ ] Unauthenticated Nest business routes → 401.
-- [ ] Teacher (or non-privileged) actor → 403 on admin cells (existing disposable E2E patterns).
-- [ ] Authorization check rejects caller-supplied identity; session principal only.
-- [ ] Direct unauthorized API requests against every Nest surface family (auth, authz, settings, people, groups, exams, financials, reports, integrations).
+- [x] Unauthenticated Nest business routes → 401 — unit matrix (`AuthSessionGuard`) for authz/settings/people/groups/exams/financials/reports/integrations; disposable E2E covers selected HTTP paths when flags set.
+- [x] Teacher (or non-privileged) actor → 403 on admin cells — unit matrix (`AuthorizationCellGuard` deny→403) + existing disposable E2E teacher denials.
+- [x] Authorization check rejects caller-supplied identity; session principal only (`AuthorizationCheckController` + session guard attach).
+- [x] Direct unauthorized API requests against every Nest surface family (authz, settings, people, groups, exams, financials, reports, integrations) — unit guard matrix (no shared DB); auth login remains public; disposable HTTP E2E still optional for live status codes.
 
 ### E. Anti-escalation & Super Admin protection
 
@@ -95,7 +96,7 @@ cd ../.. && npm run parity:check
 ## Remaining before Phase 10 green (not claimed)
 
 1. Close all unchecked gates above with evidence.
-2. Domain-wide unauthorized matrix across Nest surfaces.
+2. ~~Domain-wide unauthorized matrix across Nest surfaces~~ — **unit matrix landed** (`unauthorized-surface-matrix.spec.ts` + cell inventory); optional disposable HTTP sweep still open for live 401/403 evidence.
 3. Full disposable E2E pass + shared-schema fingerprint proof unchanged.
 4. Performance/N+1 pass notes for list/report hotspots.
 5. Critical/high defect burn-down only — then Phase 11 staging (still no production).
