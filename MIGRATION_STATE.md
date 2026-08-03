@@ -117,6 +117,21 @@ Phase 7.6 Daily Follow-Up report: Nest `GET reports/daily-follow-up` against leg
 
 Phase 7.6 Schedules report: Nest `GET reports/schedules` against legacy `group_schedules` (+ group/classroom/subject translations), same reports gate. Cell `reports.schedules:view` (Spatie `View Schedules Report`; parent `root`). Filters: `academic_year_id`/`group_id`; ordered by `day_of_week`/`start_time`; `per_page` 10. PDF/`PrintGroupPdf` deferred. Disposable E2E happy path + teacher deny + 401.
 
-Deferred Phase 7.6 (still Laravel / later Nest): FullReport JSON composite, PrintGroupPdf (PDF-only).
+Phase 7.6 Full Report: Nest `GET reports/full-report` against legacy `group_sessions` × enrolled students (+ attendance/daily-follow-up) and `exam_grades` / `exam_enrollments`, same `NEST_RUNTIME_REPORTS_ENABLED` gate. Cell `reports.full-report:view` (Spatie `View Full Report`; parent `root`). JSON composite `{ sessions, grades }` with independent pagination (`page`/`per_page`, `grades_page`/`grades_per_page`, both default 10). Empty unless `group_id` set (Livewire parity). Filters: `academic_year_id`/`month`/`student_ids`. PDF export deferred. Disposable E2E happy path + teacher deny + 401.
 
-Next: Phase 7.6 FullReport JSON, or Phase 7.4 notifications / import-export / exam binary. Do not apply authz schema to shared/source/staging/production.
+Phase 7.7 Notifications (bounded): Nest `GET integrations/notifications` + `POST integrations/notifications/:id/mark-as-seen` against legacy `notifications`, gated by `NEST_RUNTIME_INTEGRATIONS_ENABLED` (requires authz; default false). Cells `integrations.notifications:{view,update}` (no Spatie permission on Laravel mark-as-seen; Nest cells for student runtime). Student-principal scoped list (Blade `unseenNotifications` parity; `filter=all` optional) and mark-seen ownership check. No Nest schema migration. **Deferred (still Laravel / later Nest):** Echo/Pusher/`NewMessageNotification` broadcast stack, SMTP mail, Firebase, binary file-manager / image upload, OwenIt operational audit wiring.
+
+## Phase 7 status — complete for planned Nest runtime slices
+
+Phase 7 Nest API/command surface for settings → people → groups → exams → financials → reports → bounded notifications → artisan command ports is in place under runtime flags (default off). **Remaining Phase 7 gaps (still Laravel / later Nest):**
+
+- Translations / general settings (locale CMS, site settings beyond CRUD slices already shipped)
+- Exam import Excel + exam binary image upload/download/PDF
+- Full-report PDF + `PrintGroupPdf` / schedules PDF prints
+- Echo/Pusher realtime (`NewMessageNotification` broadcast)
+- File manager (alexusmai + feature flag)
+- OwenIt operational audit on financial/exam mutations
+- `API_PARITY.json` Nest coverage updates still pending
+- Phase 8 frontend switch not started
+
+Next: Phase 8 frontend switch, or close remaining Phase 7 gaps above. Do not apply authz schema to shared/source/staging/production.
