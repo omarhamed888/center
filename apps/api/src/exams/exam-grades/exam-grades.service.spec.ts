@@ -1,4 +1,10 @@
-import { buildExamGradesXlsxFixture, parseExamGradesXlsx } from './exam-grades-xlsx';
+import {
+  buildExamGradesDownloadXlsx,
+  buildExamGradesXlsxFixture,
+  EXAM_GRADES_DOWNLOAD_FILENAME,
+  EXAM_GRADES_XLSX_CONTENT_TYPE,
+  parseExamGradesXlsx,
+} from './exam-grades-xlsx';
 import { ExamGradesService } from './exam-grades.service';
 
 describe('ExamGradesService helpers', () => {
@@ -91,5 +97,38 @@ describe('Exam grades xlsx fixture parse', () => {
     const parsed = await parseExamGradesXlsx(buffer);
     expect(parsed.rows).toEqual([]);
     expect(parsed.errors[0]?.error).toMatch(/Missing required column/);
+  });
+
+  it('builds StudentsGradesExport-shaped download fixture with attend=1 and empty grade', async () => {
+    const buffer = await buildExamGradesDownloadXlsx({
+      testId: 99,
+      examName: 'Final',
+      students: [
+        { code: 'STU010', name: 'Zara' },
+        { code: 'STU011', name: 'Amy' },
+      ],
+    });
+    expect(Buffer.isBuffer(buffer)).toBe(true);
+    expect(EXAM_GRADES_DOWNLOAD_FILENAME).toBe('students_Grades.xlsx');
+    expect(EXAM_GRADES_XLSX_CONTENT_TYPE).toContain('spreadsheetml');
+
+    const parsed = await parseExamGradesXlsx(buffer);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.rows).toEqual([
+      {
+        row: 2,
+        student_code: 'STU010',
+        grade: null,
+        attend: true,
+        test_id: '99',
+      },
+      {
+        row: 3,
+        student_code: 'STU011',
+        grade: null,
+        attend: true,
+        test_id: '99',
+      },
+    ]);
   });
 });

@@ -13,7 +13,12 @@ import { AcademicYearEntity } from '../../settings/academic-years/entities/acade
 import { ExamEnrollmentEntity } from '../exam-enrollments/entities/exam-enrollment.entity';
 import type { ExamGradeScoreDto, UpsertExamGradesDto } from './dto/exam-grade.dto';
 import { ExamGradeEntity } from './entities/exam-grade.entity';
-import { parseExamGradesXlsx } from './exam-grades-xlsx';
+import {
+  buildExamGradesDownloadXlsx,
+  EXAM_GRADES_DOWNLOAD_FILENAME,
+  EXAM_GRADES_XLSX_CONTENT_TYPE,
+  parseExamGradesXlsx,
+} from './exam-grades-xlsx';
 
 @Injectable()
 export class ExamGradesService {
@@ -238,6 +243,62 @@ export class ExamGradesService {
       ) {
         throw error;
       }
+      throw new ServiceUnavailableException('Exam grades service unavailable.');
+    }
+  }
+
+  /**
+   * Mirror ExamEnrollmentController::downloadGradeExcel + StudentsGradesExport.
+   * Returns xlsx buffer + filename/content-type for the HTTP download response.
+   */
+  async downloadExcel(testId: string): Promise<{
+    buffer: Buffer;
+    filename: string;
+    contentType: string;
+  }> {
+    try {
+      const exam = await this.enrollments.findOne({ where: { id: testId } });
+      if (!exam) throw new NotFoundException('Not found.');
+      if (exam.groupId == null) {
+        throw new BadRequestException('Cannot download grades because the exam group no longer exists.');
+      }
+      const group = await this.groups.findOne({ where: { id: exam.groupId } });
+      if (!group) {
+        throw new BadRequestException('Cannot download grades because the exam group no longer exists.');
+      }
+
+      // Laravel downloadGradeExcel filters student_groups by group_id only (no academic year).
+      const enrollments = await this.studentGroups.find({
+        where: { groupId: exam.groupId },
+      });
+      const rosterIds = [...new Set(
+        enrollments
+          .map((row) => (row.studentId == null ? null : String(row.studentId)))
+          .filter((id): id is string => id != null && id !== ''),
+      )];
+      const rosterStudents = rosterIds.length === 0
+        ? []
+        : await this.students.find({
+          where: { id: In(rosterIds) },
+          order: { name: 'ASC', id: 'ASC' },
+        });
+
+      const buffer = await buildExamGradesDownloadXlsx({
+        testId: String(exam.id),
+        examName: exam.name,
+        students: rosterStudents.map((student) => ({
+          code: student.code,
+          name: student.name,
+        })),
+      });
+
+      return {
+        buffer,
+        filename: EXAM_GRADES_DOWNLOAD_FILENAME,
+        contentType: EXAM_GRADES_XLSX_CONTENT_TYPE,
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
       throw new ServiceUnavailableException('Exam grades service unavailable.');
     }
   }

@@ -2,9 +2,11 @@ import {
   BadRequestException,
   Controller,
   Get,
+  Header,
   Param,
   Post,
   Put,
+  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -46,6 +48,17 @@ export class ExamGradesController {
       throw new BadRequestException('excel_file must be an xls or xlsx file.');
     }
     return this.examGrades.importFromExcel(file.buffer);
+  }
+
+  @Get(':testId/download')
+  @AuthorizationCell('exams.exam-grades', 'view')
+  @Header('Cache-Control', 'no-store')
+  async download(@Param() params: ExamGradeTestIdParamDto): Promise<StreamableFile> {
+    const file = await this.examGrades.downloadExcel(params.testId);
+    return new StreamableFile(file.buffer, {
+      type: file.contentType,
+      disposition: `attachment; filename="${file.filename}"`,
+    });
   }
 
   @Get(':testId')

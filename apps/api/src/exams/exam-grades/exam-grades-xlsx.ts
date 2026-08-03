@@ -132,6 +132,31 @@ export async function buildExamGradesXlsxFixture(
   return Buffer.from(arrayBuffer);
 }
 
+/**
+ * Mirror Laravel StudentsGradesExport download shape.
+ * Template rows default attend=1 and empty grade for fill-in / re-import.
+ */
+export async function buildExamGradesDownloadXlsx(input: {
+  testId: string | number;
+  examName: string;
+  students: Array<{ code: string; name: string }>;
+}): Promise<Buffer> {
+  return buildExamGradesXlsxFixture(
+    input.students.map((student) => ({
+      test_id: input.testId,
+      exam_name: input.examName,
+      student_code: student.code,
+      student_name: student.name,
+      attend: 1,
+      grade: '',
+    })),
+  );
+}
+
+export const EXAM_GRADES_DOWNLOAD_FILENAME = 'students_Grades.xlsx';
+export const EXAM_GRADES_XLSX_CONTENT_TYPE =
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
 function normalizeHeader(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, '_');
 }

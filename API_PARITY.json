@@ -37106,6 +37106,7 @@
         "methods": [
           "GET list",
           "GET :testId",
+          "GET :testId/download",
           "PUT :testId",
           "POST import"
         ]

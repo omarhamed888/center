@@ -1899,7 +1899,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(body.test_date).toMatch(/^2095-07-01/);
       });
 
-    // Phase 7.4 exam-grades: list/show/upsert + Excel import + teacher deny (PDF deferred)
+    // Phase 7.4 exam-grades: list/show/upsert + Excel import/download + teacher deny (PDF deferred)
     await request(server).get(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(admin).expect(200)
       .expect(({ body }) => {
         expect(body.test_id).toBe(createdExam.body.id);
@@ -1907,6 +1907,34 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(body.students).toHaveLength(2);
         expect(body.students.every((row: { attend: boolean }) => row.attend === true)).toBe(true);
       });
+
+    const downloadRes = await request(server)
+      .get(`/api/v1/exams/exam-grades/${createdExam.body.id}/download`)
+      .set(admin)
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+        res.on('end', () => callback(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(String(downloadRes.headers['content-type'])).toContain(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(String(downloadRes.headers['content-disposition'])).toContain('students_Grades.xlsx');
+    expect(Buffer.isBuffer(downloadRes.body)).toBe(true);
+    expect((downloadRes.body as Buffer).byteLength).toBeGreaterThan(100);
+    {
+      const { parseExamGradesXlsx } = await import('../src/exams/exam-grades/exam-grades-xlsx');
+      const parsedDownload = await parseExamGradesXlsx(downloadRes.body as Buffer);
+      expect(parsedDownload.errors).toEqual([]);
+      expect(parsedDownload.rows).toHaveLength(2);
+      expect(parsedDownload.rows.every((row) => row.test_id === String(createdExam.body.id))).toBe(true);
+      expect(parsedDownload.rows.every((row) => row.attend === true && row.grade === null)).toBe(true);
+      const codes = parsedDownload.rows.map((row) => row.student_code).sort();
+      expect(codes).toEqual([`ESA${examStamp}`, `ESB${examStamp}`].sort());
+    }
+    await request(server).get(`/api/v1/exams/exam-grades/${createdExam.body.id}/download`).set(teacher).expect(403);
     await request(server).put(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(admin)
       .send({
         academic_year_id: examYear.body.id,

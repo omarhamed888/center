@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.1 General settings mutations + Languages Nest CRUD landed; Phase 7.4 Exam grades Excel import landed; Phase 7.6 reports Nest APIs landed; Phase 7.5 Financials Nest CRUD landed; Phase 7.3 Groups core HTTP landed.
+Phase: 7.1 General settings mutations + Languages Nest CRUD landed; Phase 7.4 Exam grades Excel import/download landed; Phase 7.6 reports Nest APIs landed; Phase 7.5 Financials Nest CRUD landed; Phase 7.3 Groups core HTTP landed.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -89,9 +89,11 @@ Phase 7.4 Exam Enrollments (first slice): Nest `exams/exam-enrollments` CRUD aga
 
 Phase 7.4 Exam Grades (student grade entry): Nest `exams/exam-grades` list/show/upsert against legacy `exam_grades`, same `NEST_RUNTIME_EXAMS_ENABLED` gate. Cells `exams.exam-grades:{view,update}` (Laravel View/Edit Exam Grades; create folded into upsert under update; Delete Exam Grades deferred with PDF). No SoftDeletes on `exam_grades`. New `ExamGradeEntity` mapping only (no Nest schema migration). Mirrors `ExamGradesController` + `DBExamGradesRepository` + Livewire `ExamDetails` (+ Import calculation rules): resource keyed by exam enrollment `test_id`; rejects when exam group missing; roster from `student_groups` for group academic year; upsert by `(test_id, student_id)`; `attend` defaults true; `attend=false` clears grade to null; grade above `final_grade` clamped to `final_grade`. Disposable E2E covers list/show/upsert + teacher-actor 403.
 
-Phase 7.4 Exam Grades Excel import: Nest `POST exams/exam-grades/import` (multipart `excel_file`) under `NEST_RUNTIME_EXAMS_ENABLED`, cell `exams.exam-grades:update`. Parses GradesExcel / `StudentsGradesExport` heading shape via `exceljs` (`test_id`, `student_code`, `attend`, `grade`). Mirrors `ExamGradesImport`: unknown student/test_id → row error; grade above enrollment `final_grade` → row error + skip (does **not** clamp — unlike JSON upsert); `attend=0/false` clears grade; upsert by `(test_id, student_id)`. Response `{ imported, errors[] }`. Unit tests cover fixture buffer parse; disposable E2E covers import + over-max error + teacher deny. Download Excel / PDF / binary exam image still deferred.
+Phase 7.4 Exam Grades Excel import: Nest `POST exams/exam-grades/import` (multipart `excel_file`) under `NEST_RUNTIME_EXAMS_ENABLED`, cell `exams.exam-grades:update`. Parses GradesExcel / `StudentsGradesExport` heading shape via `exceljs` (`test_id`, `student_code`, `attend`, `grade`). Mirrors `ExamGradesImport`: unknown student/test_id → row error; grade above enrollment `final_grade` → row error + skip (does **not** clamp — unlike JSON upsert); `attend=0/false` clears grade; upsert by `(test_id, student_id)`. Response `{ imported, errors[] }`. Unit tests cover fixture buffer parse; disposable E2E covers import + over-max error + teacher deny.
 
-Deferred from this Exam Grades slice (still Laravel): Excel grade **download** (`downloadGradeExcel`), exam PDF/image binary upload+download (`downloadExam` / ImageTrait), `Delete Exam Grades` destroy-by-test_id, `NewMessageNotification` grade add/update broadcasts, exam grades report/sheet Livewire.
+Phase 7.4 Exam Grades Excel download: Nest `GET exams/exam-grades/:testId/download` under exams flag, cell `exams.exam-grades:view`. Returns `students_Grades.xlsx` buffer with `Content-Type` spreadsheetml + `Content-Disposition` attachment. Mirrors `downloadGradeExcel` + `StudentsGradesExport` (group roster by `group_id`, ordered by student name; template `attend=1`, empty grade). Unit fixture test + disposable E2E header/body parse + teacher deny.
+
+Deferred from this Exam Grades slice (still Laravel): exam PDF/image binary upload+download (`downloadExam` / ImageTrait), `Delete Exam Grades` destroy-by-test_id, `NewMessageNotification` grade add/update broadcasts, exam grades report/sheet Livewire.
 
 Phase 7.5 Student Transactions (first financials slice): Nest `financials/student-transactions` CRUD against legacy `student_transactions` / `student_transaction_details`, gated by `NEST_RUNTIME_FINANCIALS_ENABLED` (requires authz runtime; default false). Cells `financials.student-transactions:{view,create,update,delete}` (Laravel View/Create/Edit/Delete Student Transactions). SoftDeletes on both tables; delete soft-deletes the student's detail rows for group+academic year (intended destroy semantics — legacy repo unused `$student_id` bug not copied). New entity mappings only (no Nest schema migration). Mirrors `StudentTransactionRequest` + `DBStudentTransactionRepository` + Livewire create/edit amount/status rules: create upserts header by `(group_id, billing_month, academic_year_id)` and detail by `(header, student_id)`; status `2` forces `discounted = amount - paid`; status `3` with remain on existing detail becomes status `2`; update mutates paid/remain/discounted/payment_status_id by detail id. OwenIt detail audit deferred (no thin reusable operational audit service; settings/people omit it). Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
@@ -131,7 +133,7 @@ Phase 7.7 Notifications (bounded): Nest `GET integrations/notifications` + `POST
 
 Phase 7 Nest API/command surface for settings → people → groups → exams → financials → reports → bounded notifications → artisan command ports is in place under runtime flags (default off). **Remaining Phase 7 gaps (still Laravel / later Nest):**
 
-- Exam Excel **download** + exam binary image upload/download/PDF
+- Exam binary image upload/download/PDF (path metadata may exist; file-manager binary deferred)
 - Full-report PDF + `PrintGroupPdf` / schedules PDF prints
 - Echo/Pusher realtime (`NewMessageNotification` broadcast)
 - File manager (alexusmai + feature flag)
