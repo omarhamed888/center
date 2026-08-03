@@ -32,6 +32,7 @@ import { GroupSessionsModule } from './groups/group-sessions/group-sessions.modu
 import { StudentGroupsModule } from './groups/student-groups/student-groups.module';
 import { ExamEnrollmentsModule } from './exams/exam-enrollments/exam-enrollments.module';
 import { ExamGradesModule } from './exams/exam-grades/exam-grades.module';
+import { GroupTransactionsModule } from './financials/group-transactions/group-transactions.module';
 import { StudentTransactionsModule } from './financials/student-transactions/student-transactions.module';
 import { TeacherTransactionsModule } from './financials/teacher-transactions/teacher-transactions.module';
 
@@ -81,6 +82,7 @@ const financialsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_FINAN
     ExamGradesModule.register(examsEnabled),
     StudentTransactionsModule.register(financialsEnabled),
     TeacherTransactionsModule.register(financialsEnabled),
+    GroupTransactionsModule.register(financialsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
