@@ -7,10 +7,13 @@ use Livewire\WithPagination;
 use App\Models\GroupSchedule;
 use App\Models\AcademicYear;
 use App\Models\Group;
+use App\NestApi\NestReportsAdminBridge;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class SchedulesReport extends Component
 {
     use WithPagination;
+    use NestReportsAdminBridge;
 
     public $academicYears = [];
     public $selectedAcademicYearId;
@@ -52,6 +55,13 @@ class SchedulesReport extends Component
 
     public function preparePrintData()
     {
+        if ($this->nestReportsEnabled()) {
+            $this->schedulesData = $this->loadNestSchedulesForPrint();
+            $this->dispatch('updatePrintData', $this->schedulesData);
+
+            return;
+        }
+
         $query = GroupSchedule::with([
                 'group.classroom',
                 'group.academic_year',
@@ -90,10 +100,58 @@ class SchedulesReport extends Component
         $this->dispatch('updatePrintData', $this->schedulesData);
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
+    protected function loadNestSchedulesForPrint(): array
+    {
+        $page = 1;
+        $all = [];
+
+        do {
+            $payload = $this->nestSchedulesReport(request(), [
+                'academic_year_id' => $this->selectedAcademicYearId,
+                'group_id' => $this->selectedGroupId,
+                'page' => $page,
+                'per_page' => 100,
+            ]);
+            $rows = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+            foreach ($rows as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $all[] = [
+                    'group_name' => $row['group_name'] ?? __('N/A'),
+                    'group' => [
+                        'name' => $row['group_name'] ?? __('N/A'),
+                        'classroom' => [
+                            'name' => $row['classroom_name'] ?? null,
+                        ],
+                    ],
+                    'subject' => [
+                        'name' => $row['subject_name'] ?? null,
+                    ],
+                    'day_of_week' => $row['day_of_week'] ?? null,
+                    'start_time' => $row['start_time'] ?? null,
+                    'end_time' => $row['end_time'] ?? null,
+                ];
+            }
+            $meta = is_array($payload['meta'] ?? null) ? $payload['meta'] : [];
+            $lastPage = (int) ($meta['last_page'] ?? 1);
+            $page++;
+        } while ($page <= $lastPage && $page <= 50);
+
+        return $all;
+    }
+
     public function getSchedulesProperty()
     {
+        if ($this->nestReportsEnabled()) {
+            return $this->loadNestSchedulesPage();
+        }
+
         $this->preparePrintData();
-        
+
         return GroupSchedule::with([
                 'group.classroom',
                 'group.academic_year',
@@ -111,6 +169,50 @@ class SchedulesReport extends Component
             ->orderBy('day_of_week')
             ->orderBy('start_time')
             ->paginate($this->perPage);
+    }
+
+    protected function loadNestSchedulesPage(): LengthAwarePaginator
+    {
+        $this->preparePrintData();
+
+        $payload = $this->nestSchedulesReport(request(), [
+            'academic_year_id' => $this->selectedAcademicYearId,
+            'group_id' => $this->selectedGroupId,
+            'page' => $this->getPage(),
+            'per_page' => $this->perPage,
+        ]);
+
+        $rows = collect($payload['data'] ?? [])->map(function (mixed $row) {
+            if (! is_array($row)) {
+                return (object) [];
+            }
+
+            return (object) [
+                'id' => (string) ($row['id'] ?? ''),
+                'day_of_week' => $row['day_of_week'] ?? null,
+                'start_time' => $row['start_time'] ?? null,
+                'end_time' => $row['end_time'] ?? null,
+                'group' => (object) [
+                    'name' => $row['group_name'] ?? null,
+                    'classroom' => (object) [
+                        'name' => $row['classroom_name'] ?? null,
+                    ],
+                ],
+                'subject' => (object) [
+                    'name' => $row['subject_name'] ?? null,
+                ],
+            ];
+        });
+
+        $meta = is_array($payload['meta'] ?? null) ? $payload['meta'] : [];
+        $total = (int) ($meta['total'] ?? $rows->count());
+        $perPage = (int) ($meta['per_page'] ?? $this->perPage);
+        $page = (int) ($meta['page'] ?? $this->getPage());
+
+        return new LengthAwarePaginator($rows, $total, max(1, $perPage), max(1, $page), [
+            'path' => request()->url(),
+            'pageName' => 'page',
+        ]);
     }
 
     public function render()

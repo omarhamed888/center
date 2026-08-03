@@ -8,6 +8,7 @@ use App\Models\ExamGrades;
 use App\Models\Group;
 use App\Models\GroupSession;
 use App\Models\AcademicYear;
+use App\NestApi\NestReportsAdminBridge;
 use Mpdf\Mpdf;
 use Livewire\WithPagination;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\URL;
 class FullReport extends Component
 {
     use WithPagination;
+    use NestReportsAdminBridge;
 
     public $groups, $academicYears = [];
     public $from_date, $to_date;
@@ -106,6 +108,10 @@ class FullReport extends Component
 
     public function getFullRecordsProperty()
     {
+        if ($this->nestReportsEnabled()) {
+            return $this->loadNestFullSessions();
+        }
+
         if (!$this->selectedGroupId) {
             return new LengthAwarePaginator([], 0, $this->perPage);
         }
@@ -188,6 +194,87 @@ class FullReport extends Component
         );
     }
 
+    protected function loadNestFullSessions(): LengthAwarePaginator
+    {
+        if (! $this->selectedGroupId) {
+            return new LengthAwarePaginator([], 0, $this->perPage);
+        }
+
+        $studentIds = null;
+        if ($this->student_id && ! in_array('all', $this->student_id, true)) {
+            $studentIds = implode(',', array_map('strval', $this->student_id));
+        }
+
+        $payload = $this->nestFullReport(request(), [
+            'academic_year_id' => $this->selectedAcademicYearId,
+            'group_id' => $this->selectedGroupId,
+            'month' => $this->selectedMonth,
+            'student_ids' => $studentIds,
+            'page' => $this->getPage(),
+            'per_page' => $this->perPage,
+            'grades_page' => 1,
+            'grades_per_page' => 1,
+        ]);
+
+        $sessionsBlock = is_array($payload['sessions'] ?? null) ? $payload['sessions'] : [];
+        $rows = collect($sessionsBlock['data'] ?? [])->map(function (mixed $row) {
+            if (! is_array($row)) {
+                return [
+                    'session_date' => null,
+                    'teacher' => null,
+                    'subject' => null,
+                    'student' => null,
+                    'attendance' => null,
+                    'daily_follow_up' => null,
+                ];
+            }
+
+            $sessionDate = null;
+            if (is_string($row['session_date'] ?? null) && $row['session_date'] !== '') {
+                $sessionDate = Carbon::parse($row['session_date']);
+            }
+
+            $active = $row['attendance_active'] ?? null;
+
+            return [
+                'session_date' => $sessionDate,
+                'teacher' => (object) ['name' => $row['teacher_name'] ?? null],
+                'subject' => (object) ['name' => $row['subject_name'] ?? null],
+                'student' => (object) [
+                    'id' => isset($row['student_id']) ? (string) $row['student_id'] : null,
+                    'name' => $row['student_name'] ?? null,
+                ],
+                'attendance' => (object) [
+                    'active' => $active === true || $active === 1 || $active === '1' ? 1 : 0,
+                ],
+                'daily_follow_up' => (object) [
+                    'homeworkStatus' => (object) [
+                        'name' => $row['homework_status_name'] ?? null,
+                        'color' => '',
+                    ],
+                    'studentBehavior' => (object) [
+                        'name' => $row['student_behavior_name'] ?? null,
+                        'color' => '',
+                    ],
+                    'dailyStudy' => (object) [
+                        'name' => $row['daily_study_name'] ?? null,
+                        'color' => '',
+                    ],
+                ],
+            ];
+        });
+
+        $meta = is_array($sessionsBlock['meta'] ?? null) ? $sessionsBlock['meta'] : [];
+        $total = (int) ($meta['total'] ?? $rows->count());
+        $perPage = (int) ($meta['per_page'] ?? $this->perPage);
+        $page = (int) ($meta['page'] ?? $this->getPage());
+
+        return new LengthAwarePaginator($rows->all(), $total, max(1, $perPage), max(1, $page), [
+            'path' => request()->url(),
+            'pageName' => 'page',
+        ]);
+    }
+
     protected function generateBillingMonths($academicYear)
     {
         $this->billingMonths = [];
@@ -223,6 +310,10 @@ class FullReport extends Component
 
     public function getGradesRecordsProperty()
     {
+        if ($this->nestReportsEnabled()) {
+            return $this->loadNestFullGrades();
+        }
+
         if (!$this->selectedGroupId) {
             return new LengthAwarePaginator([], 0, $this->gradesPerPage);
         }
@@ -294,6 +385,78 @@ class FullReport extends Component
                     'grade_value' => $examGrade->grade,
                 ];
             });
+    }
+
+    protected function loadNestFullGrades(): LengthAwarePaginator
+    {
+        if (! $this->selectedGroupId) {
+            return new LengthAwarePaginator([], 0, $this->gradesPerPage);
+        }
+
+        $studentIds = null;
+        if ($this->student_id && ! in_array('all', $this->student_id, true)) {
+            $studentIds = implode(',', array_map('strval', $this->student_id));
+        }
+
+        $gradesPage = max(1, (int) LengthAwarePaginator::resolveCurrentPage('gradesPage'));
+
+        $payload = $this->nestFullReport(request(), [
+            'academic_year_id' => $this->selectedAcademicYearId,
+            'group_id' => $this->selectedGroupId,
+            'month' => $this->selectedMonth,
+            'student_ids' => $studentIds,
+            'page' => 1,
+            'per_page' => 1,
+            'grades_page' => $gradesPage,
+            'grades_per_page' => $this->gradesPerPage,
+        ]);
+
+        $gradesBlock = is_array($payload['grades'] ?? null) ? $payload['grades'] : [];
+        $rows = collect($gradesBlock['data'] ?? [])->map(function (mixed $row) {
+            if (! is_array($row)) {
+                return (object) [
+                    'exam_grade' => null,
+                    'grade_color' => '#ffffff',
+                    'grade_name' => null,
+                    'student' => null,
+                    'exam_date' => null,
+                    'grade_value' => 0,
+                ];
+            }
+
+            $gradeValue = $row['grade_value'] ?? null;
+
+            return (object) [
+                'exam_grade' => (object) [
+                    'grade' => $gradeValue,
+                    'exam_enrollment' => (object) [
+                        'name' => $row['exam_name'] ?? null,
+                        'test_date' => $row['exam_date'] ?? null,
+                        'final_grade' => null,
+                        'teacher' => (object) ['name' => $row['teacher_name'] ?? null],
+                        'subject' => (object) ['name' => $row['subject_name'] ?? null],
+                    ],
+                ],
+                'grade_color' => $row['grade_color'] ?? '#ffffff',
+                'grade_name' => $row['grade_name'] ?? null,
+                'student' => (object) [
+                    'id' => isset($row['student_id']) ? (string) $row['student_id'] : null,
+                    'name' => $row['student_name'] ?? null,
+                ],
+                'exam_date' => $row['exam_date'] ?? null,
+                'grade_value' => $gradeValue === null ? 0 : $gradeValue,
+            ];
+        });
+
+        $meta = is_array($gradesBlock['meta'] ?? null) ? $gradesBlock['meta'] : [];
+        $total = (int) ($meta['total'] ?? $rows->count());
+        $perPage = (int) ($meta['per_page'] ?? $this->gradesPerPage);
+        $page = (int) ($meta['page'] ?? $gradesPage);
+
+        return new LengthAwarePaginator($rows, $total, max(1, $perPage), max(1, $page), [
+            'path' => request()->url(),
+            'pageName' => 'gradesPage',
+        ]);
     }
 
     public function getExportUrlProperty()

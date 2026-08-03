@@ -8,13 +8,16 @@ use App\Models\ExamGrades;
 use App\Models\Group;
 use App\Models\AcademicYear;
 use App\Models\ExamEnrollment;
+use App\NestApi\NestReportsAdminBridge;
 use Carbon\Carbon;
 use Livewire\WithPagination;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Mpdf\Mpdf;
 
 class StudentsGradesReport extends Component
 {
     use WithPagination;
+    use NestReportsAdminBridge;
 
     public $groups, $academicYears = [];
     public $selectedMonth;
@@ -150,11 +153,88 @@ class StudentsGradesReport extends Component
 
     public function getPaginatedGradesRecordsProperty()
     {
+        if ($this->nestReportsEnabled()) {
+            return $this->loadNestGradesRecords();
+        }
+
         return $this->getFilteredGradesQuery()
             ->paginate($this->perPage)
             ->through(function ($examGrade) {
                 return $this->formatGradeRecord($examGrade);
             });
+    }
+
+    protected function loadNestGradesRecords(): LengthAwarePaginator
+    {
+        $studentIds = null;
+        if ($this->student_id && ! in_array('all', $this->student_id, true)) {
+            $studentIds = implode(',', array_map('strval', $this->student_id));
+        }
+
+        $payload = $this->nestStudentsGradesReport(request(), [
+            'academic_year_id' => $this->selectedAcademicYearId,
+            'group_id' => $this->selectedGroupId,
+            'exam_id' => $this->selectedExamId,
+            'month' => $this->selectedMonth,
+            'student_ids' => $studentIds,
+            'min_grade' => $this->minGrade,
+            'max_grade' => $this->maxGrade,
+            'page' => $this->getPage(),
+            'per_page' => $this->perPage,
+        ]);
+
+        $rows = collect($payload['data'] ?? [])->map(fn (mixed $row) => $this->mapNestGradeRow($row));
+
+        $meta = is_array($payload['meta'] ?? null) ? $payload['meta'] : [];
+        $total = (int) ($meta['total'] ?? $rows->count());
+        $perPage = (int) ($meta['per_page'] ?? $this->perPage);
+        $page = (int) ($meta['page'] ?? $this->getPage());
+
+        return new LengthAwarePaginator($rows, $total, max(1, $perPage), max(1, $page), [
+            'path' => request()->url(),
+            'pageName' => 'page',
+        ]);
+    }
+
+    protected function mapNestGradeRow(mixed $row): object
+    {
+        if (! is_array($row)) {
+            return (object) [
+                'exam_grade' => null,
+                'grade_color' => '#ffffff',
+                'grade_name' => null,
+                'student' => null,
+                'exam_date' => null,
+                'grade_value' => '-',
+                'group_name' => __('Unknown Group'),
+            ];
+        }
+
+        $gradeValue = $row['grade_value'] ?? null;
+        $attend = ! empty($row['attend']);
+
+        return (object) [
+            'exam_grade' => (object) [
+                'grade' => $gradeValue,
+                'attend' => $attend,
+                'exam_enrollment' => (object) [
+                    'name' => $row['exam_name'] ?? null,
+                    'test_date' => $row['exam_date'] ?? null,
+                    'teacher' => (object) ['name' => $row['teacher_name'] ?? null],
+                    'subject' => (object) ['name' => $row['subject_name'] ?? null],
+                    'group' => (object) ['name' => $row['group_name'] ?? __('Unknown Group')],
+                ],
+            ],
+            'grade_color' => $row['grade_color'] ?? '#ffffff',
+            'grade_name' => $row['grade_name'] ?? null,
+            'student' => (object) [
+                'id' => isset($row['student_id']) ? (string) $row['student_id'] : null,
+                'name' => $row['student_name'] ?? null,
+            ],
+            'exam_date' => $row['exam_date'] ?? null,
+            'grade_value' => $gradeValue === null ? '-' : $gradeValue,
+            'group_name' => $row['group_name'] ?? __('Unknown Group'),
+        ];
     }
 
     protected function getFilteredGradesQuery()
@@ -217,6 +297,36 @@ class StudentsGradesReport extends Component
 
     public function fetchGrades()
     {
+        if ($this->nestReportsEnabled()) {
+            if (! $this->selectedAcademicYearId || ! $this->selectedGroupId) {
+                $this->hasGrades = false;
+
+                return;
+            }
+
+            $studentIds = null;
+            if ($this->student_id && ! in_array('all', $this->student_id, true)) {
+                $studentIds = implode(',', array_map('strval', $this->student_id));
+            }
+
+            $payload = $this->nestStudentsGradesReport(request(), [
+                'academic_year_id' => $this->selectedAcademicYearId,
+                'group_id' => $this->selectedGroupId,
+                'exam_id' => $this->selectedExamId,
+                'month' => $this->selectedMonth,
+                'student_ids' => $studentIds,
+                'min_grade' => $this->minGrade,
+                'max_grade' => $this->maxGrade,
+                'page' => 1,
+                'per_page' => 1,
+            ]);
+            $meta = is_array($payload['meta'] ?? null) ? $payload['meta'] : [];
+            $this->hasGrades = ((int) ($meta['total'] ?? 0)) > 0
+                || (is_array($payload['data'] ?? null) && count($payload['data']) > 0);
+
+            return;
+        }
+
         $this->hasGrades = $this->getFilteredGradesQuery()->exists();
     }
 

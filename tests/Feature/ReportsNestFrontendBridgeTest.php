@@ -30,6 +30,26 @@ final class ReportsBridgeHarness
         return $this->nestAttendanceAbsenceReport($request, $query);
     }
 
+    public function dailyFollowUp(Request $request, array $query = []): array
+    {
+        return $this->nestDailyFollowUpReport($request, $query);
+    }
+
+    public function studentsGrades(Request $request, array $query = []): array
+    {
+        return $this->nestStudentsGradesReport($request, $query);
+    }
+
+    public function schedules(Request $request, array $query = []): array
+    {
+        return $this->nestSchedulesReport($request, $query);
+    }
+
+    public function fullReport(Request $request, array $query = []): array
+    {
+        return $this->nestFullReport($request, $query);
+    }
+
     public function enabled(): bool
     {
         return $this->nestReportsEnabled();
@@ -210,4 +230,143 @@ it('maps Nest students-payments and attendance-absence JSON for Livewire tables'
     $attPage = $attMethod->invoke($attendance);
     expect($attPage->items()[0]->session->teacher->name)->toBe('T1');
     expect($attPage->items()[0]->active)->toBe(1);
+});
+
+it('maps Nest daily-follow-up students-grades schedules and full-report JSON for Livewire tables', function () {
+    enableReportsNestMode();
+
+    Http::fake([
+        REPORTS_NEST_BASE.'/reports/daily-follow-up*' => Http::response([
+            'data' => [[
+                'id' => '1',
+                'student_id' => '2',
+                'student_name' => 'Sara',
+                'session_date' => '2026-08-02 09:00',
+                'teacher_name' => 'T1',
+                'subject_name' => 'Math',
+                'homework_status_name' => 'Done',
+                'student_behavior_name' => 'Good',
+                'daily_study_name' => 'Complete',
+            ]],
+            'meta' => ['total' => 1, 'page' => 1, 'per_page' => 10, 'last_page' => 1],
+            'totals' => ['count' => 1],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+        REPORTS_NEST_BASE.'/reports/students-grades*' => Http::response([
+            'data' => [[
+                'id' => '3',
+                'student_id' => '2',
+                'student_name' => 'Sara',
+                'exam_name' => 'Midterm',
+                'exam_date' => '2026-08-01',
+                'teacher_name' => 'T1',
+                'subject_name' => 'Math',
+                'group_name' => 'G1',
+                'attend' => true,
+                'grade_value' => 90,
+                'grade_name' => 'A',
+                'grade_color' => '#00aa00',
+            ]],
+            'meta' => ['total' => 1, 'page' => 1, 'per_page' => 10, 'last_page' => 1],
+            'totals' => ['count' => 1],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+        REPORTS_NEST_BASE.'/reports/schedules*' => Http::response([
+            'data' => [[
+                'id' => '4',
+                'group_name' => 'G1',
+                'classroom_name' => 'C1',
+                'subject_name' => 'Math',
+                'day_of_week' => 1,
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+            ]],
+            'meta' => ['total' => 1, 'page' => 1, 'per_page' => 10, 'last_page' => 1],
+            'totals' => ['count' => 1],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+        REPORTS_NEST_BASE.'/reports/full-report*' => Http::response([
+            'sessions' => [
+                'data' => [[
+                    'student_id' => '2',
+                    'student_name' => 'Sara',
+                    'session_date' => '2026-08-02 09:00',
+                    'teacher_name' => 'T1',
+                    'subject_name' => 'Math',
+                    'attendance_active' => true,
+                    'homework_status_name' => 'Done',
+                    'student_behavior_name' => 'Good',
+                    'daily_study_name' => 'Complete',
+                ]],
+                'meta' => ['total' => 1, 'page' => 1, 'per_page' => 10, 'last_page' => 1],
+                'totals' => ['count' => 1],
+            ],
+            'grades' => [
+                'data' => [[
+                    'id' => '5',
+                    'student_id' => '2',
+                    'student_name' => 'Sara',
+                    'exam_name' => 'Midterm',
+                    'exam_date' => '2026-08-01',
+                    'teacher_name' => 'T1',
+                    'subject_name' => 'Math',
+                    'grade_value' => 90,
+                    'grade_name' => 'A',
+                    'grade_color' => '#00aa00',
+                ]],
+                'meta' => ['total' => 1, 'page' => 1, 'per_page' => 10, 'last_page' => 1],
+                'totals' => ['count' => 1],
+            ],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+    ]);
+
+    app()->instance('request', reportsSessionRequest());
+
+    $harness = new ReportsBridgeHarness;
+    $request = reportsSessionRequest();
+    expect($harness->dailyFollowUp($request, ['group_id' => '1'])['data'][0]['homework_status_name'])->toBe('Done');
+    expect($harness->studentsGrades($request, ['group_id' => '1'])['data'][0]['grade_value'])->toBe(90);
+    expect($harness->schedules($request, ['group_id' => '1'])['data'][0]['day_of_week'])->toBe(1);
+    expect($harness->fullReport($request, ['group_id' => '1'])['sessions']['data'][0]['student_name'])->toBe('Sara');
+
+    $daily = new \App\Livewire\Admin\Reports\DailyFollowUpReport;
+    $dailyMethod = new ReflectionMethod($daily, 'loadNestDailyFollowUpRecords');
+    $dailyMethod->setAccessible(true);
+    $dailyPage = $dailyMethod->invoke($daily);
+    expect($dailyPage->items()[0]->student->name)->toBe('Sara')
+        ->and($dailyPage->items()[0]->homeworkStatus->name)->toBe('Done')
+        ->and($dailyPage->items()[0]->groupSession->teacher->name)->toBe('T1');
+
+    $grades = new \App\Livewire\Admin\Reports\StudentsGradesReport;
+    $grades->selectedAcademicYearId = '1';
+    $grades->selectedGroupId = '1';
+    $gradesMethod = new ReflectionMethod($grades, 'loadNestGradesRecords');
+    $gradesMethod->setAccessible(true);
+    $gradesPage = $gradesMethod->invoke($grades);
+    expect($gradesPage->items()[0]->student->name)->toBe('Sara')
+        ->and($gradesPage->items()[0]->grade_name)->toBe('A')
+        ->and($gradesPage->items()[0]->exam_grade->exam_enrollment->name)->toBe('Midterm');
+
+    $schedules = new \App\Livewire\Admin\Reports\SchedulesReport;
+    $schedules->selectedAcademicYearId = '1';
+    $schedules->selectedGroupId = '1';
+    $schedulesMethod = new ReflectionMethod($schedules, 'loadNestSchedulesPage');
+    $schedulesMethod->setAccessible(true);
+    $schedulesPage = $schedulesMethod->invoke($schedules);
+    expect($schedulesPage->items()[0]->group->name)->toBe('G1')
+        ->and($schedulesPage->items()[0]->subject->name)->toBe('Math')
+        ->and($schedulesPage->items()[0]->day_of_week)->toBe(1);
+
+    $full = new \App\Livewire\Admin\Reports\FullReport;
+    $full->selectedAcademicYearId = '1';
+    $full->selectedGroupId = '1';
+    $sessionsMethod = new ReflectionMethod($full, 'loadNestFullSessions');
+    $sessionsMethod->setAccessible(true);
+    $sessionsPage = $sessionsMethod->invoke($full);
+    expect($sessionsPage->items()[0]['student']->name)->toBe('Sara')
+        ->and($sessionsPage->items()[0]['attendance']->active)->toBe(1)
+        ->and($sessionsPage->items()[0]['daily_follow_up']->homeworkStatus->name)->toBe('Done');
+
+    $fullGradesMethod = new ReflectionMethod($full, 'loadNestFullGrades');
+    $fullGradesMethod->setAccessible(true);
+    $fullGradesPage = $fullGradesMethod->invoke($full);
+    expect($fullGradesPage->items()[0]->grade_value)->toBe(90)
+        ->and($fullGradesPage->items()[0]->exam_grade->exam_enrollment->name)->toBe('Midterm');
 });

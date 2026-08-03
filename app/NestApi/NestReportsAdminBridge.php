@@ -11,9 +11,10 @@ use Illuminate\Http\Request;
 /**
  * Nest GET helpers for Phase 8 report JSON surfaces.
  *
- * Livewire TrackFinancialsReport / StudentsPaymentsReport / AttendanceAbsenceReport
- * load Nest JSON when API_MODE=nest and NEST_RUNTIME_REPORTS_ENABLED. Blade/RTL stays;
- * PDF export routes remain Laravel.
+ * Livewire TrackFinancialsReport / StudentsPaymentsReport / AttendanceAbsenceReport /
+ * DailyFollowUpReport / StudentsGradesReport / SchedulesReport / FullReport load Nest JSON
+ * when API_MODE=nest and NEST_RUNTIME_REPORTS_ENABLED. Blade/RTL stays; PDF export routes
+ * remain Laravel.
  */
 trait NestReportsAdminBridge
 {
@@ -51,8 +52,6 @@ trait NestReportsAdminBridge
     }
 
     /**
-     * Additional Nest report GETs available (same gate); Livewire UI deferred.
-     *
      * @param  array<string, scalar|null>  $query
      * @return array<string, mixed>
      */

@@ -7,13 +7,16 @@ use App\Models\Student;
 use App\Models\Group;
 use App\Models\AcademicYear;
 use App\Models\DailyFollowUp;
+use App\NestApi\NestReportsAdminBridge;
 use Livewire\WithPagination;
 use Carbon\Carbon;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\URL;
 
 class DailyFollowUpReport extends Component
 {
     use WithPagination;
+    use NestReportsAdminBridge;
 
     public $groups, $academicYears = [];
     public $selectedMonth;
@@ -106,7 +109,74 @@ class DailyFollowUpReport extends Component
 
     public function getDailyFollowUpRecordsProperty()
     {
+        if ($this->nestReportsEnabled()) {
+            return $this->loadNestDailyFollowUpRecords();
+        }
+
         return $this->getFilteredFollowUps()->paginate($this->perPage);
+    }
+
+    protected function loadNestDailyFollowUpRecords(): LengthAwarePaginator
+    {
+        $studentIds = null;
+        if ($this->student_id && ! in_array('all', $this->student_id, true)) {
+            $studentIds = implode(',', array_map('strval', $this->student_id));
+        }
+
+        $payload = $this->nestDailyFollowUpReport(request(), [
+            'academic_year_id' => $this->selectedAcademicYearId,
+            'group_id' => $this->selectedGroupId,
+            'month' => $this->selectedMonth,
+            'student_ids' => $studentIds,
+            'page' => $this->getPage(),
+            'per_page' => $this->perPage,
+        ]);
+
+        $rows = collect($payload['data'] ?? [])->map(function (mixed $row) {
+            if (! is_array($row)) {
+                return (object) [];
+            }
+
+            $sessionDate = null;
+            if (is_string($row['session_date'] ?? null) && $row['session_date'] !== '') {
+                $sessionDate = Carbon::parse($row['session_date']);
+            }
+
+            return (object) [
+                'id' => (string) ($row['id'] ?? ''),
+                'student' => (object) [
+                    'id' => isset($row['student_id']) ? (string) $row['student_id'] : null,
+                    'name' => $row['student_name'] ?? null,
+                ],
+                'groupSession' => (object) [
+                    'session_date' => $sessionDate,
+                    'teacher' => (object) ['name' => $row['teacher_name'] ?? null],
+                    'subject' => (object) ['name' => $row['subject_name'] ?? null],
+                ],
+                'homeworkStatus' => (object) [
+                    'name' => $row['homework_status_name'] ?? null,
+                    'color' => '',
+                ],
+                'studentBehavior' => (object) [
+                    'name' => $row['student_behavior_name'] ?? null,
+                    'color' => '',
+                ],
+                'dailyStudy' => (object) [
+                    'name' => $row['daily_study_name'] ?? null,
+                    'color' => '',
+                ],
+            ];
+        });
+
+        $meta = is_array($payload['meta'] ?? null) ? $payload['meta'] : [];
+        $total = (int) ($meta['total'] ?? $rows->count());
+        $perPage = (int) ($meta['per_page'] ?? $this->perPage);
+        $page = (int) ($meta['page'] ?? $this->getPage());
+
+        return new LengthAwarePaginator($rows, $total, max(1, $perPage), max(1, $page), [
+            'path' => request()->url(),
+            'pageName' => 'page',
+        ]);
     }
 
     protected function getFilteredFollowUps()
