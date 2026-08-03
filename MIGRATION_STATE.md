@@ -157,11 +157,15 @@ Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient
 - Subject Grades — Nest list + destroy (create/update stay Laravel: FormRequest shape ≠ Nest bands DTO)
 - Total Grades — Nest list + create/update/destroy (ratings remapped from `grade_ids`/`min_value`/`max_value`)
 
-Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`, `PeopleNestFrontendPilotTest`.
+Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`, `PeopleNestFrontendPilotTest`, `GroupsNestFrontendPilotTest`.
 
 **Phase 8 people pages wired (Nest list + mutations when `NEST_RUNTIME_PEOPLE_ENABLED`):**
 - Teachers, Students, Admins — index/list + store/update/destroy/change-active (binary image upload deferred; self-service account/password remain Laravel)
 
-**Remaining Phase 8 work:** groups / exams / financials / reports / notifications admin frontends; subject-grades create/update Nest band mapping; subject department name enrichment on Nest list; Livewire-heavy surfaces; PDF/Excel download bridges where Nest already exposes APIs.
+**Phase 8 groups pages wired (Nest list + mutations when `NEST_RUNTIME_GROUPS_ENABLED`):**
+- Groups — index/list + store/update/destroy (study_class.name on Nest list shows study_class_id until Nest enriches; changeActive route still missing on Laravel)
+- Student Groups — index/list + store/update/destroy (`student_id[]` remapped to Nest `student_ids`)
 
-Next: Phase 8 groups Nest-mode pilots. Do not apply authz schema to shared/source/staging/production.
+**Remaining Phase 8 work:** group schedules/sessions/daily-follow-up frontends; exams / financials / reports / notifications admin frontends; subject-grades create/update Nest band mapping; subject/department name enrichment on Nest lists; Livewire-heavy surfaces; PDF/Excel download bridges where Nest already exposes APIs.
+
+Next: continue Phase 8 pilots (schedules/sessions or exams/financials). Do not apply authz schema to shared/source/staging/production.
