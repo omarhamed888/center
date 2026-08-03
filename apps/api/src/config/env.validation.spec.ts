@@ -9,6 +9,7 @@ describe('environment validation', () => {
     expect(value.NEST_RUNTIME_PEOPLE_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_GROUPS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_EXAMS_ENABLED).toBe(false);
+    expect(value.NEST_RUNTIME_FINANCIALS_ENABLED).toBe(false);
   });
 
   it('rejects runtime authorization unless database connectivity is explicitly enabled', () => {
@@ -65,6 +66,20 @@ describe('environment validation', () => {
       NEST_DB_ENABLED: 'true',
       NEST_RUNTIME_AUTHORIZATION_ENABLED: 'false',
       NEST_RUNTIME_EXAMS_ENABLED: 'true',
+      NEST_DB_HOST: 'db.internal',
+      NEST_DB_PORT: '3306',
+      NEST_DB_DATABASE: 'courses_stage',
+      NEST_DB_USERNAME: 'nest_runtime',
+      NEST_DB_PASSWORD: 'long-local-secret',
+      NEST_DB_SSL: 'true',
+    })).toThrow('requires NEST_RUNTIME_AUTHORIZATION_ENABLED=true');
+  });
+
+  it('rejects financials runtime unless authorization runtime is enabled', () => {
+    expect(() => validateEnvironment({
+      NEST_DB_ENABLED: 'true',
+      NEST_RUNTIME_AUTHORIZATION_ENABLED: 'false',
+      NEST_RUNTIME_FINANCIALS_ENABLED: 'true',
       NEST_DB_HOST: 'db.internal',
       NEST_DB_PORT: '3306',
       NEST_DB_DATABASE: 'courses_stage',

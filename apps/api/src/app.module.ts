@@ -32,6 +32,7 @@ import { GroupSessionsModule } from './groups/group-sessions/group-sessions.modu
 import { StudentGroupsModule } from './groups/student-groups/student-groups.module';
 import { ExamEnrollmentsModule } from './exams/exam-enrollments/exam-enrollments.module';
 import { ExamGradesModule } from './exams/exam-grades/exam-grades.module';
+import { StudentTransactionsModule } from './financials/student-transactions/student-transactions.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -42,6 +43,7 @@ const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTING
 const peopleEnabled = authorizationEnabled && process.env.NEST_RUNTIME_PEOPLE_ENABLED === 'true';
 const groupsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_GROUPS_ENABLED === 'true';
 const examsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_EXAMS_ENABLED === 'true';
+const financialsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_FINANCIALS_ENABLED === 'true';
 
 @Module({
   imports: [
@@ -76,6 +78,7 @@ const examsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_EXAMS_ENAB
     GroupSessionsModule.register(groupsEnabled),
     ExamEnrollmentsModule.register(examsEnabled),
     ExamGradesModule.register(examsEnabled),
+    StudentTransactionsModule.register(financialsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
