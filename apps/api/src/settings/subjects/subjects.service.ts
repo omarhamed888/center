@@ -4,6 +4,7 @@ import { DataSource, Repository } from 'typeorm';
 import { SubjectEntity } from './entities/subject.entity';
 import { SubjectTranslationEntity } from './entities/subject-translation.entity';
 import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
+import { loadLocaleNames } from '../../common/enrichment/locale-name-lookup';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -24,7 +25,13 @@ export class SubjectsService {
         .skip(page.skip)
         .take(page.take)
         .getMany();
-      return rows.map((row) => this.map(row));
+      const departmentNames = await loadLocaleNames(
+        this.source,
+        'department',
+        rows.map((row) => row.departmentId),
+        DEFAULT_LOCALE,
+      );
+      return rows.map((row) => this.map(row, DEFAULT_LOCALE, departmentNames));
     } catch {
       throw new ServiceUnavailableException('Subjects service unavailable.');
     }
@@ -59,7 +66,7 @@ export class SubjectsService {
           relations: { translations: true },
         });
         if (!loaded) throw new ServiceUnavailableException('Subjects service unavailable.');
-        return this.map(loaded);
+        return this.mapWithDepartmentName(loaded);
       });
     } catch (error) {
       if (error instanceof ConflictException || error instanceof BadRequestException) throw error;
@@ -100,7 +107,7 @@ export class SubjectsService {
       await this.subjects.save(subject);
       const loaded = await this.subjects.findOne({ where: { id }, relations: { translations: true } });
       if (!loaded) throw new NotFoundException('Not found.');
-      return this.map(loaded, locale);
+      return this.mapWithDepartmentName(loaded, locale);
     } catch (error) {
       if (
         error instanceof NotFoundException
@@ -162,13 +169,29 @@ export class SubjectsService {
     }
   }
 
-  private map(row: SubjectEntity, preferredLocale = DEFAULT_LOCALE) {
+  private async mapWithDepartmentName(row: SubjectEntity, preferredLocale = DEFAULT_LOCALE) {
+    const departmentNames = await loadLocaleNames(
+      this.source,
+      'department',
+      [row.departmentId],
+      preferredLocale,
+    );
+    return this.map(row, preferredLocale, departmentNames);
+  }
+
+  private map(
+    row: SubjectEntity,
+    preferredLocale = DEFAULT_LOCALE,
+    departmentNames: Map<string, string> = new Map(),
+  ) {
     const translation = row.translations.find((item) => item.locale === preferredLocale)
       ?? row.translations[0];
+    const departmentId = row.departmentId == null ? null : String(row.departmentId);
     return {
       id: String(row.id),
       name: translation?.name ?? '',
-      department_id: row.departmentId == null ? null : String(row.departmentId),
+      department_id: departmentId,
+      department_name: departmentId == null ? null : (departmentNames.get(departmentId) ?? null),
       active: Boolean(row.active),
       locale: translation?.locale ?? preferredLocale,
     };

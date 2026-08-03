@@ -12,8 +12,24 @@ import { GroupEntity } from '../groups/entities/group.entity';
 import type { CreateGroupScheduleDto, TimeSlotDto, UpdateGroupScheduleDto } from './dto/group-schedule.dto';
 import { GroupScheduleEntity } from './entities/group-schedule.entity';
 import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
+import {
+  loadGroupFkSnapshots,
+  loadLocaleNames,
+  loadScheduleTeacherNames,
+  type GroupFkSnapshot,
+} from '../../common/enrichment/locale-name-lookup';
 
 const WEEK_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+const DEFAULT_LOCALE = 'ar';
+
+type ScheduleNameBundle = {
+  groupNames: Map<string, string>;
+  subjectNames: Map<string, string>;
+  studyClassNames: Map<string, string>;
+  classroomNames: Map<string, string>;
+  teacherNames: Map<string, string>;
+  groupFks: Map<string, GroupFkSnapshot>;
+};
 
 @Injectable()
 export class GroupSchedulesService {
@@ -45,9 +61,14 @@ export class GroupSchedulesService {
         grouped.set(key, bucket);
       }
 
-      const mapped = [...grouped.entries()].map(([key, slots]) => {
+      const pairs = [...grouped.keys()].map((key) => {
         const [groupId, subjectId] = key.split(':');
-        return this.map(groupId, subjectId, slots);
+        return { groupId, subjectId };
+      });
+      const names = await this.loadNameBundle(pairs);
+      const mapped = pairs.map(({ groupId, subjectId }) => {
+        const slots = grouped.get(`${groupId}:${subjectId}`) ?? [];
+        return this.map(groupId, subjectId, slots, names);
       });
       return mapped.slice(page.skip, page.skip + page.take);
     } catch {
@@ -61,7 +82,8 @@ export class GroupSchedulesService {
       if (slots.length === 0) throw new NotFoundException('Not found.');
       const group = await this.groups.findOne({ where: { id: groupId } });
       if (!group) throw new NotFoundException('Not found.');
-      return this.map(groupId, subjectId, slots);
+      const names = await this.loadNameBundle([{ groupId, subjectId }]);
+      return this.map(groupId, subjectId, slots, names);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Group schedules service unavailable.');
@@ -83,7 +105,8 @@ export class GroupSchedulesService {
       return await this.source.transaction(async (manager) => {
         await this.insertSlots(manager, body.group_id, body.subject_id, body.time_slots);
         const slots = await this.loadSlots(body.group_id, body.subject_id, manager);
-        return this.map(body.group_id, body.subject_id, slots);
+        const names = await this.loadNameBundle([{ groupId: body.group_id, subjectId: body.subject_id }]);
+        return this.map(body.group_id, body.subject_id, slots, names);
       });
     } catch (error) {
       if (
@@ -122,7 +145,8 @@ export class GroupSchedulesService {
           .execute();
         await this.insertSlots(manager, groupId, subjectId, body.time_slots);
         const slots = await this.loadSlots(groupId, subjectId, manager);
-        return this.map(groupId, subjectId, slots);
+        const names = await this.loadNameBundle([{ groupId, subjectId }]);
+        return this.map(groupId, subjectId, slots, names);
       });
     } catch (error) {
       if (
@@ -354,10 +378,56 @@ export class GroupSchedulesService {
     return `${match[1]}:${match[2]}`;
   }
 
-  private map(groupId: string, subjectId: string, slots: GroupScheduleEntity[]) {
+  private async loadNameBundle(
+    pairs: Array<{ groupId: string; subjectId: string }>,
+  ): Promise<ScheduleNameBundle> {
+    const groupIds = pairs.map((p) => p.groupId);
+    const subjectIds = pairs.map((p) => p.subjectId);
+    const groupFks = await loadGroupFkSnapshots(this.source, groupIds);
+    const [groupNames, subjectNames, studyClassNames, classroomNames, teacherNames] = await Promise.all([
+      loadLocaleNames(this.source, 'group', groupIds, DEFAULT_LOCALE),
+      loadLocaleNames(this.source, 'subject', subjectIds, DEFAULT_LOCALE),
+      loadLocaleNames(
+        this.source,
+        'study_class',
+        [...groupFks.values()].map((fk) => fk.studyClassId),
+        DEFAULT_LOCALE,
+      ),
+      loadLocaleNames(
+        this.source,
+        'classroom',
+        [...groupFks.values()].map((fk) => fk.classroomId),
+        DEFAULT_LOCALE,
+      ),
+      loadScheduleTeacherNames(this.source, pairs),
+    ]);
+    return { groupNames, subjectNames, studyClassNames, classroomNames, teacherNames, groupFks };
+  }
+
+  private map(
+    groupId: string,
+    subjectId: string,
+    slots: GroupScheduleEntity[],
+    names: ScheduleNameBundle = {
+      groupNames: new Map(),
+      subjectNames: new Map(),
+      studyClassNames: new Map(),
+      classroomNames: new Map(),
+      teacherNames: new Map(),
+      groupFks: new Map(),
+    },
+  ) {
+    const fks = names.groupFks.get(groupId);
+    const studyClassId = fks?.studyClassId ?? null;
+    const classroomId = fks?.classroomId ?? null;
     return {
       group_id: groupId,
       subject_id: subjectId,
+      group_name: names.groupNames.get(groupId) ?? null,
+      subject_name: names.subjectNames.get(subjectId) ?? null,
+      teacher_name: names.teacherNames.get(`${groupId}:${subjectId}`) ?? null,
+      study_class_name: studyClassId == null ? null : (names.studyClassNames.get(studyClassId) ?? null),
+      classroom_name: classroomId == null ? null : (names.classroomNames.get(classroomId) ?? null),
       time_slots: slots.map((slot) => ({
         id: String(slot.id),
         day_of_week: slot.dayOfWeek,

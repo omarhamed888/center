@@ -23,6 +23,7 @@ import { DailyFollowUpEntity } from './entities/daily-follow-up.entity';
 import { GroupSessionEntity } from './entities/group-session.entity';
 import { StudentAttendanceEntity } from './entities/student-attendance.entity';
 import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
+import { loadLocaleNames, loadTeacherNames } from '../../common/enrichment/locale-name-lookup';
 
 /** Laravel create hardcodes default daily-follow-up FK ids to 1. */
 const DEFAULT_HOMEWORK_STATUS_ID = '1';
@@ -67,7 +68,8 @@ export class GroupSessionsService {
         .limit(page.take)
         .getMany();
       const attendanceBySession = await this.loadAttendances(rows.map((row) => String(row.id)));
-      return rows.map((row) => this.map(row, attendanceBySession.get(String(row.id)) ?? []));
+      const names = await this.loadDisplayNames(rows);
+      return rows.map((row) => this.map(row, attendanceBySession.get(String(row.id)) ?? [], names));
     } catch {
       throw new ServiceUnavailableException('Group sessions service unavailable.');
     }
@@ -78,7 +80,8 @@ export class GroupSessionsService {
       const session = await this.findScopedSession(id);
       if (!session) throw new NotFoundException('Not found.');
       const attendance = await this.loadAttendances([id]);
-      return this.map(session, attendance.get(id) ?? []);
+      const names = await this.loadDisplayNames([session]);
+      return this.map(session, attendance.get(id) ?? [], names);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Group sessions service unavailable.');
@@ -141,7 +144,8 @@ export class GroupSessionsService {
         const loaded = await manager.findOne(GroupSessionEntity, { where: { id: sessionId } });
         if (!loaded) throw new ServiceUnavailableException('Group sessions service unavailable.');
         const attendance = await this.loadAttendances([sessionId], manager);
-        return this.map(loaded, attendance.get(sessionId) ?? []);
+        const names = await this.loadDisplayNames([loaded]);
+        return this.map(loaded, attendance.get(sessionId) ?? [], names);
       });
     } catch (error) {
       if (error instanceof BadRequestException || error instanceof NotFoundException) throw error;
@@ -163,7 +167,8 @@ export class GroupSessionsService {
       await this.sessions.save(session);
 
       const attendance = await this.loadAttendances([id]);
-      return this.map(session, attendance.get(id) ?? []);
+      const names = await this.loadDisplayNames([session]);
+      return this.map(session, attendance.get(id) ?? [], names);
     } catch (error) {
       if (error instanceof BadRequestException || error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Group sessions service unavailable.');
@@ -213,7 +218,8 @@ export class GroupSessionsService {
       }
 
       const attendance = await this.loadAttendances([id]);
-      return this.map(session, attendance.get(id) ?? []);
+      const names = await this.loadDisplayNames([session]);
+      return this.map(session, attendance.get(id) ?? [], names);
     } catch (error) {
       if (error instanceof BadRequestException || error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Group sessions service unavailable.');
@@ -544,13 +550,36 @@ export class GroupSessionsService {
     return `${y}-${m}-${d} ${hh}:${mm}`;
   }
 
-  private map(session: GroupSessionEntity, attendance: StudentAttendanceEntity[]) {
+  private async loadDisplayNames(sessions: GroupSessionEntity[]) {
+    const [groupNames, subjectNames, teacherNames] = await Promise.all([
+      loadLocaleNames(this.source, 'group', sessions.map((s) => s.groupId), DEFAULT_LOCALE),
+      loadLocaleNames(this.source, 'subject', sessions.map((s) => s.subjectId), DEFAULT_LOCALE),
+      loadTeacherNames(this.source, sessions.map((s) => s.teacherId)),
+    ]);
+    return { groupNames, subjectNames, teacherNames };
+  }
+
+  private map(
+    session: GroupSessionEntity,
+    attendance: StudentAttendanceEntity[],
+    names: {
+      groupNames: Map<string, string>;
+      subjectNames: Map<string, string>;
+      teacherNames: Map<string, string>;
+    } = { groupNames: new Map(), subjectNames: new Map(), teacherNames: new Map() },
+  ) {
     const countActive = attendance.filter((row) => Boolean(row.active)).length;
+    const groupId = String(session.groupId);
+    const teacherId = String(session.teacherId);
+    const subjectId = String(session.subjectId);
     return {
       id: String(session.id),
-      group_id: String(session.groupId),
-      teacher_id: String(session.teacherId),
-      subject_id: String(session.subjectId),
+      group_id: groupId,
+      teacher_id: teacherId,
+      subject_id: subjectId,
+      group_name: names.groupNames.get(groupId) ?? null,
+      teacher_name: names.teacherNames.get(teacherId) ?? null,
+      subject_name: names.subjectNames.get(subjectId) ?? null,
       academic_year_id: session.academicYearId == null ? null : String(session.academicYearId),
       session_date: this.formatSessionDate(session.sessionDate),
       count_active: countActive,

@@ -18,6 +18,7 @@ import { GroupEntity } from './entities/group.entity';
 import { GroupTeacherSubjectEntity } from './entities/group-teacher-subject.entity';
 import { GroupTranslationEntity } from './entities/group-translation.entity';
 import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
+import { loadLocaleNames } from '../../common/enrichment/locale-name-lookup';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -47,7 +48,18 @@ export class GroupsService {
         .take(page.take)
         .getMany();
       const remainById = await this.loadRemainCounts(rows);
-      return rows.map((row) => this.map(row, DEFAULT_LOCALE, remainById.get(String(row.id)) ?? 0));
+      const studyClassNames = await loadLocaleNames(
+        this.source,
+        'study_class',
+        rows.map((row) => row.studyClassId),
+        DEFAULT_LOCALE,
+      );
+      return rows.map((row) => this.map(
+        row,
+        DEFAULT_LOCALE,
+        remainById.get(String(row.id)) ?? 0,
+        studyClassNames,
+      ));
     } catch {
       throw new ServiceUnavailableException('Groups service unavailable.');
     }
@@ -61,7 +73,7 @@ export class GroupsService {
       });
       if (!group) throw new NotFoundException('Not found.');
       const remainById = await this.loadRemainCounts([group]);
-      return this.map(group, DEFAULT_LOCALE, remainById.get(id) ?? 0);
+      return this.mapWithStudyClassName(group, DEFAULT_LOCALE, remainById.get(id) ?? 0);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Groups service unavailable.');
@@ -96,7 +108,7 @@ export class GroupsService {
           relations: { translations: true, teacherSubjects: true },
         });
         if (!loaded) throw new ServiceUnavailableException('Groups service unavailable.');
-        return this.map(loaded, DEFAULT_LOCALE, loaded.studentNumber);
+        return this.mapWithStudyClassName(loaded, DEFAULT_LOCALE, loaded.studentNumber);
       });
     } catch (error) {
       if (
@@ -165,7 +177,7 @@ export class GroupsService {
         });
         if (!loaded) throw new NotFoundException('Not found.');
         const remainById = await this.loadRemainCounts([loaded], manager);
-        return this.map(loaded, locale, remainById.get(id) ?? 0);
+        return this.mapWithStudyClassName(loaded, locale, remainById.get(id) ?? 0);
       });
     } catch (error) {
       if (
@@ -295,19 +307,36 @@ export class GroupsService {
     return map;
   }
 
-  private map(row: GroupEntity, preferredLocale: string, remain: number) {
+  private async mapWithStudyClassName(row: GroupEntity, preferredLocale: string, remain: number) {
+    const studyClassNames = await loadLocaleNames(
+      this.source,
+      'study_class',
+      [row.studyClassId],
+      preferredLocale,
+    );
+    return this.map(row, preferredLocale, remain, studyClassNames);
+  }
+
+  private map(
+    row: GroupEntity,
+    preferredLocale: string,
+    remain: number,
+    studyClassNames: Map<string, string> = new Map(),
+  ) {
     const translation = row.translations?.find((item) => item.locale === preferredLocale)
       ?? row.translations?.[0];
     const links = (row.teacherSubjects ?? []).filter((link) => {
       if (row.academicYearId == null) return true;
       return String(link.academicYearId) === String(row.academicYearId);
     });
+    const studyClassId = row.studyClassId == null ? null : String(row.studyClassId);
     return {
       id: String(row.id),
       name: translation?.name ?? '',
       locale: translation?.locale ?? preferredLocale,
       academic_year_id: row.academicYearId == null ? null : String(row.academicYearId),
-      study_class_id: row.studyClassId == null ? null : String(row.studyClassId),
+      study_class_id: studyClassId,
+      study_class_name: studyClassId == null ? null : (studyClassNames.get(studyClassId) ?? null),
       classroom_id: row.classroomId == null ? null : String(row.classroomId),
       payment_student: Number(row.paymentStudent),
       student_number: row.studentNumber,

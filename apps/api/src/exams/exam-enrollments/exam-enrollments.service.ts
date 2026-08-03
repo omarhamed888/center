@@ -31,6 +31,7 @@ import type {
 import { ExamEnrollmentGradeEntity } from './entities/exam-enrollment-grade.entity';
 import { ExamEnrollmentEntity } from './entities/exam-enrollment.entity';
 import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
+import { loadLocaleNames, loadTeacherNames } from '../../common/enrichment/locale-name-lookup';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -65,7 +66,8 @@ export class ExamEnrollmentsService {
         .skip(page.skip)
         .take(page.take)
         .getMany();
-      return rows.map((row) => this.map(row));
+      const names = await this.loadDisplayNames(rows);
+      return rows.map((row) => this.map(row, DEFAULT_LOCALE, names));
     } catch {
       throw new ServiceUnavailableException('Exam enrollments service unavailable.');
     }
@@ -78,7 +80,8 @@ export class ExamEnrollmentsService {
         relations: { grades: { gradeSettings: { translations: true } } },
       });
       if (!row) throw new NotFoundException('Not found.');
-      return this.map(row);
+      const names = await this.loadDisplayNames([row]);
+      return this.map(row, DEFAULT_LOCALE, names);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Exam enrollments service unavailable.');
@@ -164,7 +167,8 @@ export class ExamEnrollmentsService {
           relations: { grades: { gradeSettings: { translations: true } } },
         });
         if (!loaded) throw new ServiceUnavailableException('Exam enrollments service unavailable.');
-        return this.map(loaded);
+        const names = await this.loadDisplayNames([loaded]);
+        return this.map(loaded, DEFAULT_LOCALE, names);
       });
       await this.realtimeNotifications.broadcast(notifications);
       return created;
@@ -228,7 +232,8 @@ export class ExamEnrollmentsService {
           relations: { grades: { gradeSettings: { translations: true } } },
         });
         if (!loaded) throw new NotFoundException('Not found.');
-        return this.map(loaded);
+        const names = await this.loadDisplayNames([loaded]);
+        return this.map(loaded, DEFAULT_LOCALE, names);
       });
       await this.realtimeNotifications.broadcast(notifications);
       return result;
@@ -435,17 +440,40 @@ export class ExamEnrollmentsService {
     return trimmed === '' ? null : trimmed;
   }
 
-  private map(row: ExamEnrollmentEntity, preferredLocale = DEFAULT_LOCALE) {
+  private async loadDisplayNames(rows: ExamEnrollmentEntity[]) {
+    const [groupNames, subjectNames, teacherNames] = await Promise.all([
+      loadLocaleNames(this.source, 'group', rows.map((row) => row.groupId), DEFAULT_LOCALE),
+      loadLocaleNames(this.source, 'subject', rows.map((row) => row.subjectId), DEFAULT_LOCALE),
+      loadTeacherNames(this.source, rows.map((row) => row.teacherId)),
+    ]);
+    return { groupNames, subjectNames, teacherNames };
+  }
+
+  private map(
+    row: ExamEnrollmentEntity,
+    preferredLocale = DEFAULT_LOCALE,
+    names: {
+      groupNames: Map<string, string>;
+      subjectNames: Map<string, string>;
+      teacherNames: Map<string, string>;
+    } = { groupNames: new Map(), subjectNames: new Map(), teacherNames: new Map() },
+  ) {
     const grades = [...(row.grades ?? [])].sort((left, right) => Number(right.id) - Number(left.id));
+    const groupId = row.groupId === null ? null : String(row.groupId);
+    const subjectId = row.subjectId === null ? null : String(row.subjectId);
+    const teacherId = row.teacherId === null ? null : String(row.teacherId);
     return {
       id: String(row.id),
       name: row.name,
       image: row.image,
       test_date: row.testDate,
-      group_id: row.groupId === null ? null : String(row.groupId),
+      group_id: groupId,
       academic_year_id: row.academicYearId === null ? null : String(row.academicYearId),
-      teacher_id: row.teacherId === null ? null : String(row.teacherId),
-      subject_id: row.subjectId === null ? null : String(row.subjectId),
+      teacher_id: teacherId,
+      subject_id: subjectId,
+      group_name: groupId == null ? null : (names.groupNames.get(groupId) ?? null),
+      subject_name: subjectId == null ? null : (names.subjectNames.get(subjectId) ?? null),
+      teacher_name: teacherId == null ? null : (names.teacherNames.get(teacherId) ?? null),
       final_grade: Number(row.finalGrade),
       grading_type: row.gradingType,
       locale: preferredLocale,
