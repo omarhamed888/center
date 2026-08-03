@@ -23453,7 +23453,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 165,
-        "snippet": "Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('permission:View Track Financials Report');"
+        "snippet": "Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('authorization.track-financials');"
       }
     },
     {
@@ -23474,7 +23474,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 165,
-        "snippet": "Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('permission:View Track Financials Report');"
+        "snippet": "Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('authorization.track-financials');"
       }
     },
     {
@@ -23495,7 +23495,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 165,
-        "snippet": "Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('permission:View Track Financials Report');"
+        "snippet": "Route::get('track-financials', [ReportsController::class, 'trackFinancials'])->name('track-financials')->middleware('authorization.track-financials');"
       }
     },
     {

@@ -8,12 +8,15 @@ describe('authorization architecture', () => {
   it('exposes only the default-off read-only runtime check surface', () => {
     const appModule = readFileSync(resolve(__dirname, '../app.module.ts'), 'utf8');
     const authorizationModule = readFileSync(resolve(__dirname, 'authorization.module.ts'), 'utf8');
+    const authModule = readFileSync(resolve(__dirname, '../auth/auth.module.ts'), 'utf8');
     expect(appModule).toContain('AuthorizationModule.register');
     expect(appModule).toContain("process.env.NEST_RUNTIME_AUTHORIZATION_ENABLED === 'true'");
     expect(authorizationModule).toContain('AuthorizationCheckController');
     expect(authorizationModule).toMatch(/exports:\s*enabled \? \[AuthorizationKernelService\] : \[\]/);
     expect(authorizationModule).not.toMatch(/exports:[\s\S]*AuthorizationTransactionService/);
     expect(authorizationModule).not.toMatch(/exports:[\s\S]*AuthorizationAuditWriter/);
+    expect(authModule).toMatch(/exports:\s*enabled \? \[AuthSessionGuard\] : \[\]/);
+    expect(authModule).not.toMatch(/exports:[\s\S]*AuthService/);
   });
 
   it('allows exactly one check controller and no authorization guards', () => {
