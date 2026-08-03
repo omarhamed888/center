@@ -391,7 +391,7 @@ it('reads and updates general settings through Nest when nest mode and settings 
         && $sent['site_name'] === 'Courses 2');
 });
 
-it('mutates languages and total grades through Nest; deletes subject grades through Nest', function () {
+it('mutates languages, total grades, and subject-grades bands through Nest', function () {
     enableRemainingSettingsNestMode();
 
     $langRepo = Mockery::mock(LanguagesRepositoryInterface::class);
