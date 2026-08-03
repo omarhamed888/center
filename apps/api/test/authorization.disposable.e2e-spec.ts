@@ -1287,6 +1287,103 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/settings/classrooms/${enrollmentClassroom.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/study-classes/${enrollmentStudyClass.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/academic-years/${enrollmentYear.body.id}`).set(admin).expect(204);
+
+    const scheduleStamp = Date.now();
+    const scheduleYear = await request(server).post('/api/v1/settings/academic-years').set(admin)
+      .send({
+        name: `Schedule Year ${scheduleStamp}`,
+        start_date: '2093-01-01',
+        end_date: '2093-12-31',
+      })
+      .expect(201);
+    const scheduleStudyClass = await request(server).post('/api/v1/settings/study-classes').set(admin)
+      .send({ name: `Schedule Class ${scheduleStamp}` })
+      .expect(201);
+    const scheduleClassroom = await request(server).post('/api/v1/settings/classrooms').set(admin)
+      .send({ name: `Schedule Room ${scheduleStamp}` })
+      .expect(201);
+    const scheduleSubject = await request(server).post('/api/v1/settings/subjects').set(admin)
+      .send({ name: `Schedule Subject ${scheduleStamp}` })
+      .expect(201);
+    const scheduleTeacher = await request(server).post('/api/v1/people/teachers').set(admin)
+      .send({
+        name: `Schedule Teacher ${scheduleStamp}`,
+        user_name: `sched_teacher_${scheduleStamp}`,
+        phone: `015${String(scheduleStamp).slice(-8)}`,
+        whatsapp: `016${String(scheduleStamp).slice(-8)}`,
+        employment_type: 'full_time',
+        role: 'Teacher',
+        salary: 1300,
+      })
+      .expect(201);
+    const scheduleGroup = await request(server).post('/api/v1/groups/groups').set(admin)
+      .send({
+        name: `Schedule Group ${scheduleStamp}`,
+        academic_year_id: scheduleYear.body.id,
+        study_class_id: scheduleStudyClass.body.id,
+        classroom_id: scheduleClassroom.body.id,
+        subject_ids: [scheduleSubject.body.id],
+        teacher_ids: [scheduleTeacher.body.id],
+        payment_student: 120,
+        student_number: 15,
+      })
+      .expect(201);
+
+    const createdSchedule = await request(server).post('/api/v1/groups/group-schedules').set(admin)
+      .send({
+        group_id: scheduleGroup.body.id,
+        subject_id: scheduleSubject.body.id,
+        time_slots: [
+          { day_of_week: 1, start_time: '10:00', end_time: '12:00' },
+          { day_of_week: 3, start_time: '14:00', end_time: '16:00' },
+        ],
+      })
+      .expect(201);
+    expect(createdSchedule.body.group_id).toBe(scheduleGroup.body.id);
+    expect(createdSchedule.body.subject_id).toBe(scheduleSubject.body.id);
+    expect(createdSchedule.body.time_slots).toHaveLength(2);
+    expect(createdSchedule.body.time_slots[0]).toEqual(expect.objectContaining({
+      day_of_week: 1,
+      start_time: '10:00',
+      end_time: '12:00',
+    }));
+    await request(server).get('/api/v1/groups/group-schedules').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { group_id: string; subject_id: string }) =>
+        item.group_id === scheduleGroup.body.id && item.subject_id === scheduleSubject.body.id)).toBe(true));
+    await request(server).get(`/api/v1/groups/group-schedules/${scheduleGroup.body.id}/${scheduleSubject.body.id}`)
+      .set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.time_slots).toHaveLength(2);
+      });
+    await request(server).put(`/api/v1/groups/group-schedules/${scheduleGroup.body.id}/${scheduleSubject.body.id}`)
+      .set(admin)
+      .send({
+        group_id: scheduleGroup.body.id,
+        subject_id: scheduleSubject.body.id,
+        time_slots: [
+          { day_of_week: 2, start_time: '09:00', end_time: '11:00' },
+        ],
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.time_slots).toHaveLength(1);
+        expect(body.time_slots[0]).toEqual(expect.objectContaining({
+          day_of_week: 2,
+          start_time: '09:00',
+          end_time: '11:00',
+        }));
+      });
+    await request(server).delete(`/api/v1/groups/group-schedules/${scheduleGroup.body.id}/${scheduleSubject.body.id}`)
+      .set(admin).expect(204);
+    await request(server).get(`/api/v1/groups/group-schedules/${scheduleGroup.body.id}/${scheduleSubject.body.id}`)
+      .set(admin).expect(404);
+    await request(server).get('/api/v1/groups/group-schedules').set(teacher).expect(403);
+    await request(server).delete(`/api/v1/groups/groups/${scheduleGroup.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/people/teachers/${scheduleTeacher.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/subjects/${scheduleSubject.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/classrooms/${scheduleClassroom.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/study-classes/${scheduleStudyClass.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/academic-years/${scheduleYear.body.id}`).set(admin).expect(204);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -1524,8 +1621,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (180,'people.students',NULL,'Students','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (190,'people.admins',NULL,'Admins','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (200,'groups.groups',NULL,'Groups','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (210,'groups.student-groups',NULL,'Student Groups','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0)`);
+    (210,'groups.student-groups',NULL,'Student Groups','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (220,'groups.group-schedules',NULL,'Group Schedules','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1607,7 +1705,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (210,210,10,'groups.student-groups:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (211,210,30,'groups.student-groups:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (212,210,2,'groups.student-groups:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (213,210,31,'groups.student-groups:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (213,210,31,'groups.student-groups:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (220,220,10,'groups.group-schedules:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (221,220,30,'groups.group-schedules:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (222,220,2,'groups.group-schedules:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (223,220,31,'groups.group-schedules:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1684,7 +1786,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,210,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,211,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,212,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,213,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,213,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,220,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,221,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,222,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,223,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
