@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 8 frontend switch substantially complete for controller-backed Nest pilots (~90%); remaining Livewire/PDF/upload gaps. Phase 7 Nest runtime APIs complete under flags. **Phase 9 (backfill) is next — do NOT start Phase 9 migrations against any DB without explicit acknowledgements.**
+Phase: 8 frontend Nest-mode Livewire bridges for controller + report/exam sheets substantially complete (~98%); remaining binary upload/PDF/enrichment gaps. Phase 7 Nest runtime APIs complete under flags (incl. OwenIt operational audit on financial/exam mutations). **Phase 9 (backfill) is not started — do NOT start Phase 9 migrations against any DB without explicit acknowledgements.**
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -95,15 +95,15 @@ Phase 7.4 Exam Grades Excel import: Nest `POST exams/exam-grades/import` (multip
 
 Phase 7.4 Exam Grades Excel download: Nest `GET exams/exam-grades/:testId/download` under exams flag, cell `exams.exam-grades:view`. Returns `students_Grades.xlsx` buffer with `Content-Type` spreadsheetml + `Content-Disposition` attachment. Mirrors `downloadGradeExcel` + `StudentsGradesExport` (group roster by `group_id`, ordered by student name; template `attend=1`, empty grade). Unit fixture test + disposable E2E header/body parse + teacher deny.
 
-Deferred from this Exam Grades slice (still Laravel): exam PDF/image **binary** upload+download (`downloadExam` / ImageTrait / file-manager), `NewMessageNotification` grade add/update broadcasts, exam grades report/sheet Livewire `ExamDetails` (not bridged).
+Deferred from this Exam Grades slice (still Laravel): exam PDF/image **binary** upload+download (`downloadExam` / ImageTrait / file-manager), `NewMessageNotification` grade add/update broadcasts. Livewire `ExamDetails` is Phase 8 Nest-bridged for list/show under nest+exams.
 
-Phase 7.5 Student Transactions (first financials slice): Nest `financials/student-transactions` CRUD against legacy `student_transactions` / `student_transaction_details`, gated by `NEST_RUNTIME_FINANCIALS_ENABLED` (requires authz runtime; default false). Cells `financials.student-transactions:{view,create,update,delete}` (Laravel View/Create/Edit/Delete Student Transactions). SoftDeletes on both tables; delete soft-deletes the student's detail rows for group+academic year (intended destroy semantics — legacy repo unused `$student_id` bug not copied). New entity mappings only (no Nest schema migration). Mirrors `StudentTransactionRequest` + `DBStudentTransactionRepository` + Livewire create/edit amount/status rules: create upserts header by `(group_id, billing_month, academic_year_id)` and detail by `(header, student_id)`; status `2` forces `discounted = amount - paid`; status `3` with remain on existing detail becomes status `2`; update mutates paid/remain/discounted/payment_status_id by detail id. OwenIt detail audit deferred (no thin reusable operational audit service; settings/people omit it). Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
+Phase 7.5 Student Transactions (first financials slice): Nest `financials/student-transactions` CRUD against legacy `student_transactions` / `student_transaction_details`, gated by `NEST_RUNTIME_FINANCIALS_ENABLED` (requires authz runtime; default false). Cells `financials.student-transactions:{view,create,update,delete}` (Laravel View/Create/Edit/Delete Student Transactions). SoftDeletes on both tables; delete soft-deletes the student's detail rows for group+academic year (intended destroy semantics — legacy repo unused `$student_id` bug not copied). New entity mappings only (no Nest schema migration). Mirrors `StudentTransactionRequest` + `DBStudentTransactionRepository` + Livewire create/edit amount/status rules: create upserts header by `(group_id, billing_month, academic_year_id)` and detail by `(header, student_id)`; status `2` forces `discounted = amount - paid`; status `3` with remain on existing detail becomes status `2`; update mutates paid/remain/discounted/payment_status_id by detail id. OwenIt-compatible operational audit writes to legacy `audits` via Nest `OperationalAuditService` on create/update/delete. Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
-Phase 7.5 Teacher Transactions: Nest `financials/teacher-transactions` CRUD against legacy `teacher_transactions` / `teacher_transaction_details`, same `NEST_RUNTIME_FINANCIALS_ENABLED` gate. Cells `financials.teacher-transactions:{view,create,update,delete}` (Laravel View/Create/Edit/Delete Teacher Transactions; route slug `teacher-group-transactions`). SoftDeletes on both tables; delete soft-deletes details then header. New entity mappings only (no Nest schema migration). Mirrors `TeacherGroupTransactionRequest` + `DBTeacherGroupTransactionRepository`: upsert header by `(billing_month, academic_year_id)`; upsert detail by `(header, teacher_id, group_id, subject_id)` with nullable group/subject for full-time; `total = amount - discounted + bonus`; payment_date defaults to now. OwenIt detail audit deferred. Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
+Phase 7.5 Teacher Transactions: Nest `financials/teacher-transactions` CRUD against legacy `teacher_transactions` / `teacher_transaction_details`, same `NEST_RUNTIME_FINANCIALS_ENABLED` gate. Cells `financials.teacher-transactions:{view,create,update,delete}` (Laravel View/Create/Edit/Delete Teacher Transactions; route slug `teacher-group-transactions`). SoftDeletes on both tables; delete soft-deletes details then header. New entity mappings only (no Nest schema migration). Mirrors `TeacherGroupTransactionRequest` + `DBTeacherGroupTransactionRepository`: upsert header by `(billing_month, academic_year_id)`; upsert detail by `(header, teacher_id, group_id, subject_id)` with nullable group/subject for full-time; `total = amount - discounted + bonus`; payment_date defaults to now. OwenIt-compatible operational audit via Nest `OperationalAuditService`. Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
 Phase 7.5 Group Transactions: Nest `financials/group-transactions` CRUD against legacy `student_transactions` / `student_transaction_details` (same tables as student-transactions; resource keyed by header id), same `NEST_RUNTIME_FINANCIALS_ENABLED` gate. Cells `financials.group-transactions:{view,create,update,delete}` (Laravel controller reuses Student Transactions Spatie permissions — Nest uses dedicated group-transactions cells). SoftDeletes on both tables; delete soft-deletes details then header. Reuses student-transaction entities (no Nest schema migration). Mirrors `GroupTransactionRequest` + `DBGroupTransactionRepository`: upsert header by `(group_id, billing_month, academic_year_id)`; upsert detail by `(header, student_id)`; status `2` forces `discounted = amount - paid`; show/update reject when group missing (`can_manage`). PDF print deferred. Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
-Phase 7.5 Expenses: Nest `financials/expenses` CRUD against legacy `finances`, same `NEST_RUNTIME_FINANCIALS_ENABLED` gate. Cells `financials.expenses:{view,create,update,delete}` (Laravel View/Create/Edit/Delete Expenses; route slug `expences`). SoftDeletes; no change-active. New `FinanceEntity` mapping only (no Nest schema migration). Mirrors `ExpensesRequest` + `DBFinancesRepository`: `expenses_type_id` exists; `value` >= 0; optional `note` / `finance_date` (Y-m-d, defaults to today on create). OwenIt audit deferred. Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
+Phase 7.5 Expenses: Nest `financials/expenses` CRUD against legacy `finances`, same `NEST_RUNTIME_FINANCIALS_ENABLED` gate. Cells `financials.expenses:{view,create,update,delete}` (Laravel View/Create/Edit/Delete Expenses; route slug `expences`). SoftDeletes; no change-active. New `FinanceEntity` mapping only (no Nest schema migration). Mirrors `ExpensesRequest` + `DBFinancesRepository`: `expenses_type_id` exists; `value` >= 0; optional `note` / `finance_date` (Y-m-d, defaults to today on create). OwenIt-compatible operational audit via Nest `OperationalAuditService`. Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
 Deferred from this Financials slice (still Laravel): PDF receipts (`print` / `generateAndPrintPdf*`).
 
@@ -129,7 +129,7 @@ Phase 7.6 Schedules report: Nest `GET reports/schedules` against legacy `group_s
 
 Phase 7.6 Full Report: Nest `GET reports/full-report` against legacy `group_sessions` × enrolled students (+ attendance/daily-follow-up) and `exam_grades` / `exam_enrollments`, same `NEST_RUNTIME_REPORTS_ENABLED` gate. Cell `reports.full-report:view` (Spatie `View Full Report`; parent `root`). JSON composite `{ sessions, grades }` with independent pagination (`page`/`per_page`, `grades_page`/`grades_per_page`, both default 10). Empty unless `group_id` set (Livewire parity). Filters: `academic_year_id`/`month`/`student_ids`. PDF export deferred. Disposable E2E happy path + teacher deny + 401.
 
-Phase 7.7 Notifications (bounded): Nest `GET integrations/notifications` + `POST integrations/notifications/:id/mark-as-seen` against legacy `notifications`, gated by `NEST_RUNTIME_INTEGRATIONS_ENABLED` (requires authz; default false). Cells `integrations.notifications:{view,update}` (no Spatie permission on Laravel mark-as-seen; Nest cells for student runtime). Student-principal scoped list (Blade `unseenNotifications` parity; `filter=all` optional) and mark-seen ownership check. No Nest schema migration. **Deferred (still Laravel / later Nest):** Echo/Pusher/`NewMessageNotification` broadcast stack, SMTP mail, Firebase, binary file-manager / image upload, OwenIt operational audit wiring.
+Phase 7.7 Notifications (bounded): Nest `GET integrations/notifications` + `POST integrations/notifications/:id/mark-as-seen` against legacy `notifications`, gated by `NEST_RUNTIME_INTEGRATIONS_ENABLED` (requires authz; default false). Cells `integrations.notifications:{view,update}` (no Spatie permission on Laravel mark-as-seen; Nest cells for student runtime). Student-principal scoped list (Blade `unseenNotifications` parity; `filter=all` optional) and mark-seen ownership check. No Nest schema migration. **Deferred (still Laravel / later Nest):** Echo/Pusher/`NewMessageNotification` broadcast stack, SMTP mail, Firebase, binary file-manager / image upload.
 
 ## Phase 7 status — complete for planned Nest runtime slices
 
@@ -139,8 +139,7 @@ Phase 7 Nest API/command surface for settings → people → groups → exams �
 - Full-report PDF + `PrintGroupPdf` / schedules PDF prints
 - Echo/Pusher realtime (`NewMessageNotification` broadcast)
 - File manager (alexusmai + feature flag)
-- OwenIt operational audit on financial/exam mutations
-- Phase 8 frontend switch: **~90% for controller-backed flows** — settings/people/groups/exams/financials/reports/notifications Nest pilots under flags (default off)
+- Phase 8 remaining: binary uploads, PDF/Excel binary download bridges, Nest list name enrichment stubs
 
 `API_PARITY.json` v5 now includes `nestApiSurfaces` for Phase 6–7 Nest `/api/v1` coverage (does not invent Laravel route migrations; `parity.migrated` remains 4 bridge-verified auth routes).
 
@@ -168,7 +167,7 @@ Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient
 
 **Phase 8 exams pages wired (Nest list + mutations when `NEST_RUNTIME_EXAMS_ENABLED`):**
 - Exam Enrollments — index/list + store/update/destroy; Livewire grade bands remapped to Nest `grades[]`; binary image upload deferred; download uses Nest metadata then local Storage
-- Exam Grades — index/list + store/update upsert to Nest `scores[]`; Excel import via `postMultipart`; destroy via Nest DELETE; Livewire ExamDetails not bridged
+- Exam Grades — index/list + store/update upsert to Nest `scores[]`; Excel import via `postMultipart`; destroy via Nest DELETE; Livewire `ExamDetails` loads Nest exam-grades show + selectable enrollments under nest+exams (Blade kept; form POST upsert still via controller)
 
 **Phase 8 financials pages wired (Nest list + mutations when `NEST_RUNTIME_FINANCIALS_ENABLED`):**
 - Student Transactions — index/list + store/update/destroy (`months`/`lines` reshape); PDF print stays Laravel
@@ -177,19 +176,18 @@ Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient
 - Expenses — index/list + store/update/destroy
 
 **Phase 8 reports (Nest JSON when `NEST_RUNTIME_REPORTS_ENABLED`):**
-- Livewire `TrackFinancialsReport` / `StudentsPaymentsReport` / `AttendanceAbsenceReport` load Nest JSON under nest+reports flags (Blade/RTL kept; PDF/export stay Laravel)
-- `NestReportsAdminBridge` also exposes daily-follow-up / students-grades / schedules / full-report helpers (those Livewire UIs still Eloquent)
+- Livewire `TrackFinancialsReport` / `StudentsPaymentsReport` / `AttendanceAbsenceReport` / `DailyFollowUpReport` / `StudentsGradesReport` / `SchedulesReport` / `FullReport` load Nest JSON under nest+reports flags (Blade/RTL kept; PDF/export stay Laravel)
+- Filter dropdowns (academic years/groups/students) remain Eloquent; Nest is used for paginated report row payloads
 
 **Phase 8 integrations (Nest when `NEST_RUNTIME_INTEGRATIONS_ENABLED`):**
 - Student notifications — header unseen list + `markAsSeen` via Nest (student-principal Nest API scope; no admin notifications HTTP surface)
 
-Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`, `PeopleNestFrontendPilotTest`, `GroupsNestFrontendPilotTest`, `GroupSchedulesSessionsNestFrontendPilotTest`, `ExamsNestFrontendPilotTest`, `FinancialsNestFrontendPilotTest`, `ReportsNestFrontendBridgeTest`, `NotificationsNestFrontendPilotTest`.
+Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`, `PeopleNestFrontendPilotTest`, `GroupsNestFrontendPilotTest`, `GroupSchedulesSessionsNestFrontendPilotTest`, `ExamsNestFrontendPilotTest` (incl. ExamDetails Livewire), `FinancialsNestFrontendPilotTest`, `ReportsNestFrontendBridgeTest` (incl. remaining four report Livewires), `NotificationsNestFrontendPilotTest`.
 
-**Remaining Phase 8 work (~10%):**
-- Livewire: `ExamDetails`, DailyFollowUp/StudentsGrades/Schedules/FullReport report UIs (helpers exist; not wired)
+**Remaining Phase 8 work (~2%):**
 - Binary image uploads (people/languages/general/exam enrollment)
 - PDF/Excel binary download bridges where Nest already streams files; financial/report PDF prints stay Laravel by design for now
 - Subject/department/group/session name enrichment on Nest list payloads (UI stubs ids)
-- Echo/Pusher realtime, file-manager, OwenIt operational audit wiring
+- Echo/Pusher realtime, file-manager
 
-**Phase 9 next (backfill):** Nest schema/authz backfill and shared-DB cutover planning. **Do not apply authz or backfill migrations to shared/source/staging/production without explicit run/revert acknowledgements.**
+**Phase 9 (backfill) — not started:** Nest schema/authz backfill and shared-DB cutover planning. **Do not apply authz or backfill migrations to shared/source/staging/production without explicit run/revert acknowledgements.**
