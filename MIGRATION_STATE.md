@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.1 Daily Studies Nest CRUD slice landed; continue remaining Phase 7.1 reference-data entities.
+Phase: 7.1 Subject Grades Nest CRUD slice landed; continue remaining Phase 7.1 reference-data entities.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -54,5 +54,7 @@ Phase 7.1 Expense Types: Nest `settings/expense-types` CRUD + change-active agai
 Phase 7.1 Grades: Nest `settings/grades` CRUD + change-active against legacy `grade_settings` / `grade_setting_translations` (Laravel Grade Settings reference data — not `grades` subject bands, exam grades, or total grades), same settings gate and cell pattern (`settings.grades:{view,create,update,delete}`). Soft deletes; default locale `ar`; unique name on translations and unique `color` mirror Laravel. Disposable E2E extended beside expense types. No new Nest schema migration.
 
 Phase 7.1 Daily Studies: Nest `settings/daily-studies` CRUD + change-active against legacy `daily_studys` / `daily_study_translations`, same settings gate and cell pattern (`settings.daily-studies:{view,create,update,delete}`). Soft deletes; default locale `ar`; unique name on translations and unique `color` mirror Laravel. Disposable E2E extended beside grades. No new Nest schema migration.
+
+Phase 7.1 Subject Grades: Nest `settings/subject-grades` CRUD against legacy `grades` / `grade_translations` (Laravel Subject Grades / `GradesRequest` + `DBGradeRepository` — subject-scoped bands with `final_grade`/`grading_type` on `subjects`; not `settings/grades` grade_settings). Same settings gate; cells `settings.subject-grades:{view,create,update,delete}`. No SoftDeletes on `grades`; default locale `ar`; distinct band names/min/max and subject exists rules mirror Laravel. Resource id is subject id. Disposable E2E extended beside daily studies. Total Grades deferred (nested `total_grade_ratings` + grade_settings). No new Nest schema migration.
 
 Next: continue Phase 7.1 reference data as vertical slices with the same pattern. Do not apply authz schema to shared/source/staging/production.

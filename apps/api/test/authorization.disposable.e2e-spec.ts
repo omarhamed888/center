@@ -813,6 +813,50 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       .expect(200);
     await request(server).delete(`/api/v1/settings/daily-studies/${createdDailyStudy.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/settings/daily-studies').set(teacher).expect(403);
+
+    const subjectForGradesStamp = Date.now();
+    const subjectForGrades = await request(server).post('/api/v1/settings/subjects').set(admin)
+      .send({ name: `Nest Subject For Grades ${subjectForGradesStamp}` })
+      .expect(201);
+    const subjectGradeStamp = Date.now();
+    const createdSubjectGrade = await request(server).post('/api/v1/settings/subject-grades').set(admin)
+      .send({
+        subject_id: subjectForGrades.body.id,
+        final_grade: 100,
+        grading_type: 'percentage',
+        bands: [
+          { name: `Nest Band A ${subjectGradeStamp}`, color: '#00aa00', min_value: 0, max_value: 49 },
+          { name: `Nest Band B ${subjectGradeStamp}`, color: '#0000aa', min_value: 50, max_value: 100 },
+        ],
+      })
+      .expect(201);
+    expect(createdSubjectGrade.body.id).toBe(subjectForGrades.body.id);
+    expect(createdSubjectGrade.body.subject_id).toBe(subjectForGrades.body.id);
+    expect(createdSubjectGrade.body.final_grade).toBe(100);
+    expect(createdSubjectGrade.body.grading_type).toBe('percentage');
+    expect(createdSubjectGrade.body.locale).toBe('ar');
+    expect(createdSubjectGrade.body.bands).toHaveLength(2);
+    expect(createdSubjectGrade.body.bands[0].locale).toBe('ar');
+    await request(server).get('/api/v1/settings/subject-grades').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdSubjectGrade.body.id)).toBe(true));
+    await request(server).put(`/api/v1/settings/subject-grades/${createdSubjectGrade.body.id}`).set(admin)
+      .send({
+        subject_id: subjectForGrades.body.id,
+        final_grade: 50,
+        grading_type: 'absolute',
+        bands: [
+          { name: `Nest Band Updated ${subjectGradeStamp}`, color: '#aa0000', min_value: 0, max_value: 50 },
+        ],
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.final_grade).toBe(50);
+        expect(body.grading_type).toBe('absolute');
+        expect(body.bands).toHaveLength(1);
+      });
+    await request(server).delete(`/api/v1/settings/subject-grades/${createdSubjectGrade.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/settings/subject-grades').set(teacher).expect(403);
+    await request(server).delete(`/api/v1/settings/subjects/${subjectForGrades.body.id}`).set(admin).expect(204);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -1043,8 +1087,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (110,'settings.payment-statuses',NULL,'Payment Statuses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (120,'settings.expense-types',NULL,'Expense Types','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (130,'settings.grades',NULL,'Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (140,'settings.daily-studies',NULL,'Daily Studies','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0)`);
+    (140,'settings.daily-studies',NULL,'Daily Studies','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (150,'settings.subject-grades',NULL,'Subject Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1098,7 +1143,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (140,140,10,'settings.daily-studies:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (141,140,30,'settings.daily-studies:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (142,140,2,'settings.daily-studies:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (143,140,31,'settings.daily-studies:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (143,140,31,'settings.daily-studies:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (150,150,10,'settings.subject-grades:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (151,150,30,'settings.subject-grades:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (152,150,2,'settings.subject-grades:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (153,150,31,'settings.subject-grades:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1147,7 +1196,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,140,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,141,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,142,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,143,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,143,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,150,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,151,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,152,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,153,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
