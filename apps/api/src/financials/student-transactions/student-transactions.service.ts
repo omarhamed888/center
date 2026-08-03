@@ -21,6 +21,7 @@ import type {
 } from './dto/student-transaction.dto';
 import { StudentTransactionDetailEntity } from './entities/student-transaction-detail.entity';
 import { StudentTransactionEntity } from './entities/student-transaction.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 /** Laravel Livewire discount status id */
@@ -45,8 +46,9 @@ export class StudentTransactionsService {
     private readonly paymentStatuses: Repository<PaymentStatusEntity>,
   ) {}
 
-  async list(preferredLocale = DEFAULT_LOCALE) {
+  async list(query: CrudListPageInput = {}, preferredLocale = DEFAULT_LOCALE) {
     try {
+      const page = resolveCrudListPage(query);
       // Mirror DBStudentTransactionRepository::getAll — aggregate by student/group/year
       const rows = await this.details
         .createQueryBuilder('detail')
@@ -81,6 +83,8 @@ export class StudentTransactionsService {
         .addGroupBy('gt.name')
         .addGroupBy('ayt.name')
         .orderBy('header.academic_year_id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getRawMany<{
           student_id: string;
           group_id: string;

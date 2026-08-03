@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards, Query } from '@nestjs/common';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
@@ -10,6 +10,7 @@ import {
   UpdateLanguageDto,
 } from './dto/language.dto';
 import { LanguagesService } from './languages.service';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('settings/languages')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -18,8 +19,8 @@ export class LanguagesController {
 
   @Get()
   @AuthorizationCell('settings.languages', 'view')
-  list() {
-    return this.languages.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.languages.list(query);
   }
 
   @Post()

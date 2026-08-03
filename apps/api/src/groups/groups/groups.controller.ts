@@ -8,6 +8,7 @@ import {
   Post,
   Put,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
@@ -19,6 +20,7 @@ import {
   UpdateGroupDto,
 } from './dto/group.dto';
 import { GroupsService } from './groups.service';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('groups/groups')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -27,8 +29,8 @@ export class GroupsController {
 
   @Get()
   @AuthorizationCell('groups.groups', 'view')
-  list() {
-    return this.groups.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.groups.list(query);
   }
 
   @Post('change-active')

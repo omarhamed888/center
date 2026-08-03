@@ -10,6 +10,7 @@ import {
   Req,
   StreamableFile,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
@@ -24,6 +25,7 @@ import { TeacherTransactionsService } from './teacher-transactions.service';
 import { requiredOperationalAuditContext, type OperationalAuditRequest } from '../../operational-audit/operational-audit.context';
 import { PdfDocumentService } from '../../pdf/pdf-document.service';
 import { pdfResponse } from '../../pdf/pdf-response';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('financials/teacher-transactions')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -35,8 +37,8 @@ export class TeacherTransactionsController {
 
   @Get()
   @AuthorizationCell('financials.teacher-transactions', 'view')
-  list() {
-    return this.teacherTransactions.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.teacherTransactions.list(query);
   }
 
   @Get(':id')

@@ -13,6 +13,7 @@ import {
   UploadedFile,
   UseGuards,
   UseInterceptors,
+  Query,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -28,6 +29,7 @@ import {
 import { ExamEnrollmentsService } from './exam-enrollments.service';
 import { requiredOperationalAuditContext, type OperationalAuditRequest } from '../../operational-audit/operational-audit.context';
 import { attachmentDisposition, MAX_PUBLIC_UPLOAD_BYTES } from '../../storage/public-storage.service';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('exams/exam-enrollments')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -36,8 +38,8 @@ export class ExamEnrollmentsController {
 
   @Get()
   @AuthorizationCell('exams.exam-enrollments', 'view')
-  list() {
-    return this.examEnrollments.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.examEnrollments.list(query);
   }
 
   @Get(':id/download')

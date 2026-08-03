@@ -8,6 +8,7 @@ import {
   Post,
   Put,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
@@ -18,6 +19,7 @@ import {
   UpdateGroupScheduleDto,
 } from './dto/group-schedule.dto';
 import { GroupSchedulesService } from './group-schedules.service';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('groups/group-schedules')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -26,8 +28,8 @@ export class GroupSchedulesController {
 
   @Get()
   @AuthorizationCell('groups.group-schedules', 'view')
-  list() {
-    return this.groupSchedules.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.groupSchedules.list(query);
   }
 
   @Get(':groupId/:subjectId')

@@ -25,5 +25,6 @@ module.exports = {
     '<rootDir>/src/settings/**/*.spec.ts',
     '<rootDir>/src/integrations/**/*.spec.ts',
     '<rootDir>/src/operational-audit/**/*.spec.ts',
+    '<rootDir>/src/common/**/*.spec.ts',
   ],
 };

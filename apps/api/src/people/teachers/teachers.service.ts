@@ -16,6 +16,7 @@ import { RoleEntity } from '../../identity/entities/role.entity';
 import { StudentEntity } from '../../identity/entities/student.entity';
 import { TeacherEntity } from '../../identity/entities/teacher.entity';
 import type { CreateTeacherDto, UpdateTeacherDto } from './dto/teacher.dto';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const TEACHER_MODEL_TYPE = 'App\\Models\\Teacher';
 const DEFAULT_PASSWORD = '123456789';
@@ -39,10 +40,13 @@ export class TeachersService {
     @InjectRepository(ModelHasRoleEntity) private readonly modelHasRoles: Repository<ModelHasRoleEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.teachers.createQueryBuilder('teacher')
         .orderBy('teacher.name', 'ASC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       const roleByTeacher = await this.loadRoles(rows.map((row) => String(row.id)));
       return rows.map((row) => this.mapList(row, roleByTeacher.get(String(row.id)) ?? null));

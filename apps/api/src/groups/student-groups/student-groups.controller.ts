@@ -8,6 +8,7 @@ import {
   Post,
   Put,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
@@ -18,6 +19,7 @@ import {
   UpdateStudentGroupDto,
 } from './dto/student-group.dto';
 import { StudentGroupsService } from './student-groups.service';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('groups/student-groups')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -26,8 +28,8 @@ export class StudentGroupsController {
 
   @Get()
   @AuthorizationCell('groups.student-groups', 'view')
-  list() {
-    return this.studentGroups.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.studentGroups.list(query);
   }
 
   @Get(':id')

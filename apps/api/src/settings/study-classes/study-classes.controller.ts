@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards, Query } from '@nestjs/common';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
@@ -9,6 +9,7 @@ import {
   StudyClassIdParamDto,
   UpdateStudyClassDto,
 } from './dto/study-class.dto';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('settings/study-classes')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -17,8 +18,8 @@ export class StudyClassesController {
 
   @Get()
   @AuthorizationCell('settings.study-classes', 'view')
-  list() {
-    return this.studyClasses.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.studyClasses.list(query);
   }
 
   @Post()

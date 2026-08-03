@@ -9,6 +9,7 @@ import {
   Put,
   Req,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import type { AuthenticatedSession } from '../../auth/auth.service';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
@@ -21,6 +22,7 @@ import {
   UpdateTeacherDto,
 } from './dto/teacher.dto';
 import { TeachersService } from './teachers.service';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 type AuthedRequest = { authSession?: AuthenticatedSession };
 
@@ -31,8 +33,8 @@ export class TeachersController {
 
   @Get()
   @AuthorizationCell('people.teachers', 'view')
-  list() {
-    return this.teachers.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.teachers.list(query);
   }
 
   @Post('change-active')

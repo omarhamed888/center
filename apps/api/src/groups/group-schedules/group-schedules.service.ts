@@ -11,6 +11,7 @@ import { SubjectEntity } from '../../settings/subjects/entities/subject.entity';
 import { GroupEntity } from '../groups/entities/group.entity';
 import type { CreateGroupScheduleDto, TimeSlotDto, UpdateGroupScheduleDto } from './dto/group-schedule.dto';
 import { GroupScheduleEntity } from './entities/group-schedule.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const WEEK_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
@@ -23,9 +24,11 @@ export class GroupSchedulesService {
     @InjectRepository(SubjectEntity) private readonly subjects: Repository<SubjectEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       // Mirror Laravel getAll: one row per (group_id, subject_id) with whereHas('group').
+      // Paginate after grouping — TypeORM skip/take + join distinct subquery fails closed on this shape.
       const rows = await this.schedules.createQueryBuilder('schedule')
         .innerJoin(GroupEntity, 'grp', 'grp.id = schedule.group_id AND grp.deleted_at IS NULL')
         .orderBy('schedule.group_id', 'ASC')
@@ -42,10 +45,11 @@ export class GroupSchedulesService {
         grouped.set(key, bucket);
       }
 
-      return [...grouped.entries()].map(([key, slots]) => {
+      const mapped = [...grouped.entries()].map(([key, slots]) => {
         const [groupId, subjectId] = key.split(':');
         return this.map(groupId, subjectId, slots);
       });
+      return mapped.slice(page.skip, page.skip + page.take);
     } catch {
       throw new ServiceUnavailableException('Group schedules service unavailable.');
     }

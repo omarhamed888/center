@@ -12,6 +12,7 @@ import { StudentGroupEntity } from '../../people/students/entities/student-group
 import { AcademicYearEntity } from '../../settings/academic-years/entities/academic-year.entity';
 import type { CreateStudentGroupDto, UpdateStudentGroupDto } from './dto/student-group.dto';
 import { GroupEntity } from '../groups/entities/group.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -25,8 +26,9 @@ export class StudentGroupsService {
     @InjectRepository(AcademicYearEntity) private readonly academicYears: Repository<AcademicYearEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       const yearId = await this.resolveCurrentAcademicYearId();
       if (!yearId) return [];
 
@@ -43,6 +45,8 @@ export class StudentGroupsService {
         .leftJoinAndSelect('grp.translations', 'translation')
         .where('grp.id IN (:...groupIds)', { groupIds })
         .orderBy('grp.id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
 
       const result = [];

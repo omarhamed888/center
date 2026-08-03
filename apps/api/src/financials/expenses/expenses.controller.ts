@@ -9,6 +9,7 @@ import {
   Put,
   Req,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
@@ -21,6 +22,7 @@ import {
 } from './dto/expense.dto';
 import { ExpensesService } from './expenses.service';
 import { requiredOperationalAuditContext, type OperationalAuditRequest } from '../../operational-audit/operational-audit.context';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('financials/expenses')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -29,8 +31,8 @@ export class ExpensesController {
 
   @Get()
   @AuthorizationCell('financials.expenses', 'view')
-  list() {
-    return this.expenses.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.expenses.list(query);
   }
 
   @Get(':id')

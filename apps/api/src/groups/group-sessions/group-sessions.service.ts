@@ -22,6 +22,7 @@ import type {
 import { DailyFollowUpEntity } from './entities/daily-follow-up.entity';
 import { GroupSessionEntity } from './entities/group-session.entity';
 import { StudentAttendanceEntity } from './entities/student-attendance.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 /** Laravel create hardcodes default daily-follow-up FK ids to 1. */
 const DEFAULT_HOMEWORK_STATUS_ID = '1';
@@ -49,8 +50,9 @@ export class GroupSessionsService {
     @InjectRepository(DailyStudyEntity) private readonly dailyStudies: Repository<DailyStudyEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       // Mirror Laravel getAll: sessions whose group academic year matches session year.
       const rows = await this.sessions.createQueryBuilder('session')
         .innerJoin(
@@ -60,6 +62,9 @@ export class GroupSessionsService {
         )
         .orderBy('session.session_date', 'DESC')
         .addOrderBy('session.id', 'DESC')
+        // Use offset/limit (not skip/take) — take+join triggers a broken DISTINCT subquery on MySQL.
+        .offset(page.skip)
+        .limit(page.take)
         .getMany();
       const attendanceBySession = await this.loadAttendances(rows.map((row) => String(row.id)));
       return rows.map((row) => this.map(row, attendanceBySession.get(String(row.id)) ?? []));

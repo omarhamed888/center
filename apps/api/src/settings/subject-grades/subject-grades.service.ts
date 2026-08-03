@@ -10,6 +10,7 @@ import { SubjectEntity } from '../subjects/entities/subject.entity';
 import { SubjectGradeBandDto } from './dto/subject-grade.dto';
 import { SubjectGradeEntity } from './entities/subject-grade.entity';
 import { SubjectGradeTranslationEntity } from './entities/subject-grade-translation.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -23,8 +24,9 @@ export class SubjectGradesService {
     @InjectRepository(SubjectEntity) private readonly subjects: Repository<SubjectEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       // Mirror Laravel DBGradeRepository::getAll — subjects that have grade bands
       const subjects = await this.subjects.createQueryBuilder('subject')
         .leftJoinAndSelect('subject.translations', 'translation')
@@ -37,6 +39,8 @@ export class SubjectGradesService {
           return `EXISTS ${sub}`;
         })
         .orderBy('subject.id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       if (!subjects.length) return [];
       const subjectIds = subjects.map((row) => row.id);

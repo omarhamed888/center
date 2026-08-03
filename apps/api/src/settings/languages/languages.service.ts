@@ -10,6 +10,7 @@ import { DataSource, Repository } from 'typeorm';
 import type { CreateLanguageDto, UpdateLanguageDto } from './dto/language.dto';
 import { LanguageTranslationEntity } from './entities/language-translation.entity';
 import { LanguageEntity } from './entities/language.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const FALLBACK_LOCALE = 'ar';
 
@@ -22,11 +23,14 @@ export class LanguagesService {
     private readonly translations: Repository<LanguageTranslationEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.languages.createQueryBuilder('language')
         .leftJoinAndSelect('language.translations', 'translation')
         .orderBy('language.id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       return rows.map((row) => this.map(row));
     } catch {

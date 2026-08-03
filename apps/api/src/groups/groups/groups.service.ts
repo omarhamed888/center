@@ -17,6 +17,7 @@ import type { CreateGroupDto, UpdateGroupDto } from './dto/group.dto';
 import { GroupEntity } from './entities/group.entity';
 import { GroupTeacherSubjectEntity } from './entities/group-teacher-subject.entity';
 import { GroupTranslationEntity } from './entities/group-translation.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -35,12 +36,15 @@ export class GroupsService {
     @InjectRepository(StudentGroupEntity) private readonly studentGroups: Repository<StudentGroupEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.groups.createQueryBuilder('grp')
         .leftJoinAndSelect('grp.translations', 'translation')
         .leftJoinAndSelect('grp.teacherSubjects', 'link')
         .orderBy('grp.id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       const remainById = await this.loadRemainCounts(rows);
       return rows.map((row) => this.map(row, DEFAULT_LOCALE, remainById.get(String(row.id)) ?? 0));

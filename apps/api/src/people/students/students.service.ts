@@ -20,6 +20,7 @@ import { TypeEntity } from '../../settings/types/entities/type.entity';
 import type { CreateStudentDto, UpdateStudentDto } from './dto/student.dto';
 import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { StudentGroupEntity } from './entities/student-group.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const STUDENT_MODEL_TYPE = 'App\\Models\\Student';
 const DEFAULT_PASSWORD = '123456789';
@@ -47,10 +48,13 @@ export class StudentsService {
     @InjectRepository(StudentGroupEntity) private readonly studentGroups: Repository<StudentGroupEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.students.createQueryBuilder('student')
         .orderBy('student.name', 'ASC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       const roleByStudent = await this.loadRoles(rows.map((row) => String(row.id)));
       return rows.map((row) => this.mapList(row, roleByStudent.get(String(row.id)) ?? null));

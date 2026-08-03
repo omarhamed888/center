@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { DepartmentEntity } from './entities/department.entity';
 import { DepartmentTranslationEntity } from './entities/department-translation.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -14,11 +15,14 @@ export class DepartmentsService {
     @InjectRepository(DepartmentTranslationEntity) private readonly translations: Repository<DepartmentTranslationEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.departments.createQueryBuilder('department')
         .leftJoinAndSelect('department.translations', 'translation')
         .orderBy('department.id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       return rows.map((row) => this.map(row));
     } catch {

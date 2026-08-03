@@ -14,6 +14,7 @@ import {
 import { ExpenseTypeEntity } from '../../settings/expense-types/entities/expense-type.entity';
 import type { CreateExpenseDto, UpdateExpenseDto } from './dto/expense.dto';
 import { FinanceEntity } from './entities/finance.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -27,8 +28,9 @@ export class ExpensesService {
     private readonly expenseTypes: Repository<ExpenseTypeEntity>,
   ) {}
 
-  async list(preferredLocale = DEFAULT_LOCALE) {
+  async list(query: CrudListPageInput = {}, preferredLocale = DEFAULT_LOCALE) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.finances
         .createQueryBuilder('finance')
         .leftJoin(
@@ -44,6 +46,8 @@ export class ExpensesService {
         .addSelect('finance.finance_date', 'finance_date')
         .addSelect('ett.name', 'expenses_type_name')
         .orderBy('finance.id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getRawMany<{
           id: string;
           expenses_type_id: string | null;

@@ -1,14 +1,14 @@
 # Phase 10 — N+1 / pagination / enrichment notes
 
-Status: **documented acceptances for Phase 10 progress; not a GO claim.** Fixes for accepted stubs remain tickets before staging GO.
+Status: **documented acceptances for Phase 10 local checklist close; not a GO claim.** Fixes for accepted stubs remain tickets before staging GO.
 
 ## Pagination bounds
 
 | Surface | Behavior | Notes |
 |---|---|---|
 | Report list endpoints (`reports/*`) | `page` + `per_page` with `@Max(100)` | Defaults mirror Livewire (`10` or track-financials `15`). |
-| Authz admin query lists | `DEFAULT_LIMIT=50`, clamped to `MAX_LIMIT` | Bounded relationship walks elsewhere (64-node / fanout sentinels). |
-| Settings / people / groups / exams / financials CRUD `list()` | **Unbounded** `getMany()` | Matches Laravel admin DataTables payloads that load the full filtered set client-side. Accepted for Phase 10; ticket if production cardinality requires server pagination. |
+| Authz admin query lists | `DEFAULT_LIMIT=50`, clamped to `MAX_LIMIT` **200** | Bounded relationship walks elsewhere (64-node / fanout sentinels). |
+| Settings / people / groups / exams / financials CRUD `list()` | Shared `resolveCrudListPage` / `CrudListQueryDto` | Default **200**, `@Max(200)` (roles `MAX_LIMIT`). Still returns **arrays** (Phase 8 bridges require `array_is_list`). Optional `page` / `limit` / `per_page`. |
 
 ## Known N+1 / multi-query patterns (accepted)
 
@@ -31,4 +31,4 @@ Nest list/show payloads still expose related **ids** where Laravel Blade histori
 ## Out of scope here
 
 - Production load testing / EXPLAIN plans.
-- Changing unbounded settings CRUD lists without product sign-off.
+- Changing CRUD list response shape from arrays to `{ data, meta }` envelopes (would break Phase 8 bridges).

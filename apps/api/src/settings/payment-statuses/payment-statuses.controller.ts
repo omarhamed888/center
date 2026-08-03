@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards, Query } from '@nestjs/common';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
@@ -9,6 +9,7 @@ import {
   PaymentStatusIdParamDto,
   UpdatePaymentStatusDto,
 } from './dto/payment-status.dto';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('settings/payment-statuses')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -17,8 +18,8 @@ export class PaymentStatusesController {
 
   @Get()
   @AuthorizationCell('settings.payment-statuses', 'view')
-  list() {
-    return this.paymentStatuses.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.paymentStatuses.list(query);
   }
 
   @Post()

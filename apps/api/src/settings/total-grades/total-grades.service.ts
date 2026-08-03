@@ -11,6 +11,7 @@ import { GradeEntity } from '../grades/entities/grade.entity';
 import { TotalGradeRatingDto } from './dto/total-grade.dto';
 import { TotalGradeRatingEntity } from './entities/total-grade-rating.entity';
 import { TotalGradeEntity } from './entities/total-grade.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -24,8 +25,9 @@ export class TotalGradesService {
     @InjectRepository(GradeEntity) private readonly gradeSettings: Repository<GradeEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       // Mirror Laravel RecordOrderScope on total_grades.final_grade ASC
       const rows = await this.totalGrades.createQueryBuilder('totalGrade')
         .leftJoinAndSelect('totalGrade.ratings', 'rating')
@@ -33,6 +35,8 @@ export class TotalGradesService {
         .leftJoinAndSelect('gradeSettings.translations', 'translation')
         .orderBy('totalGrade.finalGrade', 'ASC')
         .addOrderBy('rating.id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       return rows.map((row) => this.map(row));
     } catch {

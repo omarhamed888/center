@@ -23,6 +23,7 @@ import type {
 } from './dto/teacher-transaction.dto';
 import { TeacherTransactionDetailEntity } from './entities/teacher-transaction-detail.entity';
 import { TeacherTransactionEntity } from './entities/teacher-transaction.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -44,8 +45,9 @@ export class TeacherTransactionsService {
     private readonly paymentStatuses: Repository<PaymentStatusEntity>,
   ) {}
 
-  async list(preferredLocale = DEFAULT_LOCALE) {
+  async list(query: CrudListPageInput = {}, preferredLocale = DEFAULT_LOCALE) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.headers
         .createQueryBuilder('header')
         .leftJoin(
@@ -69,6 +71,8 @@ export class TeacherTransactionsService {
         .addGroupBy('header.academic_year_id')
         .addGroupBy('ayt.name')
         .orderBy('header.billing_month', 'ASC')
+        .skip(page.skip)
+        .take(page.take)
         .getRawMany<{
           id: string;
           billing_month: string;

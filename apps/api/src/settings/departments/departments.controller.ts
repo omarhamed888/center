@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, UseGuards, Query } from '@nestjs/common';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
@@ -9,6 +9,7 @@ import {
   DepartmentIdParamDto,
   UpdateDepartmentDto,
 } from './dto/department.dto';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 @Controller('settings/departments')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -17,8 +18,8 @@ export class DepartmentsController {
 
   @Get()
   @AuthorizationCell('settings.departments', 'view')
-  list() {
-    return this.departments.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.departments.list(query);
   }
 
   @Post()

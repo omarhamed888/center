@@ -30,6 +30,7 @@ import type {
 } from './dto/exam-enrollment.dto';
 import { ExamEnrollmentGradeEntity } from './entities/exam-enrollment-grade.entity';
 import { ExamEnrollmentEntity } from './entities/exam-enrollment.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -51,8 +52,9 @@ export class ExamEnrollmentsService {
     @InjectRepository(GradeEntity) private readonly gradeSettings: Repository<GradeEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       // Mirror Laravel RecordOrderScope on exam_enrollments.name ASC
       const rows = await this.enrollments.createQueryBuilder('exam')
         .leftJoinAndSelect('exam.grades', 'grade')
@@ -60,6 +62,8 @@ export class ExamEnrollmentsService {
         .leftJoinAndSelect('gradeSettings.translations', 'translation')
         .orderBy('exam.name', 'ASC')
         .addOrderBy('grade.id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       return rows.map((row) => this.map(row));
     } catch {

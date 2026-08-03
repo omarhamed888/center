@@ -22,6 +22,7 @@ import type {
   GroupTransactionStudentLineDto,
   UpdateGroupTransactionDto,
 } from './dto/group-transaction.dto';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 /** Laravel group create: status 2 forces discounted = amount - paid */
@@ -44,8 +45,9 @@ export class GroupTransactionsService {
     private readonly paymentStatuses: Repository<PaymentStatusEntity>,
   ) {}
 
-  async list(preferredLocale = DEFAULT_LOCALE) {
+  async list(query: CrudListPageInput = {}, preferredLocale = DEFAULT_LOCALE) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.headers
         .createQueryBuilder('header')
         .leftJoin(
@@ -82,6 +84,8 @@ export class GroupTransactionsService {
         .addGroupBy('gt.name')
         .addGroupBy('ayt.name')
         .orderBy('header.billing_month', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getRawMany<{
           id: string;
           group_id: string | null;

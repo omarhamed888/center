@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { BehaviorEntity } from './entities/behavior.entity';
 import { BehaviorTranslationEntity } from './entities/behavior-translation.entity';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const DEFAULT_LOCALE = 'ar';
 
@@ -14,11 +15,14 @@ export class BehaviorsService {
     @InjectRepository(BehaviorTranslationEntity) private readonly translations: Repository<BehaviorTranslationEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.behaviors.createQueryBuilder('behavior')
         .leftJoinAndSelect('behavior.translations', 'translation')
         .orderBy('behavior.id', 'DESC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       return rows.map((row) => this.map(row));
     } catch {

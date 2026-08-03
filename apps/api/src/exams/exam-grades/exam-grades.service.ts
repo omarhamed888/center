@@ -28,6 +28,7 @@ import {
   EXAM_GRADES_XLSX_CONTENT_TYPE,
   parseExamGradesXlsx,
 } from './exam-grades-xlsx';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 @Injectable()
 export class ExamGradesService {
@@ -48,8 +49,9 @@ export class ExamGradesService {
   ) {}
 
   /** Mirror DBExamGradesRepository::getAll — enrollments that already have student grades. */
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.enrollments.createQueryBuilder('exam')
         .innerJoin(ExamGradeEntity, 'grade', 'grade.test_id = exam.id')
         .select('exam.id', 'id')
@@ -72,6 +74,8 @@ export class ExamGradesService {
         .addGroupBy('exam.final_grade')
         .addGroupBy('exam.grading_type')
         .orderBy('exam.name', 'ASC')
+        .skip(page.skip)
+        .take(page.take)
         .getRawMany<{
           id: string;
           name: string;

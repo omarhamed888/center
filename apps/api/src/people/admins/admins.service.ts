@@ -14,6 +14,7 @@ import { AdminEntity } from '../../identity/entities/admin.entity';
 import { ModelHasRoleEntity } from '../../identity/entities/model-has-role.entity';
 import { RoleEntity } from '../../identity/entities/role.entity';
 import type { CreateAdminDto, UpdateAdminDto } from './dto/admin.dto';
+import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
 
 const ADMIN_MODEL_TYPE = 'Modules\\AdminRoleAuthModule\\Models\\Admin';
 const BCRYPT_ROUNDS = 12;
@@ -34,10 +35,13 @@ export class AdminsService {
     @InjectRepository(ModelHasRoleEntity) private readonly modelHasRoles: Repository<ModelHasRoleEntity>,
   ) {}
 
-  async list() {
+  async list(query: CrudListPageInput = {}) {
     try {
+      const page = resolveCrudListPage(query);
       const rows = await this.admins.createQueryBuilder('admin')
         .orderBy('admin.name', 'ASC')
+        .skip(page.skip)
+        .take(page.take)
         .getMany();
       const roleByAdmin = await this.loadRoles(rows.map((row) => String(row.id)));
       return rows.map((row) => this.mapList(row, roleByAdmin.get(String(row.id)) ?? null));

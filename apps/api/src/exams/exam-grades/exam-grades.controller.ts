@@ -14,6 +14,7 @@ import {
   UseGuards,
   UseInterceptors,
   Body,
+  Query,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -24,6 +25,7 @@ import { AuthorizationCellGuard } from '../../authorization/authorization-cell.g
 import { ExamGradeTestIdParamDto, UpsertExamGradesDto } from './dto/exam-grade.dto';
 import { ExamGradesService } from './exam-grades.service';
 import { requiredOperationalAuditContext, type OperationalAuditRequest } from '../../operational-audit/operational-audit.context';
+import { CrudListQueryDto } from '../../common/pagination/crud-list-query.dto';
 
 const MAX_EXCEL_BYTES = 2 * 1024 * 1024;
 
@@ -34,8 +36,8 @@ export class ExamGradesController {
 
   @Get()
   @AuthorizationCell('exams.exam-grades', 'view')
-  list() {
-    return this.examGrades.list();
+  list(@Query() query: CrudListQueryDto) {
+    return this.examGrades.list(query);
   }
 
   @Post('import')
