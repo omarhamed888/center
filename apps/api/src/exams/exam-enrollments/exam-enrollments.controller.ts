@@ -30,6 +30,12 @@ export class ExamEnrollmentsController {
     return this.examEnrollments.list();
   }
 
+  @Get(':id/download')
+  @AuthorizationCell('exams.exam-enrollments', 'view')
+  downloadMetadata(@Param() params: ExamEnrollmentIdParamDto) {
+    return this.examEnrollments.getImageDownloadMetadata(params.id);
+  }
+
   @Get(':id')
   @AuthorizationCell('exams.exam-enrollments', 'view')
   show(@Param() params: ExamEnrollmentIdParamDto) {

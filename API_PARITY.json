@@ -37093,6 +37093,14 @@
         "flag": "NEST_RUNTIME_EXAMS_ENABLED",
         "cells": [
           "exams.exam-enrollments:view|create|update|delete"
+        ],
+        "methods": [
+          "GET list",
+          "GET :id",
+          "GET :id/download (image path metadata only)",
+          "POST",
+          "PUT :id",
+          "DELETE :id"
         ]
       },
       {

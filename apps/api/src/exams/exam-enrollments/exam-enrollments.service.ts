@@ -65,6 +65,33 @@ export class ExamEnrollmentsService {
     }
   }
 
+  /**
+   * Metadata-only stand-in for Laravel downloadExam (binary/file-manager deferred).
+   * Returns stored image path + basename when present; does not stream file bytes.
+   */
+  async getImageDownloadMetadata(id: string) {
+    try {
+      const row = await this.enrollments.findOne({ where: { id } });
+      if (!row) throw new NotFoundException('Not found.');
+      return this.mapImageDownloadMetadata(row);
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new ServiceUnavailableException('Exam enrollments service unavailable.');
+    }
+  }
+
+  /** Pure helper for unit tests — basename of stored path string. */
+  mapImageDownloadMetadata(row: Pick<ExamEnrollmentEntity, 'id' | 'image'>) {
+    const imagePath = this.normalizeImage(row.image);
+    const filename = imagePath ? imagePath.split(/[/\\]/).pop() || null : null;
+    return {
+      exam_enrollment_id: String(row.id),
+      image_path: imagePath,
+      filename,
+      available: imagePath != null,
+    };
+  }
+
   async create(body: CreateExamEnrollmentDto) {
     this.assertDistinctGrades(body.grades);
     try {

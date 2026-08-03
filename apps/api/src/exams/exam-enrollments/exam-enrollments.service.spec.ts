@@ -26,4 +26,26 @@ describe('ExamEnrollmentsService helpers', () => {
       { grade_settings_id: '2', min_value: 51, max_value: 100 },
     ])).not.toThrow();
   });
+
+  it('maps image download metadata from path string only (no binary)', () => {
+    const service = Object.create(ExamEnrollmentsService.prototype) as ExamEnrollmentsService;
+    expect(service.mapImageDownloadMetadata({ id: '12', image: 'exams/sample.pdf' })).toEqual({
+      exam_enrollment_id: '12',
+      image_path: 'exams/sample.pdf',
+      filename: 'sample.pdf',
+      available: true,
+    });
+    expect(service.mapImageDownloadMetadata({ id: '12', image: null })).toEqual({
+      exam_enrollment_id: '12',
+      image_path: null,
+      filename: null,
+      available: false,
+    });
+    expect(service.mapImageDownloadMetadata({ id: '12', image: '  ' })).toEqual({
+      exam_enrollment_id: '12',
+      image_path: null,
+      filename: null,
+      available: false,
+    });
+  });
 });

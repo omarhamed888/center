@@ -1871,6 +1871,16 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(createdExam.body.grading_type).toBe('percentage');
     expect(createdExam.body.image).toBe('exams/sample.pdf');
     expect(createdExam.body.grades).toHaveLength(2);
+    await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/download`).set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.exam_enrollment_id).toBe(createdExam.body.id);
+        expect(body.image_path).toBe('exams/sample.pdf');
+        expect(body.filename).toBe('sample.pdf');
+        expect(body.available).toBe(true);
+      });
+    await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/download`).set(teacher)
+      .expect(403);
     await request(server).get('/api/v1/exams/exam-enrollments').set(admin).expect(200)
       .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdExam.body.id)).toBe(true));
     await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}`).set(admin).expect(200)
