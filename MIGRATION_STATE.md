@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 8 frontend Nest-mode Livewire bridges for controller + report/exam sheets substantially complete (~98%); remaining binary upload/PDF/enrichment gaps. Phase 7 Nest runtime APIs complete under flags (incl. OwenIt operational audit on financial/exam mutations). **Phase 9 (backfill) is not started — do NOT start Phase 9 migrations against any DB without explicit acknowledgements.**
+Phase: 9 backfill rehearsal **started (dry-run / design + scripts only)**. Phase 8 frontend Nest-mode Livewire bridges ~98% (remaining binary upload/PDF/enrichment gaps). Phase 7 Nest runtime APIs complete under flags (incl. OwenIt operational audit on financial/exam mutations). **No Phase 9 rehearsal applied — do NOT run backfill/migrations against source, shared `courses_nestjs_dev`, staging, or production.**
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -190,4 +190,4 @@ Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFronten
 - Subject/department/group/session name enrichment on Nest list payloads (UI stubs ids)
 - Echo/Pusher realtime, file-manager
 
-**Phase 9 (backfill) — not started:** Nest schema/authz backfill and shared-DB cutover planning. **Do not apply authz or backfill migrations to shared/source/staging/production without explicit run/revert acknowledgements.**
+**Phase 9 (backfill) — started (dry-run only):** Spatie→Nest authorization catalog backfill scaffolding landed. CLI default is `--dry-run` (`npm run backfill:authorization`); `--execute` reuses existing `AUTHZ_MIGRATIONS_*` acknowledgements and disposable lock `127.0.0.1:33307/courses_nestjs_authz_e2e` but **refuses catalog writes** in this scaffolding. Idempotency/checkpoints/before-after counts/validation-report design documented in `apps/api/docs/phase-9-backfill-rehearsal.md`. Phase 5A `dryRunLegacyAuthorizationMapping` remains the fail-closed mapper (unmapped + scope-required block). Unit tests cover the dry-run planner with **no live DB writes**. **No rehearsal applied; shared schema untouched.**
