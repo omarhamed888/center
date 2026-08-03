@@ -7,13 +7,11 @@
     <div class="modal-body row m-2">
         <div class="col-3">
             <div class="form-group">
-                <label class="form-label">{{__('Select Exam')}}</label>
-                <select class="form-control" wire:model="exam_id" wire:change="getExamData" name="exam_id" required>
+                <label class="form-label">{{__('Subject')}}</label>
+                <select class="form-control" wire:model="subject_id" wire:change="getSubjectData" name="subject_id" required>
                     <option value="">{{__('Select')}}</option>
-                    @foreach ($exams as $exam)
-                        @if (!$exam_id || $exam->id == $exam_id)
-                            <option value="{{$exam->id}}">{{$exam->name}}</option>
-                        @endif
+                    @foreach ($subjects as $subject)
+                        <option value="{{$subject->id}}">{{$subject->name}}</option>
                     @endforeach
                 </select>
             </div>
@@ -47,18 +45,14 @@
                     <div class="form-group">
                         <label for="contact_{{$key}}_input" class="profile-edit">{{__('Grade')}} # {{$key+1}}</label>
                         <div class="row">
-                            <div class="col-3">
+                            <div class="col-2">
+                                <div class="form-group" wire:ignore>
+                                    <input class="form-control colorpicker" id="color_{{$key}}_input" type="text" name="color[]" wire:model.defer="inputs.{{$key}}.color">
+                                </div>
+                            </div>
+                            <div class="col-2">
                                 <div class="form-group">
-                                    <select name="grade_ids[]" class="form-control" id="grade_{{$key}}_input" wire:model.defer="inputs.{{$key}}.grade_id" required>
-                                        <option value="">{{ __('Select') }}</option>
-                                            @foreach ($grades as $grade)
-                                                @if (!in_array($grade->id, $selectedGrades) || $grade->id == $input['grade_id'])
-                                                    <option value="{{ $grade->id }}" {{ $input['grade_id'] == $grade->id ? 'selected' : '' }}>
-                                                        {{ $grade->name }}
-                                                    </option>
-                                                @endif
-                                            @endforeach
-                                    </select>
+                                    <input name="name[]" required type="text" class="form-control" placeholder ="{{__('Enter Grade Name')}}" id="title_{{$key}}_input" wire:model.defer="inputs.{{$key}}.name">
                                 </div>
                             </div>
                             <div class="col-3">

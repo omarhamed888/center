@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin\Settings;
 
 use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Settings\ExamEnrollmentGradesRequest;
+use App\Http\Requests\Settings\GradesRequest;
 use App\NestApi\NestAdminApiClient;
 use App\NestApi\NestSettingsAdminBridge;
 use App\RepositoryInterface\GradeRepositoryInterface;
@@ -84,18 +84,34 @@ class GradesController extends Controller implements HasMiddleware
         return view('admin.pages.settings.grade-system.create');
     }
 
-    public function store(ExamEnrollmentGradesRequest $request): RedirectResponse
+    public function store(GradesRequest $request): RedirectResponse
     {
-        // Create/update remain on Laravel — Nest bands payload differs from this FormRequest shape.
         try {
-            $record = $this->gradeRepository->create($request->validated());
-            if ($record) {
+            $validated = $request->validated();
+            if ($this->nestSettingsEnabled()) {
+                $created = app(NestAdminApiClient::class)->post(
+                    $request,
+                    'settings/subject-grades',
+                    $this->nestSubjectGradeBody($validated),
+                );
+                $record = $created['id'] ?? $validated['subject_id'];
                 toastr()->success(__('Record successfully created.'));
             } else {
-                return redirect()->back();
+                $record = $this->gradeRepository->create($validated);
+                if ($record) {
+                    toastr()->success(__('Record successfully created.'));
+                } else {
+                    return redirect()->back();
+                }
             }
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
+
+            return redirect()->back();
         }
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.grades.create');
@@ -111,17 +127,32 @@ class GradesController extends Controller implements HasMiddleware
         return view('admin.pages.settings.grade-system.edit', compact('id'));
     }
 
-    public function update(ExamEnrollmentGradesRequest $request, $grade): RedirectResponse
+    public function update(GradesRequest $request, $grade): RedirectResponse
     {
         try {
-            $record = $this->gradeRepository->update($grade, $request->validated());
-            if ($record) {
-                toastr()->success(__('Record successfully updated.'));
+            $validated = $request->validated();
+            if ($this->nestSettingsEnabled()) {
+                app(NestAdminApiClient::class)->put(
+                    $request,
+                    'settings/subject-grades/'.$grade,
+                    $this->nestSubjectGradeBody($validated),
+                );
+                $record = $grade;
             } else {
-                return redirect()->back();
+                $record = $this->gradeRepository->update($grade, $validated);
+                if (! $record) {
+                    return redirect()->back();
+                }
             }
+            toastr()->success(__('Record successfully updated.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
+
+            return redirect()->back();
         }
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.grades.create');
@@ -155,5 +186,31 @@ class GradesController extends Controller implements HasMiddleware
         }
 
         return redirect()->back();
+    }
+
+    /**
+     * Map GradesRequest parallel arrays to Nest subject-grades bands[] DTO.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{subject_id: string, final_grade: int, grading_type: string, bands: list<array{name: string, color: string, min_value: float|int, max_value: float|int}>}
+     */
+    protected function nestSubjectGradeBody(array $validated): array
+    {
+        $bands = [];
+        foreach ($validated['name'] as $index => $name) {
+            $bands[] = [
+                'name' => (string) $name,
+                'color' => (string) ($validated['color'][$index] ?? ''),
+                'min_value' => $validated['min_value'][$index] + 0,
+                'max_value' => $validated['max_value'][$index] + 0,
+            ];
+        }
+
+        return [
+            'subject_id' => (string) $validated['subject_id'],
+            'final_grade' => (int) $validated['final_grade'],
+            'grading_type' => (string) $validated['grading_type'],
+            'bands' => $bands,
+        ];
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Settings\SubjectController;
 use App\Http\Controllers\Admin\Settings\TotalGradeController;
 use App\Http\Requests\Settings\AcademicYearRequest;
 use App\Http\Requests\Settings\GradeSettingsRequest;
+use App\Http\Requests\Settings\GradesRequest;
 use App\Http\Requests\Settings\StudyClassRequest;
 use App\Http\Requests\Settings\SubjectRequest;
 use App\Http\Requests\Settings\TotalGradeRequest;
@@ -401,6 +402,8 @@ it('mutates languages and total grades through Nest; deletes subject grades thro
     $langRepo->shouldNotReceive('changeRtl');
 
     $gradeRepo = Mockery::mock(GradeRepositoryInterface::class);
+    $gradeRepo->shouldNotReceive('create');
+    $gradeRepo->shouldNotReceive('update');
     $gradeRepo->shouldNotReceive('delete');
     app()->instance(GradeRepositoryInterface::class, $gradeRepo);
 
@@ -425,7 +428,18 @@ it('mutates languages and total grades through Nest; deletes subject grades thro
             201,
             ['Content-Type' => 'application/json; charset=utf-8'],
         ),
-        REMAINING_SETTINGS_NEST_BASE.'/settings/subject-grades/6' => Http::response(null, 204),
+        REMAINING_SETTINGS_NEST_BASE.'/settings/subject-grades' => Http::response(
+            ['id' => '6', 'subject_id' => '6', 'name' => 'Physics', 'final_grade' => 100, 'grading_type' => 'percentage', 'locale' => 'ar', 'bands' => []],
+            201,
+            ['Content-Type' => 'application/json; charset=utf-8'],
+        ),
+        REMAINING_SETTINGS_NEST_BASE.'/settings/subject-grades/6' => Http::sequence()
+            ->push(
+                ['id' => '6', 'subject_id' => '6', 'name' => 'Physics', 'final_grade' => 100, 'grading_type' => 'absolute', 'locale' => 'ar', 'bands' => []],
+                200,
+                ['Content-Type' => 'application/json; charset=utf-8'],
+            )
+            ->push(null, 204),
     ]);
 
     $languages = new LanguagesController($langRepo);
@@ -464,7 +478,58 @@ it('mutates languages and total grades through Nest; deletes subject grades thro
         ],
     ))->isRedirect())->toBeTrue();
 
-    expect((new GradesController($gradeRepo))->destroy(
+    $grades = new GradesController($gradeRepo);
+    expect($grades->store(remainingSettingsForm(
+        GradesRequest::class,
+        'POST',
+        '/settings/subject-grades',
+        [
+            'subject_id' => 6,
+            'final_grade' => 100,
+            'grading_type' => 'percentage',
+            'name' => ['A'],
+            'color' => ['#00ff00'],
+            'min_value' => [90],
+            'max_value' => [100],
+            'save' => 'close',
+        ],
+        [
+            'subject_id' => 'required',
+            'final_grade' => 'required',
+            'grading_type' => 'required',
+            'name' => 'required|array',
+            'color' => 'required|array',
+            'min_value' => 'required|array',
+            'max_value' => 'required|array',
+        ],
+    ))->isRedirect())->toBeTrue();
+
+    expect($grades->update(remainingSettingsForm(
+        GradesRequest::class,
+        'PUT',
+        '/settings/subject-grades/6',
+        [
+            'subject_id' => 6,
+            'final_grade' => 100,
+            'grading_type' => 'absolute',
+            'name' => ['A'],
+            'color' => ['#00ff00'],
+            'min_value' => [90],
+            'max_value' => [100],
+            'save' => 'close',
+        ],
+        [
+            'subject_id' => 'required',
+            'final_grade' => 'required',
+            'grading_type' => 'required',
+            'name' => 'required|array',
+            'color' => 'required|array',
+            'min_value' => 'required|array',
+            'max_value' => 'required|array',
+        ],
+    ), '6')->isRedirect())->toBeTrue();
+
+    expect($grades->destroy(
         remainingSettingsSessionRequest('DELETE', '/settings/subject-grades/6'),
         '6'
     )->isRedirect())->toBeTrue();
@@ -472,4 +537,9 @@ it('mutates languages and total grades through Nest; deletes subject grades thro
     Http::assertSent(fn ($sent) => $sent->method() === 'POST'
         && $sent->url() === REMAINING_SETTINGS_NEST_BASE.'/settings/total-grades'
         && $sent['ratings'][0]['grade_settings_id'] === '1');
+
+    Http::assertSent(fn ($sent) => $sent->method() === 'POST'
+        && $sent->url() === REMAINING_SETTINGS_NEST_BASE.'/settings/subject-grades'
+        && $sent['bands'][0]['name'] === 'A'
+        && $sent['bands'][0]['color'] === '#00ff00');
 });
