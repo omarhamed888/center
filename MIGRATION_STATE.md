@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.4 Exams Nest CRUD — exam-enrollments first slice started; Phase 7.3 Groups core HTTP landed (groups + student-groups + group-schedules + group-sessions/attendance/daily-follow-up).
+Phase: 7.4 Exams Nest CRUD — exam-enrollments + exam-grades student entry landed; Phase 7.3 Groups core HTTP landed (groups + student-groups + group-schedules + group-sessions/attendance/daily-follow-up).
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -83,6 +83,8 @@ Deferred from this Groups slice (still Laravel): Livewire GroupDetails, group fi
 
 Phase 7.4 Exam Enrollments (first slice): Nest `exams/exam-enrollments` CRUD against legacy `exam_enrollments` / `exam_enrollment_grades`, gated by `NEST_RUNTIME_EXAMS_ENABLED` (requires authz runtime; default false). Cells `exams.exam-enrollments:{view,create,update,delete}`. No SoftDeletes / no `active` column (no change-active). New entity mappings only (no Nest schema migration). Mirrors Laravel `ExamEnrollmentRequest` + controller grade bands + `DBExamEnrollmentRepository`: `group_id`/`subject_id` exists; `academic_year_id` from group; `teacher_id` from `group_teacher_subjects` when present; default `test_date` today when omitted; nested grade bands with distinct min/max and `grade_settings` exists; path-string `image` only. Admin-query `MAX_LIMIT` raised 100→200 so `GET roles/:id` can return admin.super decisions after Phase 7 cell growth. Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
-Deferred from this Exam Enrollment slice (still Laravel): Excel grade import/export (`GradesExcel` / `downloadGradeExcel` / `uploadExamGrades`), student grade entry (`ExamGradesController` / Livewire `ExamDetails`), exam PDF/image binary upload+download (`downloadExam` / ImageTrait), `NewMessageNotification` schedule/modify events.
+Phase 7.4 Exam Grades (student grade entry): Nest `exams/exam-grades` list/show/upsert against legacy `exam_grades`, same `NEST_RUNTIME_EXAMS_ENABLED` gate. Cells `exams.exam-grades:{view,update}` (Laravel View/Edit Exam Grades; create folded into upsert under update; Delete Exam Grades deferred with Excel/PDF). No SoftDeletes on `exam_grades`. New `ExamGradeEntity` mapping only (no Nest schema migration). Mirrors `ExamGradesController` + `DBExamGradesRepository` + Livewire `ExamDetails` (+ Import calculation rules): resource keyed by exam enrollment `test_id`; rejects when exam group missing; roster from `student_groups` for group academic year; upsert by `(test_id, student_id)`; `attend` defaults true; `attend=false` clears grade to null; grade above `final_grade` clamped to `final_grade`. Disposable E2E covers list/show/upsert + teacher-actor 403.
 
-Next: remaining Phase 7.4 exam grades / notifications / import-export, or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.
+Deferred from this Exam Grades slice (still Laravel): Excel grade import/export (`GradesExcel` / `downloadGradeExcel` / `uploadExamGrades`), exam PDF/image binary upload+download (`downloadExam` / ImageTrait), `Delete Exam Grades` destroy-by-test_id, `NewMessageNotification` grade add/update broadcasts, exam grades report/sheet Livewire.
+
+Next: remaining Phase 7.4 notifications / import-export / exam binary, or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.

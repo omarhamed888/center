@@ -31,6 +31,7 @@ import { GroupSchedulesModule } from './groups/group-schedules/group-schedules.m
 import { GroupSessionsModule } from './groups/group-sessions/group-sessions.module';
 import { StudentGroupsModule } from './groups/student-groups/student-groups.module';
 import { ExamEnrollmentsModule } from './exams/exam-enrollments/exam-enrollments.module';
+import { ExamGradesModule } from './exams/exam-grades/exam-grades.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -74,6 +75,7 @@ const examsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_EXAMS_ENAB
     GroupSchedulesModule.register(groupsEnabled),
     GroupSessionsModule.register(groupsEnabled),
     ExamEnrollmentsModule.register(examsEnabled),
+    ExamGradesModule.register(examsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
