@@ -12,6 +12,7 @@ describe('environment validation', () => {
     expect(value.NEST_RUNTIME_FINANCIALS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_REPORTS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_INTEGRATIONS_ENABLED).toBe(false);
+    expect(value.NEST_RUNTIME_FILE_MANAGER_ENABLED).toBe(false);
     expect(value.NEST_PUBLIC_STORAGE_ROOT).toBe('../../storage/app/public');
     expect(value.NEST_COMMANDS_CREATE_SESSIONS_ENABLED).toBe(false);
     expect(value.NEST_COMMANDS_CREATE_STUDENT_PAYMENTS_ENABLED).toBe(false);
@@ -122,6 +123,13 @@ describe('environment validation', () => {
       NEST_DB_PASSWORD: 'long-local-secret',
       NEST_DB_SSL: 'true',
     })).toThrow('requires NEST_RUNTIME_AUTHORIZATION_ENABLED=true');
+  });
+
+  it('rejects file-manager runtime unless integrations runtime is enabled', () => {
+    expect(() => validateEnvironment({
+      NEST_DB_ENABLED: 'false',
+      NEST_RUNTIME_FILE_MANAGER_ENABLED: 'true',
+    })).toThrow('requires NEST_RUNTIME_INTEGRATIONS_ENABLED=true');
   });
 
   it('rejects create-sessions command flag unless database connectivity is enabled', () => {

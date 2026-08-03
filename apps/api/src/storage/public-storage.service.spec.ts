@@ -58,4 +58,46 @@ describe('PublicStorageService', () => {
     expect(attachmentDisposition('evil"\r\nX-Test: yes.pdf')).not.toContain('\r\n');
     expect(attachmentDisposition('exam.pdf')).toContain('filename="exam.pdf"');
   });
+
+  it('supports bounded file-manager create/upload/list/move/download/delete operations', async () => {
+    await expect(service.createDirectory('reports')).resolves.toEqual({
+      path: 'reports', type: 'directory',
+    });
+    const buffer = Buffer.from('%PDF-1.7\nmanaged fixture');
+    await expect(service.storeManagedFile('reports', {
+      buffer, size: buffer.length, originalname: 'grades.pdf', mimetype: 'application/pdf',
+    })).resolves.toEqual(expect.objectContaining({
+      relativePath: 'reports/grades.pdf', contentType: 'application/pdf',
+    }));
+    await expect(service.list('reports')).resolves.toEqual(expect.objectContaining({
+      entries: [expect.objectContaining({ name: 'grades.pdf', type: 'file' })],
+    }));
+    await expect(service.move('reports/grades.pdf', 'reports/final.pdf')).resolves.toEqual({
+      source_path: 'reports/grades.pdf', path: 'reports/final.pdf',
+    });
+    const readable = await service.readManagedFile('reports/final.pdf');
+    expect(readable.size).toBe(buffer.length);
+    readable.stream.destroy();
+    await service.removeManagedPath('reports/final.pdf');
+    await service.removeManagedPath('reports');
+    await expect(service.list()).resolves.toEqual(expect.objectContaining({ entries: [] }));
+  });
+
+  it('refuses executable uploads, overwrite, traversal, and non-empty directory deletion', async () => {
+    await service.createDirectory('safe');
+    const pdf = Buffer.from('%PDF-1.7\nfixture');
+    await service.storeManagedFile('safe', {
+      buffer: pdf, size: pdf.length, originalname: 'one.pdf', mimetype: 'application/pdf',
+    });
+    await expect(service.storeManagedFile('safe', {
+      buffer: pdf, size: pdf.length, originalname: 'one.pdf', mimetype: 'application/pdf',
+    })).rejects.toThrow('already exists');
+    const php = Buffer.from('<?php echo 1;');
+    await expect(service.storeManagedFile('safe', {
+      buffer: php, size: php.length, originalname: 'shell.php', mimetype: 'application/x-php',
+    })).rejects.toThrow('not allowed');
+    await expect(service.list('../')).rejects.toThrow('Invalid storage path');
+    await expect(service.move('safe', 'safe/nested')).rejects.toThrow('Invalid move target');
+    await expect(service.removeManagedPath('safe')).rejects.toThrow('empty');
+  });
 });

@@ -48,6 +48,7 @@ import { TrackFinancialsModule } from './reports/track-financials/track-financia
 import { NotificationsModule } from './integrations/notifications/notifications.module';
 import { OperationalAuditModule } from './operational-audit/operational-audit.module';
 import { PublicStorageModule } from './storage/public-storage.module';
+import { FileManagerModule } from './integrations/file-manager/file-manager.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -61,6 +62,7 @@ const examsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_EXAMS_ENAB
 const financialsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_FINANCIALS_ENABLED === 'true';
 const reportsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_REPORTS_ENABLED === 'true';
 const integrationsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_INTEGRATIONS_ENABLED === 'true';
+const fileManagerEnabled = integrationsEnabled && process.env.NEST_RUNTIME_FILE_MANAGER_ENABLED === 'true';
 
 @Module({
   imports: [
@@ -111,6 +113,7 @@ const integrationsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_INT
     SchedulesReportModule.register(reportsEnabled),
     FullReportModule.register(reportsEnabled),
     NotificationsModule.register(integrationsEnabled),
+    FileManagerModule.register(fileManagerEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],

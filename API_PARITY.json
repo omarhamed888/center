@@ -37211,6 +37211,23 @@
         ]
       },
       {
+        "phase": "7.7",
+        "area": "integrations",
+        "path": "integrations/file-manager",
+        "flag": "NEST_RUNTIME_FILE_MANAGER_ENABLED",
+        "cells": [
+          "integrations.file-manager:view|create|update|delete"
+        ],
+        "methods": [
+          "GET list",
+          "GET file (binary)",
+          "POST directories",
+          "POST upload",
+          "PUT move",
+          "DELETE path (file or empty directory)"
+        ]
+      },
+      {
         "phase": "7.8",
         "area": "commands",
         "path": "(CLI only)",

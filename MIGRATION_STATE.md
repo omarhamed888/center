@@ -129,7 +129,9 @@ Phase 7.6 Schedules report: Nest `GET reports/schedules` against legacy `group_s
 
 Phase 7.6 Full Report: Nest `GET reports/full-report` against legacy `group_sessions` � enrolled students (+ attendance/daily-follow-up) and `exam_grades` / `exam_enrollments`, same `NEST_RUNTIME_REPORTS_ENABLED` gate. Cell `reports.full-report:view` (Spatie `View Full Report`; parent `root`). JSON composite `{ sessions, grades }` with independent pagination (`page`/`per_page`, `grades_page`/`grades_per_page`, both default 10). Empty unless `group_id` set (Livewire parity). Filters: `academic_year_id`/`month`/`student_ids`. PDF export deferred. Disposable E2E happy path + teacher deny + 401.
 
-Phase 7.7 Notifications (bounded): Nest `GET integrations/notifications` + `POST integrations/notifications/:id/mark-as-seen` against legacy `notifications`, gated by `NEST_RUNTIME_INTEGRATIONS_ENABLED` (requires authz; default false). Cells `integrations.notifications:{view,update}` (no Spatie permission on Laravel mark-as-seen; Nest cells for student runtime). Student-principal scoped list (Blade `unseenNotifications` parity; `filter=all` optional) and mark-seen ownership check. No Nest schema migration. **Deferred (still Laravel / later Nest):** Echo/Pusher/`NewMessageNotification` broadcast stack, SMTP mail, Firebase, and general file-manager UI/API.
+Phase 7.7 Notifications (bounded): Nest `GET integrations/notifications` + `POST integrations/notifications/:id/mark-as-seen` against legacy `notifications`, gated by `NEST_RUNTIME_INTEGRATIONS_ENABLED` (requires authz; default false). Cells `integrations.notifications:{view,update}` (no Spatie permission on Laravel mark-as-seen; Nest cells for student runtime). Student-principal scoped list (Blade `unseenNotifications` parity; `filter=all` optional) and mark-seen ownership check. No Nest schema migration. **Deferred (still Laravel / later Nest):** Echo/Pusher/`NewMessageNotification` broadcast stack, SMTP mail, and Firebase.
+
+Phase 7.7 File Manager core: Nest `integrations/file-manager` is separately gated by `NEST_RUNTIME_FILE_MANAGER_ENABLED` (requires integrations; default false), uses cells `integrations.file-manager:{view,create,update,delete}`, and shares `NEST_PUBLIC_STORAGE_ROOT` with Laravel's public disk. It supports directory list/create, signature-verified 10 MB uploads for the legacy allowlist, authenticated binary downloads, move/rename, file delete, and empty-directory delete. Every path is normalized and realpath-contained; dot/control/reserved names, traversal, symlink escapes, executable/spoofed uploads, overwrite, recursive delete, and non-empty directory delete fail closed. The Alexusmai Blade UI and advanced editor/thumbnail/archive adapters remain on Laravel until their Phase 8 frontend switch; core storage operations no longer require the package.
 
 ## Phase 7 status ? complete for planned Nest runtime slices
 
@@ -137,8 +139,7 @@ Phase 7 Nest API/command surface for settings ? people ? groups ? exams ? financ
 
 - Full-report PDF + `PrintGroupPdf` / schedules PDF prints
 - Echo/Pusher realtime (`NewMessageNotification` broadcast)
-- File manager (alexusmai + feature flag)
-- Phase 8 remaining: binary uploads, PDF/Excel binary download bridges, Nest list name enrichment stubs
+- Phase 8 frontend switch and retirement of legacy UI adapters (tracked separately below)
 
 `API_PARITY.json` v5 now includes `nestApiSurfaces` for Phase 6?7 Nest `/api/v1` coverage (does not invent Laravel route migrations; `parity.migrated` remains 4 bridge-verified auth routes).
 

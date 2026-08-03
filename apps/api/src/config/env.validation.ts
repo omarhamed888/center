@@ -30,6 +30,7 @@ const schema = Joi.object({
   NEST_RUNTIME_FINANCIALS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_RUNTIME_REPORTS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_RUNTIME_INTEGRATIONS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  NEST_RUNTIME_FILE_MANAGER_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_PUBLIC_STORAGE_ROOT: Joi.string().trim().min(1).max(4096).default('../../storage/app/public'),
   NEST_COMMANDS_CREATE_SESSIONS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_CREATE_SESSIONS_ALLOW_SHARED: Joi.boolean().truthy('true').falsy('false').default(false),
@@ -83,6 +84,9 @@ export function validateEnvironment(input: Record<string, unknown>): Record<stri
   }
   if (value.NEST_RUNTIME_INTEGRATIONS_ENABLED && !value.NEST_RUNTIME_AUTHORIZATION_ENABLED) {
     throw new Error('NEST_RUNTIME_INTEGRATIONS_ENABLED=true requires NEST_RUNTIME_AUTHORIZATION_ENABLED=true.');
+  }
+  if (value.NEST_RUNTIME_FILE_MANAGER_ENABLED && !value.NEST_RUNTIME_INTEGRATIONS_ENABLED) {
+    throw new Error('NEST_RUNTIME_FILE_MANAGER_ENABLED=true requires NEST_RUNTIME_INTEGRATIONS_ENABLED=true.');
   }
   if (value.NEST_COMMANDS_CREATE_SESSIONS_ENABLED && !value.NEST_DB_ENABLED) {
     throw new Error('NEST_COMMANDS_CREATE_SESSIONS_ENABLED=true requires NEST_DB_ENABLED=true.');

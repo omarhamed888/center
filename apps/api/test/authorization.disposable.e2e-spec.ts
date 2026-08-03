@@ -82,6 +82,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       NEST_RUNTIME_FINANCIALS_ENABLED: 'true',
       NEST_RUNTIME_REPORTS_ENABLED: 'true',
       NEST_RUNTIME_INTEGRATIONS_ENABLED: 'true',
+      NEST_RUNTIME_FILE_MANAGER_ENABLED: 'true',
       NEST_PUBLIC_STORAGE_ROOT: publicStorageRoot,
       NEST_CORS_ORIGINS: 'http://localhost:8000',
     });
@@ -3092,6 +3093,56 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
 
     await source.query(`DELETE FROM notifications WHERE id = ?`, [notifId]);
 
+    // Phase 7.7 integrations.file-manager: bounded shared-public-disk operations behind a separate flag/cells.
+    await request(server).get('/api/v1/integrations/file-manager').set(admin).expect(200)
+      .expect(({ body }) => expect(Array.isArray(body.entries)).toBe(true));
+    await request(server).get('/api/v1/integrations/file-manager').set(teacher).expect(403);
+    await request(server).post('/api/v1/integrations/file-manager/directories').set(admin)
+      .send({ path: 'e2e-files' })
+      .expect(201)
+      .expect({ path: 'e2e-files', type: 'directory' });
+    const managedPdf = Buffer.from('%PDF-1.7\nmanaged E2E fixture');
+    await request(server).post('/api/v1/integrations/file-manager/upload').query({ path: 'e2e-files' })
+      .set(admin)
+      .attach('file', managedPdf, 'source.pdf')
+      .expect(201)
+      .expect(({ body }) => expect(body.relativePath).toBe('e2e-files/source.pdf'));
+    await request(server).post('/api/v1/integrations/file-manager/upload').query({ path: 'e2e-files' })
+      .set(admin)
+      .attach('file', Buffer.from('<?php echo 1;'), 'shell.php')
+      .expect(400);
+    await request(server).get('/api/v1/integrations/file-manager').query({ path: 'e2e-files' })
+      .set(admin)
+      .expect(200)
+      .expect(({ body }) => expect(body.entries).toEqual([
+        expect.objectContaining({ name: 'source.pdf', path: 'e2e-files/source.pdf', type: 'file' }),
+      ]));
+    const managedDownload = await request(server).get('/api/v1/integrations/file-manager/file')
+      .query({ path: 'e2e-files/source.pdf' })
+      .set(admin)
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+        res.on('end', () => callback(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(managedDownload.body).toEqual(managedPdf);
+    await request(server).put('/api/v1/integrations/file-manager/move').set(admin)
+      .send({ source_path: 'e2e-files/source.pdf', target_path: 'e2e-files/final.pdf' })
+      .expect(200)
+      .expect({ source_path: 'e2e-files/source.pdf', path: 'e2e-files/final.pdf' });
+    await request(server).delete('/api/v1/integrations/file-manager').query({ path: 'e2e-files' })
+      .set(admin)
+      .expect(409);
+    await request(server).delete('/api/v1/integrations/file-manager').query({ path: 'e2e-files/final.pdf' })
+      .set(admin)
+      .expect(204);
+    await request(server).delete('/api/v1/integrations/file-manager').query({ path: 'e2e-files' })
+      .set(admin)
+      .expect(204);
+    await request(server).get('/api/v1/integrations/file-manager').expect(401);
+
     await request(server).delete(`/api/v1/groups/student-groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/groups/groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/people/teachers/${finTeacher.body.id}`).set(admin).expect(204);
@@ -3356,8 +3407,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (303,'reports.daily-follow-up',1,'Daily follow-up report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (304,'reports.schedules',1,'Schedules report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (305,'reports.full-report',1,'Full student report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (310,'integrations.notifications',NULL,'Notifications','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(35,35,0),(36,36,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1),(305,305,0),(1,305,1),(310,310,0)`);
+    (310,'integrations.notifications',NULL,'Notifications','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (320,'integrations.file-manager',1,'File Manager','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(35,35,0),(36,36,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1),(305,305,0),(1,305,1),(310,310,0),(320,320,0),(1,320,1)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3486,7 +3538,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (304,304,10,'reports.schedules:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (305,305,10,'reports.full-report:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (310,310,10,'integrations.notifications:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (311,310,2,'integrations.notifications:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (311,310,2,'integrations.notifications:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (320,320,10,'integrations.file-manager:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (321,320,30,'integrations.file-manager:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (322,320,2,'integrations.file-manager:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (323,320,31,'integrations.file-manager:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3602,6 +3658,10 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,291,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,292,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,293,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,320,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,321,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,322,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,323,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (10,310,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (10,311,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
