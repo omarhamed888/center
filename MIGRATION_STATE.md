@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.1 General settings mutations + Languages Nest CRUD landed; Phase 7.4 Exam grades Excel import/download landed; Phase 7.6 reports Nest APIs landed; Phase 7.5 Financials Nest CRUD landed; Phase 7.3 Groups core HTTP landed.
+Phase: 8 frontend switch started (Departments Nest list pilot); Phase 7.1 General settings mutations + Languages Nest CRUD landed; Phase 7.4 Exam grades Excel import/download landed; Phase 7.6 reports Nest APIs landed; Phase 7.5 Financials Nest CRUD landed; Phase 7.3 Groups core HTTP landed.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -140,8 +140,10 @@ Phase 7 Nest API/command surface for settings → people → groups → exams �
 - Echo/Pusher realtime (`NewMessageNotification` broadcast)
 - File manager (alexusmai + feature flag)
 - OwenIt operational audit on financial/exam mutations
-- Phase 8 frontend switch not started
+- Phase 8 frontend switch: **started** — central `NestAdminApiClient` + Departments list/index Nest pilot only (flags default off)
 
 `API_PARITY.json` v5 now includes `nestApiSurfaces` for Phase 6–7 Nest `/api/v1` coverage (does not invent Laravel route migrations; `parity.migrated` remains 4 bridge-verified auth routes).
 
-Next: Phase 8 frontend switch, or close remaining Phase 7 gaps above. Do not apply authz schema to shared/source/staging/production.
+Phase 8 frontend switch (first vertical slice): Laravel remains the Blade/RTL host. `NestAdminApiClient` reuses `NestTokenStore` session ciphertext, Nest identity base URL, and bounded no-redirect/no-retry HTTP (same patterns as `NestAuthorizationAdminClient`). Departments admin DataTables ajax `index` calls Nest `GET settings/departments` only when `API_MODE=nest` **and** `NEST_RUNTIME_SETTINGS_ENABLED` / `identity.nest.runtime_settings_enabled` are true; otherwise the legacy repository path runs with zero Nest HTTP. Mutations (store/update/destroy/changeActive) stay on Laravel. Feature tests cover nest-mode call + legacy/rollback no-call. Do not convert remaining frontends yet.
+
+Next: expand Phase 8 pilots page-by-page, or close remaining Phase 7 gaps above. Do not apply authz schema to shared/source/staging/production.

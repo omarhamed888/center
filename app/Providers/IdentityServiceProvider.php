@@ -15,6 +15,7 @@ use App\Identity\LocalIdentityProfileResolver;
 use App\Identity\NestIdentityGateway;
 use App\Identity\NestResponseDecoder;
 use App\Identity\NestTokenStore;
+use App\NestApi\NestAdminApiClient;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 
@@ -40,6 +41,14 @@ final class IdentityServiceProvider extends ServiceProvider
         $this->app->singleton(LocalIdentityProfileResolver::class);
         $this->app->singleton(NestResponseDecoder::class);
         $this->app->singleton(NestAuthorizationResponseDecoder::class);
+        if ($mode === IdentityMode::Nest) {
+            $this->app->singleton(NestAdminApiClient::class, fn ($app) => new NestAdminApiClient(
+                $app->make(NestTokenStore::class),
+                $baseUrl,
+                $connectTimeout,
+                $requestTimeout,
+            ));
+        }
         if ($mode === IdentityMode::Nest && config('identity.nest.runtime_authorization_enabled') === true) {
             $this->app->singleton(NestAuthorizationGateway::class, fn ($app) => new NestAuthorizationGateway(
                 $app->make(NestTokenStore::class),

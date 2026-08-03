@@ -7,6 +7,9 @@ return [
         'connect_timeout_ms' => env('NEST_IDENTITY_CONNECT_TIMEOUT_MS', 500),
         'request_timeout_ms' => env('NEST_IDENTITY_REQUEST_TIMEOUT_MS', 2000),
         'runtime_authorization_enabled' => env('NEST_RUNTIME_AUTHORIZATION_ENABLED', false),
+        // Phase 8: Laravel admin settings pages may call Nest when API_MODE=nest and this is true.
+        'runtime_settings_enabled' => env('NEST_RUNTIME_SETTINGS_ENABLED', false),
         'password_confirmation_ttl_seconds' => 10800,
     ],
 ];
+

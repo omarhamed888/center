@@ -2,8 +2,13 @@
 
 namespace App\Http\Controllers\Admin\Settings;
 
+use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
 use App\Http\Requests\Settings\DepartmentRequest;
 use App\Http\Controllers\Controller;
+use App\Identity\Exceptions\IdentityServiceUnavailable;
+use App\Identity\IdentityConfiguration;
+use App\Identity\IdentityMode;
+use App\NestApi\NestAdminApiClient;
 use Illuminate\Http\Request;
 use App\Models\Department;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +42,10 @@ class DepartmentController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if( $request->ajax() ) {
+            if ($this->nestSettingsListEnabled()) {
+                return $this->indexFromNest($request);
+            }
+
             $departments = $this->departmentRepository->getAll();
             return DataTables::of($departments)
                 ->addColumn('actions', 'admin.pages.settings.departments.partials.actions')
@@ -99,5 +108,47 @@ class DepartmentController extends Controller implements HasMiddleware
         } catch (\Exception $e) {
             return response()->json( array('type' => 'error', 'text' => __('Something went wrong.')) );
         }
+    }
+
+    private function nestSettingsListEnabled(): bool
+    {
+        return IdentityConfiguration::mode(config('identity.mode')) === IdentityMode::Nest
+            && config('identity.nest.runtime_settings_enabled') === true;
+    }
+
+    private function indexFromNest(Request $request)
+    {
+        try {
+            $payload = app(NestAdminApiClient::class)->get($request, 'settings/departments');
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (IdentityServiceUnavailable) {
+            abort(503);
+        }
+
+        if (! array_is_list($payload)) {
+            abort(503);
+        }
+
+        $departments = collect($payload)->map(function (mixed $row) {
+            if (! is_array($row)
+                || ! array_key_exists('id', $row)
+                || ! array_key_exists('name', $row)
+                || ! array_key_exists('active', $row)) {
+                abort(503);
+            }
+
+            return (object) [
+                'id' => $row['id'],
+                'name' => is_string($row['name']) ? $row['name'] : '',
+                'active' => $row['active'] ? 1 : 0,
+            ];
+        });
+
+        return DataTables::of($departments)
+            ->addColumn('actions', 'admin.pages.settings.departments.partials.actions')
+            ->addColumn('active', 'admin.pages.settings.departments.partials.active')
+            ->rawColumns(['actions', 'active'])
+            ->make(true);
     }
 }
