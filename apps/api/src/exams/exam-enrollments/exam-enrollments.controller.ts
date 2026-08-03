@@ -7,8 +7,10 @@ import {
   Param,
   Post,
   Put,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
@@ -18,6 +20,7 @@ import {
   UpdateExamEnrollmentDto,
 } from './dto/exam-enrollment.dto';
 import { ExamEnrollmentsService } from './exam-enrollments.service';
+import { requiredOperationalAuditContext, type OperationalAuditRequest } from '../../operational-audit/operational-audit.context';
 
 @Controller('exams/exam-enrollments')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -44,20 +47,30 @@ export class ExamEnrollmentsController {
 
   @Post()
   @AuthorizationCell('exams.exam-enrollments', 'create')
-  create(@Body() body: CreateExamEnrollmentDto) {
-    return this.examEnrollments.create(body);
+  create(@Req() request: Request, @Body() body: CreateExamEnrollmentDto) {
+    return this.examEnrollments.create(
+      body,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 
   @Put(':id')
   @AuthorizationCell('exams.exam-enrollments', 'update')
-  update(@Param() params: ExamEnrollmentIdParamDto, @Body() body: UpdateExamEnrollmentDto) {
-    return this.examEnrollments.update(params.id, body);
+  update(@Req() request: Request, @Param() params: ExamEnrollmentIdParamDto, @Body() body: UpdateExamEnrollmentDto) {
+    return this.examEnrollments.update(
+      params.id,
+      body,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 
   @Delete(':id')
   @HttpCode(204)
   @AuthorizationCell('exams.exam-enrollments', 'delete')
-  async remove(@Param() params: ExamEnrollmentIdParamDto): Promise<void> {
-    await this.examEnrollments.remove(params.id);
+  async remove(@Req() request: Request, @Param() params: ExamEnrollmentIdParamDto): Promise<void> {
+    await this.examEnrollments.remove(
+      params.id,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 }

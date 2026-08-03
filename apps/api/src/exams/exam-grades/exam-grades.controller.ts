@@ -8,12 +8,14 @@ import {
   Param,
   Post,
   Put,
+  Req,
   StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
   Body,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
@@ -21,6 +23,7 @@ import { AuthorizationCell } from '../../authorization/authorization-cell.decora
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
 import { ExamGradeTestIdParamDto, UpsertExamGradesDto } from './dto/exam-grade.dto';
 import { ExamGradesService } from './exam-grades.service';
+import { requiredOperationalAuditContext, type OperationalAuditRequest } from '../../operational-audit/operational-audit.context';
 
 const MAX_EXCEL_BYTES = 2 * 1024 * 1024;
 
@@ -41,7 +44,7 @@ export class ExamGradesController {
     storage: memoryStorage(),
     limits: { fileSize: MAX_EXCEL_BYTES, files: 1 },
   }))
-  importExcel(@UploadedFile() file?: Express.Multer.File) {
+  importExcel(@Req() request: Request, @UploadedFile() file?: Express.Multer.File) {
     if (!file?.buffer?.length) {
       throw new BadRequestException('excel_file is required.');
     }
@@ -49,7 +52,10 @@ export class ExamGradesController {
     if (!name.endsWith('.xlsx') && !name.endsWith('.xls')) {
       throw new BadRequestException('excel_file must be an xls or xlsx file.');
     }
-    return this.examGrades.importFromExcel(file.buffer);
+    return this.examGrades.importFromExcel(
+      file.buffer,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 
   @Get(':testId/download')
@@ -71,15 +77,21 @@ export class ExamGradesController {
 
   @Put(':testId')
   @AuthorizationCell('exams.exam-grades', 'update')
-  upsert(@Param() params: ExamGradeTestIdParamDto, @Body() body: UpsertExamGradesDto) {
-    return this.examGrades.upsert(params.testId, body);
+  upsert(@Req() request: Request, @Param() params: ExamGradeTestIdParamDto, @Body() body: UpsertExamGradesDto) {
+    return this.examGrades.upsert(
+      params.testId,
+      body,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 
-  /** Mirror Laravel Delete Exam Grades — hard-delete all rows for test_id. */
   @Delete(':testId')
   @HttpCode(204)
   @AuthorizationCell('exams.exam-grades', 'delete')
-  async remove(@Param() params: ExamGradeTestIdParamDto): Promise<void> {
-    await this.examGrades.remove(params.testId);
+  async remove(@Req() request: Request, @Param() params: ExamGradeTestIdParamDto): Promise<void> {
+    await this.examGrades.remove(
+      params.testId,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 }

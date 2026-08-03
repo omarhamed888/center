@@ -11,6 +11,11 @@ import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { AcademicYearEntity } from '../../settings/academic-years/entities/academic-year.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
 import { SubjectEntity } from '../../settings/subjects/entities/subject.entity';
+import {
+  OPERATIONAL_AUDIT_TYPES,
+  OperationalAuditService,
+  type OperationalAuditContext,
+} from '../../operational-audit/operational-audit.service';
 import type {
   CreateTeacherTransactionDto,
   TeacherTransactionLineDto,
@@ -25,6 +30,7 @@ const DEFAULT_LOCALE = 'ar';
 export class TeacherTransactionsService {
   constructor(
     private readonly source: DataSource,
+    private readonly operationalAudit: OperationalAuditService,
     @InjectRepository(TeacherTransactionEntity)
     private readonly headers: Repository<TeacherTransactionEntity>,
     @InjectRepository(TeacherTransactionDetailEntity)
@@ -103,7 +109,7 @@ export class TeacherTransactionsService {
     }
   }
 
-  async create(body: CreateTeacherTransactionDto) {
+  async create(body: CreateTeacherTransactionDto, context: OperationalAuditContext) {
     try {
       await this.assertUpsertFks(body);
       return await this.source.transaction(async (manager) => {
@@ -126,7 +132,7 @@ export class TeacherTransactionsService {
           await manager.save(TeacherTransactionEntity, header);
         }
 
-        await this.upsertLines(manager, header.id, body.lines, now);
+        await this.upsertLines(manager, header.id, body.lines, now, context);
         const loaded = await manager.findOne(TeacherTransactionEntity, { where: { id: header.id } });
         if (!loaded) throw new ServiceUnavailableException('Teacher transactions service unavailable.');
         return this.mapShow(loaded, DEFAULT_LOCALE, manager);
@@ -143,7 +149,7 @@ export class TeacherTransactionsService {
     }
   }
 
-  async update(id: string, body: UpdateTeacherTransactionDto) {
+  async update(id: string, body: UpdateTeacherTransactionDto, context: OperationalAuditContext) {
     try {
       const existing = await this.headers.findOne({ where: { id } });
       if (!existing) throw new NotFoundException('Not found.');
@@ -159,7 +165,7 @@ export class TeacherTransactionsService {
         const now = new Date();
         existing.updatedAt = now;
         await manager.save(TeacherTransactionEntity, existing);
-        await this.upsertLines(manager, existing.id, body.lines, now);
+        await this.upsertLines(manager, existing.id, body.lines, now, context);
         const loaded = await manager.findOne(TeacherTransactionEntity, { where: { id: existing.id } });
         if (!loaded) throw new NotFoundException('Not found.');
         return this.mapShow(loaded, DEFAULT_LOCALE, manager);
@@ -176,14 +182,24 @@ export class TeacherTransactionsService {
     }
   }
 
-  async remove(id: string) {
+  async remove(id: string, context: OperationalAuditContext) {
     try {
       const header = await this.headers.findOne({ where: { id } });
       if (!header) throw new NotFoundException('Not found.');
       await this.source.transaction(async (manager) => {
-        await manager.getRepository(TeacherTransactionDetailEntity).softDelete({
-          teacherTransactionId: header.id,
+        const details = await manager.find(TeacherTransactionDetailEntity, {
+          where: { teacherTransactionId: header.id },
         });
+        for (const detail of details) {
+          await manager.softDelete(TeacherTransactionDetailEntity, { id: detail.id });
+          await this.operationalAudit.append(manager, {
+            context,
+            event: 'deleted',
+            auditableType: OPERATIONAL_AUDIT_TYPES.teacherTransactionDetail,
+            auditableId: String(detail.id),
+            oldValues: this.auditValues(detail),
+          });
+        }
         await manager.getRepository(TeacherTransactionEntity).softDelete({ id: header.id });
       });
     } catch (error) {
@@ -239,6 +255,7 @@ export class TeacherTransactionsService {
     headerId: string,
     lines: TeacherTransactionLineDto[],
     now: Date,
+    context: OperationalAuditContext,
   ) {
     const repo = manager.getRepository(TeacherTransactionDetailEntity);
     for (const line of lines) {
@@ -269,7 +286,15 @@ export class TeacherTransactionsService {
           createdAt: now,
           updatedAt: now,
         });
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'created',
+          auditableType: OPERATIONAL_AUDIT_TYPES.teacherTransactionDetail,
+          auditableId: String(detail.id),
+          newValues: this.auditValues(detail),
+        });
       } else {
+        const oldValues = this.auditValues(detail);
         detail.paymentType = line.payment_type;
         detail.paymentDate = now;
         detail.amount = line.amount;
@@ -279,9 +304,27 @@ export class TeacherTransactionsService {
         detail.total = total;
         detail.paymentStatusId = line.payment_status_id;
         detail.updatedAt = now;
-        await repo.save(detail);
+        detail = await repo.save(detail);
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'updated',
+          auditableType: OPERATIONAL_AUDIT_TYPES.teacherTransactionDetail,
+          auditableId: String(detail.id),
+          oldValues,
+          newValues: this.auditValues(detail),
+        });
       }
     }
+  }
+
+  private auditValues(detail: TeacherTransactionDetailEntity): Record<string, unknown> {
+    return {
+      discounted: Number(detail.discounted),
+      bonus: Number(detail.bonus),
+      paid: Number(detail.paid),
+      payment_status_id: detail.paymentStatusId,
+      deleted_at: detail.deletedAt?.toISOString() ?? null,
+    };
   }
 
   private async mapShow(

@@ -5,7 +5,12 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
+import {
+  OPERATIONAL_AUDIT_TYPES,
+  OperationalAuditService,
+  type OperationalAuditContext,
+} from '../../operational-audit/operational-audit.service';
 import { ExpenseTypeEntity } from '../../settings/expense-types/entities/expense-type.entity';
 import type { CreateExpenseDto, UpdateExpenseDto } from './dto/expense.dto';
 import { FinanceEntity } from './entities/finance.entity';
@@ -15,6 +20,8 @@ const DEFAULT_LOCALE = 'ar';
 @Injectable()
 export class ExpensesService {
   constructor(
+    private readonly source: DataSource,
+    private readonly operationalAudit: OperationalAuditService,
     @InjectRepository(FinanceEntity) private readonly finances: Repository<FinanceEntity>,
     @InjectRepository(ExpenseTypeEntity)
     private readonly expenseTypes: Repository<ExpenseTypeEntity>,
@@ -63,20 +70,30 @@ export class ExpensesService {
     }
   }
 
-  async create(body: CreateExpenseDto) {
+  async create(body: CreateExpenseDto, context: OperationalAuditContext) {
     try {
       await this.assertExpenseTypeExists(body.expenses_type_id);
       const now = new Date();
       const financeDate = body.finance_date && body.finance_date !== ''
         ? body.finance_date
         : this.todayDateString(now);
-      const saved = await this.finances.save({
-        expensesTypeId: body.expenses_type_id,
-        value: this.formatValue(body.value),
-        note: body.note ?? null,
-        financeDate,
-        createdAt: now,
-        updatedAt: now,
+      const saved = await this.source.transaction(async (manager) => {
+        const finance = await manager.save(FinanceEntity, {
+          expensesTypeId: body.expenses_type_id,
+          value: this.formatValue(body.value),
+          note: body.note ?? null,
+          financeDate,
+          createdAt: now,
+          updatedAt: now,
+        });
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'created',
+          auditableType: OPERATIONAL_AUDIT_TYPES.finance,
+          auditableId: String(finance.id),
+          newValues: this.auditValues(finance),
+        });
+        return finance;
       });
       return this.mapEntity(saved);
     } catch (error) {
@@ -85,19 +102,31 @@ export class ExpensesService {
     }
   }
 
-  async update(id: string, body: UpdateExpenseDto) {
+  async update(id: string, body: UpdateExpenseDto, context: OperationalAuditContext) {
     try {
-      const finance = await this.finances.findOne({ where: { id } });
-      if (!finance) throw new NotFoundException('Not found.');
       await this.assertExpenseTypeExists(body.expenses_type_id);
-      finance.expensesTypeId = body.expenses_type_id;
-      finance.value = this.formatValue(body.value);
-      finance.note = body.note ?? null;
-      if (body.finance_date !== undefined && body.finance_date !== null && body.finance_date !== '') {
-        finance.financeDate = body.finance_date;
-      }
-      finance.updatedAt = new Date();
-      const saved = await this.finances.save(finance);
+      const saved = await this.source.transaction(async (manager) => {
+        const finance = await manager.findOne(FinanceEntity, { where: { id } });
+        if (!finance) throw new NotFoundException('Not found.');
+        const oldValues = this.auditValues(finance);
+        finance.expensesTypeId = body.expenses_type_id;
+        finance.value = this.formatValue(body.value);
+        finance.note = body.note ?? null;
+        if (body.finance_date !== undefined && body.finance_date !== null && body.finance_date !== '') {
+          finance.financeDate = body.finance_date;
+        }
+        finance.updatedAt = new Date();
+        const updated = await manager.save(FinanceEntity, finance);
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'updated',
+          auditableType: OPERATIONAL_AUDIT_TYPES.finance,
+          auditableId: String(updated.id),
+          oldValues,
+          newValues: this.auditValues(updated),
+        });
+        return updated;
+      });
       return this.mapEntity(saved);
     } catch (error) {
       if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
@@ -105,11 +134,20 @@ export class ExpensesService {
     }
   }
 
-  async remove(id: string) {
+  async remove(id: string, context: OperationalAuditContext) {
     try {
-      const finance = await this.finances.findOne({ where: { id } });
-      if (!finance) throw new NotFoundException('Not found.');
-      await this.finances.softDelete({ id });
+      await this.source.transaction(async (manager) => {
+        const finance = await manager.findOne(FinanceEntity, { where: { id } });
+        if (!finance) throw new NotFoundException('Not found.');
+        await manager.softDelete(FinanceEntity, { id });
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'deleted',
+          auditableType: OPERATIONAL_AUDIT_TYPES.finance,
+          auditableId: String(finance.id),
+          oldValues: this.auditValues(finance),
+        });
+      });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Expenses service unavailable.');
@@ -130,6 +168,16 @@ export class ExpensesService {
     const month = String(now.getUTCMonth() + 1).padStart(2, '0');
     const day = String(now.getUTCDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private auditValues(finance: FinanceEntity): Record<string, unknown> {
+    return {
+      expenses_type_id: finance.expensesTypeId,
+      value: finance.value,
+      note: finance.note,
+      finance_date: this.normalizeDate(finance.financeDate),
+      deleted_at: finance.deletedAt?.toISOString() ?? null,
+    };
   }
 
   private async mapEntity(finance: FinanceEntity, preferredLocale = DEFAULT_LOCALE) {

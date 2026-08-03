@@ -10,6 +10,11 @@ import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { GroupTeacherSubjectEntity } from '../../groups/groups/entities/group-teacher-subject.entity';
 import { GradeEntity } from '../../settings/grades/entities/grade.entity';
 import { SubjectEntity } from '../../settings/subjects/entities/subject.entity';
+import {
+  OPERATIONAL_AUDIT_TYPES,
+  OperationalAuditService,
+  type OperationalAuditContext,
+} from '../../operational-audit/operational-audit.service';
 import type {
   CreateExamEnrollmentDto,
   ExamEnrollmentGradeBandDto,
@@ -24,6 +29,7 @@ const DEFAULT_LOCALE = 'ar';
 export class ExamEnrollmentsService {
   constructor(
     private readonly source: DataSource,
+    private readonly operationalAudit: OperationalAuditService,
     @InjectRepository(ExamEnrollmentEntity)
     private readonly enrollments: Repository<ExamEnrollmentEntity>,
     @InjectRepository(ExamEnrollmentGradeEntity)
@@ -92,7 +98,7 @@ export class ExamEnrollmentsService {
     };
   }
 
-  async create(body: CreateExamEnrollmentDto) {
+  async create(body: CreateExamEnrollmentDto, context: OperationalAuditContext) {
     this.assertDistinctGrades(body.grades);
     try {
       await this.assertGradeSettingsExist(body.grades);
@@ -111,6 +117,13 @@ export class ExamEnrollmentsService {
           gradingType: body.grading_type,
           createdAt: new Date(),
           updatedAt: new Date(),
+        });
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'created',
+          auditableType: OPERATIONAL_AUDIT_TYPES.examEnrollment,
+          auditableId: String(exam.id),
+          newValues: this.auditValues(exam),
         });
         await this.replaceGrades(manager, String(exam.id), body.grades);
         const loaded = await manager.findOne(ExamEnrollmentEntity, {
@@ -132,15 +145,16 @@ export class ExamEnrollmentsService {
     }
   }
 
-  async update(id: string, body: UpdateExamEnrollmentDto) {
+  async update(id: string, body: UpdateExamEnrollmentDto, context: OperationalAuditContext) {
     this.assertDistinctGrades(body.grades);
     try {
-      const existing = await this.enrollments.findOne({ where: { id } });
-      if (!existing) throw new NotFoundException('Not found.');
       await this.assertGradeSettingsExist(body.grades);
       const resolved = await this.resolveEnrollmentFks(body.group_id, body.subject_id);
       const testDate = this.defaultTestDate(body.test_date);
       return await this.source.transaction(async (manager) => {
+        const existing = await manager.findOne(ExamEnrollmentEntity, { where: { id } });
+        if (!existing) throw new NotFoundException('Not found.');
+        const oldValues = this.auditValues(existing);
         existing.name = body.name.trim();
         if (body.image !== undefined) existing.image = this.normalizeImage(body.image);
         existing.testDate = testDate;
@@ -152,7 +166,15 @@ export class ExamEnrollmentsService {
         existing.finalGrade = body.final_grade;
         existing.gradingType = body.grading_type;
         existing.updatedAt = new Date();
-        await manager.save(ExamEnrollmentEntity, existing);
+        const updated = await manager.save(ExamEnrollmentEntity, existing);
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'updated',
+          auditableType: OPERATIONAL_AUDIT_TYPES.examEnrollment,
+          auditableId: String(updated.id),
+          oldValues,
+          newValues: this.auditValues(updated),
+        });
         // Mirror controller: delete then recreate exam_enrollment_grades
         await manager.delete(ExamEnrollmentGradeEntity, { examEnrollmentsId: id });
         await this.replaceGrades(manager, id, body.grades);
@@ -175,12 +197,21 @@ export class ExamEnrollmentsService {
     }
   }
 
-  async remove(id: string) {
+  async remove(id: string, context: OperationalAuditContext) {
     try {
-      const existing = await this.enrollments.findOne({ where: { id } });
-      if (!existing) throw new NotFoundException('Not found.');
+      await this.source.transaction(async (manager) => {
+        const existing = await manager.findOne(ExamEnrollmentEntity, { where: { id } });
+        if (!existing) throw new NotFoundException('Not found.');
       // No SoftDeletes on exam_enrollments — hard delete; grades cascade via FK
-      await this.enrollments.delete({ id });
+        await manager.delete(ExamEnrollmentEntity, { id });
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'deleted',
+          auditableType: OPERATIONAL_AUDIT_TYPES.examEnrollment,
+          auditableId: String(existing.id),
+          oldValues: this.auditValues(existing),
+        });
+      });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Exam enrollments service unavailable.');
@@ -207,6 +238,20 @@ export class ExamEnrollmentsService {
     if (new Set(maxes).size !== maxes.length) {
       throw new BadRequestException('max_value values must be distinct.');
     }
+  }
+
+  private auditValues(exam: ExamEnrollmentEntity): Record<string, unknown> {
+    return {
+      name: exam.name,
+      image: exam.image,
+      test_date: exam.testDate,
+      group_id: exam.groupId,
+      academic_year_id: exam.academicYearId,
+      teacher_id: exam.teacherId,
+      subject_id: exam.subjectId,
+      final_grade: Number(exam.finalGrade),
+      grading_type: exam.gradingType,
+    };
   }
 
   private async resolveEnrollmentFks(groupId: string, subjectId: string) {

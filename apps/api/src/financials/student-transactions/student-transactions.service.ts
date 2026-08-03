@@ -10,6 +10,11 @@ import { StudentEntity } from '../../identity/entities/student.entity';
 import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { AcademicYearEntity } from '../../settings/academic-years/entities/academic-year.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
+import {
+  OPERATIONAL_AUDIT_TYPES,
+  OperationalAuditService,
+  type OperationalAuditContext,
+} from '../../operational-audit/operational-audit.service';
 import type {
   CreateStudentTransactionDto,
   UpdateStudentTransactionDto,
@@ -27,6 +32,7 @@ const STATUS_EXEMPT_LIKE = '3';
 export class StudentTransactionsService {
   constructor(
     private readonly source: DataSource,
+    private readonly operationalAudit: OperationalAuditService,
     @InjectRepository(StudentTransactionEntity)
     private readonly headers: Repository<StudentTransactionEntity>,
     @InjectRepository(StudentTransactionDetailEntity)
@@ -119,7 +125,7 @@ export class StudentTransactionsService {
     }
   }
 
-  async create(body: CreateStudentTransactionDto) {
+  async create(body: CreateStudentTransactionDto, context: OperationalAuditContext) {
     this.assertDistinctBillingMonths(body.months.map((month) => month.billing_month));
     try {
       await this.assertCreateFks(body);
@@ -151,7 +157,7 @@ export class StudentTransactionsService {
           });
 
           if (!existing) {
-            await manager.save(StudentTransactionDetailEntity, {
+            const created = await manager.save(StudentTransactionDetailEntity, {
               studentTransactionId: header.id,
               studentId: body.student_id,
               paymentDate: now,
@@ -164,7 +170,15 @@ export class StudentTransactionsService {
               createdAt: now,
               updatedAt: now,
             });
+            await this.operationalAudit.append(manager, {
+              context,
+              event: 'created',
+              auditableType: OPERATIONAL_AUDIT_TYPES.studentTransactionDetail,
+              auditableId: String(created.id),
+              newValues: this.auditValues(created),
+            });
           } else {
+            const oldValues = this.auditValues(existing);
             let statusId = month.payment_status_id;
             // Mirror: status 3 + remain > 0 → treat as discounted (2)
             if (statusId === STATUS_EXEMPT_LIKE && Number(existing.remain) > 0) {
@@ -177,7 +191,15 @@ export class StudentTransactionsService {
             existing.paymentStatusId = statusId;
             existing.discounted = this.createDiscounted(statusId, body.amount, nextPaid);
             existing.updatedAt = now;
-            await manager.save(StudentTransactionDetailEntity, existing);
+            const updated = await manager.save(StudentTransactionDetailEntity, existing);
+            await this.operationalAudit.append(manager, {
+              context,
+              event: 'updated',
+              auditableType: OPERATIONAL_AUDIT_TYPES.studentTransactionDetail,
+              auditableId: String(updated.id),
+              oldValues,
+              newValues: this.auditValues(updated),
+            });
           }
         }
 
@@ -201,7 +223,12 @@ export class StudentTransactionsService {
     }
   }
 
-  async update(groupId: string, studentId: string, body: UpdateStudentTransactionDto) {
+  async update(
+    groupId: string,
+    studentId: string,
+    body: UpdateStudentTransactionDto,
+    context: OperationalAuditContext,
+  ) {
     try {
       if (body.group_id !== groupId || body.student_id !== studentId) {
         throw new BadRequestException('Path group_id/student_id must match body.');
@@ -240,12 +267,21 @@ export class StudentTransactionsService {
           ) {
             throw new BadRequestException('transaction_id is invalid.');
           }
+          const oldValues = this.auditValues(detail);
           detail.paid = line.paid;
           detail.remain = line.remain;
           detail.discounted = line.discounted;
           detail.paymentStatusId = line.payment_status_id;
           detail.updatedAt = new Date();
-          await manager.save(StudentTransactionDetailEntity, detail);
+          const updated = await manager.save(StudentTransactionDetailEntity, detail);
+          await this.operationalAudit.append(manager, {
+            context,
+            event: 'updated',
+            auditableType: OPERATIONAL_AUDIT_TYPES.studentTransactionDetail,
+            auditableId: String(updated.id),
+            oldValues,
+            newValues: this.auditValues(updated),
+          });
         }
 
         const lines = await this.loadStudentPayments(
@@ -269,7 +305,12 @@ export class StudentTransactionsService {
     }
   }
 
-  async remove(groupId: string, studentId: string, academicYearId: string) {
+  async remove(
+    groupId: string,
+    studentId: string,
+    academicYearId: string,
+    context: OperationalAuditContext,
+  ) {
     try {
       const headers = await this.headers.find({
         where: { groupId, academicYearId },
@@ -278,14 +319,26 @@ export class StudentTransactionsService {
 
       // Intended Laravel destroy semantics: soft-delete this student's details only.
       // (Legacy repository captured student_id but soft-deleted every detail on the headers.)
-      let deleted = 0;
-      for (const header of headers) {
-        const result = await this.details.softDelete({
-          studentTransactionId: header.id,
-          studentId,
-        });
-        deleted += result.affected ?? 0;
-      }
+      const deleted = await this.source.transaction(async (manager) => {
+        let count = 0;
+        for (const header of headers) {
+          const details = await manager.find(StudentTransactionDetailEntity, {
+            where: { studentTransactionId: header.id, studentId },
+          });
+          for (const detail of details) {
+            await manager.softDelete(StudentTransactionDetailEntity, { id: detail.id });
+            await this.operationalAudit.append(manager, {
+              context,
+              event: 'deleted',
+              auditableType: OPERATIONAL_AUDIT_TYPES.studentTransactionDetail,
+              auditableId: String(detail.id),
+              oldValues: this.auditValues(detail),
+            });
+            count += 1;
+          }
+        }
+        return count;
+      });
       if (deleted === 0) throw new NotFoundException('Not found.');
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
@@ -305,6 +358,16 @@ export class StudentTransactionsService {
     if (new Set(months).size !== months.length) {
       throw new BadRequestException('billing_month values must be distinct.');
     }
+  }
+
+  private auditValues(detail: StudentTransactionDetailEntity): Record<string, unknown> {
+    return {
+      discounted: Number(detail.discounted),
+      paid: Number(detail.paid),
+      remain: Number(detail.remain),
+      payment_status_id: detail.paymentStatusId,
+      deleted_at: detail.deletedAt?.toISOString() ?? null,
+    };
   }
 
   private async assertCreateFks(body: CreateStudentTransactionDto) {

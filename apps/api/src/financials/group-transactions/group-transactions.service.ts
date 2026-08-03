@@ -10,6 +10,11 @@ import { StudentEntity } from '../../identity/entities/student.entity';
 import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { AcademicYearEntity } from '../../settings/academic-years/entities/academic-year.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
+import {
+  OPERATIONAL_AUDIT_TYPES,
+  OperationalAuditService,
+  type OperationalAuditContext,
+} from '../../operational-audit/operational-audit.service';
 import { StudentTransactionDetailEntity } from '../student-transactions/entities/student-transaction-detail.entity';
 import { StudentTransactionEntity } from '../student-transactions/entities/student-transaction.entity';
 import type {
@@ -26,6 +31,7 @@ const STATUS_DISCOUNTED = '2';
 export class GroupTransactionsService {
   constructor(
     private readonly source: DataSource,
+    private readonly operationalAudit: OperationalAuditService,
     @InjectRepository(StudentTransactionEntity)
     private readonly headers: Repository<StudentTransactionEntity>,
     @InjectRepository(StudentTransactionDetailEntity)
@@ -131,7 +137,7 @@ export class GroupTransactionsService {
     }
   }
 
-  async create(body: CreateGroupTransactionDto) {
+  async create(body: CreateGroupTransactionDto, context: OperationalAuditContext) {
     this.assertDistinctStudents(body.students.map((line) => line.student_id));
     try {
       await this.assertUpsertFks(body);
@@ -157,7 +163,7 @@ export class GroupTransactionsService {
           await manager.save(StudentTransactionEntity, header);
         }
 
-        await this.upsertStudentLines(manager, header.id, body.amount, body.students, now);
+        await this.upsertStudentLines(manager, header.id, body.amount, body.students, now, context);
         const loaded = await manager.findOne(StudentTransactionEntity, { where: { id: header.id } });
         if (!loaded) throw new ServiceUnavailableException('Group transactions service unavailable.');
         return this.mapShow(loaded, DEFAULT_LOCALE, manager);
@@ -174,7 +180,7 @@ export class GroupTransactionsService {
     }
   }
 
-  async update(id: string, body: UpdateGroupTransactionDto) {
+  async update(id: string, body: UpdateGroupTransactionDto, context: OperationalAuditContext) {
     this.assertDistinctStudents(body.students.map((line) => line.student_id));
     try {
       const existing = await this.headers.findOne({ where: { id } });
@@ -204,7 +210,7 @@ export class GroupTransactionsService {
         const now = new Date();
         existing.updatedAt = now;
         await manager.save(StudentTransactionEntity, existing);
-        await this.upsertStudentLines(manager, existing.id, body.amount, body.students, now);
+        await this.upsertStudentLines(manager, existing.id, body.amount, body.students, now, context);
         const loaded = await manager.findOne(StudentTransactionEntity, { where: { id: existing.id } });
         if (!loaded) throw new NotFoundException('Not found.');
         return this.mapShow(loaded, DEFAULT_LOCALE, manager);
@@ -221,14 +227,24 @@ export class GroupTransactionsService {
     }
   }
 
-  async remove(id: string) {
+  async remove(id: string, context: OperationalAuditContext) {
     try {
       const header = await this.headers.findOne({ where: { id } });
       if (!header) throw new NotFoundException('Not found.');
       await this.source.transaction(async (manager) => {
-        await manager.getRepository(StudentTransactionDetailEntity).softDelete({
-          studentTransactionId: header.id,
+        const details = await manager.find(StudentTransactionDetailEntity, {
+          where: { studentTransactionId: header.id },
         });
+        for (const detail of details) {
+          await manager.softDelete(StudentTransactionDetailEntity, { id: detail.id });
+          await this.operationalAudit.append(manager, {
+            context,
+            event: 'deleted',
+            auditableType: OPERATIONAL_AUDIT_TYPES.studentTransactionDetail,
+            auditableId: String(detail.id),
+            oldValues: this.auditValues(detail),
+          });
+        }
         await manager.getRepository(StudentTransactionEntity).softDelete({ id: header.id });
       });
     } catch (error) {
@@ -276,6 +292,7 @@ export class GroupTransactionsService {
     amount: number,
     students: GroupTransactionStudentLineDto[],
     now: Date,
+    context: OperationalAuditContext,
   ) {
     const repo = manager.getRepository(StudentTransactionDetailEntity);
     for (const line of students) {
@@ -287,7 +304,7 @@ export class GroupTransactionsService {
       });
       const discounted = this.createDiscounted(line.payment_status_id, amount, line.paid);
       if (!detail) {
-        await repo.save({
+        detail = await repo.save({
           studentTransactionId: headerId,
           studentId: line.student_id,
           paymentDate: now,
@@ -299,7 +316,15 @@ export class GroupTransactionsService {
           createdAt: now,
           updatedAt: now,
         });
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'created',
+          auditableType: OPERATIONAL_AUDIT_TYPES.studentTransactionDetail,
+          auditableId: String(detail.id),
+          newValues: this.auditValues(detail),
+        });
       } else {
+        const oldValues = this.auditValues(detail);
         detail.paymentDate = now;
         detail.amount = amount;
         detail.paid = line.paid;
@@ -307,9 +332,27 @@ export class GroupTransactionsService {
         detail.paymentStatusId = line.payment_status_id;
         detail.discounted = discounted;
         detail.updatedAt = now;
-        await repo.save(detail);
+        detail = await repo.save(detail);
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'updated',
+          auditableType: OPERATIONAL_AUDIT_TYPES.studentTransactionDetail,
+          auditableId: String(detail.id),
+          oldValues,
+          newValues: this.auditValues(detail),
+        });
       }
     }
+  }
+
+  private auditValues(detail: StudentTransactionDetailEntity): Record<string, unknown> {
+    return {
+      discounted: Number(detail.discounted),
+      paid: Number(detail.paid),
+      remain: Number(detail.remain),
+      payment_status_id: detail.paymentStatusId,
+      deleted_at: detail.deletedAt?.toISOString() ?? null,
+    };
   }
 
   private async mapShow(

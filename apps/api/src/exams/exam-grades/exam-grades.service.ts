@@ -10,6 +10,11 @@ import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { StudentEntity } from '../../identity/entities/student.entity';
 import { StudentGroupEntity } from '../../people/students/entities/student-group.entity';
 import { AcademicYearEntity } from '../../settings/academic-years/entities/academic-year.entity';
+import {
+  OPERATIONAL_AUDIT_TYPES,
+  OperationalAuditService,
+  type OperationalAuditContext,
+} from '../../operational-audit/operational-audit.service';
 import { ExamEnrollmentEntity } from '../exam-enrollments/entities/exam-enrollment.entity';
 import type { ExamGradeScoreDto, UpsertExamGradesDto } from './dto/exam-grade.dto';
 import { ExamGradeEntity } from './entities/exam-grade.entity';
@@ -24,6 +29,7 @@ import {
 export class ExamGradesService {
   constructor(
     private readonly source: DataSource,
+    private readonly operationalAudit: OperationalAuditService,
     @InjectRepository(ExamGradeEntity)
     private readonly grades: Repository<ExamGradeEntity>,
     @InjectRepository(ExamEnrollmentEntity)
@@ -176,7 +182,7 @@ export class ExamGradesService {
    * Upsert student scores for an enrollment.
    * Mirrors DBExamGradesRepository create/updateGrade + Livewire/Import calculation rules.
    */
-  async upsert(testId: string, body: UpsertExamGradesDto) {
+  async upsert(testId: string, body: UpsertExamGradesDto, context: OperationalAuditContext) {
     try {
       const exam = await this.enrollments.findOne({ where: { id: testId } });
       if (!exam) throw new NotFoundException('Not found.');
@@ -215,13 +221,22 @@ export class ExamGradesService {
             where: { testId, studentId: score.student_id },
           });
           if (existing) {
+            const oldValues = this.auditValues(existing);
             existing.grade = score.grade === null ? null : String(score.grade);
             existing.attend = score.attend;
             existing.academicYearId = academicYearId;
             existing.updatedAt = new Date();
-            await manager.save(ExamGradeEntity, existing);
+            const updated = await manager.save(ExamGradeEntity, existing);
+            await this.operationalAudit.append(manager, {
+              context,
+              event: 'updated',
+              auditableType: OPERATIONAL_AUDIT_TYPES.examGrade,
+              auditableId: String(updated.id),
+              oldValues,
+              newValues: this.auditValues(updated),
+            });
           } else {
-            await manager.save(ExamGradeEntity, {
+            const created = await manager.save(ExamGradeEntity, {
               testId,
               studentId: score.student_id,
               academicYearId,
@@ -229,6 +244,13 @@ export class ExamGradesService {
               attend: score.attend,
               createdAt: new Date(),
               updatedAt: new Date(),
+            });
+            await this.operationalAudit.append(manager, {
+              context,
+              event: 'created',
+              auditableType: OPERATIONAL_AUDIT_TYPES.examGrade,
+              auditableId: String(created.id),
+              newValues: this.auditValues(created),
             });
           }
         }
@@ -308,13 +330,14 @@ export class ExamGradesService {
    * Row errors accumulate (grade over final_grade skips row); validation-style
    * parse errors are returned alongside successful upserts.
    */
-  async importFromExcel(buffer: Buffer) {
+  async importFromExcel(buffer: Buffer, context: OperationalAuditContext) {
     try {
       const parsed = await parseExamGradesXlsx(buffer);
       const errors = [...parsed.errors];
       let imported = 0;
 
-      for (const row of parsed.rows) {
+      return await this.source.transaction(async (manager) => {
+        for (const row of parsed.rows) {
         const student = await this.students.findOne({ where: { code: row.student_code } });
         if (!student) {
           errors.push({ row: row.row, error: 'student_code is invalid.' });
@@ -339,17 +362,26 @@ export class ExamGradesService {
         const grade = !attend ? null : row.grade;
         const academicYearId = exam.academicYearId === null ? null : String(exam.academicYearId);
 
-        const existing = await this.grades.findOne({
+        const existing = await manager.findOne(ExamGradeEntity, {
           where: { testId: row.test_id, studentId: String(student.id) },
         });
         if (existing) {
+          const oldValues = this.auditValues(existing);
           existing.grade = grade === null ? null : String(grade);
           existing.attend = attend;
           existing.academicYearId = academicYearId;
           existing.updatedAt = new Date();
-          await this.grades.save(existing);
+          const updated = await manager.save(ExamGradeEntity, existing);
+          await this.operationalAudit.append(manager, {
+            context,
+            event: 'updated',
+            auditableType: OPERATIONAL_AUDIT_TYPES.examGrade,
+            auditableId: String(updated.id),
+            oldValues,
+            newValues: this.auditValues(updated),
+          });
         } else {
-          await this.grades.save({
+          const created = await manager.save(ExamGradeEntity, {
             testId: row.test_id,
             studentId: String(student.id),
             academicYearId,
@@ -358,11 +390,19 @@ export class ExamGradesService {
             createdAt: new Date(),
             updatedAt: new Date(),
           });
+          await this.operationalAudit.append(manager, {
+            context,
+            event: 'created',
+            auditableType: OPERATIONAL_AUDIT_TYPES.examGrade,
+            auditableId: String(created.id),
+            newValues: this.auditValues(created),
+          });
         }
         imported += 1;
-      }
+        }
 
-      return { imported, errors };
+        return { imported, errors };
+      });
     } catch (error) {
       if (error instanceof BadRequestException || error instanceof ServiceUnavailableException) {
         throw error;
@@ -372,9 +412,21 @@ export class ExamGradesService {
   }
 
   /** Mirror DBExamGradesRepository::delete('test_id', $id) — hard-delete all student grades for enrollment. */
-  async remove(testId: string): Promise<void> {
+  async remove(testId: string, context: OperationalAuditContext): Promise<void> {
     try {
-      await this.grades.delete({ testId });
+      await this.source.transaction(async (manager) => {
+        const rows = await manager.find(ExamGradeEntity, { where: { testId } });
+        for (const row of rows) {
+          await manager.delete(ExamGradeEntity, { id: row.id });
+          await this.operationalAudit.append(manager, {
+            context,
+            event: 'deleted',
+            auditableType: OPERATIONAL_AUDIT_TYPES.examGrade,
+            auditableId: String(row.id),
+            oldValues: this.auditValues(row),
+          });
+        }
+      });
     } catch {
       throw new ServiceUnavailableException('Exam grades service unavailable.');
     }
@@ -416,6 +468,15 @@ export class ExamGradesService {
       academic_year_id: row.academicYearId === null ? null : String(row.academicYearId),
       grade: this.mapGradeValue(row.grade),
       attend: Boolean(row.attend),
+    };
+  }
+
+  private auditValues(row: ExamGradeEntity): Record<string, unknown> {
+    return {
+      grade: row.grade === null ? null : Number(row.grade),
+      attend: Boolean(row.attend),
+      academic_year_id: row.academicYearId,
+      deleted_at: null,
     };
   }
 

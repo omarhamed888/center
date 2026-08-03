@@ -44,13 +44,35 @@ describe('ExamGradesService helpers', () => {
 });
 
 describe('ExamGradesService.remove', () => {
-  it('hard-deletes all grades for test_id', async () => {
-    const grades = { delete: jest.fn().mockResolvedValue(undefined) };
+  it('hard-deletes all grades for test_id with operational audit', async () => {
+    const row = {
+      id: '5',
+      testId: '99',
+      studentId: '1',
+      academicYearId: '2',
+      grade: '80',
+      attend: true,
+    };
+    const manager = {
+      find: jest.fn().mockResolvedValue([row]),
+      delete: jest.fn().mockResolvedValue(undefined),
+    };
+    const source = {
+      transaction: jest.fn(async (fn: (m: typeof manager) => Promise<void>) => fn(manager)),
+    };
+    const operationalAudit = { append: jest.fn().mockResolvedValue(undefined) };
     const service = Object.create(ExamGradesService.prototype) as ExamGradesService;
-    Object.assign(service, { grades });
+    Object.assign(service, { source, operationalAudit });
 
-    await service.remove('99');
-    expect(grades.delete).toHaveBeenCalledWith({ testId: '99' });
+    await service.remove('99', {
+      principalType: 'admin',
+      principalId: '1',
+    });
+    expect(manager.delete).toHaveBeenCalledWith(expect.anything(), { id: '5' });
+    expect(operationalAudit.append).toHaveBeenCalledWith(
+      manager,
+      expect.objectContaining({ event: 'deleted', auditableId: '5' }),
+    );
   });
 });
 

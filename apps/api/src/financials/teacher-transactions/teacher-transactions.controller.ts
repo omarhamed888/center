@@ -7,8 +7,10 @@ import {
   Param,
   Post,
   Put,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
@@ -18,6 +20,7 @@ import {
   UpdateTeacherTransactionDto,
 } from './dto/teacher-transaction.dto';
 import { TeacherTransactionsService } from './teacher-transactions.service';
+import { requiredOperationalAuditContext, type OperationalAuditRequest } from '../../operational-audit/operational-audit.context';
 
 @Controller('financials/teacher-transactions')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -38,20 +41,30 @@ export class TeacherTransactionsController {
 
   @Post()
   @AuthorizationCell('financials.teacher-transactions', 'create')
-  create(@Body() body: CreateTeacherTransactionDto) {
-    return this.teacherTransactions.create(body);
+  create(@Req() request: Request, @Body() body: CreateTeacherTransactionDto) {
+    return this.teacherTransactions.create(
+      body,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 
   @Put(':id')
   @AuthorizationCell('financials.teacher-transactions', 'update')
-  update(@Param() params: TeacherTransactionIdParamDto, @Body() body: UpdateTeacherTransactionDto) {
-    return this.teacherTransactions.update(params.id, body);
+  update(@Req() request: Request, @Param() params: TeacherTransactionIdParamDto, @Body() body: UpdateTeacherTransactionDto) {
+    return this.teacherTransactions.update(
+      params.id,
+      body,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 
   @Delete(':id')
   @HttpCode(204)
   @AuthorizationCell('financials.teacher-transactions', 'delete')
-  async remove(@Param() params: TeacherTransactionIdParamDto): Promise<void> {
-    await this.teacherTransactions.remove(params.id);
+  async remove(@Req() request: Request, @Param() params: TeacherTransactionIdParamDto): Promise<void> {
+    await this.teacherTransactions.remove(
+      params.id,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 }

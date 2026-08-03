@@ -7,8 +7,10 @@ import {
   Param,
   Post,
   Put,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
@@ -18,6 +20,7 @@ import {
   UpdateExpenseDto,
 } from './dto/expense.dto';
 import { ExpensesService } from './expenses.service';
+import { requiredOperationalAuditContext, type OperationalAuditRequest } from '../../operational-audit/operational-audit.context';
 
 @Controller('financials/expenses')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
@@ -38,20 +41,27 @@ export class ExpensesController {
 
   @Post()
   @AuthorizationCell('financials.expenses', 'create')
-  create(@Body() body: CreateExpenseDto) {
-    return this.expenses.create(body);
+  create(@Req() request: Request, @Body() body: CreateExpenseDto) {
+    return this.expenses.create(body, requiredOperationalAuditContext(request as OperationalAuditRequest));
   }
 
   @Put(':id')
   @AuthorizationCell('financials.expenses', 'update')
-  update(@Param() params: ExpenseIdParamDto, @Body() body: UpdateExpenseDto) {
-    return this.expenses.update(params.id, body);
+  update(@Req() request: Request, @Param() params: ExpenseIdParamDto, @Body() body: UpdateExpenseDto) {
+    return this.expenses.update(
+      params.id,
+      body,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 
   @Delete(':id')
   @HttpCode(204)
   @AuthorizationCell('financials.expenses', 'delete')
-  async remove(@Param() params: ExpenseIdParamDto): Promise<void> {
-    await this.expenses.remove(params.id);
+  async remove(@Req() request: Request, @Param() params: ExpenseIdParamDto): Promise<void> {
+    await this.expenses.remove(
+      params.id,
+      requiredOperationalAuditContext(request as OperationalAuditRequest),
+    );
   }
 }
