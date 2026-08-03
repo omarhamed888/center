@@ -17,6 +17,16 @@ import { AuditEntity } from './entities/audit.entity';
 const DEFAULT_LOCALE = 'ar';
 const DEFAULT_PER_PAGE = 15;
 const REPLACABLE_FIELDS = ['payment_status_id', 'expenses_type_id'] as const;
+/** Defense-in-depth: never surface these keys even if legacy rows contain them. */
+const SECRET_AUDIT_KEYS = new Set([
+  'password',
+  'mail_password',
+  'api_key',
+  'access_token',
+  'token',
+  'secret',
+  'remember_token',
+]);
 
 export const TRACK_FINANCIALS_TYPE_LABELS: Record<string, string> = {
   'App\\Models\\StudentTransactionDetail': 'Student Transactions',
@@ -137,12 +147,23 @@ export class TrackFinancialsService {
     try {
       const parsed = JSON.parse(raw) as unknown;
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return parsed as AuditValues;
+        return this.stripSecretAuditKeys(parsed as AuditValues);
       }
       return {};
     } catch {
       return {};
     }
+  }
+
+  stripSecretAuditKeys(values: AuditValues): AuditValues {
+    const cleaned: AuditValues = {};
+    for (const [key, value] of Object.entries(values)) {
+      if (SECRET_AUDIT_KEYS.has(key) || /password|secret|token|api_key/i.test(key)) {
+        continue;
+      }
+      cleaned[key] = value;
+    }
+    return cleaned;
   }
 
   private emptyResponse(filters: ReturnType<TrackFinancialsService['normalizeFilters']>) {

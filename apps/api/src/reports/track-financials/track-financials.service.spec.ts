@@ -16,6 +16,25 @@ describe('TrackFinancialsService helpers', () => {
     });
   });
 
+  it('strips secret keys from audit value blobs before report exposure', () => {
+    expect(service.parseAuditValues(JSON.stringify({
+      paid: 10,
+      password: 'never',
+      access_token: 'never',
+      mail_password: 'never',
+      api_key: 'never',
+      payment_status_id: 2,
+    }))).toEqual({
+      paid: 10,
+      payment_status_id: 2,
+    });
+    expect(service.stripSecretAuditKeys({
+      value: 5,
+      remember_token: 'x',
+      nested_secret_field: 'y',
+    })).toEqual({ value: 5 });
+  });
+
   it('normalizes report filters with Laravel defaults', () => {
     expect(service.normalizeFilters({})).toEqual({
       start_date: null,

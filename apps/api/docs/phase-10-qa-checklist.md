@@ -1,6 +1,6 @@
 # Phase 10 — Full QA / security / performance checklist
 
-Status: **disposable auth/authz E2E green; parity:check blocked; Full QA is NOT green. Do NOT claim GO.**
+Status: **Phase 10 progress (local gates closed where verifiable). Full QA is NOT green. Do NOT claim GO.** No Sol Extra-High review in this pass.
 
 Master goal (compact): contract, unit, integration, E2E, migration rollback, direct unauthorized requests, build/type checks, permission/anti-escalation, audit, and performance. Fix critical/high before continuing to staging (Phase 11).
 
@@ -15,16 +15,16 @@ Master goal (compact): contract, unit, integration, E2E, migration rollback, dir
 | Gate | Target | Notes |
 |---|---|---|
 | Laravel runtime routes | **816** | Phase 4B bridge preserved all 816 web routes; later Nest/admin inventory drift may show `API_PARITY.parity.runtimeHttpTotal` higher (e.g. 828) — document any delta, do not silently drop Laravel URIs. |
-| Static candidates | **1204** | Phase 1 inventory (endpoint + Livewire + non-HTTP). Current `API_PARITY` may report a later static total (e.g. 1216) — keep `parity:check` green and explain growth. |
+| Static candidates | **1204** | Phase 1 inventory (endpoint + Livewire + non-HTTP). Current `API_PARITY` reports **1215** after honest Livewire evidence refresh (ExamDetails lines + CreateEditGrade method sync). Keep `parity:check` green and explain growth. |
 | Nest `/api/v1` surfaces | `nestApiSurfaces` | Contract smoke asserts every HTTP surface path has a matching `@Controller`. CLI-only rows assert command entrypoints exist. |
-| Auth bridge migrated | **4 / runtime** | Login/me/confirm/logout Nest authority when `API_MODE=nest`; not a claim that all 816 are Nest HTTP. |
+| Auth bridge migrated | **4 / runtime** | Login/me/confirm/logout Nest authority when `API_MODE=nest`; not a claim that all 816 are Nest HTTP. `parity.migrated=4` unchanged. |
 
 ## Gate matrix
 
 ### A. Unit
 
 - [x] `npm run test:phase10:smoke` (default) green — aggregates auth, authz, backfill, key domain unit specs + Nest surface contract + unauthorized/cell inventory matrix.
-- [ ] Full `npm test` (apps/api) green when closing Phase 10.
+- [x] Full `npm test` (apps/api) green when closing Phase 10. — **56 suites / 283 tests passed** (2026-08-03); track-financials secret-strip assert added after.
 - [x] Anti-escalation / authority helpers covered (`authorization-mutation-authority`, security allowlists).
 - [x] Auth bcrypt/limiter/session fingerprint unit coverage remains green. — `auth.service.spec` **15/15** (2026-08-03).
 
@@ -37,10 +37,10 @@ Master goal (compact): contract, unit, integration, E2E, migration rollback, dir
 
 ### C. Contract
 
-- [ ] `npm run parity:check` (root) — inventory integrity. **Blocked 2026-08-03:** `Stale/impossible evidence for livewire:app/Livewire/Admin/ExamDetails.php:__construct` (script exists; gate not green).
+- [x] `npm run parity:check` (root) — inventory integrity. **Green 2026-08-03:** `828/828` verified runtime routes; **1215** static candidates (`migrated=4` unchanged). ExamDetails Livewire evidence lines refreshed; CreateEditGrade dropped `getExamData`/`getAvailableGrades`, added `getSubjectData`.
 - [x] Nest `nestApiSurfaces` ↔ controller static contract (`src/parity/nest-api-surfaces.contract.spec.ts`).
 - [x] Nest `@AuthorizationCell` inventory ↔ Phase 7 `nestApiSurfaces.cells` patterns (`src/parity/authorization-cell-inventory.contract.spec.ts`).
-- [ ] Frontend Nest-mode pilots (Laravel Pest) still pass for bridged pages without inventing new Laravel route migrations.
+- [x] Frontend Nest-mode pilots (Laravel Pest) still pass for bridged pages without inventing new Laravel route migrations. — all 10 NestFrontend/Bridge Pest files green (69 tests) on SQLite `:memory:` with Http fakes (2026-08-03).
 
 ### D. Unauthorized / authz denial
 
@@ -64,21 +64,21 @@ Master goal (compact): contract, unit, integration, E2E, migration rollback, dir
 ### G. Audit
 
 - [x] Authz audit: append-only, event allowlists, no secrets in payloads (unit + disposable).
-- [ ] Operational OwenIt-compatible `audits` writes on financial/exam mutations (unit + disposable where present).
-- [ ] Track-financials report reads audit rows without leaking secrets.
+- [x] Operational OwenIt-compatible `audits` writes on financial/exam mutations (unit + disposable where present). — `operational-audit.service.spec` INSERT-only append + secret field sanitize; financial/exam services call `append` (unit). Disposable write path not re-run this pass.
+- [x] Track-financials report reads audit rows without leaking secrets. — `parseAuditValues` / `stripSecretAuditKeys` unit coverage (2026-08-03).
 
 ### H. Performance / N+1 notes
 
-- [ ] List endpoints paginate (`limit`/`per_page` bounds honored).
+- [ ] List endpoints paginate (`limit`/`per_page` bounds honored). — **Partial:** report DTOs `@Max(100)`; settings/people/groups CRUD `list()` still unbounded (Laravel DataTables parity). See N+1 notes doc; leave open until CRUD pagination decision.
 - [x] Snapshot/resolver loads stay bounded (no unbounded relationship walks; 64-node / fanout sentinels). — disposable E2E 64-scope + 64-fanout sentinels.
-- [ ] Document known N+1 or enrichment stubs (Phase 8 list name stubs still id-only) — fix or accept with ticket before GO.
-- [ ] Auth rate limiter remains atomic shared-counter (no per-request full table scans).
+- [x] Document known N+1 or enrichment stubs (Phase 8 list name stubs still id-only) — fix or accept with ticket before GO. — `apps/api/docs/phase-10-n-plus-one-notes.md`.
+- [x] Auth rate limiter remains atomic shared-counter (no per-request full table scans). — `MySqlAuthRateLimitAdapter` UPSERT + bounded maintenance `LIMIT 100`.
 
 ### I. Build / type / frontend
 
-- [ ] `npm run build:api` (tsc) clean.
-- [ ] Laravel `API_MODE=legacy` still boots; Nest-mode pilots green.
-- [ ] Vite build OK for reused admin assets.
+- [x] `npm run build:api` (tsc) clean. — green 2026-08-03.
+- [x] Laravel `API_MODE=legacy` still boots; Nest-mode pilots green. — `php artisan about` + Pest NestFrontend suite (2026-08-03).
+- [x] Vite build OK for reused admin assets. — `npm run build` (vite) green 2026-08-03.
 
 ## Commands (scaffolding)
 
@@ -95,8 +95,9 @@ cd ../.. && npm run parity:check
 
 ## Remaining before Phase 10 green (not claimed)
 
-1. Close all unchecked gates above with evidence.
+1. Close remaining unchecked gates above with evidence (domain disposable E2E; CRUD list pagination decision).
 2. ~~Domain-wide unauthorized matrix across Nest surfaces~~ — **unit matrix landed** (`unauthorized-surface-matrix.spec.ts` + cell inventory); optional disposable HTTP sweep still open for live 401/403 evidence.
-3. Full disposable E2E pass + shared-schema fingerprint proof unchanged.
-4. Performance/N+1 pass notes for list/report hotspots.
+3. Full disposable E2E pass for domain runtimes + shared-schema fingerprint proof unchanged.
+4. Burn down accepted N+1/enrichment tickets or explicit product acceptances.
 5. Critical/high defect burn-down only — then Phase 11 staging (still no production).
+6. **No Sol GO** without Sol Extra High review + every critical gate green.
