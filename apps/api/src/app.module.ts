@@ -24,6 +24,7 @@ import { SubjectsModule } from './settings/subjects/subjects.module';
 import { TotalGradesModule } from './settings/total-grades/total-grades.module';
 import { TypesModule } from './settings/types/types.module';
 import { TeachersModule } from './people/teachers/teachers.module';
+import { StudentsModule } from './people/students/students.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -58,6 +59,7 @@ const peopleEnabled = authorizationEnabled && process.env.NEST_RUNTIME_PEOPLE_EN
     SubjectGradesModule.register(settingsEnabled),
     TotalGradesModule.register(settingsEnabled),
     TeachersModule.register(peopleEnabled),
+    StudentsModule.register(peopleEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],

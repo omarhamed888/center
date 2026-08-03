@@ -960,6 +960,91 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       });
     await request(server).delete(`/api/v1/people/teachers/${createdTeacher.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/people/teachers').set(teacher).expect(403);
+
+    const studentStamp = Date.now();
+    const studentType = await request(server).post('/api/v1/settings/types').set(admin)
+      .send({ name: `Student Type ${studentStamp}` })
+      .expect(201);
+    await source.query(
+      `INSERT INTO payment_statuses (id, active, color, created_at, updated_at)
+       VALUES (1, 1, '#e2estu1', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE active = 1, deleted_at = NULL, color = VALUES(color)`,
+    );
+    const existingPaymentTranslation = await source.query(
+      `SELECT id FROM payment_status_translations WHERE payment_status_id = 1 AND locale = 'ar' LIMIT 1`,
+    ) as Array<{ id: string }>;
+    if (existingPaymentTranslation.length === 0) {
+      await source.query(
+        `INSERT INTO payment_status_translations (payment_status_id, locale, name, created_at, updated_at)
+         VALUES (1, 'ar', 'E2E Paid', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      );
+    }
+    const studentYear = await request(server).post('/api/v1/settings/academic-years').set(admin)
+      .send({
+        name: `Student Year ${studentStamp}`,
+        start_date: '2091-01-01',
+        end_date: '2091-12-31',
+      })
+      .expect(201);
+    const groupInsert = await source.query(
+      `INSERT INTO \`groups\` (study_class_id, classroom_id, academic_year_id, active, payment_student, student_number, session_number, created_at, updated_at)
+       VALUES (NULL, NULL, ?, 1, 0.00, 30, 10, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [studentYear.body.id],
+    ) as { insertId: number };
+    const groupId = String(groupInsert.insertId);
+    await source.query(
+      `INSERT INTO roles (id,name,guard_name,created_at,updated_at) VALUES (901,'Student','student',UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
+    );
+    const createdStudent = await request(server).post('/api/v1/people/students').set(admin)
+      .send({
+        name: `Nest Student ${studentStamp}`,
+        phone: '01011223344',
+        whatsapp: '01011223345',
+        type_id: studentType.body.id,
+        role: 'Student',
+        group_ids: [groupId],
+        payment_status_id: '1',
+        image: 'students/nest-e2e.png',
+      })
+      .expect(201);
+    expect(createdStudent.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdStudent.body.active).toBe(true);
+    expect(createdStudent.body.role).toBe('Student');
+    expect(createdStudent.body.image).toBe('students/nest-e2e.png');
+    expect(createdStudent.body.code).toMatch(/^STU/);
+    expect(createdStudent.body.type_id).toBe(studentType.body.id);
+    expect(createdStudent.body.payment_status_id).toBe('1');
+    expect(createdStudent.body.group_ids).toEqual([groupId]);
+    await request(server).get('/api/v1/people/students').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdStudent.body.id)).toBe(true));
+    await request(server).get(`/api/v1/people/students/${createdStudent.body.id}`).set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.user_name).toMatch(/^nest_student_/);
+        expect(body.type_id).toBe(studentType.body.id);
+      });
+    await request(server).post('/api/v1/people/students/change-active').set(admin)
+      .send({ id: createdStudent.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).put(`/api/v1/people/students/${createdStudent.body.id}`).set(admin)
+      .send({
+        name: `Nest Student Updated ${studentStamp}`,
+        phone: '01011223344',
+        whatsapp: '01011223345',
+        type_id: studentType.body.id,
+        role: 'Student',
+        group_ids: [groupId],
+        payment_status_id: '1',
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.name).toBe(`Nest Student Updated ${studentStamp}`);
+        expect(body.group_ids).toEqual([groupId]);
+      });
+    await request(server).delete(`/api/v1/people/students/${createdStudent.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/people/students').set(teacher).expect(403);
+    await request(server).delete(`/api/v1/settings/types/${studentType.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/academic-years/${studentYear.body.id}`).set(admin).expect(204);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -1193,8 +1278,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (140,'settings.daily-studies',NULL,'Daily Studies','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (150,'settings.subject-grades',NULL,'Subject Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (160,'settings.total-grades',NULL,'Total Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (170,'people.teachers',NULL,'Teachers','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0)`);
+    (170,'people.teachers',NULL,'Teachers','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (180,'people.students',NULL,'Students','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1260,7 +1346,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (170,170,10,'people.teachers:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (171,170,30,'people.teachers:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (172,170,2,'people.teachers:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (173,170,31,'people.teachers:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (173,170,31,'people.teachers:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (180,180,10,'people.students:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (181,180,30,'people.students:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (182,180,2,'people.students:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (183,180,31,'people.students:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1321,7 +1411,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,170,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,171,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,172,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,173,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,173,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,180,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,181,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,182,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,183,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
