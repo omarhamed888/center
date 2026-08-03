@@ -605,6 +605,26 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       .expect(200);
     await request(server).delete(`/api/v1/settings/types/${createdType.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/settings/types').set(teacher).expect(403);
+
+    const stamp = Date.now();
+    const createdYear = await request(server).post('/api/v1/settings/academic-years').set(admin)
+      .send({ name: `Nest Year ${stamp}`, start_date: '2090-01-01', end_date: '2090-06-30' })
+      .expect(201);
+    expect(createdYear.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdYear.body.active).toBe(true);
+    expect(createdYear.body.start_date).toBe('2090-01-01');
+    expect(createdYear.body.end_date).toBe('2090-06-30');
+    await request(server).get('/api/v1/settings/academic-years').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdYear.body.id)).toBe(true));
+    await request(server).post('/api/v1/settings/academic-years/change-active').set(admin)
+      .send({ id: createdYear.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).put(`/api/v1/settings/academic-years/${createdYear.body.id}`).set(admin)
+      .send({ locale: 'ar', name: `Nest Year Updated ${stamp}`, start_date: '2090-01-01', end_date: '2090-12-31' })
+      .expect(200);
+    await request(server).delete(`/api/v1/settings/academic-years/${createdYear.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/settings/academic-years').set(teacher).expect(403);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -825,8 +845,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
   await source.query(`INSERT INTO authz_resources
     (id,resource_key,parent_resource_id,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'settings.departments',NULL,'Departments','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (40,'settings.types',NULL,'Types','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0)`);
+    (40,'settings.types',NULL,'Types','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (50,'settings.academic-years',NULL,'Academic Years','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -840,7 +861,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (40,40,10,'settings.types:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (41,40,30,'settings.types:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (42,40,2,'settings.types:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (43,40,31,'settings.types:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (43,40,31,'settings.types:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (50,50,10,'settings.academic-years:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (51,50,30,'settings.academic-years:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (52,50,2,'settings.academic-years:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (53,50,31,'settings.academic-years:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -849,7 +874,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,40,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,41,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,42,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,43,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,43,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,50,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,51,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,52,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,53,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
