@@ -14,7 +14,8 @@
     "test:e2e:auth": "jest --config test/jest-e2e.json --runInBand auth.disposable.e2e-spec.ts",
     "migration:authorization": "node -r ts-node/register scripts/migrate-authorization.ts",
     "test:e2e:authorization": "jest --config test/jest-e2e.json --runInBand authorization.disposable.e2e-spec.ts",
-    "command:create-sessions": "node -r ts-node/register scripts/create-sessions.ts"
+    "command:create-sessions": "node -r ts-node/register scripts/create-sessions.ts",
+    "command:create-student-payments": "node -r ts-node/register scripts/create-student-payments.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

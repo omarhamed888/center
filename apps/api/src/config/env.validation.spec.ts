@@ -12,6 +12,7 @@ describe('environment validation', () => {
     expect(value.NEST_RUNTIME_FINANCIALS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_REPORTS_ENABLED).toBe(false);
     expect(value.NEST_COMMANDS_CREATE_SESSIONS_ENABLED).toBe(false);
+    expect(value.NEST_COMMANDS_CREATE_STUDENT_PAYMENTS_ENABLED).toBe(false);
   });
 
   it('rejects runtime authorization unless database connectivity is explicitly enabled', () => {
@@ -109,6 +110,13 @@ describe('environment validation', () => {
     expect(() => validateEnvironment({
       NEST_DB_ENABLED: 'false',
       NEST_COMMANDS_CREATE_SESSIONS_ENABLED: 'true',
+    })).toThrow('requires NEST_DB_ENABLED=true');
+  });
+
+  it('rejects create-student-payments command flag unless database connectivity is enabled', () => {
+    expect(() => validateEnvironment({
+      NEST_DB_ENABLED: 'false',
+      NEST_COMMANDS_CREATE_STUDENT_PAYMENTS_ENABLED: 'true',
     })).toThrow('requires NEST_DB_ENABLED=true');
   });
 
