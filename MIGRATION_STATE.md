@@ -113,4 +113,10 @@ Phase 7.8 CreateTeacherPayments command: Nest port of Laravel `app:create-teache
 
 Phase 7.8 PromoteStudents command: Nest port of Laravel `students:promote {old_year_id} {new_year_id}` as `PromoteStudentsService` + explicit CLI `npm run command:promote-students -- --execute --old-year-id=N --new-year-id=M [--dry-run]`. Gated by `NEST_COMMANDS_PROMOTE_STUDENTS_ENABLED` (requires `NEST_DB_ENABLED`; default false). Not wired into API boot / no scheduler. MySQL advisory `GET_LOCK('nest:promote-students')`. Mirrors effective artisan rules: ar locale group names; classes 1–3 gender (بنين/بنات); classes 4–5 number from `(X / N)`; class ≥6 graduated (no row); upsert `student_groups` by `(student_id, academic_year_id)` including null `group_id` when unassigned. Refuses shared schema unless `NEST_PROMOTE_STUDENTS_ALLOW_SHARED=true`. Unit tests cover lock busy, assignment helpers, promote/graduate/dry-run.
 
-Next: remaining Phase 7.6 reports (daily-follow-up / full / schedules JSON), or Phase 7.4 notifications / import-export / exam binary. Do not apply authz schema to shared/source/staging/production.
+Phase 7.6 Daily Follow-Up report: Nest `GET reports/daily-follow-up` against legacy `daily_follow_ups` / `group_sessions`, same `NEST_RUNTIME_REPORTS_ENABLED` gate. Cell `reports.daily-follow-up:view` (Spatie `View Student Daily Follow Up Report`; parent `root`). Filters mirror Livewire (`academic_year_id`/`group_id`/`month`/`student_ids`; `per_page` 10). Totals: `count`. PDF export deferred. Disposable E2E happy path + teacher deny + 401.
+
+Phase 7.6 Schedules report: Nest `GET reports/schedules` against legacy `group_schedules` (+ group/classroom/subject translations), same reports gate. Cell `reports.schedules:view` (Spatie `View Schedules Report`; parent `root`). Filters: `academic_year_id`/`group_id`; ordered by `day_of_week`/`start_time`; `per_page` 10. PDF/`PrintGroupPdf` deferred. Disposable E2E happy path + teacher deny + 401.
+
+Deferred Phase 7.6 (still Laravel / later Nest): FullReport JSON composite, PrintGroupPdf (PDF-only).
+
+Next: Phase 7.6 FullReport JSON, or Phase 7.4 notifications / import-export / exam binary. Do not apply authz schema to shared/source/staging/production.

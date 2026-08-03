@@ -2496,6 +2496,105 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/exams/exam-enrollments/${gradesReportExam.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/grades/${gradesReportGrade.body.id}`).set(admin).expect(204);
 
+    // Phase 7.6 reports.daily-follow-up: JSON dataset/totals + cell gate (PDF deferred)
+    // Spatie: View Student Daily Follow Up Report → reports.daily-follow-up:view
+    const dfuSession = await source.query(
+      `INSERT INTO group_sessions
+        (group_id, teacher_id, subject_id, academic_year_id, session_date, created_at, updated_at)
+       VALUES (?, ?, ?, ?, '2096-08-15 10:30:00', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [finGroup.body.id, finTeacher.body.id, finSubject.body.id, finYear.body.id],
+    ) as { insertId: number };
+    const dfuSessionId = String(dfuSession.insertId);
+    const dfuHw = await request(server).post('/api/v1/settings/homework-statuses').set(admin)
+      .send({ name: `DFU HW ${finStamp}`, color: `#a${String(finStamp).slice(-5)}` }).expect(201);
+    const dfuBeh = await request(server).post('/api/v1/settings/behaviors').set(admin)
+      .send({ name: `DFU Beh ${finStamp}`, color: `#b${String(finStamp).slice(-5)}` }).expect(201);
+    const dfuStudy = await request(server).post('/api/v1/settings/daily-studies').set(admin)
+      .send({ name: `DFU Study ${finStamp}`, color: `#c${String(finStamp).slice(-5)}` }).expect(201);
+    const dfuRow = await source.query(
+      `INSERT INTO daily_follow_ups
+        (group_session_id, student_id, homework_status_id, student_behavior_id, daily_study_id,
+         academic_year_id, note, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'ok', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [
+        dfuSessionId,
+        finStudentId,
+        dfuHw.body.id,
+        dfuBeh.body.id,
+        dfuStudy.body.id,
+        finYear.body.id,
+      ],
+    ) as { insertId: number };
+
+    await request(server).get('/api/v1/reports/daily-follow-up').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.meta.per_page).toBe(10);
+        expect(body.totals.count).toBeGreaterThanOrEqual(1);
+      });
+
+    await request(server).get('/api/v1/reports/daily-follow-up')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        month: '2096-08',
+        student_ids: finStudentId,
+      })
+      .set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.totals.count).toBe(1);
+        expect(body.data).toHaveLength(1);
+        expect(body.data[0].id).toBe(String(dfuRow.insertId));
+        expect(body.data[0].session_date).toBe('2096-08-15 10:30');
+        expect(body.data[0].note).toBe('ok');
+      });
+
+    await request(server).get('/api/v1/reports/daily-follow-up')
+      .query({ academic_year_id: finYear.body.id })
+      .set(teacher)
+      .expect(403);
+
+    await request(server).get('/api/v1/reports/daily-follow-up').expect(401);
+
+    await source.query(`DELETE FROM daily_follow_ups WHERE group_session_id = ?`, [dfuSessionId]);
+    await source.query(`DELETE FROM group_sessions WHERE id = ?`, [dfuSessionId]);
+    await request(server).delete(`/api/v1/settings/daily-studies/${dfuStudy.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/behaviors/${dfuBeh.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/homework-statuses/${dfuHw.body.id}`).set(admin).expect(204);
+
+    // Phase 7.6 reports.schedules: JSON dataset/totals + cell gate (PDF deferred)
+    // Spatie: View Schedules Report → reports.schedules:view
+    const schedRow = await source.query(
+      `INSERT INTO group_schedules
+        (group_id, subject_id, day_of_week, start_time, end_time, created_at, updated_at)
+       VALUES (?, ?, 2, '10:00:00', '11:00:00', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [finGroup.body.id, finSubject.body.id],
+    ) as { insertId: number };
+
+    await request(server).get('/api/v1/reports/schedules').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.meta.per_page).toBe(10);
+        expect(body.totals.count).toBeGreaterThanOrEqual(1);
+      });
+
+    await request(server).get('/api/v1/reports/schedules')
+      .query({ academic_year_id: finYear.body.id, group_id: finGroup.body.id })
+      .set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.totals.count).toBeGreaterThanOrEqual(1);
+        expect(body.data.some((row: { id: string }) => row.id === String(schedRow.insertId))).toBe(true);
+      });
+
+    await request(server).get('/api/v1/reports/schedules')
+      .query({ academic_year_id: finYear.body.id })
+      .set(teacher)
+      .expect(403);
+
+    await request(server).get('/api/v1/reports/schedules').expect(401);
+
+    await source.query(`DELETE FROM group_schedules WHERE id = ?`, [schedRow.insertId]);
+
     await request(server).delete(`/api/v1/groups/student-groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/groups/groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/people/teachers/${finTeacher.body.id}`).set(admin).expect(204);
@@ -2751,8 +2850,10 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (290,'financials.expenses',NULL,'Expenses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (300,'reports.students-payments',1,'Students payments report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (301,'reports.attendance-absence',1,'Attendance absence report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (302,'reports.students-grades',1,'Students grades report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1)`);
+    (302,'reports.students-grades',1,'Students grades report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (303,'reports.daily-follow-up',1,'Daily follow-up report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (304,'reports.schedules',1,'Schedules report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2869,7 +2970,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (293,290,31,'financials.expenses:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (300,300,10,'reports.students-payments:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (301,301,10,'reports.attendance-absence:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (302,302,10,'reports.students-grades:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (302,302,10,'reports.students-grades:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (303,303,10,'reports.daily-follow-up:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (304,304,10,'reports.schedules:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
