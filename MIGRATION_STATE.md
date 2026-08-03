@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.1 Homework Statuses Nest CRUD slice landed; continue remaining Phase 7.1 reference-data entities.
+Phase: 7.1 Payment Statuses Nest CRUD slice landed; continue remaining Phase 7.1 reference-data entities.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -46,5 +46,7 @@ Phase 7.1 Classrooms: Nest `settings/classrooms` CRUD + change-active against le
 Phase 7.1 Behaviors: Nest `settings/behaviors` CRUD + change-active against legacy `student_behaviors` / `student_behavior_translations`, same settings gate and cell pattern (`settings.behaviors:{view,create,update,delete}`). Soft deletes; default locale `ar`; unique name on translations and unique `color` mirror Laravel. Disposable E2E extended beside classrooms. No new Nest schema migration.
 
 Phase 7.1 Homework Statuses: Nest `settings/homework-statuses` CRUD + change-active against legacy `homework_statuses` / `homework_status_translations`, same settings gate and cell pattern (`settings.homework-statuses:{view,create,update,delete}`). Soft deletes; default locale `ar`; unique name on translations and unique `color` mirror Laravel. Disposable E2E extended beside behaviors. No new Nest schema migration.
+
+Phase 7.1 Payment Statuses: Nest `settings/payment-statuses` CRUD + change-active against legacy `payment_statuses` / `payment_status_translations`, same settings gate and cell pattern (`settings.payment-statuses:{view,create,update,delete}`). Soft deletes; default locale `ar`; unique name on translations and unique `color` mirror Laravel. Disposable E2E extended beside homework statuses. No new Nest schema migration.
 
 Next: continue Phase 7.1 reference data (grades, …) as vertical slices with the same pattern. Do not apply authz schema to shared/source/staging/production.

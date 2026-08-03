@@ -723,6 +723,29 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       .expect(200);
     await request(server).delete(`/api/v1/settings/homework-statuses/${createdHomeworkStatus.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/settings/homework-statuses').set(teacher).expect(403);
+
+    const paymentStatusStamp = Date.now();
+    const createdPaymentStatus = await request(server).post('/api/v1/settings/payment-statuses').set(admin)
+      .send({ name: `Nest Payment Status ${paymentStatusStamp}`, color: `#${paymentStatusStamp.toString(16).slice(-6).padStart(6, '0')}` })
+      .expect(201);
+    expect(createdPaymentStatus.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdPaymentStatus.body.active).toBe(true);
+    expect(createdPaymentStatus.body.color).toMatch(/^#[0-9a-f]{6}$/);
+    await request(server).get('/api/v1/settings/payment-statuses').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdPaymentStatus.body.id)).toBe(true));
+    await request(server).post('/api/v1/settings/payment-statuses/change-active').set(admin)
+      .send({ id: createdPaymentStatus.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).put(`/api/v1/settings/payment-statuses/${createdPaymentStatus.body.id}`).set(admin)
+      .send({
+        locale: 'ar',
+        name: `Nest Payment Status Updated ${paymentStatusStamp}`,
+        color: `#${(paymentStatusStamp + 1).toString(16).slice(-6).padStart(6, '0')}`,
+      })
+      .expect(200);
+    await request(server).delete(`/api/v1/settings/payment-statuses/${createdPaymentStatus.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/settings/payment-statuses').set(teacher).expect(403);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -949,8 +972,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (70,'settings.subjects',NULL,'Subjects','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (80,'settings.classrooms',NULL,'Classrooms','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (90,'settings.behaviors',NULL,'Behaviors','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (100,'settings.homework-statuses',NULL,'Homework Statuses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0)`);
+    (100,'settings.homework-statuses',NULL,'Homework Statuses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (110,'settings.payment-statuses',NULL,'Payment Statuses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -988,7 +1012,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (100,100,10,'settings.homework-statuses:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (101,100,30,'settings.homework-statuses:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (102,100,2,'settings.homework-statuses:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (103,100,31,'settings.homework-statuses:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (103,100,31,'settings.homework-statuses:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (110,110,10,'settings.payment-statuses:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (111,110,30,'settings.payment-statuses:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (112,110,2,'settings.payment-statuses:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (113,110,31,'settings.payment-statuses:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1021,7 +1049,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,100,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,101,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,102,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,103,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,103,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,110,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,111,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,112,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,113,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
