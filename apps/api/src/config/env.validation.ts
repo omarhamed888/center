@@ -22,6 +22,7 @@ const schema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
   NEST_API_PORT: Joi.number().port().default(3001),
   NEST_DB_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  NEST_RUNTIME_AUTHORIZATION_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_DB_HOST: Joi.string().hostname().default('127.0.0.1'),
   NEST_DB_PORT: Joi.number().port().default(3306),
   NEST_DB_DATABASE: Joi.string().max(128).default('courses_nestjs_dev'),
@@ -42,6 +43,9 @@ export function validateEnvironment(input: Record<string, unknown>): Record<stri
     const required = ['NEST_DB_HOST', 'NEST_DB_PORT', 'NEST_DB_DATABASE', 'NEST_DB_USERNAME', 'NEST_DB_PASSWORD', 'NEST_DB_SSL'];
     const missing = required.filter((key) => input[key] === undefined || placeholderValues.has(String(value[key]).trim().toLowerCase()));
     if (missing.length) throw new Error(`NEST_DB_ENABLED=true requires explicit non-placeholder settings: ${missing.join(', ')}`);
+  }
+  if (value.NEST_RUNTIME_AUTHORIZATION_ENABLED && !value.NEST_DB_ENABLED) {
+    throw new Error('NEST_RUNTIME_AUTHORIZATION_ENABLED=true requires NEST_DB_ENABLED=true.');
   }
 
   parseCorsOrigins(String(value.NEST_CORS_ORIGINS));

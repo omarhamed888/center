@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 5A authorization kernel complete and internal-only; Phase 5B runtime integration not started.
+Phase: 5A authorization kernel approved; bounded Phase 5B track-financials runtime slice implemented and awaiting final Sol review.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -27,4 +27,6 @@ Phase 5A formal re-review remediation: role-decision exposure now includes every
 
 Phase 5A migrations remain hard-locked to `127.0.0.1:33307/courses_nestjs_authz_e2e`, require independent run/revert/drop acknowledgements, use `nest_authz_migrations`, and never target `courses_nestjs_dev`. Disposable MySQL 8.4 E2E independently verified the exact `courses-nestjs-dev-db` binding, cloned the 73-table legacy surface, applied Phase 4 separately, exercised Phase 5A up/down/up and a true schema drop, validated concurrency/rollback/invariants, and proved the shared schema's deterministic information-schema fingerprint unchanged.
 
-Next: Phase 5B may integrate the kernel into runtime guards/controllers only after separate explicit approval and a real catalog review/apply plan. Do not apply the catalog or authorization schema to the shared, source, or production database during Phase 5A.
+Phase 5B candidate slice: the existing admin/teacher/student `track-financials` GET routes keep their URI/name/action and legacy Spatie behavior. A separate default-off switch enables one fixed Nest check for `reports.track-financials:view`; the bearer session is the only principal source, the request cannot carry an identity, authoritative denies are exact, and transport/storage/protocol faults fail closed without fallback. The disposable suite validates the catalog fixture, real sessions for all three principal types, poison-provenance independence, allow/deny/spoof/storage cases, schema drop, and the unchanged shared fingerprint. Wider runtime authorization, mutation routes, administration APIs/UI, catalog apply, and backfill remain unapproved.
+
+Next: obtain Sol Extra-High GO for the bounded Phase 5B slice. Do not expand runtime coverage or apply the catalog/authorization schema to a shared, source, staging, or production database before the next explicit gate.

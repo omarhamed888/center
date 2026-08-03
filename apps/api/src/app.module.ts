@@ -8,6 +8,7 @@ import { HealthModule } from './health/health.module';
 import { StructuredLogger } from './observability/structured-logger.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { AuthModule } from './auth/auth.module';
+import { AuthorizationModule } from './authorization/authorization.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -21,6 +22,10 @@ loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
     }),
     DatabaseModule.register(process.env.NEST_DB_ENABLED === 'true'),
     AuthModule.register(process.env.NEST_DB_ENABLED === 'true'),
+    AuthorizationModule.register(
+      process.env.NEST_DB_ENABLED === 'true'
+        && process.env.NEST_RUNTIME_AUTHORIZATION_ENABLED === 'true',
+    ),
     HealthModule,
   ],
   providers: [StructuredLogger],

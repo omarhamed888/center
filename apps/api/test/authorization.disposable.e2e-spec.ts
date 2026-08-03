@@ -1,8 +1,11 @@
 import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createConnection, type Connection } from 'mysql2/promise';
 import { DataSource } from 'typeorm';
+import * as request from 'supertest';
+import { AuthorizationCatalogManifest, validateAuthorizationCatalog } from '../src/authorization/catalog/authorization-catalog';
 import { AuthorizationAuditWriter } from '../src/authorization/audit/authorization-audit.writer';
 import { resolveAuthorization } from '../src/authorization/domain/authorization-resolver';
 import {
@@ -29,6 +32,7 @@ type Raw = Record<string, unknown>;
 describeDisposable('authorization kernel disposable-schema E2E', () => {
   let root: Connection;
   let source: DataSource;
+  let app: INestApplication | undefined;
   let sharedFingerprintBefore: string;
   let sharedTablesBefore: string[];
   let dropped = false;
@@ -59,9 +63,20 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await source.initialize();
     await source.runMigrations({ transaction: 'all' });
     await seedSyntheticAuthorizationCatalog(source);
+    await seedRuntimeAuthorizationFixture(source);
+    Object.assign(process.env, {
+      NEST_DB_HOST: host, NEST_DB_PORT: String(port), NEST_DB_DATABASE: schema,
+      NEST_DB_USERNAME: 'root', NEST_DB_PASSWORD: password, NEST_DB_SSL: 'false',
+      NEST_DB_ENABLED: 'true', NEST_RUNTIME_AUTHORIZATION_ENABLED: 'true',
+      NEST_CORS_ORIGINS: 'http://localhost:8000',
+    });
+    const { createApplication } = await import('../src/main');
+    app = await createApplication();
+    await app.init();
   }, 120_000);
 
   afterAll(async () => {
+    await app?.close();
     if (source?.isInitialized) await source.destroy();
     if (root) {
       try {
@@ -425,7 +440,72 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(await scalar(source, 'SELECT effect value FROM authz_role_decisions WHERE role_id = 3 AND resource_action_id = 4')).toBe('allow');
   });
 
+  it('runs the fixed runtime check through real bearer sessions for all principal types and ignores poison provenance', async () => {
+    if (!app) throw new Error('Runtime authorization application was not initialized.');
+    const server = app.getHttpServer();
+    const principals = [
+      { type: 'admin', id: '1', identifier: 'runtime-admin' },
+      { type: 'teacher', id: '11', identifier: 'runtime-teacher' },
+      { type: 'student', id: '1', identifier: 'runtime-student' },
+    ] as const;
+    const tokens = new Map<string, string>();
+
+    for (const principal of principals) {
+      const fixtureSnapshot = await new AuthorizationSnapshotRepository(source)
+        .load(principal.type, principal.id, 'reports.track-financials', 'view');
+      const fixtureDecision = fixtureSnapshot === null ? null : resolveAuthorization(fixtureSnapshot);
+      if (fixtureDecision?.allowed !== true) {
+        throw new Error(`Runtime ${principal.type} fixture denied: ${fixtureDecision?.reason ?? 'invalid_snapshot'}`);
+      }
+      const login = await request(server).post('/api/v1/auth/login')
+        .send({ identifier: principal.identifier, password: 'nest-php-laravel-fixture', remember: false })
+        .expect(201);
+      expect(login.body.principal).toEqual({ type: principal.type, id: principal.id });
+      tokens.set(principal.type, String(login.body.token));
+      await request(server).post('/api/v1/authorization/check')
+        .set({ Authorization: `Bearer ${login.body.token}` })
+        .send({ resourceKey: 'reports.track-financials', actionKey: 'view' })
+        .expect(200)
+        .expect({ allowed: true });
+    }
+
+    expect(Number(await scalar(source, `SELECT COUNT(*) value FROM authz_legacy_permission_maps
+      WHERE manifest_version = 'runtime.test.v1' AND resource_action_id <> 11`))).toBe(3);
+    for (const principal of principals) {
+      await source.query(`INSERT INTO authz_principal_exceptions
+        (principal_type,principal_id,resource_action_id,effect,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at,updated_at)
+        VALUES (?,?,11,'deny','2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`, [principal.type, principal.id]);
+      await request(server).post('/api/v1/authorization/check')
+        .set({ Authorization: `Bearer ${tokens.get(principal.type)}` })
+        .send({ resourceKey: 'reports.track-financials', actionKey: 'view' })
+        .expect(403)
+        .expect({ allowed: false });
+      await source.query(`UPDATE authz_principal_exceptions SET revoked_at = UTC_TIMESTAMP(3), revoke_reason = 'runtime_test_cleanup'
+        WHERE principal_type = ? AND principal_id = ? AND resource_action_id = 11 AND revoked_at IS NULL`, [principal.type, principal.id]);
+    }
+
+    await request(server).post('/api/v1/authorization/check')
+      .set({ Authorization: `Bearer ${tokens.get('admin')}` })
+      .send({ resourceKey: 'reports.track-financials', actionKey: 'view', principalId: '999' })
+      .expect(400);
+    await request(server).post('/api/v1/authorization/check')
+      .send({ resourceKey: 'reports.track-financials', actionKey: 'view' })
+      .expect(401);
+
+    await source.query('RENAME TABLE authz_resources TO authz_resources_runtime_unavailable');
+    try {
+      await request(server).post('/api/v1/authorization/check')
+        .set({ Authorization: `Bearer ${tokens.get('admin')}` })
+        .send({ resourceKey: 'reports.track-financials', actionKey: 'view' })
+        .expect(503);
+    } finally {
+      await source.query('RENAME TABLE authz_resources_runtime_unavailable TO authz_resources');
+    }
+  }, 120_000);
+
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
+    await app?.close();
+    app = undefined;
     const legacyBefore = await legacySurface(source);
     await source.undoLastMigration({ transaction: 'all' });
     const [remainingAuthz] = await root.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = ? AND table_name LIKE 'authz\\_%'`, [schema]);
@@ -520,6 +600,85 @@ async function seedSyntheticAuthorizationCatalog(source: DataSource): Promise<vo
     (2,2,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (3,3,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(3,5,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_assignment_scope_values VALUES (3,1,'7'),(4,1,'8')`);
+}
+
+async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void> {
+  const manifest: AuthorizationCatalogManifest = {
+    version: 'runtime.test.v1',
+    resources: [
+      { key: 'root', parentKey: null, displayName: 'Root' },
+      { key: 'reports.track-financials', parentKey: 'root', displayName: 'Track financials report' },
+    ],
+    actions: [{ key: 'view', displayName: 'View' }],
+    scopes: [],
+    cells: [
+      { resourceKey: 'root', actionKey: 'view', permissionKey: 'root:view', requiredScopeKeys: [] },
+      { resourceKey: 'reports.track-financials', actionKey: 'view', permissionKey: 'reports.track-financials:view', requiredScopeKeys: [] },
+    ],
+    roles: [
+      { key: 'admin.super', displayName: 'Super', principalType: 'admin', kind: 'job_title_primary', protected: true,
+        superAdministrator: true, decisions: [{ resourceKey: 'root', actionKey: 'view', effect: 'allow' }] },
+      { key: 'teacher.reader', displayName: 'Teacher viewer', principalType: 'teacher', kind: 'additional', protected: false,
+        superAdministrator: false, decisions: [{ resourceKey: 'reports.track-financials', actionKey: 'view', effect: 'allow' }] },
+      { key: 'student.runtime-viewer', displayName: 'Student viewer', principalType: 'student', kind: 'job_title_primary', protected: false,
+        superAdministrator: false, decisions: [{ resourceKey: 'reports.track-financials', actionKey: 'view', effect: 'allow' }] },
+    ],
+    jobTitles: [
+      { key: 'admin.super', displayName: 'Super', principalType: 'admin', primaryRoleKey: 'admin.super', protected: true },
+      { key: 'student.runtime-viewer', displayName: 'Student viewer', principalType: 'student', primaryRoleKey: 'student.runtime-viewer', protected: false },
+    ],
+    legacyGuardPrincipalTypes: [
+      { guardName: 'admin', principalType: 'admin' },
+      { guardName: 'teacher', principalType: 'teacher' },
+      { guardName: 'student', principalType: 'student' },
+    ],
+    legacyRoleMappings: [],
+    legacyPermissionMappings: [
+      { guardName: 'admin', legacyPermissionId: '700', legacyPermissionName: 'View Track Financials Report', permissionKey: 'reports.track-financials:view' },
+      { guardName: 'teacher', legacyPermissionId: '701', legacyPermissionName: 'View Track Financials Report', permissionKey: 'reports.track-financials:view' },
+      { guardName: 'student', legacyPermissionId: '702', legacyPermissionName: 'View Track Financials Report', permissionKey: 'reports.track-financials:view' },
+    ],
+    explicitSuperLegacyRoles: [],
+    bootstrapSuperAdministrator: { principalType: 'admin', principalId: '1', jobTitleKey: 'admin.super' },
+  };
+  expect(validateAuthorizationCatalog(manifest)).toEqual([]);
+
+  const passwordHash = '$2y$12$FiRUwi1V2QGBqJk0VE7Y1ugCB6exFb4rj7AQxdUg8jVpf0BV5PLbi';
+  await source.query(`INSERT INTO admins (id,name,code,user_name,password,active) VALUES (1,'Runtime Admin','runtime-admin','runtime-admin',?,1)`, [passwordHash]);
+  await source.query(`INSERT INTO teachers (id,name,code,user_name,password,active) VALUES (11,'Runtime Teacher','runtime-teacher','runtime-teacher',?,1)`, [passwordHash]);
+  await source.query(`INSERT INTO students (id,name,code,user_name,password,active) VALUES (1,'Runtime Student','runtime-student','runtime-student',?,1)`, [passwordHash]);
+  await source.query(`INSERT INTO authz_resources
+    (id,resource_key,parent_resource_id,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
+    (10,'reports.track-financials',1,'Track financials report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (10,10,0),(1,10,1)`);
+  await source.query(`INSERT INTO authz_actions
+    (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
+    (10,'view','View','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_actions
+    (id,resource_id,action_id,permission_key,status,row_version,created_at,updated_at) VALUES
+    (10,1,10,'root:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (11,10,10,'reports.track-financials:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_roles
+    (id,role_key,principal_type,display_name,role_kind,status,valid_from,expires_at,is_super_administrator,is_protected,row_version,created_at,updated_at) VALUES
+    (10,'student.runtime-viewer','student','Student viewer','job_title_primary','active','2020-01-01',NULL,0,0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_job_titles
+    (id,job_title_key,principal_type,display_name,primary_role_id,status,is_protected,row_version,created_at,updated_at) VALUES
+    (10,'student.runtime-viewer','student','Student viewer',10,'active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_principals
+    (principal_type,principal_id,primary_job_title_id,authorization_status,is_protected,authorization_version,row_version,created_at,updated_at) VALUES
+    ('student',1,10,'active',0,1,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_principal_role_assignments
+    (id,principal_type,principal_id,role_id,assignment_kind,job_title_id,valid_from,expires_at,revoked_at,revoke_reason,row_version,created_at) VALUES
+    (10,'student',1,10,'primary',10,'2020-01-01',NULL,NULL,NULL,1,UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
+    (1,10,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (3,11,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (10,11,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_legacy_permission_maps
+    (legacy_guard_name,legacy_permission_id,legacy_permission_name,resource_action_id,source_fingerprint,manifest_version,mapped_at) VALUES
+    ('admin',700,'View Track Financials Report',3,UNHEX(SHA2('poison-admin',256)),'runtime.test.v1',UTC_TIMESTAMP(3)),
+    ('teacher',701,'View Track Financials Report',3,UNHEX(SHA2('poison-teacher',256)),'runtime.test.v1',UTC_TIMESTAMP(3)),
+    ('student',702,'View Track Financials Report',3,UNHEX(SHA2('poison-student',256)),'runtime.test.v1',UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(

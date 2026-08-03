@@ -2,7 +2,16 @@ import { parseCorsOrigins, validateEnvironment } from './env.validation';
 
 describe('environment validation', () => {
   it('accepts explicit safe defaults while database connectivity is disabled', () => {
-    expect(validateEnvironment({ NEST_DB_ENABLED: 'false' }).NEST_DB_ENABLED).toBe(false);
+    const value = validateEnvironment({ NEST_DB_ENABLED: 'false' });
+    expect(value.NEST_DB_ENABLED).toBe(false);
+    expect(value.NEST_RUNTIME_AUTHORIZATION_ENABLED).toBe(false);
+  });
+
+  it('rejects runtime authorization unless database connectivity is explicitly enabled', () => {
+    expect(() => validateEnvironment({
+      NEST_DB_ENABLED: 'false',
+      NEST_RUNTIME_AUTHORIZATION_ENABLED: 'true',
+    })).toThrow('requires NEST_DB_ENABLED=true');
   });
 
   it('rejects enabled database defaults and placeholder credentials', () => {
@@ -10,8 +19,9 @@ describe('environment validation', () => {
   });
 
   it('accepts an enabled database only with explicit settings', () => {
-    const value = validateEnvironment({ NEST_DB_ENABLED: 'true', NEST_DB_HOST: 'db.internal', NEST_DB_PORT: '3306', NEST_DB_DATABASE: 'courses_stage', NEST_DB_USERNAME: 'nest_runtime', NEST_DB_PASSWORD: 'long-local-secret', NEST_DB_SSL: 'true' });
+    const value = validateEnvironment({ NEST_DB_ENABLED: 'true', NEST_RUNTIME_AUTHORIZATION_ENABLED: 'true', NEST_DB_HOST: 'db.internal', NEST_DB_PORT: '3306', NEST_DB_DATABASE: 'courses_stage', NEST_DB_USERNAME: 'nest_runtime', NEST_DB_PASSWORD: 'long-local-secret', NEST_DB_SSL: 'true' });
     expect(value.NEST_DB_ENABLED).toBe(true);
+    expect(value.NEST_RUNTIME_AUTHORIZATION_ENABLED).toBe(true);
   });
 
   it('requires strict explicit HTTP(S) CORS origins', () => {

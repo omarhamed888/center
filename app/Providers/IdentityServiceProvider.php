@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Authorization\NestAuthorizationGateway;
+use App\Authorization\NestAuthorizationResponseDecoder;
 use App\Auth\NestSessionGuard;
 use App\Contracts\IdentityGateway;
 use App\Identity\IdentityConfiguration;
@@ -36,6 +38,16 @@ final class IdentityServiceProvider extends ServiceProvider
 
         $this->app->singleton(LocalIdentityProfileResolver::class);
         $this->app->singleton(NestResponseDecoder::class);
+        $this->app->singleton(NestAuthorizationResponseDecoder::class);
+        if ($mode === IdentityMode::Nest && config('identity.nest.runtime_authorization_enabled') === true) {
+            $this->app->singleton(NestAuthorizationGateway::class, fn ($app) => new NestAuthorizationGateway(
+                $app->make(NestTokenStore::class),
+                $app->make(NestAuthorizationResponseDecoder::class),
+                $baseUrl,
+                $connectTimeout,
+                $requestTimeout,
+            ));
+        }
         $this->app->bind(IdentityGateway::class, function ($app) use ($mode, $baseUrl, $connectTimeout, $requestTimeout) {
             if ($mode === IdentityMode::Legacy) {
                 return $app->make(LegacyIdentityGateway::class);

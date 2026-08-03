@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
             'auth' => \App\Http\Middleware\Authenticate::class,
             'identity.password.confirm' => \App\Http\Middleware\IdentityPasswordConfirmationMiddleware::class,
+            'authorization.track-financials' => \App\Http\Middleware\TrackFinancialsAuthorizationMiddleware::class,
             'LocaleMiddleware' => \App\Http\Middleware\LocaleMiddleware::class,
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,

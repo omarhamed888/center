@@ -12,9 +12,11 @@ export class AuthModule {
   static register(enabled: boolean): DynamicModule {
     return {
       module: AuthModule,
+      global: true,
       imports: enabled ? [TypeOrmModule.forFeature([AuthSessionEntity]), IdentityPersistenceModule.register(true)] : [],
       controllers: enabled ? [AuthController] : [],
       providers: enabled ? [AuthService, AuthSessionGuard, { provide: AUTH_RATE_LIMITER, useClass: MySqlAuthRateLimitAdapter }] : [],
+      exports: enabled ? [AuthService, AuthSessionGuard] : [],
     };
   }
 }

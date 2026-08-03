@@ -39,7 +39,6 @@ class ReportsController extends Controller implements HasMiddleware
             new Middleware('permission:View Teachers Report', only: ['teachersReport']),
             new Middleware('permission:View Schedules Report', only: ['schedules']),
             new Middleware('permission:View Statistics Report', only: ['statistics']),
-            new Middleware('permission:View Track Financials Report', only: ['trackFinancials']),
             new Middleware('permission:View Full Report', only: ['detailesStudentReport', 'exportFullStudentReportPdf']),
             new Middleware('permission:View Monthly Student Report', only: ['monthlyStudentReport']),
         ];

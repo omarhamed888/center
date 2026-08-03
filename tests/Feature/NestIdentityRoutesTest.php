@@ -1,7 +1,11 @@
 <?php
 
+use App\Authorization\NestAuthorizationGateway;
+use App\Authorization\NestAuthorizationResponseDecoder;
 use App\Identity\IdentityType;
 use App\Identity\NestTokenStore;
+use App\Models\Student;
+use App\Models\Teacher;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -319,6 +323,82 @@ it('preserves real Spatie permission middleware allow and deny behavior', functi
 })->with([
     'allowed' => true,
     'denied' => false,
+]);
+
+it('keeps the track-financials rollback path on real Spatie with no authorization call', function (IdentityType $type, string $modelClass, bool $allowed) {
+    routedInsertProfile($type);
+    config(['identity.nest.runtime_authorization_enabled' => false]);
+    DB::table('permissions')->insert([
+        'id' => 1,
+        'name' => 'View Track Financials Report',
+        'guard_name' => $type->value,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    if ($allowed) {
+        DB::table('model_has_permissions')->insert([
+            'permission_id' => 1,
+            'model_type' => $modelClass,
+            'model_id' => 1,
+        ]);
+    }
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    Route::middleware(['web', 'auth:'.$type->value, 'authorization.track-financials'])
+        ->get('/_authorization/legacy/'.$type->value, fn () => response()->json(['allowed' => true]));
+    Http::fakeSequence()->push(routedMePayload($type), 200, ['Content-Type' => 'application/json']);
+
+    $response = $this->withSession([NestTokenStore::SESSION_KEY => routedCiphertext()])
+        ->getJson('/_authorization/legacy/'.$type->value);
+
+    $allowed
+        ? $response->assertOk()->assertExactJson(['allowed' => true])
+        : $response->assertForbidden();
+    Http::assertSentCount(1);
+    Http::assertNotSent(fn ($sent) => str_ends_with($sent->url(), '/authorization/check'));
+})->with([
+    'admin allowed' => [IdentityType::Admin, Admin::class, true],
+    'admin denied' => [IdentityType::Admin, Admin::class, false],
+    'teacher allowed' => [IdentityType::Teacher, Teacher::class, true],
+    'teacher denied' => [IdentityType::Teacher, Teacher::class, false],
+    'student allowed' => [IdentityType::Student, Student::class, true],
+    'student denied' => [IdentityType::Student, Student::class, false],
+]);
+
+it('uses Nest as the sole track-financials authority for every principal type', function (IdentityType $type, bool $allowed) {
+    routedInsertProfile($type);
+    config(['identity.nest.runtime_authorization_enabled' => true]);
+    app()->singleton(NestAuthorizationGateway::class, fn () => new NestAuthorizationGateway(
+        new NestTokenStore(app(Encrypter::class)),
+        new NestAuthorizationResponseDecoder,
+        ROUTED_IDENTITY_BASE_URL,
+        500,
+        2000,
+    ));
+    Route::middleware(['web', 'auth:'.$type->value, 'authorization.track-financials'])
+        ->get('/_authorization/nest/'.$type->value, fn () => response()->json(['controller' => true]));
+    Http::fakeSequence()
+        ->push(routedMePayload($type), 200, ['Content-Type' => 'application/json'])
+        ->push(['allowed' => $allowed], $allowed ? 200 : 403, ['Content-Type' => 'application/json']);
+
+    $response = $this->withSession([NestTokenStore::SESSION_KEY => routedCiphertext()])
+        ->getJson('/_authorization/nest/'.$type->value);
+
+    $allowed
+        ? $response->assertOk()->assertExactJson(['controller' => true])
+        : $response->assertForbidden();
+    Http::assertSentCount(2);
+    Http::assertSent(fn ($sent) => str_ends_with($sent->url(), '/authorization/check')
+        && $sent->data() === [
+            'resourceKey' => 'reports.track-financials',
+            'actionKey' => 'view',
+        ]);
+})->with([
+    'admin allowed' => [IdentityType::Admin, true],
+    'admin denied' => [IdentityType::Admin, false],
+    'teacher allowed' => [IdentityType::Teacher, true],
+    'teacher denied' => [IdentityType::Teacher, false],
+    'student allowed' => [IdentityType::Student, true],
+    'student denied' => [IdentityType::Student, false],
 ]);
 
 it('logs out through the real unguarded role route without resolving me', function (IdentityType $type, int $status) {
