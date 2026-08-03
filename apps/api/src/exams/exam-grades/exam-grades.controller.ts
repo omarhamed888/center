@@ -1,8 +1,10 @@
 import {
   BadRequestException,
   Controller,
+  Delete,
   Get,
   Header,
+  HttpCode,
   Param,
   Post,
   Put,
@@ -71,5 +73,13 @@ export class ExamGradesController {
   @AuthorizationCell('exams.exam-grades', 'update')
   upsert(@Param() params: ExamGradeTestIdParamDto, @Body() body: UpsertExamGradesDto) {
     return this.examGrades.upsert(params.testId, body);
+  }
+
+  /** Mirror Laravel Delete Exam Grades — hard-delete all rows for test_id. */
+  @Delete(':testId')
+  @HttpCode(204)
+  @AuthorizationCell('exams.exam-grades', 'delete')
+  async remove(@Param() params: ExamGradeTestIdParamDto): Promise<void> {
+    await this.examGrades.remove(params.testId);
   }
 }

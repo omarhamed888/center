@@ -371,6 +371,15 @@ export class ExamGradesService {
     }
   }
 
+  /** Mirror DBExamGradesRepository::delete('test_id', $id) — hard-delete all student grades for enrollment. */
+  async remove(testId: string): Promise<void> {
+    try {
+      await this.grades.delete({ testId });
+    } catch {
+      throw new ServiceUnavailableException('Exam grades service unavailable.');
+    }
+  }
+
   /**
    * Livewire ExamDetails + ExamGradesImport rules:
    * - missing attend defaults to true

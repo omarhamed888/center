@@ -43,6 +43,17 @@ describe('ExamGradesService helpers', () => {
   });
 });
 
+describe('ExamGradesService.remove', () => {
+  it('hard-deletes all grades for test_id', async () => {
+    const grades = { delete: jest.fn().mockResolvedValue(undefined) };
+    const service = Object.create(ExamGradesService.prototype) as ExamGradesService;
+    Object.assign(service, { grades });
+
+    await service.remove('99');
+    expect(grades.delete).toHaveBeenCalledWith({ testId: '99' });
+  });
+});
+
 describe('Exam grades xlsx fixture parse', () => {
   it('parses a GradesExcel-shaped workbook buffer', async () => {
     const buffer = await buildExamGradesXlsxFixture([

@@ -2051,6 +2051,10 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).put(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(teacher)
       .send({ scores: [{ student_id: examStudentAId, grade: 10, attend: true }] })
       .expect(403);
+    await request(server).delete(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(teacher).expect(403);
+    await request(server).delete(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/exams/exam-grades').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((row: { test_id: string }) => row.test_id === createdExam.body.id)).toBe(false));
 
     await request(server).delete(`/api/v1/exams/exam-enrollments/${createdExam.body.id}`).set(admin).expect(204);
     await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}`).set(admin).expect(404);
@@ -3382,6 +3386,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (243,240,31,'exams.exam-enrollments:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (250,250,10,'exams.exam-grades:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (251,250,2,'exams.exam-grades:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (252,250,31,'exams.exam-grades:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (260,260,10,'financials.student-transactions:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (261,260,30,'financials.student-transactions:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (262,260,2,'financials.student-transactions:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3504,6 +3509,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,243,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,250,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,251,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,252,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,260,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,261,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,262,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),

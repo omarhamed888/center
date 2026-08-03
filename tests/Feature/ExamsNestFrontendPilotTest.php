@@ -224,11 +224,18 @@ it('upserts exam grades and imports excel through Nest when exams runtime is ena
     $examRepo = bindExamLookups();
 
     Http::fake([
-        EXAMS_NEST_BASE.'/exams/exam-grades/1' => Http::response(
-            ['test_id' => '1', 'students' => []],
-            200,
-            ['Content-Type' => 'application/json; charset=utf-8'],
-        ),
+        EXAMS_NEST_BASE.'/exams/exam-grades/1' => Http::sequence()
+            ->push(
+                ['test_id' => '1', 'students' => []],
+                200,
+                ['Content-Type' => 'application/json; charset=utf-8'],
+            )
+            ->push(
+                ['test_id' => '1', 'students' => []],
+                200,
+                ['Content-Type' => 'application/json; charset=utf-8'],
+            )
+            ->push(null, 204),
         EXAMS_NEST_BASE.'/exams/exam-grades/import' => Http::response(
             ['imported' => 2, 'errors' => []],
             200,
@@ -275,4 +282,8 @@ it('upserts exam grades and imports excel through Nest when exams runtime is ena
 
     expect((new ExamEnrollmentController($examRepo))->uploadExamGrades($upload)->isRedirect())->toBeTrue();
     Http::assertSent(fn ($sent) => str_contains($sent->url(), '/exams/exam-grades/import'));
+
+    expect($controller->destroy(examsSessionRequest('DELETE', '/exam-grade/1'), '1')->isRedirect())->toBeTrue();
+    Http::assertSent(fn ($sent) => $sent->method() === 'DELETE'
+        && $sent->url() === EXAMS_NEST_BASE.'/exams/exam-grades/1');
 });

@@ -205,12 +205,19 @@ class ExamGradesController extends Controller implements HasMiddleware
         return redirect()->back();
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         try {
-            // Nest exam-grades delete deferred (Phase 7.4); keep Laravel destroy.
-            $this->examGradeRepository->delete('test_id', $id);
+            if ($this->nestExamsEnabled()) {
+                app(NestAdminApiClient::class)->delete($request, 'exams/exam-grades/'.$id);
+            } else {
+                $this->examGradeRepository->delete('test_id', $id);
+            }
             toastr()->success(__('Record successfully deleted.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
         }
