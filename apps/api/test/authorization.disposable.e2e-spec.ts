@@ -660,6 +660,23 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       .expect(200);
     await request(server).delete(`/api/v1/settings/subjects/${createdSubject.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/settings/subjects').set(teacher).expect(403);
+
+    const createdClassroom = await request(server).post('/api/v1/settings/classrooms').set(admin)
+      .send({ name: `Nest Classroom ${Date.now()}` })
+      .expect(201);
+    expect(createdClassroom.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdClassroom.body.active).toBe(true);
+    await request(server).get('/api/v1/settings/classrooms').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdClassroom.body.id)).toBe(true));
+    await request(server).post('/api/v1/settings/classrooms/change-active').set(admin)
+      .send({ id: createdClassroom.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).put(`/api/v1/settings/classrooms/${createdClassroom.body.id}`).set(admin)
+      .send({ locale: 'ar', name: `Nest Classroom Updated ${Date.now()}` })
+      .expect(200);
+    await request(server).delete(`/api/v1/settings/classrooms/${createdClassroom.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/settings/classrooms').set(teacher).expect(403);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -883,8 +900,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (40,'settings.types',NULL,'Types','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (50,'settings.academic-years',NULL,'Academic Years','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (60,'settings.study-classes',NULL,'Study Classes','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (70,'settings.subjects',NULL,'Subjects','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0)`);
+    (70,'settings.subjects',NULL,'Subjects','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (80,'settings.classrooms',NULL,'Classrooms','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -910,7 +928,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (70,70,10,'settings.subjects:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (71,70,30,'settings.subjects:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (72,70,2,'settings.subjects:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (73,70,31,'settings.subjects:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (73,70,31,'settings.subjects:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (80,80,10,'settings.classrooms:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (81,80,30,'settings.classrooms:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (82,80,2,'settings.classrooms:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (83,80,31,'settings.classrooms:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -931,7 +953,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,70,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,71,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,72,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,73,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,73,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,80,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,81,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,82,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,83,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(

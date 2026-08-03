@@ -10,6 +10,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { AuthModule } from './auth/auth.module';
 import { AuthorizationModule } from './authorization/authorization.module';
 import { AcademicYearsModule } from './settings/academic-years/academic-years.module';
+import { ClassroomsModule } from './settings/classrooms/classrooms.module';
 import { DepartmentsModule } from './settings/departments/departments.module';
 import { StudyClassesModule } from './settings/study-classes/study-classes.module';
 import { SubjectsModule } from './settings/subjects/subjects.module';
@@ -37,6 +38,7 @@ const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTING
     AcademicYearsModule.register(settingsEnabled),
     StudyClassesModule.register(settingsEnabled),
     SubjectsModule.register(settingsEnabled),
+    ClassroomsModule.register(settingsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
