@@ -2354,6 +2354,85 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       `/api/v1/financials/student-transactions/${finGroup.body.id}/${finStudentId}/${finYear.body.id}`,
     ).set(admin).expect(204);
 
+    // Phase 7.6 reports.attendance-absence: JSON dataset/totals + cell gate (PDF deferred)
+    // Spatie: View Student Attendance Report → reports.attendance-absence:view
+    const attSession = await source.query(
+      `INSERT INTO group_sessions
+        (group_id, teacher_id, subject_id, academic_year_id, session_date, created_at, updated_at)
+       VALUES (?, ?, ?, ?, '2096-08-15 10:30:00', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [finGroup.body.id, finTeacher.body.id, finSubject.body.id, finYear.body.id],
+    ) as { insertId: number };
+    const attSessionId = String(attSession.insertId);
+    const attPresent = await source.query(
+      `INSERT INTO student_attendances
+        (group_session_id, student_id, active, created_at, updated_at)
+       VALUES (?, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [attSessionId, finStudentId],
+    ) as { insertId: number };
+    const attAbsentStudent = await source.query(
+      `INSERT INTO students (name, code, user_name, password, active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [`Att Absent ${finStamp}`, `AA${finStamp}`, `aa_${finStamp}`, finPasswordHash],
+    ) as { insertId: number };
+    const attAbsentStudentId = String(attAbsentStudent.insertId);
+    const attAbsent = await source.query(
+      `INSERT INTO student_attendances
+        (group_session_id, student_id, active, created_at, updated_at)
+       VALUES (?, ?, 0, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [attSessionId, attAbsentStudentId],
+    ) as { insertId: number };
+
+    await request(server).get('/api/v1/reports/attendance-absence').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.meta.per_page).toBe(10);
+        expect(body.totals.count).toBeGreaterThanOrEqual(2);
+      });
+
+    await request(server).get('/api/v1/reports/attendance-absence')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        session_id: attSessionId,
+        month: '2096-08',
+        attendance_status: 'present',
+        student_ids: finStudentId,
+      })
+      .set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.totals.count).toBe(1);
+        expect(body.totals.present_count).toBe(1);
+        expect(body.totals.absent_count).toBe(0);
+        expect(body.data).toHaveLength(1);
+        expect(body.data[0].id).toBe(String(attPresent.insertId));
+        expect(body.data[0].attendance_status).toBe('present');
+        expect(body.data[0].session_date).toBe('2096-08-15 10:30');
+        expect(body.data[0].teacher_name).toBe(`Fin Teacher ${finStamp}`);
+      });
+
+    await request(server).get('/api/v1/reports/attendance-absence')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        attendance_status: 'absent',
+      })
+      .set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.data.some((row: { id: string }) => row.id === String(attAbsent.insertId))).toBe(true);
+      });
+
+    await request(server).get('/api/v1/reports/attendance-absence')
+      .query({ academic_year_id: finYear.body.id })
+      .set(teacher)
+      .expect(403);
+
+    await request(server).get('/api/v1/reports/attendance-absence').expect(401);
+
+    await source.query(`DELETE FROM student_attendances WHERE group_session_id = ?`, [attSessionId]);
+    await source.query(`DELETE FROM group_sessions WHERE id = ?`, [attSessionId]);
+    await source.query(`DELETE FROM students WHERE id = ?`, [attAbsentStudentId]);
+
     await request(server).delete(`/api/v1/groups/student-groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/groups/groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/people/teachers/${finTeacher.body.id}`).set(admin).expect(204);
@@ -2607,8 +2686,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (270,'financials.teacher-transactions',NULL,'Teacher Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (280,'financials.group-transactions',NULL,'Group Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (290,'financials.expenses',NULL,'Expenses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (300,'reports.students-payments',1,'Students payments report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1)`);
+    (300,'reports.students-payments',1,'Students payments report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (301,'reports.attendance-absence',1,'Attendance absence report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2723,7 +2803,8 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (291,290,30,'financials.expenses:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (292,290,2,'financials.expenses:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (293,290,31,'financials.expenses:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (300,300,10,'reports.students-payments:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (300,300,10,'reports.students-payments:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (301,301,10,'reports.attendance-absence:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),

@@ -36,6 +36,7 @@ import { ExpensesModule } from './financials/expenses/expenses.module';
 import { GroupTransactionsModule } from './financials/group-transactions/group-transactions.module';
 import { StudentTransactionsModule } from './financials/student-transactions/student-transactions.module';
 import { TeacherTransactionsModule } from './financials/teacher-transactions/teacher-transactions.module';
+import { AttendanceAbsenceModule } from './reports/attendance-absence/attendance-absence.module';
 import { StudentsPaymentsModule } from './reports/students-payments/students-payments.module';
 import { TrackFinancialsModule } from './reports/track-financials/track-financials.module';
 
@@ -90,6 +91,7 @@ const reportsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_REPORTS_
     ExpensesModule.register(financialsEnabled),
     TrackFinancialsModule.register(reportsEnabled),
     StudentsPaymentsModule.register(reportsEnabled),
+    AttendanceAbsenceModule.register(reportsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
