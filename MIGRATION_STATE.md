@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 5B bounded track-financials runtime authorization bridge gate-verified; awaiting Sol Extra-High GO before Phase 6.
+Phase: 5B bounded track-financials runtime authorization bridge closed with Sol Extra-High GO; Phase 6 not started.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -29,4 +29,4 @@ Phase 5A migrations remain hard-locked to `127.0.0.1:33307/courses_nestjs_authz_
 
 Phase 5B bounded slice: admin/teacher/student `track-financials` GET routes keep URI/name/action; middleware is now `authorization.track-financials`, which uses real Spatie when `API_MODE=legacy` or `NEST_RUNTIME_AUTHORIZATION_ENABLED=false`, and otherwise posts the server-session bearer to Nest `/api/v1/authorization/check` for the fixed `reports.track-financials:view` cell. Nest derives the principal only from the auth session, rejects caller-supplied identity fields, returns exact `{allowed:true|false}` with 200/403, and fails closed on storage/protocol faults. Laravel clears the local token only after an authoritative upstream 401. AuthModule export surface is limited to `AuthSessionGuard`. Gate rerun: Nest Jest 109/109, auth disposable E2E 5/5, authorization disposable E2E 15/15, focused Laravel 43/323, full Laravel Pest 77/519, Vite build green, runtime routes 816 with only the three track-financials middleware entries changed, parity 4/816 migrated, shared schema 73 tables unchanged. Wider runtime authorization, mutation routes, administration APIs/UI, catalog apply, and backfill remain unapproved.
 
-Next: obtain Sol Extra-High GO for Phase 5B, then open Phase 6 authorization APIs/UI only after that GO. Do not apply the catalog/authorization schema to a shared, source, staging, or production database before the next explicit gate.
+Next: open Phase 6 authorization APIs/UI under a Sol Extra-High design review before mutation endpoints. Do not apply the catalog/authorization schema to a shared, source, staging, or production database before the next explicit gate.
