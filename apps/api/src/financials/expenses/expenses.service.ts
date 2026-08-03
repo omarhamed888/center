@@ -1,0 +1,183 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { ExpenseTypeEntity } from '../../settings/expense-types/entities/expense-type.entity';
+import type { CreateExpenseDto, UpdateExpenseDto } from './dto/expense.dto';
+import { FinanceEntity } from './entities/finance.entity';
+
+const DEFAULT_LOCALE = 'ar';
+
+@Injectable()
+export class ExpensesService {
+  constructor(
+    @InjectRepository(FinanceEntity) private readonly finances: Repository<FinanceEntity>,
+    @InjectRepository(ExpenseTypeEntity)
+    private readonly expenseTypes: Repository<ExpenseTypeEntity>,
+  ) {}
+
+  async list(preferredLocale = DEFAULT_LOCALE) {
+    try {
+      const rows = await this.finances
+        .createQueryBuilder('finance')
+        .leftJoin(
+          'expenses_type_translations',
+          'ett',
+          'ett.expenses_type_id = finance.expenses_type_id AND ett.locale = :locale',
+          { locale: preferredLocale },
+        )
+        .select('finance.id', 'id')
+        .addSelect('finance.expenses_type_id', 'expenses_type_id')
+        .addSelect('finance.value', 'value')
+        .addSelect('finance.note', 'note')
+        .addSelect('finance.finance_date', 'finance_date')
+        .addSelect('ett.name', 'expenses_type_name')
+        .orderBy('finance.id', 'DESC')
+        .getRawMany<{
+          id: string;
+          expenses_type_id: string | null;
+          value: string | null;
+          note: string | null;
+          finance_date: string | Date | null;
+          expenses_type_name: string | null;
+        }>();
+
+      return rows.map((row) => this.mapRaw(row, preferredLocale));
+    } catch {
+      throw new ServiceUnavailableException('Expenses service unavailable.');
+    }
+  }
+
+  async show(id: string, preferredLocale = DEFAULT_LOCALE) {
+    try {
+      const finance = await this.finances.findOne({ where: { id } });
+      if (!finance) throw new NotFoundException('Not found.');
+      return this.mapEntity(finance, preferredLocale);
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new ServiceUnavailableException('Expenses service unavailable.');
+    }
+  }
+
+  async create(body: CreateExpenseDto) {
+    try {
+      await this.assertExpenseTypeExists(body.expenses_type_id);
+      const now = new Date();
+      const financeDate = body.finance_date && body.finance_date !== ''
+        ? body.finance_date
+        : this.todayDateString(now);
+      const saved = await this.finances.save({
+        expensesTypeId: body.expenses_type_id,
+        value: this.formatValue(body.value),
+        note: body.note ?? null,
+        financeDate,
+        createdAt: now,
+        updatedAt: now,
+      });
+      return this.mapEntity(saved);
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      throw new ServiceUnavailableException('Expenses service unavailable.');
+    }
+  }
+
+  async update(id: string, body: UpdateExpenseDto) {
+    try {
+      const finance = await this.finances.findOne({ where: { id } });
+      if (!finance) throw new NotFoundException('Not found.');
+      await this.assertExpenseTypeExists(body.expenses_type_id);
+      finance.expensesTypeId = body.expenses_type_id;
+      finance.value = this.formatValue(body.value);
+      finance.note = body.note ?? null;
+      if (body.finance_date !== undefined && body.finance_date !== null && body.finance_date !== '') {
+        finance.financeDate = body.finance_date;
+      }
+      finance.updatedAt = new Date();
+      const saved = await this.finances.save(finance);
+      return this.mapEntity(saved);
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
+      throw new ServiceUnavailableException('Expenses service unavailable.');
+    }
+  }
+
+  async remove(id: string) {
+    try {
+      const finance = await this.finances.findOne({ where: { id } });
+      if (!finance) throw new NotFoundException('Not found.');
+      await this.finances.softDelete({ id });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new ServiceUnavailableException('Expenses service unavailable.');
+    }
+  }
+
+  private async assertExpenseTypeExists(id: string) {
+    const expenseType = await this.expenseTypes.findOne({ where: { id } });
+    if (!expenseType) throw new BadRequestException('expenses_type_id is invalid.');
+  }
+
+  formatValue(value: number): string {
+    return Number(value).toFixed(2);
+  }
+
+  todayDateString(now = new Date()): string {
+    const year = now.getUTCFullYear();
+    const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(now.getUTCDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  private async mapEntity(finance: FinanceEntity, preferredLocale = DEFAULT_LOCALE) {
+    let expensesTypeName = '-';
+    if (finance.expensesTypeId) {
+      const rows = await this.finances.manager.query(
+        `SELECT name FROM expenses_type_translations
+         WHERE expenses_type_id = ? AND locale = ? LIMIT 1`,
+        [finance.expensesTypeId, preferredLocale],
+      ) as Array<{ name: string }>;
+      expensesTypeName = rows[0]?.name ?? '-';
+    }
+    return {
+      id: String(finance.id),
+      expenses_type_id: finance.expensesTypeId === null ? null : String(finance.expensesTypeId),
+      expenses_type_name: expensesTypeName,
+      value: finance.value === null ? null : Number(finance.value),
+      note: finance.note,
+      finance_date: this.normalizeDate(finance.financeDate),
+      locale: preferredLocale,
+    };
+  }
+
+  private mapRaw(
+    row: {
+      id: string;
+      expenses_type_id: string | null;
+      value: string | null;
+      note: string | null;
+      finance_date: string | Date | null;
+      expenses_type_name: string | null;
+    },
+    preferredLocale: string,
+  ) {
+    return {
+      id: String(row.id),
+      expenses_type_id: row.expenses_type_id === null ? null : String(row.expenses_type_id),
+      expenses_type_name: row.expenses_type_name ?? '-',
+      value: row.value === null ? null : Number(row.value),
+      note: row.note,
+      finance_date: this.normalizeDate(row.finance_date),
+      locale: preferredLocale,
+    };
+  }
+
+  private normalizeDate(value: string | Date | null): string | null {
+    if (value == null) return null;
+    if (typeof value === 'string') return value.slice(0, 10);
+    return this.todayDateString(value);
+  }
+}

@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.5 Financials Nest CRUD — student-transactions + teacher-transactions + group-transactions landed; Phase 7.4 Exams Nest CRUD — exam-enrollments + exam-grades student entry landed; Phase 7.3 Groups core HTTP landed (groups + student-groups + group-schedules + group-sessions/attendance/daily-follow-up).
+Phase: 7.5 Financials Nest CRUD — student/teacher/group transactions + expenses landed; Phase 7.4 Exams Nest CRUD — exam-enrollments + exam-grades student entry landed; Phase 7.3 Groups core HTTP landed (groups + student-groups + group-schedules + group-sessions/attendance/daily-follow-up).
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -93,6 +93,8 @@ Phase 7.5 Teacher Transactions: Nest `financials/teacher-transactions` CRUD agai
 
 Phase 7.5 Group Transactions: Nest `financials/group-transactions` CRUD against legacy `student_transactions` / `student_transaction_details` (same tables as student-transactions; resource keyed by header id), same `NEST_RUNTIME_FINANCIALS_ENABLED` gate. Cells `financials.group-transactions:{view,create,update,delete}` (Laravel controller reuses Student Transactions Spatie permissions — Nest uses dedicated group-transactions cells). SoftDeletes on both tables; delete soft-deletes details then header. Reuses student-transaction entities (no Nest schema migration). Mirrors `GroupTransactionRequest` + `DBGroupTransactionRepository`: upsert header by `(group_id, billing_month, academic_year_id)`; upsert detail by `(header, student_id)`; status `2` forces `discounted = amount - paid`; show/update reject when group missing (`can_manage`). PDF print deferred. Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
-Deferred from this Financials slice (still Laravel): `CreateStudentPayments` / payment generation commands (Phase 7.8), PDF receipts (`print` / `generateAndPrintPdf*`), expenses.
+Phase 7.5 Expenses: Nest `financials/expenses` CRUD against legacy `finances`, same `NEST_RUNTIME_FINANCIALS_ENABLED` gate. Cells `financials.expenses:{view,create,update,delete}` (Laravel View/Create/Edit/Delete Expenses; route slug `expences`). SoftDeletes; no change-active. New `FinanceEntity` mapping only (no Nest schema migration). Mirrors `ExpensesRequest` + `DBFinancesRepository`: `expenses_type_id` exists; `value` >= 0; optional `note` / `finance_date` (Y-m-d, defaults to today on create). OwenIt audit deferred. Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
-Next: remaining Phase 7.5 expenses, or Phase 7.4 notifications / import-export / exam binary, or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.
+Deferred from this Financials slice (still Laravel): `CreateStudentPayments` / payment generation commands (Phase 7.8), PDF receipts (`print` / `generateAndPrintPdf*`).
+
+Next: Phase 7.4 notifications / import-export / exam binary, or remaining Phase 7.2 profile slices, or Phase 7.6+ reports. Do not apply authz schema to shared/source/staging/production.

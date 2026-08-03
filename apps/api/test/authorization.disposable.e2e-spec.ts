@@ -2139,6 +2139,60 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).get(`/api/v1/financials/group-transactions/${createdGroupTx.body.id}`).set(admin).expect(404);
     await request(server).delete(`/api/v1/financials/group-transactions/${createdGroupTxDiscounted.body.id}`).set(admin).expect(204);
 
+    // Phase 7.5 financials.expenses: create/list/show/update/delete + teacher deny
+    const expenseType = await request(server).post('/api/v1/settings/expense-types').set(admin)
+      .send({ name: `Fin Expense Type ${finStamp}` })
+      .expect(201);
+    const createdExpense = await request(server).post('/api/v1/financials/expenses').set(admin)
+      .send({
+        expenses_type_id: expenseType.body.id,
+        value: 125.5,
+        note: 'Nest expense fixture',
+        finance_date: '2096-08-01',
+      })
+      .expect(201);
+    expect(createdExpense.body.expenses_type_id).toBe(expenseType.body.id);
+    expect(createdExpense.body.value).toBe(125.5);
+    expect(createdExpense.body.finance_date).toBe('2096-08-01');
+    expect(createdExpense.body.note).toBe('Nest expense fixture');
+
+    await request(server).get('/api/v1/financials/expenses').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.some((item: { id: string; value: number }) => (
+          item.id === createdExpense.body.id && item.value === 125.5
+        ))).toBe(true);
+      });
+
+    await request(server).get(`/api/v1/financials/expenses/${createdExpense.body.id}`).set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.expenses_type_name).toContain('Fin Expense Type');
+      });
+
+    await request(server).put(`/api/v1/financials/expenses/${createdExpense.body.id}`).set(admin)
+      .send({
+        expenses_type_id: expenseType.body.id,
+        value: 200,
+        note: 'Updated note',
+        finance_date: '2096-08-15',
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.value).toBe(200);
+        expect(body.note).toBe('Updated note');
+        expect(body.finance_date).toBe('2096-08-15');
+      });
+
+    await request(server).get('/api/v1/financials/expenses').set(teacher).expect(403);
+    await request(server).get(`/api/v1/financials/expenses/${createdExpense.body.id}`).set(teacher).expect(403);
+    await request(server).post('/api/v1/financials/expenses').set(teacher)
+      .send({ expenses_type_id: expenseType.body.id, value: 10 })
+      .expect(403);
+
+    await request(server).delete(`/api/v1/financials/expenses/${createdExpense.body.id}`).set(admin).expect(204);
+    await request(server).get(`/api/v1/financials/expenses/${createdExpense.body.id}`).set(admin).expect(404);
+    await request(server).delete(`/api/v1/settings/expense-types/${expenseType.body.id}`).set(admin).expect(204);
+
     await request(server).delete(`/api/v1/groups/student-groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/groups/groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/people/teachers/${finTeacher.body.id}`).set(admin).expect(204);
@@ -2390,8 +2444,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (250,'exams.exam-grades',NULL,'Exam Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (260,'financials.student-transactions',NULL,'Student Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (270,'financials.teacher-transactions',NULL,'Teacher Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (280,'financials.group-transactions',NULL,'Group Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0)`);
+    (280,'financials.group-transactions',NULL,'Group Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (290,'financials.expenses',NULL,'Expenses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2501,7 +2556,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (280,280,10,'financials.group-transactions:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (281,280,30,'financials.group-transactions:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (282,280,2,'financials.group-transactions:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (283,280,31,'financials.group-transactions:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (283,280,31,'financials.group-transactions:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (290,290,10,'financials.expenses:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (291,290,30,'financials.expenses:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (292,290,2,'financials.expenses:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (293,290,31,'financials.expenses:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2605,7 +2664,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,280,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,281,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,282,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,283,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,283,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,290,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,291,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,292,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,293,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
