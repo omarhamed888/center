@@ -72,6 +72,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       NEST_RUNTIME_GROUPS_ENABLED: 'true',
       NEST_RUNTIME_EXAMS_ENABLED: 'true',
       NEST_RUNTIME_FINANCIALS_ENABLED: 'true',
+      NEST_RUNTIME_REPORTS_ENABLED: 'true',
       NEST_CORS_ORIGINS: 'http://localhost:8000',
     });
     const { createApplication } = await import('../src/main');
@@ -2192,6 +2193,85 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/financials/expenses/${createdExpense.body.id}`).set(admin).expect(204);
     await request(server).get(`/api/v1/financials/expenses/${createdExpense.body.id}`).set(admin).expect(404);
     await request(server).delete(`/api/v1/settings/expense-types/${expenseType.body.id}`).set(admin).expect(204);
+
+    // Phase 7.6 reports.track-financials: JSON dataset/totals + cell gate (PDF deferred)
+    const reportExpenseType = await request(server).post('/api/v1/settings/expense-types').set(admin)
+      .send({ name: `Track Fin Report Type ${finStamp}` })
+      .expect(201);
+    const reportExpense = await request(server).post('/api/v1/financials/expenses').set(admin)
+      .send({
+        expenses_type_id: reportExpenseType.body.id,
+        value: 55,
+        note: 'Track financials report fixture',
+        finance_date: '2030-08-10',
+      })
+      .expect(201);
+    await source.query(
+      `INSERT INTO audits
+        (user_type, user_id, event, auditable_type, auditable_id, old_values, new_values, created_at, updated_at)
+       VALUES (?, ?, 'created', ?, ?, ?, ?, '2030-08-10 12:00:00', '2030-08-10 12:00:00')`,
+      [
+        'Modules\\AdminRoleAuthModule\\Models\\Admin',
+        1,
+        'App\\Models\\Finance',
+        reportExpense.body.id,
+        JSON.stringify({}),
+        JSON.stringify({
+          expenses_type_id: Number(reportExpenseType.body.id),
+          value: 55,
+          note: 'Track financials report fixture',
+        }),
+      ],
+    );
+
+    await request(server).get('/api/v1/reports/track-financials').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.data).toEqual([]);
+        expect(body.totals).toEqual({ count: 0 });
+        expect(body.meta.total).toBe(0);
+      });
+
+    await request(server).get('/api/v1/reports/track-financials')
+      .query({
+        start_date: '2030-08-01',
+        end_date: '2030-08-31',
+        auditable_type: 'App\\Models\\Finance',
+        event: 'created',
+        order_by: 'ASC',
+      })
+      .set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.totals.count).toBeGreaterThanOrEqual(1);
+        expect(body.meta.total).toBe(body.totals.count);
+        expect(body.types['App\\Models\\Finance']).toBe('Finances');
+        const row = body.data.find((item: { auditable_id: string }) => item.auditable_id === String(reportExpense.body.id));
+        expect(row).toBeDefined();
+        expect(row.event).toBe('created');
+        expect(row.admin_name).toBe('Runtime Admin');
+        expect(row.custom_name).toBe('-');
+        expect(row.replacable_fields).toEqual(['payment_status_id', 'expenses_type_id']);
+        expect(row.new_status).toContain('Track Fin Report Type');
+      });
+
+    await request(server).get('/api/v1/reports/track-financials')
+      .query({ start_date: '2030-08-31', end_date: '2030-08-01' })
+      .set(admin)
+      .expect(400);
+
+    // Teacher has Phase 5B reports.track-financials:view allow — business GET must succeed.
+    await request(server).get('/api/v1/reports/track-financials')
+      .query({ start_date: '2030-08-01', end_date: '2030-08-31' })
+      .set(teacher)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.totals.count).toBeGreaterThanOrEqual(1);
+      });
+
+    await request(server).get('/api/v1/reports/track-financials').expect(401);
+
+    await request(server).delete(`/api/v1/financials/expenses/${reportExpense.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/expense-types/${reportExpenseType.body.id}`).set(admin).expect(204);
 
     await request(server).delete(`/api/v1/groups/student-groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/groups/groups/${finGroup.body.id}`).set(admin).expect(204);

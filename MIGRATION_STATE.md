@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.5 Financials Nest CRUD — student/teacher/group transactions + expenses landed; Phase 7.4 Exams Nest CRUD — exam-enrollments + exam-grades student entry landed; Phase 7.3 Groups core HTTP landed (groups + student-groups + group-schedules + group-sessions/attendance/daily-follow-up).
+Phase: 7.6 Track Financials Nest report API landed; Phase 7.5 Financials Nest CRUD — student/teacher/group transactions + expenses landed; Phase 7.4 Exams Nest CRUD — exam-enrollments + exam-grades student entry landed; Phase 7.3 Groups core HTTP landed (groups + student-groups + group-schedules + group-sessions/attendance/daily-follow-up).
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -97,4 +97,6 @@ Phase 7.5 Expenses: Nest `financials/expenses` CRUD against legacy `finances`, s
 
 Deferred from this Financials slice (still Laravel): `CreateStudentPayments` / payment generation commands (Phase 7.8), PDF receipts (`print` / `generateAndPrintPdf*`).
 
-Next: Phase 7.4 notifications / import-export / exam binary, or remaining Phase 7.2 profile slices, or Phase 7.6+ reports. Do not apply authz schema to shared/source/staging/production.
+Phase 7.6 Track Financials report: Nest `GET reports/track-financials` against legacy OwenIt `audits` (+ CustomAudit-style appends), gated by `NEST_RUNTIME_REPORTS_ENABLED` (requires authz runtime; default false). Reuses existing cell `reports.track-financials:view` from Phase 5B (no new Nest schema migration / no new authz cell). JSON filterable dataset + pagination meta/`totals.count` mirroring Livewire `TrackFinancialsReport` query (`start_date`/`end_date` required for rows; `auditable_type`/`event`/`order_by`; Eloquent-default `per_page` 15). Computed fields: `admin_name`, `custom_name`, `old_status`/`new_status`, `replacable_fields`. Blade/Livewire PDF print deferred. Disposable E2E seeds an audit row and covers empty/filtered list, invalid date range, teacher allow (Phase 5B cell), and unauthenticated 401.
+
+Next: remaining Phase 7.6 reports, or Phase 7.4 notifications / import-export / exam binary, or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.

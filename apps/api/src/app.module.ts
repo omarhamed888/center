@@ -36,6 +36,7 @@ import { ExpensesModule } from './financials/expenses/expenses.module';
 import { GroupTransactionsModule } from './financials/group-transactions/group-transactions.module';
 import { StudentTransactionsModule } from './financials/student-transactions/student-transactions.module';
 import { TeacherTransactionsModule } from './financials/teacher-transactions/teacher-transactions.module';
+import { TrackFinancialsModule } from './reports/track-financials/track-financials.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -47,6 +48,7 @@ const peopleEnabled = authorizationEnabled && process.env.NEST_RUNTIME_PEOPLE_EN
 const groupsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_GROUPS_ENABLED === 'true';
 const examsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_EXAMS_ENABLED === 'true';
 const financialsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_FINANCIALS_ENABLED === 'true';
+const reportsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_REPORTS_ENABLED === 'true';
 
 @Module({
   imports: [
@@ -85,6 +87,7 @@ const financialsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_FINAN
     TeacherTransactionsModule.register(financialsEnabled),
     GroupTransactionsModule.register(financialsEnabled),
     ExpensesModule.register(financialsEnabled),
+    TrackFinancialsModule.register(reportsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
