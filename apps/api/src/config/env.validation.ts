@@ -29,6 +29,8 @@ const schema = Joi.object({
   NEST_RUNTIME_EXAMS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_RUNTIME_FINANCIALS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_RUNTIME_REPORTS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  NEST_COMMANDS_CREATE_SESSIONS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  NEST_CREATE_SESSIONS_ALLOW_SHARED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_DB_HOST: Joi.string().hostname().default('127.0.0.1'),
   NEST_DB_PORT: Joi.number().port().default(3306),
   NEST_DB_DATABASE: Joi.string().max(128).default('courses_nestjs_dev'),
@@ -70,6 +72,9 @@ export function validateEnvironment(input: Record<string, unknown>): Record<stri
   }
   if (value.NEST_RUNTIME_REPORTS_ENABLED && !value.NEST_RUNTIME_AUTHORIZATION_ENABLED) {
     throw new Error('NEST_RUNTIME_REPORTS_ENABLED=true requires NEST_RUNTIME_AUTHORIZATION_ENABLED=true.');
+  }
+  if (value.NEST_COMMANDS_CREATE_SESSIONS_ENABLED && !value.NEST_DB_ENABLED) {
+    throw new Error('NEST_COMMANDS_CREATE_SESSIONS_ENABLED=true requires NEST_DB_ENABLED=true.');
   }
 
   parseCorsOrigins(String(value.NEST_CORS_ORIGINS));

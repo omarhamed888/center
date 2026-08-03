@@ -11,6 +11,7 @@ describe('environment validation', () => {
     expect(value.NEST_RUNTIME_EXAMS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_FINANCIALS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_REPORTS_ENABLED).toBe(false);
+    expect(value.NEST_COMMANDS_CREATE_SESSIONS_ENABLED).toBe(false);
   });
 
   it('rejects runtime authorization unless database connectivity is explicitly enabled', () => {
@@ -102,6 +103,13 @@ describe('environment validation', () => {
       NEST_DB_PASSWORD: 'long-local-secret',
       NEST_DB_SSL: 'true',
     })).toThrow('requires NEST_RUNTIME_AUTHORIZATION_ENABLED=true');
+  });
+
+  it('rejects create-sessions command flag unless database connectivity is enabled', () => {
+    expect(() => validateEnvironment({
+      NEST_DB_ENABLED: 'false',
+      NEST_COMMANDS_CREATE_SESSIONS_ENABLED: 'true',
+    })).toThrow('requires NEST_DB_ENABLED=true');
   });
 
   it('rejects enabled database defaults and placeholder credentials', () => {
