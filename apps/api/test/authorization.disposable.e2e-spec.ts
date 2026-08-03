@@ -1937,6 +1937,114 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(showPath).set(admin).expect(204);
     await request(server).get(showPath).set(admin).expect(404);
 
+    // Phase 7.5 financials.teacher-transactions: create/list/show/update/delete + teacher deny
+    const createdTeacherTx = await request(server).post('/api/v1/financials/teacher-transactions').set(admin)
+      .send({
+        academic_year_id: finYear.body.id,
+        billing_month: '2096-03',
+        lines: [
+          {
+            teacher_id: finTeacher.body.id,
+            group_id: null,
+            subject_id: null,
+            payment_type: 'full_time',
+            amount: 800,
+            paid: 700,
+            bonus: 50,
+            discounted: 100,
+            payment_status_id: '2',
+          },
+          {
+            teacher_id: finTeacher.body.id,
+            group_id: finGroup.body.id,
+            subject_id: finSubject.body.id,
+            payment_type: 'part_time',
+            amount: 100,
+            paid: 100,
+            bonus: 0,
+            discounted: 0,
+            payment_status_id: '4',
+          },
+        ],
+      })
+      .expect(201);
+    expect(createdTeacherTx.body.billing_month).toBe('2096-03');
+    expect(createdTeacherTx.body.transactions).toHaveLength(2);
+    expect(createdTeacherTx.body.total_total).toBe(850);
+
+    await request(server).get('/api/v1/financials/teacher-transactions').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.some((item: { id: string; billing_month: string; total_paid: number }) => (
+          item.id === createdTeacherTx.body.id
+          && item.billing_month === '2096-03'
+          && item.total_paid === 800
+        ))).toBe(true);
+      });
+
+    const shownTeacherTx = await request(server)
+      .get(`/api/v1/financials/teacher-transactions/${createdTeacherTx.body.id}`)
+      .set(admin)
+      .expect(200);
+    expect(shownTeacherTx.body.transactions).toHaveLength(2);
+
+    await request(server).put(`/api/v1/financials/teacher-transactions/${createdTeacherTx.body.id}`).set(admin)
+      .send({
+        academic_year_id: finYear.body.id,
+        billing_month: '2096-03',
+        lines: [
+          {
+            teacher_id: finTeacher.body.id,
+            group_id: null,
+            subject_id: null,
+            payment_type: 'full_time',
+            amount: 800,
+            paid: 800,
+            bonus: 0,
+            discounted: 0,
+            payment_status_id: '4',
+          },
+          {
+            teacher_id: finTeacher.body.id,
+            group_id: finGroup.body.id,
+            subject_id: finSubject.body.id,
+            payment_type: 'part_time',
+            amount: 100,
+            paid: 100,
+            bonus: 0,
+            discounted: 0,
+            payment_status_id: '4',
+          },
+        ],
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.total_paid).toBe(900);
+        expect(body.transactions.every((row: { payment_status_id: string }) => (
+          row.payment_status_id === '4'
+        ))).toBe(true);
+      });
+
+    await request(server).get('/api/v1/financials/teacher-transactions').set(teacher).expect(403);
+    await request(server).get(`/api/v1/financials/teacher-transactions/${createdTeacherTx.body.id}`).set(teacher).expect(403);
+    await request(server).post('/api/v1/financials/teacher-transactions').set(teacher)
+      .send({
+        academic_year_id: finYear.body.id,
+        billing_month: '2096-04',
+        lines: [{
+          teacher_id: finTeacher.body.id,
+          payment_type: 'full_time',
+          amount: 10,
+          paid: 10,
+          bonus: 0,
+          discounted: 0,
+          payment_status_id: '4',
+        }],
+      })
+      .expect(403);
+
+    await request(server).delete(`/api/v1/financials/teacher-transactions/${createdTeacherTx.body.id}`).set(admin).expect(204);
+    await request(server).get(`/api/v1/financials/teacher-transactions/${createdTeacherTx.body.id}`).set(admin).expect(404);
+
     await request(server).delete(`/api/v1/groups/student-groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/groups/groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/people/teachers/${finTeacher.body.id}`).set(admin).expect(204);
@@ -2186,8 +2294,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (230,'groups.group-sessions',NULL,'Group Sessions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (240,'exams.exam-enrollments',NULL,'Exam Enrollments','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (250,'exams.exam-grades',NULL,'Exam Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (260,'financials.student-transactions',NULL,'Student Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0)`);
+    (260,'financials.student-transactions',NULL,'Student Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (270,'financials.teacher-transactions',NULL,'Teacher Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2289,7 +2398,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (260,260,10,'financials.student-transactions:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (261,260,30,'financials.student-transactions:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (262,260,2,'financials.student-transactions:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (263,260,31,'financials.student-transactions:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (263,260,31,'financials.student-transactions:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (270,270,10,'financials.teacher-transactions:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (271,270,30,'financials.teacher-transactions:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (272,270,2,'financials.teacher-transactions:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (273,270,31,'financials.teacher-transactions:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2385,7 +2498,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,260,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,261,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,262,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,263,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,263,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,270,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,271,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,272,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,273,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
