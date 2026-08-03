@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\App;
 use App\Models\StudentTransactionDetail;
 use App\Models\AcademicYear;
 use App\Models\Group;
-use App\Models\Student;
+use App\NestApi\NestReportsAdminBridge;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -20,9 +20,10 @@ use Mpdf\Mpdf;
 class StudentsPaymentsReport extends Component
 {
     use WithPagination;
+    use NestReportsAdminBridge;
 
     protected $paymentStatusRepository;
-    public 
+    public
         $statuses = [],
         $payment_status_id = 'all',
         $start_date = null,
@@ -79,22 +80,23 @@ class StudentsPaymentsReport extends Component
 
     public function getStudentPaymentsProperty()
     {
+        // PDF + print payload stay on Eloquent even when Nest powers the table.
         $query = StudentTransactionDetail::with([
-            'student', 
-            'payment_status', 
+            'student',
+            'payment_status',
             'transaction.group',
         ]);
 
         if ($this->start_date && $this->end_date) {
             $start_date = Carbon::parse($this->start_date)->startOfDay();
             $end_date = Carbon::parse($this->end_date)->endOfDay();
-            
+
             if ($end_date->lt($start_date)) {
                 $this->alertMessage(__('The "To Date" must be a day after the "From Date".'), 'error');
                 $this->end_date = null;
                 return collect();
             }
-            
+
             $query->whereBetween('payment_date', [$start_date, $end_date]);
         }
 
@@ -136,6 +138,72 @@ class StudentsPaymentsReport extends Component
             });
     }
 
+    protected function loadNestStudentPayments(): LengthAwarePaginator
+    {
+        if ($this->start_date && $this->end_date) {
+            $start_date = Carbon::parse($this->start_date);
+            $end_date = Carbon::parse($this->end_date);
+            if ($end_date->lt($start_date)) {
+                $this->alertMessage(__('The "To Date" must be a day after the "From Date".'), 'error');
+                $this->end_date = null;
+
+                return new LengthAwarePaginator([], 0, $this->perPage, 1);
+            }
+        }
+
+        $payload = $this->nestStudentsPaymentsReport(request(), [
+            'academic_year_id' => $this->selectedAcademicYearId,
+            'group_id' => $this->selectedGroupId,
+            'payment_status_id' => $this->payment_status_id === 'all' ? null : $this->payment_status_id,
+            'name' => $this->name,
+            'start_date' => $this->start_date,
+            'end_date' => $this->end_date,
+            'page' => $this->getPage(),
+            'per_page' => $this->perPage,
+        ]);
+
+        $rows = collect($payload['data'] ?? [])->map(function (mixed $row) {
+            if (! is_array($row)) {
+                return (object) [];
+            }
+
+            $paymentDate = null;
+            if (is_string($row['payment_date'] ?? null) && $row['payment_date'] !== '') {
+                $paymentDate = Carbon::parse($row['payment_date']);
+            }
+
+            return (object) [
+                'id' => (string) ($row['id'] ?? ''),
+                'billing_month_name' => $row['billing_month_name'] ?? null,
+                'payment_date' => $paymentDate,
+                'amount' => (float) ($row['amount'] ?? 0),
+                'discounted' => (float) ($row['discounted'] ?? 0),
+                'paid' => (float) ($row['paid'] ?? 0),
+                'remain' => (float) ($row['remain'] ?? 0),
+                'student' => (object) [
+                    'id' => isset($row['student_id']) ? (string) $row['student_id'] : null,
+                    'name' => $row['student_name'] ?? null,
+                    'code' => $row['student_code'] ?? null,
+                ],
+                'payment_status' => (object) [
+                    'id' => isset($row['payment_status_id']) ? (string) $row['payment_status_id'] : null,
+                    'name' => $row['payment_status_name'] ?? null,
+                    'color' => $row['payment_status_color'] ?? '#6c757d',
+                ],
+            ];
+        });
+
+        $meta = is_array($payload['meta'] ?? null) ? $payload['meta'] : [];
+        $total = (int) ($meta['total'] ?? $rows->count());
+        $perPage = (int) ($meta['per_page'] ?? $this->perPage);
+        $page = (int) ($meta['page'] ?? $this->getPage());
+
+        return new LengthAwarePaginator($rows, $total, max(1, $perPage), max(1, $page), [
+            'path' => request()->url(),
+            'pageName' => 'page',
+        ]);
+    }
+
     public function alertMessage($message, $type)
     {
         $this->dispatch(
@@ -147,9 +215,9 @@ class StudentsPaymentsReport extends Component
     public function generatePdf()
     {
         $payments = $this->studentPayments;
-        
+
         $groupedPayments = $payments->groupBy('group_name');
-        
+
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
@@ -222,11 +290,15 @@ class StudentsPaymentsReport extends Component
 
     public function render(): View
     {
-        $studentPayments = $this->studentPayments;
-        $paginatedPayments = $this->paginateCollection($studentPayments, $this->perPage);
-        
-        $this->dispatch('updatePrintData', $studentPayments);
-        
+        if ($this->nestReportsEnabled()) {
+            $paginatedPayments = $this->loadNestStudentPayments();
+            $this->dispatch('updatePrintData', $paginatedPayments->items());
+        } else {
+            $studentPayments = $this->studentPayments;
+            $paginatedPayments = $this->paginateCollection($studentPayments, $this->perPage);
+            $this->dispatch('updatePrintData', $studentPayments);
+        }
+
         return view('admin.livewire.reports.students-payments-report', [
             'records' => $paginatedPayments
         ]);
@@ -236,7 +308,7 @@ class StudentsPaymentsReport extends Component
     {
         $page = Paginator::resolveCurrentPage('page') ?: 1;
         $items = $items instanceof Collection ? $items : Collection::make($items);
-        
+
         return new LengthAwarePaginator(
             $items->forPage($page, $perPage),
             $items->count(),

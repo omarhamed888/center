@@ -11,10 +11,9 @@ use Illuminate\Http\Request;
 /**
  * Nest GET helpers for Phase 8 report JSON surfaces.
  *
- * Livewire report components (track-financials, students-payments, attendance-absence,
- * and peers) still query Eloquent directly. Bridging those mounts requires replacing
- * Livewire data pipelines; this trait only exposes typed Nest GET helpers for future
- * controller-based or Livewire adapters under NEST_RUNTIME_REPORTS_ENABLED.
+ * Livewire TrackFinancialsReport / StudentsPaymentsReport / AttendanceAbsenceReport
+ * load Nest JSON when API_MODE=nest and NEST_RUNTIME_REPORTS_ENABLED. Blade/RTL stays;
+ * PDF export routes remain Laravel.
  */
 trait NestReportsAdminBridge
 {

@@ -113,3 +113,101 @@ it('does not call Nest report endpoints when reports runtime flag is off', funct
 
     Http::assertNothingSent();
 });
+
+it('maps Nest track-financials JSON into Livewire-shaped audit objects', function () {
+    enableReportsNestMode();
+
+    Http::fake([
+        REPORTS_NEST_BASE.'/reports/track-financials*' => Http::response([
+            'filters' => ['page' => 1, 'per_page' => 15],
+            'types' => [
+                'App\\Models\\Finance' => 'Finances',
+            ],
+            'data' => [[
+                'id' => '9',
+                'event' => 'updated',
+                'auditable_type' => 'App\\Models\\Finance',
+                'admin_name' => 'Admin',
+                'custom_name' => 'Expense',
+                'old_values' => ['value' => 10],
+                'new_values' => ['value' => 20],
+                'old_status' => '',
+                'new_status' => '',
+                'replacable_fields' => ['expenses_type_id'],
+                'created_at' => '2026-08-03T10:00:00Z',
+            ]],
+            'meta' => ['total' => 1, 'page' => 1, 'per_page' => 15, 'last_page' => 1],
+            'totals' => ['count' => 1],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+    ]);
+
+    $component = new \App\Livewire\Admin\Reports\TrackFinancialsReport;
+    $component->start_date = '2026-08-01';
+    $component->end_date = '2026-08-31';
+    app()->instance('request', reportsSessionRequest());
+
+    $method = new ReflectionMethod($component, 'loadNestRecords');
+    $method->setAccessible(true);
+    $paginator = $method->invoke($component);
+
+    expect($paginator)->toBeInstanceOf(\Illuminate\Pagination\LengthAwarePaginator::class);
+    expect($paginator->total())->toBe(1);
+    expect($paginator->items()[0]->admin_name)->toBe('Admin');
+    expect($paginator->items()[0]->replacable_fields)->toBe(['expenses_type_id']);
+});
+
+it('maps Nest students-payments and attendance-absence JSON for Livewire tables', function () {
+    enableReportsNestMode();
+
+    Http::fake([
+        REPORTS_NEST_BASE.'/reports/students-payments*' => Http::response([
+            'data' => [[
+                'id' => '1',
+                'student_id' => '2',
+                'student_name' => 'Sara',
+                'student_code' => 'S2',
+                'billing_month_name' => 'August',
+                'payment_date' => '2026-08-02',
+                'payment_status_id' => '3',
+                'payment_status_name' => 'Paid',
+                'payment_status_color' => '#00ff00',
+                'amount' => 100,
+                'discounted' => 0,
+                'paid' => 100,
+                'remain' => 0,
+            ]],
+            'meta' => ['total' => 1, 'page' => 1, 'per_page' => 10, 'last_page' => 1],
+            'totals' => ['count' => 1],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+        REPORTS_NEST_BASE.'/reports/attendance-absence*' => Http::response([
+            'data' => [[
+                'id' => '5',
+                'student_id' => '2',
+                'student_name' => 'Sara',
+                'active' => true,
+                'attendance_status' => 'present',
+                'session_date' => '2026-08-02T09:00:00Z',
+                'teacher_name' => 'T1',
+                'subject_name' => 'Math',
+            ]],
+            'meta' => ['total' => 1, 'page' => 1, 'per_page' => 10, 'last_page' => 1],
+            'totals' => ['count' => 1, 'present_count' => 1, 'absent_count' => 0],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+    ]);
+
+    app()->instance('request', reportsSessionRequest());
+
+    $payments = new \App\Livewire\Admin\Reports\StudentsPaymentsReport;
+    $payMethod = new ReflectionMethod($payments, 'loadNestStudentPayments');
+    $payMethod->setAccessible(true);
+    $payPage = $payMethod->invoke($payments);
+    expect($payPage->items()[0]->student->name)->toBe('Sara');
+    expect($payPage->items()[0]->payment_status->color)->toBe('#00ff00');
+
+    $attendance = new \App\Livewire\Admin\Reports\AttendanceAbsenceReport;
+    $attMethod = new ReflectionMethod($attendance, 'loadNestAttendanceRecords');
+    $attMethod->setAccessible(true);
+    $attPage = $attMethod->invoke($attendance);
+    expect($attPage->items()[0]->session->teacher->name)->toBe('T1');
+    expect($attPage->items()[0]->active)->toBe(1);
+});

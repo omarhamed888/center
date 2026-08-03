@@ -8,13 +8,16 @@ use App\Models\StudentAttendance;
 use App\Models\Group;
 use App\Models\GroupSession;
 use App\Models\AcademicYear;
+use App\NestApi\NestReportsAdminBridge;
 use Livewire\WithPagination;
 use Carbon\Carbon;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\URL;
 
 class AttendanceAbsenceReport extends Component
 {
     use WithPagination;
+    use NestReportsAdminBridge;
 
     public $groups, $academicYears = [];
     public $selectedMonth;
@@ -114,7 +117,7 @@ class AttendanceAbsenceReport extends Component
     protected function generateBillingMonths($academicYear)
     {
         $this->billingMonths = [];
-        
+
         if (!$academicYear) return;
 
         $start = Carbon::parse($academicYear->start_date)->startOfMonth();
@@ -124,7 +127,7 @@ class AttendanceAbsenceReport extends Component
             $monthKey = $start->format('Y-m');
             $monthNumber = $start->format('m');
             $monthName = YEAR_MONTHS[(int)$monthNumber - 1] ?? $start->format('F');
-            
+
             $this->billingMonths[$monthKey] = $monthName;
             $start->addMonth();
         }
@@ -133,14 +136,74 @@ class AttendanceAbsenceReport extends Component
     public function getMonthName($monthKey)
     {
         if (!$monthKey) return '';
-        
+
         $monthNumber = (int) Carbon::parse($monthKey)->format('m');
         return YEAR_MONTHS[$monthNumber - 1] ?? Carbon::parse($monthKey)->format('F');
     }
 
     public function getAttendanceRecordsProperty()
     {
+        if ($this->nestReportsEnabled()) {
+            return $this->loadNestAttendanceRecords();
+        }
+
         return $this->getFilteredAttendances()->paginate($this->perPage);
+    }
+
+    protected function loadNestAttendanceRecords(): LengthAwarePaginator
+    {
+        $studentIds = null;
+        if ($this->student_id && ! in_array('all', $this->student_id, true)) {
+            $studentIds = implode(',', array_map('strval', $this->student_id));
+        }
+
+        $payload = $this->nestAttendanceAbsenceReport(request(), [
+            'academic_year_id' => $this->selectedAcademicYearId,
+            'group_id' => $this->selectedGroupId,
+            'session_id' => $this->selectedSessionId,
+            'month' => $this->selectedMonth,
+            'student_ids' => $studentIds,
+            'attendance_status' => $this->attendanceStatus,
+            'page' => $this->getPage(),
+            'per_page' => $this->perPage,
+        ]);
+
+        $rows = collect($payload['data'] ?? [])->map(function (mixed $row) {
+            if (! is_array($row)) {
+                return (object) [];
+            }
+
+            $sessionDate = null;
+            if (is_string($row['session_date'] ?? null) && $row['session_date'] !== '') {
+                $sessionDate = Carbon::parse($row['session_date']);
+            }
+
+            $active = ! empty($row['active']) || ($row['attendance_status'] ?? null) === 'present';
+
+            return (object) [
+                'id' => (string) ($row['id'] ?? ''),
+                'active' => $active ? 1 : 0,
+                'student' => (object) [
+                    'id' => isset($row['student_id']) ? (string) $row['student_id'] : null,
+                    'name' => $row['student_name'] ?? null,
+                ],
+                'session' => (object) [
+                    'session_date' => $sessionDate,
+                    'teacher' => (object) ['name' => $row['teacher_name'] ?? null],
+                    'subject' => (object) ['name' => $row['subject_name'] ?? null],
+                ],
+            ];
+        });
+
+        $meta = is_array($payload['meta'] ?? null) ? $payload['meta'] : [];
+        $total = (int) ($meta['total'] ?? $rows->count());
+        $perPage = (int) ($meta['per_page'] ?? $this->perPage);
+        $page = (int) ($meta['page'] ?? $this->getPage());
+
+        return new LengthAwarePaginator($rows, $total, max(1, $perPage), max(1, $page), [
+            'path' => request()->url(),
+            'pageName' => 'page',
+        ]);
     }
 
     public function selectAttendanceStatus($status)
@@ -166,7 +229,7 @@ class AttendanceAbsenceReport extends Component
                 });
             })
             ->join('students', 'student_attendances.student_id', '=', 'students.id')
-            ->orderBy('students.name', 'asc'); 
+            ->orderBy('students.name', 'asc');
 
         if ($this->student_id && !in_array('all', $this->student_id)) {
             $query->whereIn('student_id', $this->student_id);
@@ -194,6 +257,7 @@ class AttendanceAbsenceReport extends Component
 
     public function getExportUrlProperty()
     {
+        // PDF export stays on Laravel signed route.
         return URL::temporarySignedRoute(
             auth()->getDefaultDriver() . '.attendance-absence.export',
             now()->addMinutes(10),
@@ -211,7 +275,7 @@ class AttendanceAbsenceReport extends Component
     public function render()
     {
         $attendanceRecords = $this->attendanceRecords;
-        
+
         return view('admin.livewire.reports.attendance-absence-report', [
             'attendanceRecords' => $attendanceRecords
         ]);
