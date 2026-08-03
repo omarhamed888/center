@@ -5,6 +5,8 @@
 /public/storage
 /apps/api/node_modules
 /apps/api/dist
+/apps/api/storage/
+/apps/api/tmp/
 /storage/*.key
 /storage/pail
 /vendor

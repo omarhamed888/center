@@ -8,6 +8,7 @@
  * Usage:
  *   npx ts-node scripts/backfill-authorization.ts
  *   npx ts-node scripts/backfill-authorization.ts --dry-run --manifest=./manifest.json --snapshot=./spatie.json
+ *   npx ts-node scripts/backfill-authorization.ts --dry-run --write-report
  *   npx ts-node scripts/backfill-authorization.ts --execute   # requires AUTHZ_MIGRATIONS_* acks; still refuses writes
  *
  * Never targets courses_nestjs_dev / source / staging / production.
@@ -18,7 +19,16 @@ import { config as loadEnv } from 'dotenv';
 import type { AuthorizationCatalogManifest } from '../src/authorization/catalog/authorization-catalog';
 import type { LegacyAuthorizationSnapshot } from '../src/authorization/catalog/legacy-mapping-dry-run';
 import { assertAuthorizationBackfillExecuteGates } from '../src/backfill/authorization/assert-authz-backfill-execute-gates';
+import { planExceptionScopeDryRun } from '../src/backfill/authorization/exception-scope-dry-run-stubs';
+import {
+  planPrincipalAssignmentsDryRun,
+  type SpatiePrincipalSourceBundle,
+} from '../src/backfill/authorization/principal-assignment-dry-run-planner';
 import { planAuthorizationBackfillDryRun } from '../src/backfill/authorization/spatie-authz-backfill-planner';
+import {
+  defaultValidationReportFileName,
+  writeAuthorizationBackfillValidationReport,
+} from '../src/backfill/authorization/validation-report-writer';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -96,14 +106,18 @@ async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const flags = new Set(argv.filter((arg) => !arg.includes('=')));
   const wantsExecute = flags.has('--execute');
+  const wantsWriteReport = flags.has('--write-report');
   // Default is dry-run; --dry-run is accepted explicitly for clarity.
   if (flags.has('--help') || flags.has('-h')) {
     console.log([
       'Phase 9 authorization backfill rehearsal',
-      '  --dry-run                 default; plan only, no DB writes',
+      '  --dry-run                 default; plan only, no DB / authz writes',
       '  --execute                 requires existing AUTHZ_MIGRATIONS_* acks; apply is not implemented yet',
       '  --manifest=<path.json>    AuthorizationCatalogManifest',
       '  --snapshot=<path.json>    LegacyAuthorizationSnapshot (Spatie export)',
+      '  --principals=<path.json>  optional SpatiePrincipalSourceBundle for assignment planner',
+      '  --write-report            write JSON under apps/api/storage/backfill (gitignored)',
+      '  --report-root=storage|tmp validation report root (with --write-report)',
     ].join('\n'));
     return;
   }
@@ -129,6 +143,8 @@ async function main(): Promise<void> {
 
   const manifestPath = readArg(argv, '--manifest');
   const snapshotPath = readArg(argv, '--snapshot');
+  const principalsPath = readArg(argv, '--principals');
+  const reportRootArg = readArg(argv, '--report-root');
   const fixture = builtinFixture();
   const manifest = manifestPath
     ? readJsonFile<AuthorizationCatalogManifest>(manifestPath)
@@ -136,8 +152,43 @@ async function main(): Promise<void> {
   const snapshot = snapshotPath
     ? readJsonFile<LegacyAuthorizationSnapshot>(snapshotPath)
     : fixture.snapshot;
+  const principalAssignments = principalsPath
+    ? planPrincipalAssignmentsDryRun(
+      manifest,
+      readJsonFile<SpatiePrincipalSourceBundle>(principalsPath),
+    )
+    : null;
 
-  const report = planAuthorizationBackfillDryRun(manifest, snapshot, { mode: 'dry_run' });
+  let report = planAuthorizationBackfillDryRun(manifest, snapshot, {
+    mode: 'dry_run',
+    principalAssignments,
+    exceptionScopes: planExceptionScopeDryRun({
+      scopeRequiredPermissionKeys: [],
+    }),
+  });
+
+  if (wantsWriteReport) {
+    const targetRoot = reportRootArg === 'tmp' ? 'tmp' : 'storage';
+    const written = writeAuthorizationBackfillValidationReport({
+      apiRoot: process.cwd(),
+      targetRoot,
+      relativeDir: 'backfill',
+      fileName: defaultValidationReportFileName(report.sourceFingerprint),
+      report,
+    });
+    report = planAuthorizationBackfillDryRun(manifest, snapshot, {
+      mode: 'dry_run',
+      principalAssignments,
+      exceptionScopes: planExceptionScopeDryRun({
+        scopeRequiredPermissionKeys: report.mapping.problems.scopeRequiredConversions,
+      }),
+      reportArtifact: {
+        relativeToApiRoot: written.relativeToApiRoot,
+        authzRowsWritten: 0,
+      },
+    });
+  }
+
   console.log(JSON.stringify({
     event: 'authorization_backfill_cli_result',
     ...report,

@@ -14,6 +14,7 @@
     "test:e2e:auth": "jest --config test/jest-e2e.json --runInBand auth.disposable.e2e-spec.ts",
     "migration:authorization": "node -r ts-node/register scripts/migrate-authorization.ts",
     "backfill:authorization": "node -r ts-node/register scripts/backfill-authorization.ts",
+    "backfill:authorization:authz-e2e-dry-run": "node -r ts-node/register scripts/backfill-authorization-authz-e2e-dry-run.ts",
     "test:e2e:authorization": "jest --config test/jest-e2e.json --runInBand authorization.disposable.e2e-spec.ts",
     "command:create-sessions": "node -r ts-node/register scripts/create-sessions.ts",
     "command:create-student-payments": "node -r ts-node/register scripts/create-student-payments.ts",

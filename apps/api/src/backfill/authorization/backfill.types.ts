@@ -1,4 +1,6 @@
 import type { LegacyMappingDryRunReport } from '../../authorization/catalog/legacy-mapping-dry-run';
+import type { ExceptionScopeDryRunReport } from './exception-scope-dry-run-stubs';
+import type { PrincipalAssignmentDryRunPlan } from './principal-assignment-dry-run-planner';
 
 /** Planned backfill checkpoint keys. Persisted only on a future execute path. */
 export const AUTHORIZATION_BACKFILL_CHECKPOINT_KEYS = [
@@ -72,6 +74,10 @@ export interface AuthorizationBackfillValidationReport {
   readonly sourceFingerprint: string;
   readonly manifestVersion: string;
   readonly mapping: LegacyMappingDryRunReport;
+  /** Present when principal/job-title/assignment planner was supplied. */
+  readonly principalAssignments: PrincipalAssignmentDryRunPlan | null;
+  /** Fail-closed Spatie↔Nest scope/exception stubs (teams=false → no equivalent). */
+  readonly exceptionScopes: ExceptionScopeDryRunReport;
   readonly counts: {
     readonly before: AuthorizationBackfillCountSnapshot;
     /** Proposed catalog writes — identical to before in dry-run (no mutation). */
@@ -83,4 +89,8 @@ export interface AuthorizationBackfillValidationReport {
   readonly rollback: AuthorizationBackfillRollbackInstructions;
   readonly safety: AuthorizationBackfillSafetyRecord;
   readonly blockingReasons: readonly string[];
+  readonly reportArtifact: null | {
+    readonly relativeToApiRoot: string;
+    readonly authzRowsWritten: 0;
+  };
 }

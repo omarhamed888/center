@@ -126,6 +126,10 @@ describe('Phase 9 Spatie→authz backfill dry-run planner', () => {
     expect(Object.values(report.counts.deltas).every((delta) => delta === 0)).toBe(true);
     expect(report.checkpoints).toHaveLength(9);
     expect(report.checkpoints.every((checkpoint) => checkpoint.restartable)).toBe(true);
+    expect(report.principalAssignments).toBeNull();
+    expect(report.exceptionScopes.spatieHasScopeEquivalent).toBe(false);
+    expect(report.exceptionScopes.catalogMutated).toBe(false);
+    expect(report.reportArtifact).toBeNull();
     expect(report.mapping.proposed.roleDecisions).toEqual(expect.arrayContaining([
       { roleKey: 'admin.employee', permissionKey: 'settings.departments:view', effect: 'allow' },
       { roleKey: 'admin.employee', permissionKey: 'reports.track-financials:view', effect: 'allow' },

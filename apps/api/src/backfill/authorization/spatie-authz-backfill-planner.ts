@@ -13,6 +13,11 @@ import {
   type AuthorizationBackfillMode,
   type AuthorizationBackfillValidationReport,
 } from './backfill.types';
+import {
+  planExceptionScopeDryRun,
+  type ExceptionScopeDryRunReport,
+} from './exception-scope-dry-run-stubs';
+import type { PrincipalAssignmentDryRunPlan } from './principal-assignment-dry-run-planner';
 import { resolveSpatiePermissionCell } from './spatie-permission-name-catalog';
 
 const CHECKPOINT_META: Record<(typeof AUTHORIZATION_BACKFILL_CHECKPOINT_KEYS)[number], {
@@ -136,21 +141,41 @@ function collectBlockingReasons(mapping: LegacyMappingDryRunReport): string[] {
   return reasons;
 }
 
+export interface PlanAuthorizationBackfillDryRunOptions {
+  readonly mode?: AuthorizationBackfillMode;
+  readonly principalAssignments?: PrincipalAssignmentDryRunPlan | null;
+  readonly exceptionScopes?: ExceptionScopeDryRunReport;
+  readonly reportArtifact?: AuthorizationBackfillValidationReport['reportArtifact'];
+}
+
 /**
  * Pure Phase 9 planner: wraps Phase 5A dry-run mapping and attaches
  * idempotency / checkpoint / validation-report scaffolding.
- * Never opens a database connection and never writes.
+ * Never opens a database connection and never writes authz rows.
  */
 export function planAuthorizationBackfillDryRun(
   manifest: AuthorizationCatalogManifest,
   source: LegacyAuthorizationSnapshot,
-  options: { mode?: AuthorizationBackfillMode } = {},
+  options: PlanAuthorizationBackfillDryRunOptions = {},
 ): AuthorizationBackfillValidationReport {
   const mode = options.mode ?? 'dry_run';
   const mapping = dryRunLegacyAuthorizationMapping(manifest, source);
   const before = snapshotCounts(mapping);
-  const blockingReasons = collectBlockingReasons(mapping);
-  const blocked = mapping.blocked;
+  const exceptionScopes = options.exceptionScopes ?? planExceptionScopeDryRun({
+    // Only surface scope-required conversions that Phase 5A already flagged.
+    // Catalog cells that declare scopes but were never targeted stay documented
+    // via SPATIE_SCOPE_EQUIVALENCE without blocking a clean Spatie snapshot.
+    scopeRequiredPermissionKeys: mapping.problems.scopeRequiredConversions,
+  });
+  const principalAssignments = options.principalAssignments ?? null;
+  const blockingReasons = [
+    ...collectBlockingReasons(mapping),
+    ...(principalAssignments?.blockingReasons ?? []).map((reason) => `principalAssignments.${reason}`),
+    ...exceptionScopes.blockingReasons.map((reason) => `exceptionScopes.${reason}`),
+  ];
+  const blocked = mapping.blocked
+    || (principalAssignments?.blocked ?? false)
+    || exceptionScopes.blocked;
   const exitCode: 0 | 1 | 2 = blocked ? 1 : mode === 'execute_refused' ? 2 : 0;
 
   return {
@@ -161,6 +186,8 @@ export function planAuthorizationBackfillDryRun(
     sourceFingerprint: mapping.sourceFingerprint,
     manifestVersion: mapping.manifestVersion,
     mapping,
+    principalAssignments,
+    exceptionScopes,
     counts: {
       before,
       after: before,
@@ -183,6 +210,8 @@ export function planAuthorizationBackfillDryRun(
         'A changed sourceFingerprint invalidates all checkpoints and requires a fresh dry-run.',
         'Scope-required cells never convert; they remain blocking problems.',
         'Unmapped Spatie roles/permissions always block execute.',
+        'Spatie teams=false: Nest assignment/exception scope values have no Spatie equivalent (fail-closed).',
+        'Principal/job-title assignments are planned from model_has_roles + admins/teachers/students.',
       ],
     },
     rollback: {
@@ -204,6 +233,7 @@ export function planAuthorizationBackfillDryRun(
       catalogMutated: false,
     },
     blockingReasons,
+    reportArtifact: options.reportArtifact ?? null,
   };
 }
 
