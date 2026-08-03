@@ -47,6 +47,9 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     sharedTablesBefore = await baseTables(root, sharedSchema);
     expect(sharedTablesBefore).toHaveLength(73);
     sharedFingerprintBefore = await schemaFingerprint(root, sharedSchema);
+    // Phase 10 evidence: print shared fingerprint so disposable runs can record unchanged proof.
+    // eslint-disable-next-line no-console
+    console.log(`shared_schema_fingerprint_before=${sharedFingerprintBefore}`);
 
     await root.query(`DROP DATABASE IF EXISTS \`${schema}\``);
     await root.query(`CREATE DATABASE \`${schema}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
@@ -3045,7 +3048,10 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     dropped = true;
     const [gone] = await root.query(`SELECT schema_name FROM information_schema.schemata WHERE schema_name = ?`, [schema]);
     expect(gone).toEqual([]);
-    expect(await schemaFingerprint(root, sharedSchema)).toBe(sharedFingerprintBefore);
+    const sharedFingerprintAfter = await schemaFingerprint(root, sharedSchema);
+    // eslint-disable-next-line no-console
+    console.log(`shared_schema_fingerprint_after=${sharedFingerprintAfter}`);
+    expect(sharedFingerprintAfter).toBe(sharedFingerprintBefore);
   }, 120_000);
 });
 

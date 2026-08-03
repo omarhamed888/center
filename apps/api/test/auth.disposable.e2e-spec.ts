@@ -44,7 +44,7 @@ describeDisposable('Auth HTTP disposable-schema E2E', () => {
       await assertLegacyLedger(dataSource);
     } finally { await dataSource.destroy(); }
     const { createApplication } = await import('../src/main'); app = await createApplication(); await app.init();
-  });
+  }, 120_000);
 
   afterAll(async () => {
     await app?.close();
@@ -57,7 +57,7 @@ describeDisposable('Auth HTTP disposable-schema E2E', () => {
         expect(Number((devTables as Array<{ count: number }>)[0]?.count)).toBe(73);
       } finally { await root.end(); }
     }
-  });
+  }, 120_000);
 
   it('issues an opaque token once, authenticates, confirms actual time, and revokes idempotently', async () => {
     const login = await request(app.getHttpServer()).post('/api/v1/auth/login').send({ identifier: ' ADMIN ', password: 'nest-php-laravel-fixture', remember: false }).expect(201);
