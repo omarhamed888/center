@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "generatedAt": "2026-08-03T01:11:14.259Z",
+  "version": 5,
+  "generatedAt": "2026-08-03T05:17:22.719Z",
   "source": {
     "framework": "Laravel 11 / Livewire 3",
     "runtimeVerification": "verified by target-only artisan route:list --json with SQLite in-memory process overrides"
@@ -10,7 +10,8 @@
     "runtimeHttpTotal": 828,
     "staticCandidateTotal": 1216,
     "verifiedTotal": 828,
-    "note": "Four Laravel authentication lifecycle routes are bridge-verified against Nest; Phase 6 added 12 authorization admin UI routes. Nest authorization admin HTTP APIs are flag-gated behind NEST_RUNTIME_AUTHORIZATION_ENABLED. Livewire/non-HTTP remain contract-pending."
+    "note": "Four Laravel authentication lifecycle routes are bridge-verified against Nest (migrated=4). Phase 6–7 added Nest business HTTP APIs under /api/v1 (flag-gated; listed in nestApiSurfaces). Those Nest surfaces are parallel replacements for Laravel admin/Livewire capabilities and are NOT counted as Laravel route migrations unless a specific Laravel URI was bridge-cut over. Livewire/non-HTTP remain contract-pending.",
+    "nestSurfaceCount": 39
   },
   "runtimeRoutes": [
     {
@@ -36842,5 +36843,381 @@
         "snippet": "<?php"
       }
     }
-  ]
+  ],
+  "nestApiSurfaces": {
+    "note": "Nest /api/v1 business surfaces shipped in Phases 6–7. Flag defaults are false. This inventory marks Nest coverage; it does not invent Laravel route:list migrations.",
+    "globalPrefix": "/api/v1",
+    "surfaces": [
+      {
+        "phase": "4A/4B",
+        "area": "auth",
+        "path": "auth",
+        "flag": "NEST_DB_ENABLED",
+        "cells": [],
+        "methods": [
+          "POST login",
+          "GET me",
+          "POST password/confirm",
+          "POST logout"
+        ]
+      },
+      {
+        "phase": "5B/6",
+        "area": "authorization",
+        "path": "authorization",
+        "flag": "NEST_RUNTIME_AUTHORIZATION_ENABLED",
+        "cells": [
+          "authorization.*"
+        ],
+        "methods": [
+          "POST check",
+          "GET admin reads",
+          "POST commands"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/departments",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.departments:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/types",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.types:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/academic-years",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.academic-years:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/study-classes",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.study-classes:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/subjects",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.subjects:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/classrooms",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.classrooms:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/behaviors",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.behaviors:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/homework-statuses",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.homework-statuses:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/payment-statuses",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.payment-statuses:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/expense-types",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.expense-types:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/grades",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.grades:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/daily-studies",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.daily-studies:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/subject-grades",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.subject-grades:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/total-grades",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.total-grades:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/languages",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.languages:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.2",
+        "area": "people",
+        "path": "people/teachers",
+        "flag": "NEST_RUNTIME_PEOPLE_ENABLED",
+        "cells": [
+          "people.teachers:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.2",
+        "area": "people",
+        "path": "people/students",
+        "flag": "NEST_RUNTIME_PEOPLE_ENABLED",
+        "cells": [
+          "people.students:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.2",
+        "area": "people",
+        "path": "people/admins",
+        "flag": "NEST_RUNTIME_PEOPLE_ENABLED",
+        "cells": [
+          "people.admins:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.3",
+        "area": "groups",
+        "path": "groups/groups",
+        "flag": "NEST_RUNTIME_GROUPS_ENABLED",
+        "cells": [
+          "groups.groups:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.3",
+        "area": "groups",
+        "path": "groups/student-groups",
+        "flag": "NEST_RUNTIME_GROUPS_ENABLED",
+        "cells": [
+          "groups.student-groups:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.3",
+        "area": "groups",
+        "path": "groups/group-schedules",
+        "flag": "NEST_RUNTIME_GROUPS_ENABLED",
+        "cells": [
+          "groups.group-schedules:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.3",
+        "area": "groups",
+        "path": "groups/group-sessions",
+        "flag": "NEST_RUNTIME_GROUPS_ENABLED",
+        "cells": [
+          "groups.group-sessions:view|create|update|delete|attendance"
+        ]
+      },
+      {
+        "phase": "7.4",
+        "area": "exams",
+        "path": "exams/exam-enrollments",
+        "flag": "NEST_RUNTIME_EXAMS_ENABLED",
+        "cells": [
+          "exams.exam-enrollments:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.4",
+        "area": "exams",
+        "path": "exams/exam-grades",
+        "flag": "NEST_RUNTIME_EXAMS_ENABLED",
+        "cells": [
+          "exams.exam-grades:view|update"
+        ],
+        "methods": [
+          "GET list",
+          "GET :testId",
+          "PUT :testId",
+          "POST import"
+        ]
+      },
+      {
+        "phase": "7.5",
+        "area": "financials",
+        "path": "financials/student-transactions",
+        "flag": "NEST_RUNTIME_FINANCIALS_ENABLED",
+        "cells": [
+          "financials.student-transactions:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.5",
+        "area": "financials",
+        "path": "financials/teacher-transactions",
+        "flag": "NEST_RUNTIME_FINANCIALS_ENABLED",
+        "cells": [
+          "financials.teacher-transactions:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.5",
+        "area": "financials",
+        "path": "financials/group-transactions",
+        "flag": "NEST_RUNTIME_FINANCIALS_ENABLED",
+        "cells": [
+          "financials.group-transactions:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.5",
+        "area": "financials",
+        "path": "financials/expenses",
+        "flag": "NEST_RUNTIME_FINANCIALS_ENABLED",
+        "cells": [
+          "financials.expenses:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.6",
+        "area": "reports",
+        "path": "reports/track-financials",
+        "flag": "NEST_RUNTIME_REPORTS_ENABLED",
+        "cells": [
+          "reports.track-financials:view"
+        ]
+      },
+      {
+        "phase": "7.6",
+        "area": "reports",
+        "path": "reports/students-payments",
+        "flag": "NEST_RUNTIME_REPORTS_ENABLED",
+        "cells": [
+          "reports.students-payments:view"
+        ]
+      },
+      {
+        "phase": "7.6",
+        "area": "reports",
+        "path": "reports/attendance-absence",
+        "flag": "NEST_RUNTIME_REPORTS_ENABLED",
+        "cells": [
+          "reports.attendance-absence:view"
+        ]
+      },
+      {
+        "phase": "7.6",
+        "area": "reports",
+        "path": "reports/students-grades",
+        "flag": "NEST_RUNTIME_REPORTS_ENABLED",
+        "cells": [
+          "reports.students-grades:view"
+        ]
+      },
+      {
+        "phase": "7.6",
+        "area": "reports",
+        "path": "reports/daily-follow-up",
+        "flag": "NEST_RUNTIME_REPORTS_ENABLED",
+        "cells": [
+          "reports.daily-follow-up:view"
+        ]
+      },
+      {
+        "phase": "7.6",
+        "area": "reports",
+        "path": "reports/schedules",
+        "flag": "NEST_RUNTIME_REPORTS_ENABLED",
+        "cells": [
+          "reports.schedules:view"
+        ]
+      },
+      {
+        "phase": "7.6",
+        "area": "reports",
+        "path": "reports/full-report",
+        "flag": "NEST_RUNTIME_REPORTS_ENABLED",
+        "cells": [
+          "reports.full-report:view"
+        ]
+      },
+      {
+        "phase": "7.7",
+        "area": "integrations",
+        "path": "integrations/notifications",
+        "flag": "NEST_RUNTIME_INTEGRATIONS_ENABLED",
+        "cells": [
+          "integrations.notifications:view|update"
+        ]
+      },
+      {
+        "phase": "7.8",
+        "area": "commands",
+        "path": "(CLI only)",
+        "flag": "NEST_COMMANDS_*_ENABLED",
+        "cells": [],
+        "methods": [
+          "create-sessions",
+          "create-student-payments",
+          "create-teacher-payments",
+          "promote-students"
+        ]
+      }
+    ]
+  }
 }

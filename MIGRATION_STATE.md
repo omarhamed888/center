@@ -135,7 +135,8 @@ Phase 7 Nest API/command surface for settings → people → groups → exams �
 - Echo/Pusher realtime (`NewMessageNotification` broadcast)
 - File manager (alexusmai + feature flag)
 - OwenIt operational audit on financial/exam mutations
-- `API_PARITY.json` Nest coverage updates still pending
 - Phase 8 frontend switch not started
+
+`API_PARITY.json` v5 now includes `nestApiSurfaces` for Phase 6–7 Nest `/api/v1` coverage (does not invent Laravel route migrations; `parity.migrated` remains 4 bridge-verified auth routes).
 
 Next: Phase 8 frontend switch, or close remaining Phase 7 gaps above. Do not apply authz schema to shared/source/staging/production.
