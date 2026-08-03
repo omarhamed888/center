@@ -677,6 +677,29 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       .expect(200);
     await request(server).delete(`/api/v1/settings/classrooms/${createdClassroom.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/settings/classrooms').set(teacher).expect(403);
+
+    const behaviorStamp = Date.now();
+    const createdBehavior = await request(server).post('/api/v1/settings/behaviors').set(admin)
+      .send({ name: `Nest Behavior ${behaviorStamp}`, color: `#${behaviorStamp.toString(16).slice(-6).padStart(6, '0')}` })
+      .expect(201);
+    expect(createdBehavior.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdBehavior.body.active).toBe(true);
+    expect(createdBehavior.body.color).toMatch(/^#[0-9a-f]{6}$/);
+    await request(server).get('/api/v1/settings/behaviors').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdBehavior.body.id)).toBe(true));
+    await request(server).post('/api/v1/settings/behaviors/change-active').set(admin)
+      .send({ id: createdBehavior.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).put(`/api/v1/settings/behaviors/${createdBehavior.body.id}`).set(admin)
+      .send({
+        locale: 'ar',
+        name: `Nest Behavior Updated ${behaviorStamp}`,
+        color: `#${(behaviorStamp + 1).toString(16).slice(-6).padStart(6, '0')}`,
+      })
+      .expect(200);
+    await request(server).delete(`/api/v1/settings/behaviors/${createdBehavior.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/settings/behaviors').set(teacher).expect(403);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -901,8 +924,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (50,'settings.academic-years',NULL,'Academic Years','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (60,'settings.study-classes',NULL,'Study Classes','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (70,'settings.subjects',NULL,'Subjects','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (80,'settings.classrooms',NULL,'Classrooms','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0)`);
+    (80,'settings.classrooms',NULL,'Classrooms','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (90,'settings.behaviors',NULL,'Behaviors','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -932,7 +956,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (80,80,10,'settings.classrooms:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (81,80,30,'settings.classrooms:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (82,80,2,'settings.classrooms:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (83,80,31,'settings.classrooms:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (83,80,31,'settings.classrooms:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (90,90,10,'settings.behaviors:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (91,90,30,'settings.behaviors:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (92,90,2,'settings.behaviors:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (93,90,31,'settings.behaviors:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -957,7 +985,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,80,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,81,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,82,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,83,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,83,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,90,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,91,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,92,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,93,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
