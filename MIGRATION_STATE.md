@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.1 Expense Types Nest CRUD slice landed; continue remaining Phase 7.1 reference-data entities.
+Phase: 7.1 Grades Nest CRUD slice landed; continue remaining Phase 7.1 reference-data entities.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -51,4 +51,6 @@ Phase 7.1 Payment Statuses: Nest `settings/payment-statuses` CRUD + change-activ
 
 Phase 7.1 Expense Types: Nest `settings/expense-types` CRUD + change-active against legacy `expenses_types` / `expenses_type_translations`, same settings gate and cell pattern (`settings.expense-types:{view,create,update,delete}`). Soft deletes; default locale `ar`; unique name on translations mirrors Laravel. Disposable E2E extended beside payment statuses. No new Nest schema migration.
 
-Next: continue Phase 7.1 reference data (grades, …) as vertical slices with the same pattern. Do not apply authz schema to shared/source/staging/production.
+Phase 7.1 Grades: Nest `settings/grades` CRUD + change-active against legacy `grade_settings` / `grade_setting_translations` (Laravel Grade Settings reference data — not `grades` subject bands, exam grades, or total grades), same settings gate and cell pattern (`settings.grades:{view,create,update,delete}`). Soft deletes; default locale `ar`; unique name on translations and unique `color` mirror Laravel. Disposable E2E extended beside expense types. No new Nest schema migration.
+
+Next: continue Phase 7.1 reference data as vertical slices with the same pattern. Do not apply authz schema to shared/source/staging/production.
