@@ -11,6 +11,10 @@ import { AuthorizationTransactionService } from './mutation/authorization-transa
 import { authorizationEntities } from './persistence/authorization.entities';
 import { AuthorizationSnapshotRepository } from './persistence/authorization-snapshot.repository';
 import { AuthorizationCheckController } from './authorization-check.controller';
+import { AuthorizationAdminReadController } from './authorization-admin-read.controller';
+import { AuthorizationAdminMutationController } from './authorization-admin-mutation.controller';
+import { AuthorizationAdminQueryService } from './authorization-admin-query.service';
+import { AuthorizationCellGuard } from './authorization-cell.guard';
 
 @Module({})
 export class AuthorizationModule {
@@ -18,12 +22,18 @@ export class AuthorizationModule {
     return {
       module: AuthorizationModule,
       imports: enabled ? [TypeOrmModule.forFeature([...authorizationEntities])] : [],
-      controllers: enabled ? [AuthorizationCheckController] : [],
+      controllers: enabled ? [
+        AuthorizationCheckController,
+        AuthorizationAdminReadController,
+        AuthorizationAdminMutationController,
+      ] : [],
       providers: enabled ? [
         AuthorizationSnapshotRepository,
         AuthorizationAuditWriter,
         AuthorizationTransactionService,
         AuthorizationKernelService,
+        AuthorizationAdminQueryService,
+        AuthorizationCellGuard,
         { provide: AUTHORIZATION_MUTATION_AUTHORITY, useClass: DatabaseAuthorizationMutationAuthority },
         { provide: AUTHORIZATION_VERSION_CACHE, useClass: NoopAuthorizationVersionCache },
       ] : [],

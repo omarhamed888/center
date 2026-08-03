@@ -17,6 +17,15 @@ Route::prefix('users')->group(function () {
 
     //Roles
     Route::resource('roles', RolesController::class);
+
+    Route::get('authorization/job-titles', [\App\Http\Controllers\Admin\AuthorizationAdminController::class, 'jobTitles'])
+        ->name('authorization.job-titles');
+    Route::get('authorization/roles', [\App\Http\Controllers\Admin\AuthorizationAdminController::class, 'roles'])
+        ->name('authorization.roles');
+    Route::get('authorization/principals', [\App\Http\Controllers\Admin\AuthorizationAdminController::class, 'principals'])
+        ->name('authorization.principals');
+    Route::get('authorization/audit', [\App\Http\Controllers\Admin\AuthorizationAdminController::class, 'audit'])
+        ->name('authorization.audit');
 });
 
 //Settings

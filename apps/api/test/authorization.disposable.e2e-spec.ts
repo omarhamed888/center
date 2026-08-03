@@ -503,6 +503,76 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     }
   }, 120_000);
 
+  it('serves Phase 6 admin read APIs to authorized admins and denies other principals', async () => {
+    if (!app) throw new Error('Runtime authorization application was not initialized.');
+    const server = app.getHttpServer();
+    const adminLogin = await request(server).post('/api/v1/auth/login')
+      .send({ identifier: 'runtime-admin', password: 'nest-php-laravel-fixture', remember: false })
+      .expect(201);
+    const teacherLogin = await request(server).post('/api/v1/auth/login')
+      .send({ identifier: 'runtime-teacher', password: 'nest-php-laravel-fixture', remember: false })
+      .expect(201);
+    const admin = { Authorization: `Bearer ${adminLogin.body.token}` };
+    const teacher = { Authorization: `Bearer ${teacherLogin.body.token}` };
+
+    await request(server).get('/api/v1/authorization/system-state').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.enforcementMode).toBeDefined();
+        expect(body.globalVersion).toMatch(/^[1-9][0-9]*$/);
+        expect(body.catalogVersion).toMatch(/^[1-9][0-9]*$/);
+      });
+    await request(server).get('/api/v1/authorization/catalog/resources').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(Array.isArray(body.items)).toBe(true);
+        expect(body.items.some((item: { resourceKey: string }) => item.resourceKey === 'authorization.catalog')).toBe(true);
+      });
+    await request(server).get('/api/v1/authorization/job-titles').set(admin).expect(200);
+    await request(server).get('/api/v1/authorization/roles/1').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.roleKey).toBe('admin.super');
+        expect(Array.isArray(body.decisions)).toBe(true);
+      });
+    await request(server).get('/api/v1/authorization/principals/admin/1').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.principalType).toBe('admin');
+        expect(body.principalId).toBe('1');
+        expect(Array.isArray(body.assignments)).toBe(true);
+      });
+    await request(server).get('/api/v1/authorization/audit-events').set(admin).expect(200);
+
+    await request(server).get('/api/v1/authorization/catalog/resources').set(teacher).expect(403);
+    await request(server).get('/api/v1/authorization/system-state').expect(401);
+    await request(server).get('/api/v1/authorization/roles/0').set(admin).expect(400);
+
+    const globalVersion = String((await request(server).get('/api/v1/authorization/system-state').set(admin).expect(200)).body.globalVersion);
+    const role = (await request(server).get('/api/v1/authorization/roles/2').set(admin).expect(200)).body;
+    await request(server).post('/api/v1/authorization/commands/set-role-decision').set(teacher).send({
+      roleId: '2',
+      resourceActionId: '1',
+      effect: 'deny',
+      expectedGlobalVersion: globalVersion,
+      expectedRoleVersion: role.rowVersion,
+      reasonCode: 'phase6_denied_mutation',
+    }).expect(403);
+    const principal = (await request(server).get('/api/v1/authorization/principals/admin/1').set(admin).expect(200)).body;
+    await request(server).post('/api/v1/authorization/commands/change-primary-job-title').set(admin).send({
+      subjectPrincipalType: 'admin',
+      subjectPrincipalId: '1',
+      newJobTitleId: '1',
+      expectedGlobalVersion: globalVersion,
+      expectedPrincipalVersion: principal.authorizationVersion,
+      reasonCode: 'phase6_self_lockout',
+    }).expect(403);
+    await request(server).post('/api/v1/authorization/commands/set-role-decision').set(admin).send({
+      roleId: '2',
+      resourceActionId: '1',
+      effect: 'allow',
+      expectedGlobalVersion: '999999',
+      expectedRoleVersion: role.rowVersion,
+      reasonCode: 'phase6_version_conflict',
+    }).expect(409);
+  }, 120_000);
+
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
     await app?.close();
     app = undefined;
@@ -556,9 +626,9 @@ async function seedSyntheticAuthorizationCatalog(source: DataSource): Promise<vo
     (1,'root',NULL,'Root','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (2,'courses',1,'Courses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (3,'course.lessons',2,'Course lessons','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (4,'authorization.roles',1,'Authorization roles','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (4,'authorization.roles',NULL,'Authorization roles','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_resource_closure VALUES
-    (1,1,0),(2,2,0),(1,2,1),(3,3,0),(2,3,1),(1,3,2),(4,4,0),(1,4,1)`);
+    (1,1,0),(2,2,0),(1,2,1),(3,3,0),(2,3,1),(1,3,2),(4,4,0)`);
   await source.query(`INSERT INTO authz_actions (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (1,'read','Read','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),(2,'update','Update','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_resource_actions (id,resource_id,action_id,permission_key,status,row_version,created_at,updated_at) VALUES
@@ -679,6 +749,44 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     ('admin',700,'View Track Financials Report',3,UNHEX(SHA2('poison-admin',256)),'runtime.test.v1',UTC_TIMESTAMP(3)),
     ('teacher',701,'View Track Financials Report',3,UNHEX(SHA2('poison-teacher',256)),'runtime.test.v1',UTC_TIMESTAMP(3)),
     ('student',702,'View Track Financials Report',3,UNHEX(SHA2('poison-student',256)),'runtime.test.v1',UTC_TIMESTAMP(3))`);
+
+  await source.query(`INSERT INTO authz_resources
+    (id,resource_key,parent_resource_id,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
+    (20,'authorization.system',NULL,'Authorization system','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (21,'authorization.catalog',NULL,'Authorization catalog','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (22,'authorization.job_titles',NULL,'Authorization job titles','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (23,'authorization.principals',NULL,'Authorization principals','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (24,'authorization.assignments',NULL,'Authorization assignments','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (25,'authorization.audit',NULL,'Authorization audit','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES
+    (20,20,0),(21,21,0),(22,22,0),(23,23,0),(24,24,0),(25,25,0)`);
+  await source.query(`INSERT INTO authz_actions
+    (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
+    (20,'assign','Assign','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (21,'suspend','Suspend','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (22,'revoke','Revoke','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_actions
+    (id,resource_id,action_id,permission_key,status,row_version,created_at,updated_at) VALUES
+    (20,20,10,'authorization.system:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (21,21,10,'authorization.catalog:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (22,22,10,'authorization.job_titles:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (23,4,10,'authorization.roles:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (24,23,10,'authorization.principals:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (25,25,10,'authorization.audit:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (26,22,20,'authorization.job_titles:assign','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (27,23,21,'authorization.principals:suspend','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (28,24,22,'authorization.assignments:revoke','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
+    (1,20,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,21,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,22,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,23,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,24,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,25,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,26,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,7,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,27,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,28,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(

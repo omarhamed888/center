@@ -12,18 +12,25 @@ describe('authorization architecture', () => {
     expect(appModule).toContain('AuthorizationModule.register');
     expect(appModule).toContain("process.env.NEST_RUNTIME_AUTHORIZATION_ENABLED === 'true'");
     expect(authorizationModule).toContain('AuthorizationCheckController');
+    expect(authorizationModule).toContain('AuthorizationAdminReadController');
+    expect(authorizationModule).toContain('AuthorizationAdminMutationController');
     expect(authorizationModule).toMatch(/exports:\s*enabled \? \[AuthorizationKernelService\] : \[\]/);
     expect(authorizationModule).not.toMatch(/exports:[\s\S]*AuthorizationTransactionService/);
     expect(authorizationModule).not.toMatch(/exports:[\s\S]*AuthorizationAuditWriter/);
-    expect(authModule).toMatch(/exports:\s*enabled \? \[AuthSessionGuard\] : \[\]/);
-    expect(authModule).not.toMatch(/exports:[\s\S]*AuthService/);
+    expect(authorizationModule).not.toMatch(/exports:[\s\S]*AuthorizationAdminQueryService/);
+    expect(authModule).toMatch(/exports:\s*enabled \? \[AuthSessionGuard, AuthService\] : \[\]/);
   });
 
-  it('allows exactly one check controller and no authorization guards', () => {
+  it('allows only the check and admin-read controllers plus the cell gate', () => {
     const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory() ? walk(resolve(directory, entry.name)) : [entry.name]);
     expect(walk(__dirname).filter((name) => /\.(controller|guard)\.ts$/.test(name)).sort())
-      .toEqual(['authorization-check.controller.ts']);
+      .toEqual([
+        'authorization-admin-mutation.controller.ts',
+        'authorization-admin-read.controller.ts',
+        'authorization-cell.guard.ts',
+        'authorization-check.controller.ts',
+      ]);
   });
 
   it('never treats legacy mapping provenance as a resolver input', () => {

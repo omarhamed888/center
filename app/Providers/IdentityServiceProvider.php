@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Authorization\NestAuthorizationAdminClient;
 use App\Authorization\NestAuthorizationGateway;
 use App\Authorization\NestAuthorizationResponseDecoder;
 use App\Auth\NestSessionGuard;
@@ -43,6 +44,12 @@ final class IdentityServiceProvider extends ServiceProvider
             $this->app->singleton(NestAuthorizationGateway::class, fn ($app) => new NestAuthorizationGateway(
                 $app->make(NestTokenStore::class),
                 $app->make(NestAuthorizationResponseDecoder::class),
+                $baseUrl,
+                $connectTimeout,
+                $requestTimeout,
+            ));
+            $this->app->singleton(NestAuthorizationAdminClient::class, fn ($app) => new NestAuthorizationAdminClient(
+                $app->make(NestTokenStore::class),
                 $baseUrl,
                 $connectTimeout,
                 $requestTimeout,

@@ -16,7 +16,8 @@ export class AuthModule {
       imports: enabled ? [TypeOrmModule.forFeature([AuthSessionEntity]), IdentityPersistenceModule.register(true)] : [],
       controllers: enabled ? [AuthController] : [],
       providers: enabled ? [AuthService, AuthSessionGuard, { provide: AUTH_RATE_LIMITER, useClass: MySqlAuthRateLimitAdapter }] : [],
-      exports: enabled ? [AuthSessionGuard] : [],
+      // AuthService is exported only so AuthSessionGuard can resolve outside AuthModule.
+      exports: enabled ? [AuthSessionGuard, AuthService] : [],
     };
   }
 }

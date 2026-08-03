@@ -32,6 +32,12 @@
 					@can('View Admin Roles')
 						<li><a class="slide-item {{request()->segment(3) == 'roles'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.roles.index') }}">{{__('Roles')}}</a></li>
 					@endcan
+					@if(config('identity.mode') === 'nest' && config('identity.nest.runtime_authorization_enabled') === true)
+						<li><a class="slide-item {{request()->segment(3) == 'authorization' && request()->segment(4) == 'job-titles'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.authorization.job-titles') }}">{{__('Job Titles')}}</a></li>
+						<li><a class="slide-item {{request()->segment(3) == 'authorization' && request()->segment(4) == 'roles'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.authorization.roles') }}">{{__('Authorization Roles')}}</a></li>
+						<li><a class="slide-item {{request()->segment(3) == 'authorization' && request()->segment(4) == 'principals'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.authorization.principals') }}">{{__('Effective Access')}}</a></li>
+						<li><a class="slide-item {{request()->segment(3) == 'authorization' && request()->segment(4) == 'audit'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.authorization.audit') }}">{{__('Authorization Audit')}}</a></li>
+					@endif
 					@can('View Admins')
 						<li><a class="slide-item {{request()->segment(3) == 'admins'?'active':''}}" href="{{ route(auth()->getDefaultDriver().'.admins.index') }}">{{__('Admins')}}</a></li>
 					@endcan
