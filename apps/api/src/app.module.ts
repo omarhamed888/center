@@ -23,6 +23,7 @@ import { SubjectGradesModule } from './settings/subject-grades/subject-grades.mo
 import { SubjectsModule } from './settings/subjects/subjects.module';
 import { TotalGradesModule } from './settings/total-grades/total-grades.module';
 import { TypesModule } from './settings/types/types.module';
+import { AdminsModule } from './people/admins/admins.module';
 import { TeachersModule } from './people/teachers/teachers.module';
 import { StudentsModule } from './people/students/students.module';
 
@@ -60,6 +61,7 @@ const peopleEnabled = authorizationEnabled && process.env.NEST_RUNTIME_PEOPLE_EN
     TotalGradesModule.register(settingsEnabled),
     TeachersModule.register(peopleEnabled),
     StudentsModule.register(peopleEnabled),
+    AdminsModule.register(peopleEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],

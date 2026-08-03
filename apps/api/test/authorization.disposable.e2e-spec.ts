@@ -1045,6 +1045,60 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).get('/api/v1/people/students').set(teacher).expect(403);
     await request(server).delete(`/api/v1/settings/types/${studentType.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/academic-years/${studentYear.body.id}`).set(admin).expect(204);
+
+    const adminStamp = Date.now();
+    await source.query(
+      `INSERT INTO roles (id,name,guard_name,created_at,updated_at) VALUES (902,'Employee','admin',UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
+    );
+    const createdAdmin = await request(server).post('/api/v1/people/admins').set(admin)
+      .send({
+        name: `Nest Admin ${adminStamp}`,
+        user_name: `nest_admin_${adminStamp}`,
+        phone: '01055667788',
+        role: 'Employee',
+        password: '123456789',
+        password_confirmation: '123456789',
+        image: 'admins/nest-e2e.png',
+      })
+      .expect(201);
+    expect(createdAdmin.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdAdmin.body.active).toBe(true);
+    expect(createdAdmin.body.role).toBe('Employee');
+    expect(createdAdmin.body.image).toBe('admins/nest-e2e.png');
+    expect(createdAdmin.body.code).toMatch(/^ADM/);
+    await request(server).get('/api/v1/people/admins').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdAdmin.body.id)).toBe(true));
+    await request(server).get(`/api/v1/people/admins/${createdAdmin.body.id}`).set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.user_name).toBe(`nest_admin_${adminStamp}`);
+        expect(body.phone).toBe('01055667788');
+      });
+    await request(server).post('/api/v1/people/admins/change-active').set(admin)
+      .send({ id: createdAdmin.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).post('/api/v1/people/admins/change-active').set(admin)
+      .send({ id: '1', value: 'false' })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.type).toBe('error');
+        expect(body.text).toBe('You cannot deactivate your own account.');
+      });
+    await request(server).put(`/api/v1/people/admins/${createdAdmin.body.id}`).set(admin)
+      .send({
+        name: `Nest Admin Updated ${adminStamp}`,
+        user_name: `nest_admin_${adminStamp}`,
+        phone: '01055667788',
+        role: 'Employee',
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.name).toBe(`Nest Admin Updated ${adminStamp}`);
+        expect(body.role).toBe('Employee');
+      });
+    await request(server).delete('/api/v1/people/admins/1').set(admin).expect(409);
+    await request(server).delete(`/api/v1/people/admins/${createdAdmin.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/people/admins').set(teacher).expect(403);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -1279,8 +1333,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (150,'settings.subject-grades',NULL,'Subject Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (160,'settings.total-grades',NULL,'Total Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (170,'people.teachers',NULL,'Teachers','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (180,'people.students',NULL,'Students','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0)`);
+    (180,'people.students',NULL,'Students','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (190,'people.admins',NULL,'Admins','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1350,7 +1405,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (180,180,10,'people.students:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (181,180,30,'people.students:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (182,180,2,'people.students:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (183,180,31,'people.students:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (183,180,31,'people.students:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (190,190,10,'people.admins:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (191,190,30,'people.admins:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (192,190,2,'people.admins:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (193,190,31,'people.admins:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1415,7 +1474,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,180,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,181,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,182,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,183,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,183,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,190,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,191,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,192,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,193,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(

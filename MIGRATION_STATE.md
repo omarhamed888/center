@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.2 Students Nest CRUD slice landed; continue remaining Phase 7.2 Users/People controllers.
+Phase: 7.2 Admins Nest CRUD slice landed; continue remaining Phase 7.2 Users/People controllers.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -65,4 +65,8 @@ Phase 7.2 Teachers: Nest `people/teachers` CRUD + change-active against legacy `
 
 Phase 7.2 Students: Nest `people/students` CRUD + change-active against legacy `students` (+ Spatie `roles` / `model_has_roles`, `student_groups`, FK checks on `types` / `payment_statuses` / `groups`), gated by `NEST_RUNTIME_PEOPLE_ENABLED`. Reuses identity `StudentEntity` mapping (no duplicate student entity; no Nest schema migration). Minimal read models for `groups` / `student_groups` only. Cells `people.students:{view,create,update,delete}`. Soft deletes; Laravel bcrypt `$2y$` password hashing (default `123456789` when omitted); auto `user_name`/`code` allocation; Spatie student-guard role name sync; `type_id` + `payment_status_id` (create limited to ids 1–3) + `group_ids` exists validation with UniqueStudentSchedule-style conflict skip; path-string `image` only (binary upload deferred to Phase 7.7). Excel import deferred. Phone uniqueness intentionally omitted (commented out in Laravel `StudentRequest`). Disposable E2E covers create/list/show/toggle/update/delete and teacher-actor 403. Self-service `updateAccount`/`updatePassword` remain out of this admin management slice.
 
-Next: continue Phase 7.2 Users/People (admins and related profile slices). Do not apply authz schema to shared/source/staging/production.
+Phase 7.2 Admins: Nest `people/admins` CRUD + change-active against legacy `admins` (+ Spatie `roles` / `model_has_roles`), gated by `NEST_RUNTIME_PEOPLE_ENABLED`. Reuses identity `AdminEntity` mapping (no duplicate entity; no Nest schema migration). Cells `people.admins:{view,create,update,delete}`. Soft deletes; Laravel bcrypt `$2y$` cost-12 password hashing (required on create; optional on update); Spatie admin-guard role name sync (`Modules\AdminRoleAuthModule\Models\Admin` morph type); table-scoped uniqueness for `user_name`/`phone`/`national_id`/`email` mirroring `AdminRequest`; path-string `image` only (binary upload deferred to Phase 7.7). Safe self-protection mirrored from Laravel: cannot delete/deactivate own account. Laravel `AdminPolicy`/`Gate::allows('create-admin', role)` Super Admin vs Employee role-assignment hierarchy deferred (not invented as Nest authz mutation). Self-service `updateAccount`/`updatePassword` and profile-only `show` remain out of this admin management slice. Disposable E2E covers create/list/show/toggle/update/self-guards/delete and teacher-actor 403.
+
+Phase 7.2 people slice status: Nest CRUD landed for teachers + students + admins. Remaining Phase 7.2 Users/People: related profile slices and any non-CRUD people controllers still on Laravel.
+
+Next: continue Phase 7.2 Users/People (related profile slices). Do not apply authz schema to shared/source/staging/production.
