@@ -10,6 +10,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { AuthModule } from './auth/auth.module';
 import { AuthorizationModule } from './authorization/authorization.module';
 import { DepartmentsModule } from './settings/departments/departments.module';
+import { TypesModule } from './settings/types/types.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -29,6 +30,7 @@ const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTING
     AuthModule.register(databaseEnabled),
     AuthorizationModule.register(authorizationEnabled),
     DepartmentsModule.register(settingsEnabled),
+    TypesModule.register(settingsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],

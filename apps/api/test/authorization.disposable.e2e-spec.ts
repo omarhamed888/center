@@ -588,6 +588,23 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       .expect(200);
     await request(server).delete(`/api/v1/settings/departments/${created.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/settings/departments').set(teacher).expect(403);
+
+    const createdType = await request(server).post('/api/v1/settings/types').set(admin)
+      .send({ name: `Nest Type ${Date.now()}` })
+      .expect(201);
+    expect(createdType.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdType.body.active).toBe(true);
+    await request(server).get('/api/v1/settings/types').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdType.body.id)).toBe(true));
+    await request(server).post('/api/v1/settings/types/change-active').set(admin)
+      .send({ id: createdType.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).put(`/api/v1/settings/types/${createdType.body.id}`).set(admin)
+      .send({ locale: 'ar', name: `Nest Type Updated ${Date.now()}` })
+      .expect(200);
+    await request(server).delete(`/api/v1/settings/types/${createdType.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/settings/types').set(teacher).expect(403);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -807,8 +824,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
 
   await source.query(`INSERT INTO authz_resources
     (id,resource_key,parent_resource_id,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
-    (30,'settings.departments',NULL,'Departments','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0)`);
+    (30,'settings.departments',NULL,'Departments','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (40,'settings.types',NULL,'Types','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -818,12 +836,20 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (30,30,10,'settings.departments:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (31,30,30,'settings.departments:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (32,30,2,'settings.departments:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (33,30,31,'settings.departments:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (33,30,31,'settings.departments:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (40,40,10,'settings.types:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (41,40,30,'settings.types:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (42,40,2,'settings.types:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (43,40,31,'settings.types:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,32,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,33,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,33,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,40,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,41,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,42,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,43,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
