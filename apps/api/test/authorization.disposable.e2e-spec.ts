@@ -916,6 +916,76 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/settings/grades/${gradeForTotalA.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/grades/${gradeForTotalB.body.id}`).set(admin).expect(204);
 
+    // Phase 7.1 languages: CRUD + change-active/rtl + default guards (binary image deferred)
+    const languageStamp = Date.now();
+    await source.query(
+      `INSERT INTO languages (code, image, rtl, active, \`default\`, created_at, updated_at)
+       VALUES ('ar', 'languages/lang-ar.png', 1, 1, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE active = 1, deleted_at = NULL, \`default\` = 1, rtl = 1`,
+    );
+    const arLanguageRows = await source.query(
+      `SELECT id FROM languages WHERE code = 'ar' AND deleted_at IS NULL LIMIT 1`,
+    ) as Array<{ id: string }>;
+    const arLanguageId = String(arLanguageRows[0].id);
+    const arTranslation = await source.query(
+      `SELECT id FROM language_translations WHERE language_id = ? AND locale = 'ar' LIMIT 1`,
+      [arLanguageId],
+    ) as Array<{ id: string }>;
+    if (arTranslation.length === 0) {
+      await source.query(
+        `INSERT INTO language_translations (language_id, locale, name, created_at, updated_at)
+         VALUES (?, 'ar', 'العربية', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+        [arLanguageId],
+      );
+    }
+    const createdLanguage = await request(server).post('/api/v1/settings/languages').set(admin)
+      .send({
+        code: 'de',
+        name: `Nest Language ${languageStamp}`,
+        default: false,
+        rtl: false,
+        image: 'languages/nest-e2e-de.png',
+      })
+      .expect(201);
+    expect(createdLanguage.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdLanguage.body.code).toBe('de');
+    expect(createdLanguage.body.active).toBe(true);
+    expect(createdLanguage.body.default).toBe(false);
+    expect(createdLanguage.body.rtl).toBe(false);
+    expect(createdLanguage.body.image).toBe('languages/nest-e2e-de.png');
+    await request(server).get('/api/v1/settings/languages').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdLanguage.body.id)).toBe(true));
+    await request(server).post('/api/v1/settings/languages/change-rtl').set(admin)
+      .send({ id: createdLanguage.body.id, value: 'true' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).post('/api/v1/settings/languages/change-active').set(admin)
+      .send({ id: createdLanguage.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).post('/api/v1/settings/languages/change-active').set(admin)
+      .send({ id: arLanguageId, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.type).toBe('error');
+        expect(String(body.text)).toMatch(/default|current/i);
+      });
+    await request(server).put(`/api/v1/settings/languages/${createdLanguage.body.id}`).set(admin)
+      .send({
+        locale: 'ar',
+        name: `Nest Language Updated ${languageStamp}`,
+        default: false,
+        rtl: true,
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.name).toBe(`Nest Language Updated ${languageStamp}`);
+        expect(body.rtl).toBe(true);
+      });
+    await request(server).delete(`/api/v1/settings/languages/${arLanguageId}`).set(admin).expect(409);
+    await request(server).delete(`/api/v1/settings/languages/${createdLanguage.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/settings/languages').set(teacher).expect(403);
+
     const teacherStamp = Date.now();
     await source.query(
       `INSERT INTO roles (id,name,guard_name,created_at,updated_at) VALUES (900,'Teacher','teacher',UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
@@ -2951,6 +3021,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
   await source.query(`INSERT INTO authz_resources
     (id,resource_key,parent_resource_id,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'settings.departments',NULL,'Departments','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (35,'settings.languages',NULL,'Languages','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (40,'settings.types',NULL,'Types','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (50,'settings.academic-years',NULL,'Academic Years','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (60,'settings.study-classes',NULL,'Study Classes','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2984,7 +3055,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (304,'reports.schedules',1,'Schedules report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (305,'reports.full-report',1,'Full student report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (310,'integrations.notifications',NULL,'Notifications','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1),(305,305,0),(1,305,1),(310,310,0)`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(35,35,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1),(305,305,0),(1,305,1),(310,310,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2996,6 +3067,10 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (31,30,30,'settings.departments:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (32,30,2,'settings.departments:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (33,30,31,'settings.departments:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (35,35,10,'settings.languages:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (36,35,30,'settings.languages:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (37,35,2,'settings.languages:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (38,35,31,'settings.languages:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (40,40,10,'settings.types:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (41,40,30,'settings.types:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (42,40,2,'settings.types:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3112,6 +3187,10 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,32,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,33,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,35,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,36,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,37,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,38,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,40,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,41,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,42,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),

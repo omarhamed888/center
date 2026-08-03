@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.6 Track Financials Nest report API landed; Phase 7.5 Financials Nest CRUD — student/teacher/group transactions + expenses landed; Phase 7.4 Exams Nest CRUD — exam-enrollments + exam-grades student entry landed; Phase 7.3 Groups core HTTP landed (groups + student-groups + group-schedules + group-sessions/attendance/daily-follow-up).
+Phase: 7.1 Languages Nest CRUD landed; Phase 7.6 Track Financials Nest report API landed; Phase 7.5 Financials Nest CRUD — student/teacher/group transactions + expenses landed; Phase 7.4 Exams Nest CRUD — exam-enrollments + exam-grades student entry landed; Phase 7.3 Groups core HTTP landed (groups + student-groups + group-schedules + group-sessions/attendance/daily-follow-up).
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -60,6 +60,8 @@ Phase 7.1 Subject Grades: Nest `settings/subject-grades` CRUD against legacy `gr
 Phase 7.1 Total Grades: Nest `settings/total-grades` CRUD against legacy `total_grades` / nested `total_grade_ratings` (Laravel `TotalGradeController` + `TotalGradeRequest` + `DBTotalGradesRepository` — ratings reference `grade_settings`). Same settings gate; cells `settings.total-grades:{view,create,update,delete}`. No SoftDeletes on `total_grades`; default locale `ar` for nested grade_settings names; unique `final_grade`, grading_type enum, distinct min/max, and grade_settings exists rules mirror Laravel. Update replaces all ratings. No change-active (legacy table has no `active` column). Disposable E2E extended beside subject grades. No new Nest schema migration.
 
 Phase 7.1 Settings controllers status: Nest CRUD landed for all 14 Laravel Settings controllers — departments, types, academic-years, study-classes, subjects, classrooms, behaviors, homework-statuses, payment-statuses, expense-types, grades (grade_settings), daily-studies, subject-grades (`GradesController`), total-grades. Phase 7.1 Settings reference-data CRUD complete.
+
+Phase 7.1 Languages (locale CMS leftover): Nest `settings/languages` CRUD + change-active + change-rtl against legacy `languages` / `language_translations`, gated by `NEST_RUNTIME_SETTINGS_ENABLED`. Cells `settings.languages:{view,create,update,delete}`. Soft deletes; codes limited to `ar|en|de` (`config/translatable.php`); path-string `image` only (binary upload deferred); create stores name under current default-language locale (fallback `ar`); cannot clear/delete/deactivate the default language (Nest has no session "current locale" — that Laravel web guard is not mirrored). **NO-GO for file-based `resources/lang/*.json` string catalogs:** no Laravel admin surface edits those JSON files (developer-owned `__()` catalogs); only DB Languages CRUD is the localization admin CMS.
 
 Phase 7.2 Teachers: Nest `people/teachers` CRUD + change-active against legacy `teachers` (+ Spatie `roles` / `model_has_roles`), gated by `NEST_RUNTIME_PEOPLE_ENABLED` (requires authz runtime, same pattern as settings). Reuses identity `TeacherEntity` mapping (no duplicate entity; no Nest schema migration). Cells `people.teachers:{view,create,update,delete}`. Soft deletes; Laravel bcrypt `$2y$` password hashing (default `123456789` when omitted); Spatie teacher-guard role name sync; cross-table username/phone/whatsapp uniqueness; path-string `image` only (binary upload deferred to Phase 7.7). No department/class/payment_status FKs on Laravel `TeacherRequest`. Operational mutation audit deferred (settings slices also omit it). Disposable E2E covers create/list/show/toggle/update/delete and teacher-actor 403. Self-service `updateAccount`/`updatePassword` remain out of this admin management slice.
 
@@ -125,7 +127,7 @@ Phase 7.7 Notifications (bounded): Nest `GET integrations/notifications` + `POST
 
 Phase 7 Nest API/command surface for settings → people → groups → exams → financials → reports → bounded notifications → artisan command ports is in place under runtime flags (default off). **Remaining Phase 7 gaps (still Laravel / later Nest):**
 
-- Translations / general settings (locale CMS, site settings beyond CRUD slices already shipped)
+- General settings (SMTP/Firebase/site settings beyond Languages + reference-data CRUD already shipped)
 - Exam import Excel + exam binary image upload/download/PDF
 - Full-report PDF + `PrintGroupPdf` / schedules PDF prints
 - Echo/Pusher realtime (`NewMessageNotification` broadcast)
