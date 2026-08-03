@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2026-08-03T05:20:21.961Z",
+  "generatedAt": "2026-08-03T12:53:54.442Z",
   "source": {
     "framework": "Laravel 11 / Livewire 3",
     "runtimeVerification": "verified by target-only artisan route:list --json with SQLite in-memory process overrides"
@@ -8,7 +8,7 @@
   "parity": {
     "migrated": 4,
     "runtimeHttpTotal": 828,
-    "staticCandidateTotal": 1216,
+    "staticCandidateTotal": 1215,
     "verifiedTotal": 828,
     "note": "Four Laravel authentication lifecycle routes are bridge-verified against Nest (migrated=4). Phase 6–7 added Nest business HTTP APIs under /api/v1 (flag-gated; listed in nestApiSurfaces). Those Nest surfaces are parallel replacements for Laravel admin/Livewire capabilities and are NOT counted as Laravel route migrations unless a specific Laravel URI was bridge-cut over. Livewire/non-HTTP remain contract-pending.",
     "nestSurfaceCount": 40
@@ -31883,7 +31883,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/ExamDetails.php",
-        "line": 28,
+        "line": 34,
         "snippet": "public function __construct("
       }
     },
@@ -31904,7 +31904,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/ExamDetails.php",
-        "line": 34,
+        "line": 40,
         "snippet": "public function mount("
       }
     },
@@ -31925,7 +31925,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/ExamDetails.php",
-        "line": 45,
+        "line": 55,
         "snippet": "public function getExamDetails("
       }
     },
@@ -31946,7 +31946,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/ExamDetails.php",
-        "line": 91,
+        "line": 186,
         "snippet": "public function toggleAttendance("
       }
     },
@@ -31967,7 +31967,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/ExamDetails.php",
-        "line": 98,
+        "line": 193,
         "snippet": "public function checkMaxGrade("
       }
     },
@@ -31988,7 +31988,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/ExamDetails.php",
-        "line": 106,
+        "line": 202,
         "snippet": "public function alertMessage("
       }
     },
@@ -32009,7 +32009,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/ExamDetails.php",
-        "line": 114,
+        "line": 210,
         "snippet": "public function render("
       }
     },
@@ -32030,7 +32030,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php",
-        "line": 24,
+        "line": 22,
         "snippet": "public function __construct("
       }
     },
@@ -32051,7 +32051,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php",
-        "line": 31,
+        "line": 28,
         "snippet": "public function mount("
       }
     },
@@ -32064,16 +32064,37 @@
       "callers": "pending-runtime-verification",
       "tests": "pending-runtime-verification",
       "nestTarget": "pending-migration",
-      "id": "livewire:app/Livewire/Admin/GradeSystem/CreateEditGrade.php:getExamData",
+      "id": "livewire:app/Livewire/Admin/GradeSystem/CreateEditGrade.php:getSubjectData",
       "kind": "livewire-candidate",
       "method": "LIVEWIRE",
-      "path": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php#getExamData",
+      "path": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php#getSubjectData",
       "auth": "unverified candidate",
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php",
         "line": 53,
-        "snippet": "public function getExamData("
+        "snippet": "public function getSubjectData("
+      }
+    },
+    {
+      "status": "not-started",
+      "verification": "static-source-unverified",
+      "inputs": "pending-runtime-verification",
+      "response": "pending-runtime-verification",
+      "errors": "pending-runtime-verification",
+      "callers": "pending-runtime-verification",
+      "tests": "pending-runtime-verification",
+      "nestTarget": "pending-migration",
+      "id": "livewire:app/Livewire/Admin/GradeSystem/CreateEditGrade.php:resetComponentData",
+      "kind": "livewire-candidate",
+      "method": "LIVEWIRE",
+      "path": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php#resetComponentData",
+      "auth": "unverified candidate",
+      "contract": "public component method; callable route evidence pending",
+      "evidence": {
+        "file": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php",
+        "line": 64,
+        "snippet": "public function resetComponentData("
       }
     },
     {
@@ -32093,7 +32114,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php",
-        "line": 65,
+        "line": 69,
         "snippet": "public function addInput("
       }
     },
@@ -32114,50 +32135,8 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php",
-        "line": 70,
+        "line": 75,
         "snippet": "public function removeInput("
-      }
-    },
-    {
-      "status": "not-started",
-      "verification": "static-source-unverified",
-      "inputs": "pending-runtime-verification",
-      "response": "pending-runtime-verification",
-      "errors": "pending-runtime-verification",
-      "callers": "pending-runtime-verification",
-      "tests": "pending-runtime-verification",
-      "nestTarget": "pending-migration",
-      "id": "livewire:app/Livewire/Admin/GradeSystem/CreateEditGrade.php:getAvailableGrades",
-      "kind": "livewire-candidate",
-      "method": "LIVEWIRE",
-      "path": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php#getAvailableGrades",
-      "auth": "unverified candidate",
-      "contract": "public component method; callable route evidence pending",
-      "evidence": {
-        "file": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php",
-        "line": 76,
-        "snippet": "public function getAvailableGrades("
-      }
-    },
-    {
-      "status": "not-started",
-      "verification": "static-source-unverified",
-      "inputs": "pending-runtime-verification",
-      "response": "pending-runtime-verification",
-      "errors": "pending-runtime-verification",
-      "callers": "pending-runtime-verification",
-      "tests": "pending-runtime-verification",
-      "nestTarget": "pending-migration",
-      "id": "livewire:app/Livewire/Admin/GradeSystem/CreateEditGrade.php:resetComponentData",
-      "kind": "livewire-candidate",
-      "method": "LIVEWIRE",
-      "path": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php#resetComponentData",
-      "auth": "unverified candidate",
-      "contract": "public component method; callable route evidence pending",
-      "evidence": {
-        "file": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php",
-        "line": 82,
-        "snippet": "public function resetComponentData("
       }
     },
     {
@@ -32177,7 +32156,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/GradeSystem/CreateEditGrade.php",
-        "line": 87,
+        "line": 83,
         "snippet": "public function render("
       }
     },
@@ -32303,7 +32282,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 34,
+        "line": 37,
         "snippet": "public function mount("
       }
     },
@@ -32324,7 +32303,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 42,
+        "line": 45,
         "snippet": "public function selectAcademicYear("
       }
     },
@@ -32345,7 +32324,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 65,
+        "line": 68,
         "snippet": "public function selectGroup("
       }
     },
@@ -32366,7 +32345,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 82,
+        "line": 85,
         "snippet": "public function selectSession("
       }
     },
@@ -32387,7 +32366,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 88,
+        "line": 91,
         "snippet": "public function selectMonth("
       }
     },
@@ -32408,7 +32387,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 133,
+        "line": 136,
         "snippet": "public function getMonthName("
       }
     },
@@ -32429,7 +32408,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 141,
+        "line": 144,
         "snippet": "public function getAttendanceRecordsProperty("
       }
     },
@@ -32450,7 +32429,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 146,
+        "line": 209,
         "snippet": "public function selectAttendanceStatus("
       }
     },
@@ -32471,7 +32450,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 195,
+        "line": 258,
         "snippet": "public function getExportUrlProperty("
       }
     },
@@ -32492,7 +32471,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/AttendanceAbsenceReport.php",
-        "line": 211,
+        "line": 275,
         "snippet": "public function render("
       }
     },
@@ -32576,7 +32555,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/DailyFollowUpReport.php",
-        "line": 30,
+        "line": 33,
         "snippet": "public function mount("
       }
     },
@@ -32597,7 +32576,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/DailyFollowUpReport.php",
-        "line": 38,
+        "line": 41,
         "snippet": "public function selectAcademicYear("
       }
     },
@@ -32618,7 +32597,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/DailyFollowUpReport.php",
-        "line": 60,
+        "line": 63,
         "snippet": "public function selectGroup("
       }
     },
@@ -32639,7 +32618,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/DailyFollowUpReport.php",
-        "line": 74,
+        "line": 77,
         "snippet": "public function selectMonth("
       }
     },
@@ -32660,7 +32639,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/DailyFollowUpReport.php",
-        "line": 99,
+        "line": 102,
         "snippet": "public function getMonthName("
       }
     },
@@ -32681,7 +32660,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/DailyFollowUpReport.php",
-        "line": 107,
+        "line": 110,
         "snippet": "public function getDailyFollowUpRecordsProperty("
       }
     },
@@ -32702,7 +32681,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/DailyFollowUpReport.php",
-        "line": 147,
+        "line": 217,
         "snippet": "public function getExportUrlProperty("
       }
     },
@@ -32723,7 +32702,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/DailyFollowUpReport.php",
-        "line": 161,
+        "line": 231,
         "snippet": "public function render("
       }
     },
@@ -32891,7 +32870,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 38,
+        "line": 40,
         "snippet": "public function mount("
       }
     },
@@ -32912,7 +32891,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 68,
+        "line": 70,
         "snippet": "public function selectAcademicYear("
       }
     },
@@ -32933,7 +32912,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 93,
+        "line": 95,
         "snippet": "public function selectGroup("
       }
     },
@@ -32954,7 +32933,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 107,
+        "line": 109,
         "snippet": "public function getFullRecordsProperty("
       }
     },
@@ -32975,7 +32954,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 210,
+        "line": 297,
         "snippet": "public function getMonthName("
       }
     },
@@ -32996,7 +32975,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 218,
+        "line": 305,
         "snippet": "public function selectMonth("
       }
     },
@@ -33017,7 +32996,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 224,
+        "line": 311,
         "snippet": "public function getGradesRecordsProperty("
       }
     },
@@ -33038,7 +33017,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 299,
+        "line": 462,
         "snippet": "public function getExportUrlProperty("
       }
     },
@@ -33059,7 +33038,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 313,
+        "line": 476,
         "snippet": "public function generatePdf("
       }
     },
@@ -33080,7 +33059,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/FullReport.php",
-        "line": 459,
+        "line": 622,
         "snippet": "public function render("
       }
     },
@@ -33668,7 +33647,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/SchedulesReport.php",
-        "line": 24,
+        "line": 27,
         "snippet": "public function mount("
       }
     },
@@ -33689,7 +33668,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/SchedulesReport.php",
-        "line": 32,
+        "line": 35,
         "snippet": "public function selectAcademicYear("
       }
     },
@@ -33710,7 +33689,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/SchedulesReport.php",
-        "line": 42,
+        "line": 45,
         "snippet": "public function selectGroup("
       }
     },
@@ -33731,7 +33710,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/SchedulesReport.php",
-        "line": 48,
+        "line": 51,
         "snippet": "public function updatedSelectedGroupId("
       }
     },
@@ -33752,7 +33731,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/SchedulesReport.php",
-        "line": 53,
+        "line": 56,
         "snippet": "public function preparePrintData("
       }
     },
@@ -33773,7 +33752,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/SchedulesReport.php",
-        "line": 93,
+        "line": 147,
         "snippet": "public function getSchedulesProperty("
       }
     },
@@ -33794,7 +33773,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/SchedulesReport.php",
-        "line": 116,
+        "line": 218,
         "snippet": "public function render("
       }
     },
@@ -33983,7 +33962,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 36,
+        "line": 39,
         "snippet": "public function mount("
       }
     },
@@ -34004,7 +33983,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 61,
+        "line": 64,
         "snippet": "public function selectAcademicYear("
       }
     },
@@ -34025,7 +34004,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 108,
+        "line": 111,
         "snippet": "public function getMonthName("
       }
     },
@@ -34046,7 +34025,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 116,
+        "line": 119,
         "snippet": "public function selectGroup("
       }
     },
@@ -34067,7 +34046,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 137,
+        "line": 140,
         "snippet": "public function selectExam("
       }
     },
@@ -34088,7 +34067,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 144,
+        "line": 147,
         "snippet": "public function selectMonth("
       }
     },
@@ -34109,7 +34088,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 151,
+        "line": 154,
         "snippet": "public function getPaginatedGradesRecordsProperty("
       }
     },
@@ -34130,7 +34109,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 218,
+        "line": 298,
         "snippet": "public function fetchGrades("
       }
     },
@@ -34151,7 +34130,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 223,
+        "line": 333,
         "snippet": "public function generatePdf("
       }
     },
@@ -34172,7 +34151,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 270,
+        "line": 380,
         "snippet": "public function updatedMinGrade("
       }
     },
@@ -34193,7 +34172,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 276,
+        "line": 386,
         "snippet": "public function updatedMaxGrade("
       }
     },
@@ -34214,7 +34193,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsGradesReport.php",
-        "line": 336,
+        "line": 446,
         "snippet": "public function render("
       }
     },
@@ -34235,7 +34214,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsPaymentsReport.php",
-        "line": 40,
+        "line": 41,
         "snippet": "public function __construct("
       }
     },
@@ -34256,7 +34235,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsPaymentsReport.php",
-        "line": 45,
+        "line": 46,
         "snippet": "public function mount("
       }
     },
@@ -34277,7 +34256,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsPaymentsReport.php",
-        "line": 54,
+        "line": 55,
         "snippet": "public function selectAcademicYear("
       }
     },
@@ -34298,7 +34277,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsPaymentsReport.php",
-        "line": 67,
+        "line": 68,
         "snippet": "public function selectGroup("
       }
     },
@@ -34319,7 +34298,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsPaymentsReport.php",
-        "line": 74,
+        "line": 75,
         "snippet": "public function setDate("
       }
     },
@@ -34340,7 +34319,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsPaymentsReport.php",
-        "line": 80,
+        "line": 81,
         "snippet": "public function getStudentPaymentsProperty("
       }
     },
@@ -34361,7 +34340,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsPaymentsReport.php",
-        "line": 139,
+        "line": 207,
         "snippet": "public function alertMessage("
       }
     },
@@ -34382,7 +34361,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsPaymentsReport.php",
-        "line": 147,
+        "line": 215,
         "snippet": "public function generatePdf("
       }
     },
@@ -34403,7 +34382,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/StudentsPaymentsReport.php",
-        "line": 223,
+        "line": 291,
         "snippet": "public function render("
       }
     },
@@ -34571,7 +34550,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/TrackFinancialsReport.php",
-        "line": 33,
+        "line": 36,
         "snippet": "public function setDate("
       }
     },
@@ -34592,7 +34571,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/TrackFinancialsReport.php",
-        "line": 39,
+        "line": 42,
         "snippet": "public function getRecords("
       }
     },
@@ -34613,7 +34592,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/TrackFinancialsReport.php",
-        "line": 62,
+        "line": 114,
         "snippet": "public function alertMessage("
       }
     },
@@ -34634,7 +34613,7 @@
       "contract": "public component method; callable route evidence pending",
       "evidence": {
         "file": "app/Livewire/Admin/Reports/TrackFinancialsReport.php",
-        "line": 70,
+        "line": 122,
         "snippet": "public function render("
       }
     },
