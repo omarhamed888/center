@@ -16,7 +16,8 @@
     "test:e2e:authorization": "jest --config test/jest-e2e.json --runInBand authorization.disposable.e2e-spec.ts",
     "command:create-sessions": "node -r ts-node/register scripts/create-sessions.ts",
     "command:create-student-payments": "node -r ts-node/register scripts/create-student-payments.ts",
-    "command:create-teacher-payments": "node -r ts-node/register scripts/create-teacher-payments.ts"
+    "command:create-teacher-payments": "node -r ts-node/register scripts/create-teacher-payments.ts",
+    "command:promote-students": "node -r ts-node/register scripts/promote-students.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
