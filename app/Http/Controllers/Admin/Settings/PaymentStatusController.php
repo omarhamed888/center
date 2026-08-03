@@ -3,17 +3,17 @@
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Models\PaymentStatus;
-use App\Http\Requests\Settings\PaymentStatusRequest;
+use App\NestApi\NestSettingsAdminBridge;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Http\Request;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\App;
 use DataTables;
 
 class PaymentStatusController extends Controller implements HasMiddleware
 {
+    use NestSettingsAdminBridge;
+
     protected $paymentStatusRepository;
 
     public static function middleware(): array
@@ -37,6 +37,21 @@ class PaymentStatusController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if( $request->ajax() ) {
+            if ($this->nestSettingsEnabled()) {
+                $paymentStatus = $this->nestSettingsListRows(
+                    $request,
+                    'settings/payment-statuses',
+                    ['id', 'name', 'active', 'color'],
+                );
+
+                return DataTables::of($paymentStatus)
+                    ->addColumn('colored_name', 'admin.pages.settings.payment-status.partials.colored_name')
+                    // ->addColumn('actions', 'admin.pages.settings.payment-status.partials.actions')
+                    ->addColumn('active', 'admin.pages.settings.payment-status.partials.active')
+                    ->rawColumns([/* 'actions', */'active', 'colored_name'])
+                    ->make(true);
+            }
+
             $paymentStatus = $this->paymentStatusRepository->getAll();
             return DataTables::of($paymentStatus)
                 ->addColumn('colored_name', 'admin.pages.settings.payment-status.partials.colored_name')
