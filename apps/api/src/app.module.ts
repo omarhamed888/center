@@ -12,6 +12,7 @@ import { AuthorizationModule } from './authorization/authorization.module';
 import { AcademicYearsModule } from './settings/academic-years/academic-years.module';
 import { DepartmentsModule } from './settings/departments/departments.module';
 import { StudyClassesModule } from './settings/study-classes/study-classes.module';
+import { SubjectsModule } from './settings/subjects/subjects.module';
 import { TypesModule } from './settings/types/types.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
@@ -35,6 +36,7 @@ const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTING
     TypesModule.register(settingsEnabled),
     AcademicYearsModule.register(settingsEnabled),
     StudyClassesModule.register(settingsEnabled),
+    SubjectsModule.register(settingsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
