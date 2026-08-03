@@ -144,7 +144,7 @@ Phase 7 Nest API/command surface for settings → people → groups → exams �
 
 `API_PARITY.json` v5 now includes `nestApiSurfaces` for Phase 6–7 Nest `/api/v1` coverage (does not invent Laravel route migrations; `parity.migrated` remains 4 bridge-verified auth routes).
 
-Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient` reuses `NestTokenStore` session ciphertext, Nest identity base URL, and bounded no-redirect/no-retry HTTP (same patterns as `NestAuthorizationAdminClient`); supports GET/POST/PUT/DELETE. Shared `NestSettingsAdminBridge` gates on `API_MODE=nest` **and** `NEST_RUNTIME_SETTINGS_ENABLED` / `identity.nest.runtime_settings_enabled` (else legacy repository, zero Nest HTTP).
+Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient` reuses `NestTokenStore` session ciphertext, Nest identity base URL, and bounded no-redirect/no-retry HTTP (same patterns as `NestAuthorizationAdminClient`); supports GET/POST/PUT/DELETE plus `postMultipart` for exam-grades Excel import. Shared domain bridges gate on `API_MODE=nest` **and** the matching `NEST_RUNTIME_*` / `identity.nest.runtime_*_enabled` flag (else legacy repository, zero Nest HTTP).
 
 **Phase 8 settings pages wired (Nest list + mutations unless noted):**
 - Departments — full CRUD + change-active
@@ -157,15 +157,31 @@ Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient
 - Subject Grades — Nest list + destroy (create/update stay Laravel: FormRequest shape ≠ Nest bands DTO)
 - Total Grades — Nest list + create/update/destroy (ratings remapped from `grade_ids`/`min_value`/`max_value`)
 
-Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`, `PeopleNestFrontendPilotTest`, `GroupsNestFrontendPilotTest`.
-
 **Phase 8 people pages wired (Nest list + mutations when `NEST_RUNTIME_PEOPLE_ENABLED`):**
 - Teachers, Students, Admins — index/list + store/update/destroy/change-active (binary image upload deferred; self-service account/password remain Laravel)
 
 **Phase 8 groups pages wired (Nest list + mutations when `NEST_RUNTIME_GROUPS_ENABLED`):**
 - Groups — index/list + store/update/destroy (study_class.name on Nest list shows study_class_id until Nest enriches; changeActive route still missing on Laravel)
 - Student Groups — index/list + store/update/destroy (`student_id[]` remapped to Nest `student_ids`)
+- Group Schedules — index/list + store/update/destroy (`time_slots` mapped; list names stubbed to ids until Nest enrichment)
+- Group Sessions — index/list + store/update/destroy + attendance PUT + daily-follow-up PUT (show/dailyFollowUp Blade still Laravel Eloquent)
 
-**Remaining Phase 8 work:** group schedules/sessions/daily-follow-up frontends; exams / financials / reports / notifications admin frontends; subject-grades create/update Nest band mapping; subject/department name enrichment on Nest lists; Livewire-heavy surfaces; PDF/Excel download bridges where Nest already exposes APIs.
+**Phase 8 exams pages wired (Nest list + mutations when `NEST_RUNTIME_EXAMS_ENABLED`):**
+- Exam Enrollments — index/list + store/update/destroy; Livewire grade bands remapped to Nest `grades[]`; binary image upload deferred; download uses Nest metadata then local Storage
+- Exam Grades — index/list + store/update upsert to Nest `scores[]`; Excel import via `postMultipart`; destroy stays Laravel (Nest delete deferred); Livewire ExamDetails not bridged
 
-Next: continue Phase 8 pilots (schedules/sessions or exams/financials). Do not apply authz schema to shared/source/staging/production.
+**Phase 8 financials pages wired (Nest list + mutations when `NEST_RUNTIME_FINANCIALS_ENABLED`):**
+- Student Transactions — index/list + store/update/destroy (`months`/`lines` reshape); PDF print stays Laravel
+- Group Transactions — index/list + store/update/destroy (`students[]` reshape); PDF print stays Laravel
+- Teacher Transactions — index/list + store/update/destroy (`lines[]` reshape)
+- Expenses — index/list + store/update/destroy
+
+**Phase 8 reports (Nest helpers only when `NEST_RUNTIME_REPORTS_ENABLED`):**
+- `NestReportsAdminBridge` exposes GET helpers for `reports/track-financials`, `students-payments`, `attendance-absence` (plus daily-follow-up / students-grades / schedules / full-report)
+- **Deferred:** Livewire report UIs remain on Eloquent — too entangled for a clean Nest-mode switch without rewriting Livewire data pipelines. PDF export controller routes stay Laravel.
+
+Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`, `PeopleNestFrontendPilotTest`, `GroupsNestFrontendPilotTest`, `GroupSchedulesSessionsNestFrontendPilotTest`, `ExamsNestFrontendPilotTest`, `FinancialsNestFrontendPilotTest`, `ReportsNestFrontendBridgeTest`.
+
+**Remaining Phase 8 work:** notifications admin frontend; subject-grades create/update Nest band mapping; subject/department/group/session name enrichment on Nest lists; Livewire report + ExamDetails bridges; binary image uploads; PDF/Excel binary download bridges where Nest already streams files; exam-grades destroy Nest API.
+
+Next: notifications or Livewire report adapters. Do not apply authz schema to shared/source/staging/production.
