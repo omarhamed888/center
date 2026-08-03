@@ -115,6 +115,11 @@ it('loads groups and student-groups ajax lists from Nest when groups runtime is 
     $payload = $response->getData(true);
     expect($payload['data'])->toHaveCount(1)
         ->and($payload['data'][0][$assertKey])->toBe($assertValue);
+
+    if ($controllerClass === GroupController::class) {
+        expect(data_get($payload['data'][0], 'study_class.name'))->toBe('Class 3');
+    }
+
     Http::assertSentCount(1);
 })->with([
     'groups' => [
@@ -125,6 +130,7 @@ it('loads groups and student-groups ajax lists from Nest when groups runtime is 
             'name' => 'Group A',
             'student_number' => 20,
             'study_class_id' => '3',
+            'study_class_name' => 'Class 3',
             'active' => true,
         ],
         'name',

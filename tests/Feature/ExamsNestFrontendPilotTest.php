@@ -99,6 +99,9 @@ it('loads exam enrollment and exam grades ajax lists from Nest when exams runtim
                 'group_id' => '4',
                 'subject_id' => '5',
                 'teacher_id' => '6',
+                'group_name' => 'Group Four',
+                'subject_name' => 'Physics',
+                'teacher_name' => 'Omar',
                 'image' => null,
             ],
         ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
@@ -113,7 +116,10 @@ it('loads exam enrollment and exam grades ajax lists from Nest when exams runtim
     ]);
 
     $enrollmentResponse = (new ExamEnrollmentController($examRepo))->index(examsAjaxRequest('/exam-enrollment'));
-    expect($enrollmentResponse->getData(true)['data'][0]['name'])->toBe('Midterm');
+    expect($enrollmentResponse->getData(true)['data'][0]['name'])->toBe('Midterm')
+        ->and(data_get($enrollmentResponse->getData(true)['data'][0], 'group.name'))->toBe('Group Four')
+        ->and($enrollmentResponse->getData(true)['data'][0]['subject'])->toBe('Physics')
+        ->and($enrollmentResponse->getData(true)['data'][0]['teacher'])->toBe('Omar');
 
     $gradesResponse = (new ExamGradesController($examRepo))->index(examsAjaxRequest('/exam-grade'));
     expect($gradesResponse->getData(true)['data'][0]['id'])->toBe('1')

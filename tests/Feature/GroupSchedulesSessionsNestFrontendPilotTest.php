@@ -89,6 +89,11 @@ it('loads group schedules and sessions ajax lists from Nest when groups runtime 
             [
                 'group_id' => '1',
                 'subject_id' => '2',
+                'group_name' => 'Group Alpha',
+                'subject_name' => 'Math',
+                'teacher_name' => 'Sara',
+                'study_class_name' => 'Class 1',
+                'classroom_name' => 'Room A',
                 'time_slots' => [
                     ['id' => '10', 'day_of_week' => 1, 'start_time' => '09:00', 'end_time' => '10:00'],
                 ],
@@ -100,6 +105,9 @@ it('loads group schedules and sessions ajax lists from Nest when groups runtime 
                 'group_id' => '1',
                 'teacher_id' => '3',
                 'subject_id' => '2',
+                'group_name' => 'Group Alpha',
+                'teacher_name' => 'Sara',
+                'subject_name' => 'Math',
                 'academic_year_id' => '1',
                 'session_date' => '2026-08-03 14:30',
                 'count_active' => 2,
@@ -113,14 +121,21 @@ it('loads group schedules and sessions ajax lists from Nest when groups runtime 
     $schedulePayload = $scheduleResponse->getData(true);
     expect($schedulePayload['data'])->toHaveCount(1)
         ->and($schedulePayload['data'][0]['group_id'])->toBe('1')
-        ->and($schedulePayload['data'][0]['start_time'])->toBe('09:00');
+        ->and($schedulePayload['data'][0]['start_time'])->toBe('09:00')
+        ->and($schedulePayload['data'][0]['subject_name'])->toBe('Math')
+        ->and($schedulePayload['data'][0]['teacher_name'])->toBe('Sara')
+        ->and(data_get($schedulePayload['data'][0], 'group.name'))->toBe('Group Alpha')
+        ->and(data_get($schedulePayload['data'][0], 'group.study_class.name'))->toBe('Class 1')
+        ->and(data_get($schedulePayload['data'][0], 'group.classroom.name'))->toBe('Room A');
 
     $sessionResponse = (new GroupSessionController($sessionRepo))->index(gsAjaxRequest('/group-sessions'));
     expect($sessionResponse->getStatusCode())->toBe(200);
     $sessionPayload = $sessionResponse->getData(true);
     expect($sessionPayload['data'])->toHaveCount(1)
         ->and($sessionPayload['data'][0]['session_date'])->toBe('2026-08-03 14:30')
-        ->and($sessionPayload['data'][0]['group_name'])->toBe('1');
+        ->and($sessionPayload['data'][0]['group_name'])->toBe('Group Alpha')
+        ->and($sessionPayload['data'][0]['teacher_name'])->toBe('Sara')
+        ->and($sessionPayload['data'][0]['subject_name'])->toBe('Math');
 
     Http::assertSentCount(2);
 });

@@ -46,6 +46,15 @@ trait NestExamsAdminBridge
             }
 
             $groupId = $row['group_id'] ?? null;
+            $groupName = is_string($row['group_name'] ?? null) && $row['group_name'] !== ''
+                ? $row['group_name']
+                : ($groupId === null ? null : (string) $groupId);
+            $subjectName = is_string($row['subject_name'] ?? null) && $row['subject_name'] !== ''
+                ? $row['subject_name']
+                : (isset($row['subject_id']) ? (string) $row['subject_id'] : null);
+            $teacherName = is_string($row['teacher_name'] ?? null) && $row['teacher_name'] !== ''
+                ? $row['teacher_name']
+                : (isset($row['teacher_id']) ? (string) $row['teacher_id'] : null);
 
             return (object) [
                 'id' => (string) $row['id'],
@@ -54,10 +63,9 @@ trait NestExamsAdminBridge
                 'image' => is_string($row['image'] ?? null) ? $row['image'] : null,
                 'group_id' => $groupId === null ? null : (string) $groupId,
                 'subject_id' => isset($row['subject_id']) ? (string) $row['subject_id'] : null,
-                // Nest omits nested names until enrichment; stub for DataTables columns.
-                'group' => $groupId === null ? null : (object) ['name' => (string) $groupId],
-                'subject' => isset($row['subject_id']) ? (object) ['name' => (string) $row['subject_id']] : null,
-                'teacher' => isset($row['teacher_id']) ? (object) ['name' => (string) $row['teacher_id']] : null,
+                'group' => $groupName === null ? null : (object) ['name' => $groupName],
+                'subject' => $subjectName === null ? null : (object) ['name' => $subjectName],
+                'teacher' => $teacherName === null ? null : (object) ['name' => $teacherName],
             ];
         });
     }

@@ -123,6 +123,10 @@ it('loads remaining settings ajax lists from Nest when nest mode and settings ru
     expect($payload['data'])->toHaveCount(1)
         ->and($payload['data'][0][$assertKey])->toBe($assertValue);
 
+    if ($controllerClass === SubjectController::class) {
+        expect($payload['data'][0]['department'])->toBe('Science');
+    }
+
     Http::assertSentCount(1);
 })->with([
     'academic-years' => [
@@ -142,7 +146,7 @@ it('loads remaining settings ajax lists from Nest when nest mode and settings ru
     'subjects' => [
         SubjectController::class,
         'settings/subjects',
-        ['id' => '3', 'name' => 'Math', 'department_id' => '9', 'active' => true, 'locale' => 'ar'],
+        ['id' => '3', 'name' => 'Math', 'department_id' => '9', 'department_name' => 'Science', 'active' => true, 'locale' => 'ar'],
         'name',
         'Math',
     ],

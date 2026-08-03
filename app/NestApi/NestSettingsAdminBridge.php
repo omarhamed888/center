@@ -58,7 +58,7 @@ trait NestSettingsAdminBridge
             }
 
             // Preserve optional Nest fields commonly needed by DataTables / forms.
-            foreach (['department_id', 'locale', 'code', 'image', 'default'] as $optional) {
+            foreach (['department_id', 'department_name', 'locale', 'code', 'image', 'default'] as $optional) {
                 if (array_key_exists($optional, $row) && ! array_key_exists($optional, $mapped)) {
                     $mapped[$optional] = $this->nestSettingsMapValue($optional, $row[$optional]);
                 }
@@ -76,7 +76,7 @@ trait NestSettingsAdminBridge
 
         if ($key === 'name' || $key === 'color' || $key === 'code' || $key === 'locale'
             || $key === 'start_date' || $key === 'end_date' || $key === 'grading_type'
-            || $key === 'image') {
+            || $key === 'image' || $key === 'department_name') {
             return is_string($value) ? $value : (is_null($value) ? null : (string) $value);
         }
 

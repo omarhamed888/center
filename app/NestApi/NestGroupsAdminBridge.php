@@ -53,9 +53,13 @@ trait NestGroupsAdminBridge
                 $mapped[$key] = $row[$key];
             }
 
-            if (array_key_exists('study_class_id', $row)) {
+            if (array_key_exists('study_class_id', $row) || array_key_exists('study_class_name', $row)) {
+                $studyClassName = is_string($row['study_class_name'] ?? null) ? $row['study_class_name'] : '';
+                if ($studyClassName === '' && array_key_exists('study_class_id', $row) && $row['study_class_id'] !== null) {
+                    $studyClassName = (string) $row['study_class_id'];
+                }
                 $mapped['study_class'] = (object) [
-                    'name' => $row['study_class_id'] === null ? '' : (string) $row['study_class_id'],
+                    'name' => $studyClassName,
                 ];
             }
             if (array_key_exists('active', $row)) {
@@ -130,19 +134,28 @@ trait NestGroupsAdminBridge
                 ? $first['start_time']
                 : '';
 
+            $groupName = is_string($row['group_name'] ?? null) && $row['group_name'] !== ''
+                ? $row['group_name']
+                : (string) $row['group_id'];
+            $subjectName = is_string($row['subject_name'] ?? null) && $row['subject_name'] !== ''
+                ? $row['subject_name']
+                : (string) $row['subject_id'];
+            $teacherName = is_string($row['teacher_name'] ?? null) ? $row['teacher_name'] : '';
+            $studyClassName = is_string($row['study_class_name'] ?? null) ? $row['study_class_name'] : '';
+            $classroomName = is_string($row['classroom_name'] ?? null) ? $row['classroom_name'] : '';
+
             return (object) [
                 'id' => (string) $row['group_id'].'_'.(string) $row['subject_id'],
                 'group_id' => (string) $row['group_id'],
                 'subject_id' => (string) $row['subject_id'],
                 'day_of_week' => $dayOfWeek,
                 'start_time' => $startTime,
-                // Nest list omits enriched names until a later enrichment slice.
-                'subject_name' => (string) $row['subject_id'],
-                'teacher_name' => '',
+                'subject_name' => $subjectName,
+                'teacher_name' => $teacherName,
                 'group' => (object) [
-                    'name' => (string) $row['group_id'],
-                    'study_class' => (object) ['name' => ''],
-                    'classroom' => (object) ['name' => ''],
+                    'name' => $groupName,
+                    'study_class' => (object) ['name' => $studyClassName],
+                    'classroom' => (object) ['name' => $classroomName],
                 ],
             ];
         });
@@ -179,10 +192,15 @@ trait NestGroupsAdminBridge
             return (object) [
                 'id' => (string) $row['id'],
                 'session_date' => is_string($row['session_date']) ? $row['session_date'] : '',
-                // Nest list returns ids only; names deferred until Nest enrichment.
-                'group_name' => (string) $row['group_id'],
-                'teacher_name' => (string) $row['teacher_id'],
-                'subject_name' => (string) $row['subject_id'],
+                'group_name' => is_string($row['group_name'] ?? null) && $row['group_name'] !== ''
+                    ? $row['group_name']
+                    : (string) $row['group_id'],
+                'teacher_name' => is_string($row['teacher_name'] ?? null) && $row['teacher_name'] !== ''
+                    ? $row['teacher_name']
+                    : (string) $row['teacher_id'],
+                'subject_name' => is_string($row['subject_name'] ?? null) && $row['subject_name'] !== ''
+                    ? $row['subject_name']
+                    : (string) $row['subject_id'],
             ];
         });
     }

@@ -48,6 +48,10 @@ class SubjectController extends Controller implements HasMiddleware
 
                 return DataTables::of($subjects)
                     ->editColumn('department', function ($subject) {
+                        if (is_string($subject->department_name ?? null) && $subject->department_name !== '') {
+                            return $subject->department_name;
+                        }
+
                         return $subject->department_id ? (string) $subject->department_id : null;
                     })
                     ->addColumn('actions', 'admin.pages.settings.subjects.partials.actions')
