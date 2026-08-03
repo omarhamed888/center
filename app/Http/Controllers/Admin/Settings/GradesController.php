@@ -2,20 +2,25 @@
 
 namespace App\Http\Controllers\Admin\Settings;
 
-use App\Models\Grades;
-use App\Http\Requests\Settings\ExamEnrollmentGradesRequest;
+use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\Settings\ExamEnrollmentGradesRequest;
+use App\NestApi\NestAdminApiClient;
+use App\NestApi\NestSettingsAdminBridge;
+use App\RepositoryInterface\GradeRepositoryInterface;
+use DataTables;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\App;
-use App\RepositoryInterface\GradeRepositoryInterface;
 use Illuminate\View\View;
-use DataTables;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class GradesController extends Controller implements HasMiddleware
 {
+    use NestSettingsAdminBridge;
+
     protected $gradeRepository;
     protected $subjectRepository;
 
@@ -25,7 +30,7 @@ class GradesController extends Controller implements HasMiddleware
             new Middleware('permission:View Subject Grades', only: ['index']),
             new Middleware('permission:Create Subject Grades', only: ['create', 'store']),
             new Middleware('permission:Edit Subject Grades', only: ['edit', 'update']),
-            new Middleware('permission:Delete Subject Grades', only: ['destroy'])
+            new Middleware('permission:Delete Subject Grades', only: ['destroy']),
         ];
     }
 
@@ -35,12 +40,25 @@ class GradesController extends Controller implements HasMiddleware
         $this->subjectRepository = App::make('SubjectCrudRepository');
     }
 
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
         if ($request->ajax()) {
+            if ($this->nestSettingsEnabled()) {
+                $grades = $this->nestSettingsListRows(
+                    $request,
+                    'settings/subject-grades',
+                    ['id', 'name', 'final_grade', 'grading_type'],
+                );
+
+                return DataTables::of($grades)
+                    ->addColumn('exam_name', fn ($exam) => $exam->name)
+                    ->addColumn('final_grade', fn ($exam) => $exam->final_grade)
+                    ->addColumn('grading_type', fn ($exam) => $exam->grading_type)
+                    ->addColumn('actions', 'admin.pages.settings.grade-system.partials.actions')
+                    ->rawColumns(['actions'])
+                    ->make(true);
+            }
+
             $grades = $this->gradeRepository->getAll();
 
             return DataTables::of($grades)
@@ -61,27 +79,22 @@ class GradesController extends Controller implements HasMiddleware
         return view('admin.pages.settings.grade-system.index');
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(): View
     {
         return view('admin.pages.settings.grade-system.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(ExamEnrollmentGradesRequest $request): RedirectResponse
     {
+        // Create/update remain on Laravel — Nest bands payload differs from this FormRequest shape.
         try {
             $record = $this->gradeRepository->create($request->validated());
-            if ($record)
+            if ($record) {
                 toastr()->success(__('Record successfully created.'));
-            else
+            } else {
                 return redirect()->back();
+            }
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
@@ -93,28 +106,22 @@ class GradesController extends Controller implements HasMiddleware
         return redirect()->route(auth()->getDefaultDriver().'.grades.edit', $record);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit($id): View
     {
         return view('admin.pages.settings.grade-system.edit', compact('id'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(ExamEnrollmentGradesRequest $request, $grade): RedirectResponse
     {
         try {
             $record = $this->gradeRepository->update($grade, $request->validated());
-            if ($record)
+            if ($record) {
                 toastr()->success(__('Record successfully updated.'));
-            else
-                return redirect()->back();  
+            } else {
+                return redirect()->back();
+            }
         } catch (\Exception $e) {
-            // dd($e->getMessage());
-            toastr()->error(__('Something went wrong.'));  
+            toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.grades.create');
@@ -125,20 +132,28 @@ class GradesController extends Controller implements HasMiddleware
         return redirect()->route(auth()->getDefaultDriver().'.grades.edit', $record);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy($id): RedirectResponse
+    public function destroy(Request $request, $id): RedirectResponse
     {
         try {
-            $return = $this->gradeRepository->delete($id);
-            if (!$return)
-                toastr()->error(__('You cannot delete your own account.'));
-            else 
+            if ($this->nestSettingsEnabled()) {
+                app(NestAdminApiClient::class)->delete($request, 'settings/subject-grades/'.$id);
                 toastr()->success(__('Record successfully deleted.'));
+            } else {
+                $return = $this->gradeRepository->delete($id);
+                if (! $return) {
+                    toastr()->error(__('You cannot delete your own account.'));
+                } else {
+                    toastr()->success(__('Record successfully deleted.'));
+                }
+            }
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            toastr()->error(__('Something went wrong.'));  
+            toastr()->error(__('Something went wrong.'));
         }
+
         return redirect()->back();
     }
 }

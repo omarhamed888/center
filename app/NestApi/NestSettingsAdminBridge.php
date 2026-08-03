@@ -52,17 +52,43 @@ trait NestSettingsAdminBridge
                 }
             }
 
-            $mapped = [
-                'id' => $row['id'],
-                'name' => is_string($row['name']) ? $row['name'] : '',
-                'active' => $row['active'] ? 1 : 0,
-            ];
+            $mapped = [];
+            foreach ($requiredKeys as $key) {
+                $mapped[$key] = $this->nestSettingsMapValue($key, $row[$key]);
+            }
 
-            if (in_array('color', $requiredKeys, true)) {
-                $mapped['color'] = is_string($row['color']) ? $row['color'] : '';
+            // Preserve optional Nest fields commonly needed by DataTables / forms.
+            foreach (['department_id', 'locale', 'code', 'image', 'default'] as $optional) {
+                if (array_key_exists($optional, $row) && ! array_key_exists($optional, $mapped)) {
+                    $mapped[$optional] = $this->nestSettingsMapValue($optional, $row[$optional]);
+                }
             }
 
             return (object) $mapped;
         });
+    }
+
+    protected function nestSettingsMapValue(string $key, mixed $value): mixed
+    {
+        if (in_array($key, ['active', 'rtl', 'default'], true)) {
+            return $value ? 1 : 0;
+        }
+
+        if ($key === 'name' || $key === 'color' || $key === 'code' || $key === 'locale'
+            || $key === 'start_date' || $key === 'end_date' || $key === 'grading_type'
+            || $key === 'image') {
+            return is_string($value) ? $value : (is_null($value) ? null : (string) $value);
+        }
+
+        if ($key === 'final_grade' || $key === 'student_number' || $key === 'remain'
+            || $key === 'student_group_count') {
+            return is_numeric($value) ? $value + 0 : $value;
+        }
+
+        if ($key === 'department_id' || $key === 'id' || $key === 'subject_id') {
+            return $value === null ? null : (string) $value;
+        }
+
+        return $value;
     }
 }

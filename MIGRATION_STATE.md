@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 8 frontend switch started (Departments Nest list pilot); Phase 7.1 General settings mutations + Languages Nest CRUD landed; Phase 7.4 Exam grades Excel import/download landed; Phase 7.6 reports Nest APIs landed; Phase 7.5 Financials Nest CRUD landed; Phase 7.3 Groups core HTTP landed.
+Phase: 8 frontend switch in progress (settings Nest pilots largely complete; people/groups next); Phase 7 Nest runtime APIs complete under flags.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -146,14 +146,19 @@ Phase 7 Nest API/command surface for settings → people → groups → exams �
 
 Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient` reuses `NestTokenStore` session ciphertext, Nest identity base URL, and bounded no-redirect/no-retry HTTP (same patterns as `NestAuthorizationAdminClient`); supports GET/POST/PUT/DELETE. Shared `NestSettingsAdminBridge` gates on `API_MODE=nest` **and** `NEST_RUNTIME_SETTINGS_ENABLED` / `identity.nest.runtime_settings_enabled` (else legacy repository, zero Nest HTTP).
 
-**Phase 8 settings pages wired so far (Nest list + mutations unless noted):**
+**Phase 8 settings pages wired (Nest list + mutations unless noted):**
 - Departments — full CRUD + change-active
 - Types, Classrooms, Expense Types — full CRUD + change-active
 - Homework Statuses, Behaviors, Daily Studies — full CRUD + change-active (incl. `color`)
 - Payment Statuses — list/index only (Laravel mutations remain commented out)
+- Academic Years, Study Classes, Subjects, Grade Settings (`settings/grades`) — full CRUD + change-active
+- Languages — list + CRUD + change-active + change-rtl (binary image upload deferred; Nest path-string only)
+- General Settings — Nest read + text update (binary logo/icon/background deferred; Livewire mount uses Nest when enabled)
+- Subject Grades — Nest list + destroy (create/update stay Laravel: FormRequest shape ≠ Nest bands DTO)
+- Total Grades — Nest list + create/update/destroy (ratings remapped from `grade_ids`/`min_value`/`max_value`)
 
-Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`.
+Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`.
 
-**Remaining Phase 8 work:** other settings pages (Academic Years, Study Classes, Subjects, Grades, Grade Settings, Total Grades / subject-grades, Languages, General Settings); people / groups / exams / financials / reports / notifications admin frontends; Livewire-heavy surfaces; PDF/Excel download bridges where Nest already exposes APIs.
+**Remaining Phase 8 work:** people / groups / exams / financials / reports / notifications admin frontends; subject-grades create/update Nest band mapping; subject department name enrichment on Nest list; Livewire-heavy surfaces; PDF/Excel download bridges where Nest already exposes APIs.
 
-Next: continue Phase 8 pilots page-by-page, or close remaining Phase 7 gaps above. Do not apply authz schema to shared/source/staging/production.
+Next: Phase 8 people + groups Nest-mode pilots. Do not apply authz schema to shared/source/staging/production.
