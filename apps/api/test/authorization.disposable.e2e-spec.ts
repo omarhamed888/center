@@ -68,6 +68,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       NEST_DB_HOST: host, NEST_DB_PORT: String(port), NEST_DB_DATABASE: schema,
       NEST_DB_USERNAME: 'root', NEST_DB_PASSWORD: password, NEST_DB_SSL: 'false',
       NEST_DB_ENABLED: 'true', NEST_RUNTIME_AUTHORIZATION_ENABLED: 'true', NEST_RUNTIME_SETTINGS_ENABLED: 'true',
+      NEST_RUNTIME_PEOPLE_ENABLED: 'true',
       NEST_CORS_ORIGINS: 'http://localhost:8000',
     });
     const { createApplication } = await import('../src/main');
@@ -909,6 +910,56 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).get('/api/v1/settings/total-grades').set(teacher).expect(403);
     await request(server).delete(`/api/v1/settings/grades/${gradeForTotalA.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/grades/${gradeForTotalB.body.id}`).set(admin).expect(204);
+
+    const teacherStamp = Date.now();
+    await source.query(
+      `INSERT INTO roles (id,name,guard_name,created_at,updated_at) VALUES (900,'Teacher','teacher',UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
+    );
+    const createdTeacher = await request(server).post('/api/v1/people/teachers').set(admin)
+      .send({
+        name: `Nest Teacher ${teacherStamp}`,
+        user_name: `nest_teacher_${teacherStamp}`,
+        phone: '01099887766',
+        whatsapp: '01099887767',
+        employment_type: 'full_time',
+        role: 'Teacher',
+        salary: 1500,
+        image: 'teachers/nest-e2e.png',
+      })
+      .expect(201);
+    expect(createdTeacher.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(createdTeacher.body.active).toBe(true);
+    expect(createdTeacher.body.role).toBe('Teacher');
+    expect(createdTeacher.body.image).toBe('teachers/nest-e2e.png');
+    expect(createdTeacher.body.code).toMatch(/^TCH/);
+    await request(server).get('/api/v1/people/teachers').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdTeacher.body.id)).toBe(true));
+    await request(server).get(`/api/v1/people/teachers/${createdTeacher.body.id}`).set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.user_name).toBe(`nest_teacher_${teacherStamp}`);
+        expect(body.employment_type).toBe('full_time');
+      });
+    await request(server).post('/api/v1/people/teachers/change-active').set(admin)
+      .send({ id: createdTeacher.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).put(`/api/v1/people/teachers/${createdTeacher.body.id}`).set(admin)
+      .send({
+        name: `Nest Teacher Updated ${teacherStamp}`,
+        user_name: `nest_teacher_${teacherStamp}`,
+        phone: '01099887766',
+        whatsapp: '01099887767',
+        employment_type: 'part_time',
+        role: 'Teacher',
+        salary: 2000,
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.name).toBe(`Nest Teacher Updated ${teacherStamp}`);
+        expect(body.employment_type).toBe('part_time');
+      });
+    await request(server).delete(`/api/v1/people/teachers/${createdTeacher.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/people/teachers').set(teacher).expect(403);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -1141,8 +1192,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (130,'settings.grades',NULL,'Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (140,'settings.daily-studies',NULL,'Daily Studies','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (150,'settings.subject-grades',NULL,'Subject Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (160,'settings.total-grades',NULL,'Total Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0)`);
+    (160,'settings.total-grades',NULL,'Total Grades','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (170,'people.teachers',NULL,'Teachers','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1204,7 +1256,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (160,160,10,'settings.total-grades:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (161,160,30,'settings.total-grades:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (162,160,2,'settings.total-grades:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (163,160,31,'settings.total-grades:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (163,160,31,'settings.total-grades:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (170,170,10,'people.teachers:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (171,170,30,'people.teachers:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (172,170,2,'people.teachers:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (173,170,31,'people.teachers:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1261,7 +1317,11 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,160,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,161,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,162,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,163,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,163,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,170,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,171,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,172,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,173,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(

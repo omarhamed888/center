@@ -23,6 +23,7 @@ import { SubjectGradesModule } from './settings/subject-grades/subject-grades.mo
 import { SubjectsModule } from './settings/subjects/subjects.module';
 import { TotalGradesModule } from './settings/total-grades/total-grades.module';
 import { TypesModule } from './settings/types/types.module';
+import { TeachersModule } from './people/teachers/teachers.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -30,6 +31,7 @@ loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
 const databaseEnabled = process.env.NEST_DB_ENABLED === 'true';
 const authorizationEnabled = databaseEnabled && process.env.NEST_RUNTIME_AUTHORIZATION_ENABLED === 'true';
 const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTINGS_ENABLED === 'true';
+const peopleEnabled = authorizationEnabled && process.env.NEST_RUNTIME_PEOPLE_ENABLED === 'true';
 
 @Module({
   imports: [
@@ -55,6 +57,7 @@ const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTING
     DailyStudiesModule.register(settingsEnabled),
     SubjectGradesModule.register(settingsEnabled),
     TotalGradesModule.register(settingsEnabled),
+    TeachersModule.register(peopleEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
