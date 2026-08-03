@@ -47,6 +47,7 @@ import { StudentsPaymentsModule } from './reports/students-payments/students-pay
 import { TrackFinancialsModule } from './reports/track-financials/track-financials.module';
 import { NotificationsModule } from './integrations/notifications/notifications.module';
 import { OperationalAuditModule } from './operational-audit/operational-audit.module';
+import { PublicStorageModule } from './storage/public-storage.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -71,6 +72,7 @@ const integrationsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_INT
     DatabaseModule.register(databaseEnabled),
     AuthModule.register(databaseEnabled),
     AuthorizationModule.register(authorizationEnabled),
+    PublicStorageModule,
     OperationalAuditModule.register(databaseEnabled),
     DepartmentsModule.register(settingsEnabled),
     TypesModule.register(settingsEnabled),

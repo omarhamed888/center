@@ -15,6 +15,9 @@ import {
   OperationalAuditService,
   type OperationalAuditContext,
 } from '../../operational-audit/operational-audit.service';
+import {
+  PublicStorageService, type PublicStorageUpload, type ReadablePublicFile,
+} from '../../storage/public-storage.service';
 import type {
   CreateExamEnrollmentDto,
   ExamEnrollmentGradeBandDto,
@@ -30,6 +33,7 @@ export class ExamEnrollmentsService {
   constructor(
     private readonly source: DataSource,
     private readonly operationalAudit: OperationalAuditService,
+    private readonly publicStorage: PublicStorageService,
     @InjectRepository(ExamEnrollmentEntity)
     private readonly enrollments: Repository<ExamEnrollmentEntity>,
     @InjectRepository(ExamEnrollmentGradeEntity)
@@ -71,10 +75,7 @@ export class ExamEnrollmentsService {
     }
   }
 
-  /**
-   * Metadata-only stand-in for Laravel downloadExam (binary/file-manager deferred).
-   * Returns stored image path + basename when present; does not stream file bytes.
-   */
+  /** Compatibility metadata; binary bytes are served by GET :id/file. */
   async getImageDownloadMetadata(id: string) {
     try {
       const row = await this.enrollments.findOne({ where: { id } });
@@ -83,6 +84,19 @@ export class ExamEnrollmentsService {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Exam enrollments service unavailable.');
+    }
+  }
+
+  async getImageFile(id: string): Promise<ReadablePublicFile> {
+    try {
+      const row = await this.enrollments.findOne({ where: { id } });
+      if (!row) throw new NotFoundException('Not found.');
+      const imagePath = this.normalizeImage(row.image);
+      if (!imagePath) throw new NotFoundException('File not found.');
+      return await this.publicStorage.readExamFile(imagePath);
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
+      throw new ServiceUnavailableException('Exam enrollment file unavailable.');
     }
   }
 
@@ -107,7 +121,7 @@ export class ExamEnrollmentsService {
       return await this.source.transaction(async (manager) => {
         const exam = await manager.save(ExamEnrollmentEntity, {
           name: body.name.trim(),
-          image: this.normalizeImage(body.image),
+          image: null,
           testDate,
           groupId: body.group_id,
           academicYearId: resolved.academicYearId,
@@ -156,7 +170,6 @@ export class ExamEnrollmentsService {
         if (!existing) throw new NotFoundException('Not found.');
         const oldValues = this.auditValues(existing);
         existing.name = body.name.trim();
-        if (body.image !== undefined) existing.image = this.normalizeImage(body.image);
         existing.testDate = testDate;
         existing.groupId = body.group_id;
         existing.academicYearId = resolved.academicYearId;
@@ -197,11 +210,73 @@ export class ExamEnrollmentsService {
     }
   }
 
-  async remove(id: string, context: OperationalAuditContext) {
+  async uploadImage(id: string, file: PublicStorageUpload, context: OperationalAuditContext) {
+    const stored = await this.publicStorage.storeExamFile(file);
+    let oldPath: string | null = null;
     try {
       await this.source.transaction(async (manager) => {
         const existing = await manager.findOne(ExamEnrollmentEntity, { where: { id } });
         if (!existing) throw new NotFoundException('Not found.');
+        oldPath = this.normalizeImage(existing.image);
+        const oldValues = this.auditValues(existing);
+        existing.image = stored.relativePath;
+        existing.updatedAt = new Date();
+        const updated = await manager.save(ExamEnrollmentEntity, existing);
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'updated',
+          auditableType: OPERATIONAL_AUDIT_TYPES.examEnrollment,
+          auditableId: String(updated.id),
+          oldValues,
+          newValues: this.auditValues(updated),
+        });
+      });
+    } catch (error) {
+      await this.publicStorage.removeExamFileBestEffort(stored.relativePath);
+      if (error instanceof NotFoundException) throw error;
+      throw new ServiceUnavailableException('Exam enrollment file upload failed.');
+    }
+    if (oldPath && oldPath !== stored.relativePath) {
+      await this.publicStorage.removeExamFileBestEffort(oldPath);
+    }
+    return this.show(id);
+  }
+
+  async removeImage(id: string, context: OperationalAuditContext): Promise<void> {
+    let oldPath: string | null = null;
+    try {
+      await this.source.transaction(async (manager) => {
+        const existing = await manager.findOne(ExamEnrollmentEntity, { where: { id } });
+        if (!existing) throw new NotFoundException('Not found.');
+        oldPath = this.normalizeImage(existing.image);
+        if (!oldPath) return;
+        const oldValues = this.auditValues(existing);
+        existing.image = null;
+        existing.updatedAt = new Date();
+        const updated = await manager.save(ExamEnrollmentEntity, existing);
+        await this.operationalAudit.append(manager, {
+          context,
+          event: 'updated',
+          auditableType: OPERATIONAL_AUDIT_TYPES.examEnrollment,
+          auditableId: String(updated.id),
+          oldValues,
+          newValues: this.auditValues(updated),
+        });
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new ServiceUnavailableException('Exam enrollment file removal failed.');
+    }
+    await this.publicStorage.removeExamFileBestEffort(oldPath);
+  }
+
+  async remove(id: string, context: OperationalAuditContext) {
+    let oldPath: string | null = null;
+    try {
+      await this.source.transaction(async (manager) => {
+        const existing = await manager.findOne(ExamEnrollmentEntity, { where: { id } });
+        if (!existing) throw new NotFoundException('Not found.');
+        oldPath = this.normalizeImage(existing.image);
       // No SoftDeletes on exam_enrollments — hard delete; grades cascade via FK
         await manager.delete(ExamEnrollmentEntity, { id });
         await this.operationalAudit.append(manager, {
@@ -212,6 +287,7 @@ export class ExamEnrollmentsService {
           oldValues: this.auditValues(existing),
         });
       });
+      await this.publicStorage.removeExamFileBestEffort(oldPath);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException('Exam enrollments service unavailable.');

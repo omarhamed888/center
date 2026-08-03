@@ -121,6 +121,10 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                     $this->nestExamEnrollmentMutationBody($request->validated(), $request->all()),
                 );
                 $examEnrollmentId = $created['id'] ?? null;
+                if (! is_string($examEnrollmentId) && ! is_int($examEnrollmentId)) {
+                    throw new \RuntimeException('Nest exam enrollment response is missing id.');
+                }
+                $this->uploadNestExamFile($request, (string) $examEnrollmentId);
                 toastr()->success(__('Record successfully created.'));
             } else {
                 $examEnrollment = $this->examEnrollmentRepository->create($request->validated());
@@ -198,6 +202,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                     'exams/exam-enrollments/'.$examEnrollmentId,
                     $this->nestExamEnrollmentMutationBody($request->validated(), $request->all()),
                 );
+                $this->uploadNestExamFile($request, (string) $examEnrollmentId);
                 toastr()->success(__('Record successfully updated.'));
             } else {
                 $examEnrollment = $this->examEnrollmentRepository->findById($examEnrollmentId);
@@ -290,17 +295,19 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     {
         try {
             if ($this->nestExamsEnabled()) {
-                $meta = app(NestAdminApiClient::class)->get($request, 'exams/exam-enrollments/'.$id.'/download');
-                if (empty($meta['available']) || empty($meta['image_path'])) {
-                    toastr()->error(__('Something went wrong.'));
-
-                    return redirect()->back();
+                $download = app(NestAdminApiClient::class)->download(
+                    $request,
+                    'exams/exam-enrollments/'.$id.'/file',
+                );
+                $headers = [];
+                foreach (['Content-Type', 'Content-Disposition', 'Content-Length'] as $header) {
+                    $value = $download->header($header);
+                    if (is_string($value) && $value !== '') {
+                        $headers[$header] = $value;
+                    }
                 }
-                $relativePath = (string) $meta['image_path'];
-                $filePath = Storage::disk('public')->path($relativePath);
-                $fileName = is_string($meta['filename'] ?? null) ? $meta['filename'] : basename($filePath);
 
-                return response()->download($filePath, $fileName);
+                return response($download->body(), 200, $headers);
             }
 
             $examEnrollment = $this->examEnrollmentRepository->findById($id);
@@ -322,6 +329,35 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
         toastr()->error(__('Something went wrong.'));
 
         return redirect()->back();
+    }
+
+    private function uploadNestExamFile(Request $request, string $examEnrollmentId): void
+    {
+        if (! $request->hasFile('image')) {
+            return;
+        }
+
+        $file = $request->file('image');
+        $stream = fopen($file->getRealPath(), 'rb');
+        if ($stream === false) {
+            throw new \RuntimeException('Unable to open uploaded exam file.');
+        }
+
+        try {
+            app(NestAdminApiClient::class)->postMultipart(
+                $request,
+                'exams/exam-enrollments/'.$examEnrollmentId.'/file',
+                [],
+                [
+                    'name' => 'file',
+                    'filename' => $file->getClientOriginalName(),
+                    'contents' => $stream,
+                    'contentType' => $file->getMimeType() ?: 'application/octet-stream',
+                ],
+            );
+        } finally {
+            fclose($stream);
+        }
     }
 
     public function GradesExcel(Request $request)

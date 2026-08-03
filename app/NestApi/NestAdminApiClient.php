@@ -56,6 +56,47 @@ final class NestAdminApiClient
         return $this->json($request, 'delete', $path, [], null, $okStatuses);
     }
 
+    /** Authenticated bounded binary download; callers must whitelist forwarded response headers. */
+    public function download(Request $request, string $path): Response
+    {
+        $token = $this->tokens->get($request);
+        if ($token === null) {
+            throw new NestAuthorizationSessionRejected;
+        }
+
+        try {
+            $response = Http::accept('*/*')
+                ->withoutRedirecting()
+                ->connectTimeout($this->connectTimeoutMilliseconds / 1000)
+                ->timeout($this->requestTimeoutMilliseconds / 1000)
+                ->withToken($token, 'Bearer')
+                ->get($this->baseUrl.'/'.ltrim($path, '/'));
+
+            if ($response->status() === 401) {
+                throw new NestAuthorizationSessionRejected;
+            }
+            if ($response->status() === 403) {
+                abort(403);
+            }
+            if ($response->status() === 404) {
+                abort(404);
+            }
+            if ($response->status() !== 200) {
+                throw new IdentityServiceUnavailable;
+            }
+
+            return $response;
+        } catch (NestAuthorizationSessionRejected $exception) {
+            $this->tokens->clear($request);
+
+            throw $exception;
+        } catch (ConnectionException) {
+            throw new IdentityServiceUnavailable;
+        } finally {
+            unset($token);
+        }
+    }
+
     /**
      * Multipart POST (e.g. exam-grades Excel import). JSON body helpers stay asJson-only.
      *

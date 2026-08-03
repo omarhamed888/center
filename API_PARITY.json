@@ -37076,7 +37076,10 @@
         "methods": [
           "GET list",
           "GET :id",
-          "GET :id/download (image path metadata only)",
+          "GET :id/download (compatibility metadata)",
+          "GET :id/file (binary)",
+          "POST :id/file (multipart upload)",
+          "DELETE :id/file",
           "POST",
           "PUT :id",
           "DELETE :id"

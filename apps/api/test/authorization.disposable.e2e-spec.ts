@@ -2,6 +2,9 @@ import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createConnection, type Connection } from 'mysql2/promise';
 import { DataSource } from 'typeorm';
 import * as request from 'supertest';
@@ -36,6 +39,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
   let sharedFingerprintBefore: string;
   let sharedTablesBefore: string[];
   let dropped = false;
+  let publicStorageRoot: string | undefined;
   const host = process.env.AUTHZ_E2E_DB_HOST;
   const port = Number(process.env.AUTHZ_E2E_DB_PORT);
   const password = process.env.AUTHZ_E2E_ROOT_PASSWORD;
@@ -67,6 +71,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await source.runMigrations({ transaction: 'all' });
     await seedSyntheticAuthorizationCatalog(source);
     await seedRuntimeAuthorizationFixture(source);
+    publicStorageRoot = await mkdtemp(join(tmpdir(), 'courses-authz-e2e-storage-'));
     Object.assign(process.env, {
       NEST_DB_HOST: host, NEST_DB_PORT: String(port), NEST_DB_DATABASE: schema,
       NEST_DB_USERNAME: 'root', NEST_DB_PASSWORD: password, NEST_DB_SSL: 'false',
@@ -77,6 +82,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       NEST_RUNTIME_FINANCIALS_ENABLED: 'true',
       NEST_RUNTIME_REPORTS_ENABLED: 'true',
       NEST_RUNTIME_INTEGRATIONS_ENABLED: 'true',
+      NEST_PUBLIC_STORAGE_ROOT: publicStorageRoot,
       NEST_CORS_ORIGINS: 'http://localhost:8000',
     });
     const { createApplication } = await import('../src/main');
@@ -86,6 +92,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
 
   afterAll(async () => {
     await app?.close();
+    if (publicStorageRoot) await rm(publicStorageRoot, { recursive: true, force: true });
     if (source?.isInitialized) await source.destroy();
     if (root) {
       try {
@@ -1856,7 +1863,6 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         subject_id: examSubject.body.id,
         final_grade: 100,
         grading_type: 'percentage',
-        image: 'exams/sample.pdf',
         grades: [
           { grade_settings_id: examGrade.body.id, min_value: 0, max_value: 49 },
           { grade_settings_id: examGradeB.body.id, min_value: 50, max_value: 100 },
@@ -1872,16 +1878,57 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(createdExam.body.teacher_id).toBe(examTeacher.body.id);
     expect(createdExam.body.final_grade).toBe(100);
     expect(createdExam.body.grading_type).toBe('percentage');
-    expect(createdExam.body.image).toBe('exams/sample.pdf');
+    expect(createdExam.body.image).toBeNull();
     expect(createdExam.body.grades).toHaveLength(2);
     await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/download`).set(admin)
       .expect(200)
       .expect(({ body }) => {
         expect(body.exam_enrollment_id).toBe(createdExam.body.id);
-        expect(body.image_path).toBe('exams/sample.pdf');
-        expect(body.filename).toBe('sample.pdf');
-        expect(body.available).toBe(true);
+        expect(body.image_path).toBeNull();
+        expect(body.filename).toBeNull();
+        expect(body.available).toBe(false);
       });
+    const examPdf = Buffer.from('%PDF-1.7\nNest exam fixture');
+    const uploadedExamFile = await request(server)
+      .post(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/file`)
+      .set(admin)
+      .attach('file', examPdf, { filename: 'sample.pdf', contentType: 'application/pdf' })
+      .expect(201);
+    expect(uploadedExamFile.body.image).toMatch(/^exams\/[0-9a-f-]+\.pdf$/);
+    const examFileResponse = await request(server)
+      .get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/file`)
+      .set(admin)
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+        res.on('end', () => callback(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(examFileResponse.body).toEqual(examPdf);
+    expect(String(examFileResponse.headers['content-type'])).toContain('application/pdf');
+    expect(String(examFileResponse.headers['content-disposition'])).toContain('attachment');
+    await request(server)
+      .post(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/file`)
+      .set(teacher)
+      .attach('file', examPdf, 'denied.pdf')
+      .expect(403);
+    await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/file`).set(teacher)
+      .expect(403);
+    await request(server)
+      .post(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/file`)
+      .set(admin)
+      .attach('file', Buffer.from('not a pdf'), 'spoofed.pdf')
+      .expect(400);
+    await request(server).delete(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/file`).set(admin)
+      .expect(204);
+    await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/file`).set(admin)
+      .expect(404);
+    await request(server)
+      .post(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/file`)
+      .set(admin)
+      .attach('file', examPdf, 'replacement.pdf')
+      .expect(201);
     await request(server).get(`/api/v1/exams/exam-enrollments/${createdExam.body.id}/download`).set(teacher)
       .expect(403);
     await request(server).get('/api/v1/exams/exam-enrollments').set(admin).expect(200)
@@ -2055,6 +2102,29 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       .send({ scores: [{ student_id: examStudentAId, grade: 10, attend: true }] })
       .expect(403);
     await request(server).delete(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(teacher).expect(403);
+
+    const examAuditRows = await source.query(
+      `SELECT event, auditable_type, auditable_id, old_values, new_values, url, tags
+       FROM audits
+       WHERE (auditable_type = ? AND auditable_id = ?)
+          OR (auditable_type = ? AND auditable_id IN (
+            SELECT id FROM exam_grades WHERE test_id = ?
+          ))
+       ORDER BY id`,
+      [
+        'App\\Models\\ExamEnrollment', createdExam.body.id,
+        'App\\Models\\ExamGrade', createdExam.body.id,
+      ],
+    );
+    const operationalExamAudits = normalize(examAuditRows);
+    expect(operationalExamAudits.filter((row) => row.auditable_type === 'App\\Models\\ExamEnrollment')
+      .map((row) => row.event)).toEqual(['created', 'updated', 'updated', 'updated', 'updated']);
+    expect(operationalExamAudits.filter((row) => row.auditable_type === 'App\\Models\\ExamGrade').length)
+      .toBeGreaterThanOrEqual(6);
+    expect(operationalExamAudits.every((row) => row.tags === 'nest-operational')).toBe(true);
+    expect(JSON.stringify(operationalExamAudits)).not.toContain('password');
+    expect(JSON.stringify(operationalExamAudits)).not.toContain('token');
+
     await request(server).delete(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/exams/exam-grades').set(admin).expect(200)
       .expect(({ body }) => expect(body.some((row: { test_id: string }) => row.test_id === createdExam.body.id)).toBe(false));

@@ -38,13 +38,6 @@ export class CreateExamEnrollmentDto {
   @MaxLength(255)
   name!: string;
 
-  // Path-only this slice; binary upload / download deferred
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
-  @IsString()
-  @MaxLength(255)
-  image?: string | null;
-
   // Mirror nullable|date_format:Y-m-d; model defaults to today when null
   @IsOptional()
   @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
@@ -81,12 +74,6 @@ export class UpdateExamEnrollmentDto {
   @MinLength(1)
   @MaxLength(255)
   name!: string;
-
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
-  @IsString()
-  @MaxLength(255)
-  image?: string | null;
 
   @IsOptional()
   @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')

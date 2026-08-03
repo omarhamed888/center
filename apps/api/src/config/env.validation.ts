@@ -30,6 +30,7 @@ const schema = Joi.object({
   NEST_RUNTIME_FINANCIALS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_RUNTIME_REPORTS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_RUNTIME_INTEGRATIONS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  NEST_PUBLIC_STORAGE_ROOT: Joi.string().trim().min(1).max(4096).default('../../storage/app/public'),
   NEST_COMMANDS_CREATE_SESSIONS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_CREATE_SESSIONS_ALLOW_SHARED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_COMMANDS_CREATE_STUDENT_PAYMENTS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),

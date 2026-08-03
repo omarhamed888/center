@@ -27,7 +27,7 @@ describe('ExamEnrollmentsService helpers', () => {
     ])).not.toThrow();
   });
 
-  it('maps image download metadata from path string only (no binary)', () => {
+  it('maps compatibility metadata for the dedicated binary file endpoint', () => {
     const service = Object.create(ExamEnrollmentsService.prototype) as ExamEnrollmentsService;
     expect(service.mapImageDownloadMetadata({ id: '12', image: 'exams/sample.pdf' })).toEqual({
       exam_enrollment_id: '12',

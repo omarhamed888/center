@@ -30,9 +30,9 @@ function examsAjaxRequest(string $uri): Request
     return $request;
 }
 
-function examsSessionRequest(string $method, string $uri, array $data = []): Request
+function examsSessionRequest(string $method, string $uri, array $data = [], array $files = []): Request
 {
-    $request = Request::create($uri, $method, $data);
+    $request = Request::create($uri, $method, $data, [], $files);
     $request->setLaravelSession(app('session.store'));
     $request->session()->start();
     (new NestTokenStore(app(Encrypter::class)))->put($request, EXAMS_NEST_TOKEN);
@@ -55,9 +55,9 @@ function enableExamsNestMode(): void
     Auth::shouldUse('admin');
 }
 
-function examsForm(string $formClass, string $method, string $uri, array $data, array $rules)
+function examsForm(string $formClass, string $method, string $uri, array $data, array $rules, array $files = [])
 {
-    $base = examsSessionRequest($method, $uri, $data);
+    $base = examsSessionRequest($method, $uri, $data, $files);
     $form = $formClass::createFrom($base);
     $form->setContainer(app());
     $form->setRedirector(app('redirect'));
@@ -186,6 +186,9 @@ it('mutates exam enrollments through Nest when exams runtime is enabled', functi
         EXAMS_NEST_BASE.'/exams/exam-enrollments/9' => Http::sequence()
             ->push(['id' => '9', 'name' => 'E1u'], 200, ['Content-Type' => 'application/json; charset=utf-8'])
             ->push(null, 204),
+        EXAMS_NEST_BASE.'/exams/exam-enrollments/9/file' => Http::sequence()
+            ->push(['id' => '9', 'image' => 'exams/one.pdf'], 201, ['Content-Type' => 'application/json; charset=utf-8'])
+            ->push(['id' => '9', 'image' => 'exams/two.pdf'], 201, ['Content-Type' => 'application/json; charset=utf-8']),
     ]);
 
     $payload = [
@@ -200,6 +203,8 @@ it('mutates exam enrollments through Nest when exams runtime is enabled', functi
         'max_value' => [49, 100],
         'save' => 'close',
     ];
+    $createFile = UploadedFile::fake()->create('one.pdf', 10, 'application/pdf');
+    $updateFile = UploadedFile::fake()->create('two.pdf', 10, 'application/pdf');
     $rules = [
         'name' => 'required',
         'group_id' => 'required',
@@ -208,15 +213,40 @@ it('mutates exam enrollments through Nest when exams runtime is enabled', functi
     ];
 
     $controller = new ExamEnrollmentController($examRepo);
-    expect($controller->store(examsForm(ExamEnrollmentRequest::class, 'POST', '/exam-enrollment', $payload, $rules))->isRedirect())->toBeTrue();
-    expect($controller->update(examsForm(ExamEnrollmentRequest::class, 'PUT', '/exam-enrollment/9', $payload + ['name' => 'E1u'], $rules), '9')->isRedirect())->toBeTrue();
+    expect($controller->store(examsForm(ExamEnrollmentRequest::class, 'POST', '/exam-enrollment', $payload, $rules, ['image' => $createFile]))->isRedirect())->toBeTrue();
+    expect($controller->update(examsForm(ExamEnrollmentRequest::class, 'PUT', '/exam-enrollment/9', $payload + ['name' => 'E1u'], $rules, ['image' => $updateFile]), '9')->isRedirect())->toBeTrue();
     expect($controller->destroy(examsSessionRequest('DELETE', '/exam-enrollment/9'), '9')->isRedirect())->toBeTrue();
 
     Http::assertSent(fn ($sent) => $sent->method() === 'POST'
         && $sent->url() === EXAMS_NEST_BASE.'/exams/exam-enrollments'
         && $sent['grades'][0]['grade_settings_id'] === '3'
         && $sent['final_grade'] === 100);
-    Http::assertSentCount(3);
+    Http::assertSent(fn ($sent) => $sent->method() === 'POST'
+        && $sent->url() === EXAMS_NEST_BASE.'/exams/exam-enrollments/9/file');
+    Http::assertSentCount(5);
+});
+
+it('proxies the authenticated Nest exam binary download with bounded headers', function () {
+    enableExamsNestMode();
+    $examRepo = bindExamLookups();
+    $bytes = "%PDF-1.7\nexam";
+    Http::fake([
+        EXAMS_NEST_BASE.'/exams/exam-enrollments/9/file' => Http::response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="exam.pdf"',
+            'Content-Length' => (string) strlen($bytes),
+            'X-Untrusted-Upstream' => 'must-not-forward',
+        ]),
+    ]);
+
+    $response = (new ExamEnrollmentController($examRepo))->downloadExam(
+        examsSessionRequest('GET', '/exam-enrollment/download/9'),
+        '9',
+    );
+
+    expect($response->getContent())->toBe($bytes)
+        ->and($response->headers->get('Content-Type'))->toContain('application/pdf')
+        ->and($response->headers->has('X-Untrusted-Upstream'))->toBeFalse();
 });
 
 it('upserts exam grades and imports excel through Nest when exams runtime is enabled', function () {

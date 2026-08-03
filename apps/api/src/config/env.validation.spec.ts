@@ -12,6 +12,7 @@ describe('environment validation', () => {
     expect(value.NEST_RUNTIME_FINANCIALS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_REPORTS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_INTEGRATIONS_ENABLED).toBe(false);
+    expect(value.NEST_PUBLIC_STORAGE_ROOT).toBe('../../storage/app/public');
     expect(value.NEST_COMMANDS_CREATE_SESSIONS_ENABLED).toBe(false);
     expect(value.NEST_COMMANDS_CREATE_STUDENT_PAYMENTS_ENABLED).toBe(false);
     expect(value.NEST_COMMANDS_CREATE_TEACHER_PAYMENTS_ENABLED).toBe(false);
