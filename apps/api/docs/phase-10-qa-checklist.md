@@ -1,6 +1,6 @@
 # Phase 10 — Full QA / security / performance checklist
 
-Status: **scaffolding started. Full QA is NOT green. Do NOT claim GO.**
+Status: **disposable auth/authz E2E green; parity:check blocked; Full QA is NOT green. Do NOT claim GO.**
 
 Master goal (compact): contract, unit, integration, E2E, migration rollback, direct unauthorized requests, build/type checks, permission/anti-escalation, audit, and performance. Fix critical/high before continuing to staging (Phase 11).
 
@@ -25,19 +25,19 @@ Master goal (compact): contract, unit, integration, E2E, migration rollback, dir
 
 - [x] `npm run test:phase10:smoke` (default) green — aggregates auth, authz, backfill, key domain unit specs + Nest surface contract + unauthorized/cell inventory matrix.
 - [ ] Full `npm test` (apps/api) green when closing Phase 10.
-- [ ] Anti-escalation / authority helpers covered (`authorization-mutation-authority`, security allowlists).
-- [ ] Auth bcrypt/limiter/session fingerprint unit coverage remains green.
+- [x] Anti-escalation / authority helpers covered (`authorization-mutation-authority`, security allowlists).
+- [x] Auth bcrypt/limiter/session fingerprint unit coverage remains green. — `auth.service.spec` **15/15** (2026-08-03).
 
 ### B. Integration / disposable E2E
 
-- [ ] Auth disposable E2E (`AUTH_E2E_DB_ENABLED=true`, schema `courses_nestjs_auth_e2e`) — login/me/confirm/logout + migration up/down/up.
-- [ ] Authz disposable E2E (`AUTHZ_MIGRATIONS_*` acks, schema `courses_nestjs_authz_e2e`) — resolver, mutations, concurrency, anti-escalation, up/down/up + drop.
-- [ ] Optional `npm run test:phase10:smoke:e2e` only when those disposable flags are set (skipped/no-op otherwise for missing flags).
+- [x] Auth disposable E2E (`AUTH_E2E_DB_ENABLED=true`, schema `courses_nestjs_auth_e2e`) — login/me/confirm/logout + migration up/down/up. **5/5 passed** (2026-08-03).
+- [x] Authz disposable E2E (`AUTHZ_MIGRATIONS_*` acks, schema `courses_nestjs_authz_e2e`) — resolver, mutations, concurrency, anti-escalation, up/down/up + drop. **16/16 passed**; shared fingerprint unchanged.
+- [x] Optional `npm run test:phase10:smoke:e2e` only when those disposable flags are set (skipped/no-op otherwise for missing flags). — disposable auth + authz suites exercised with explicit acks (same suites as smoke:e2e).
 - [ ] Domain disposable E2E suites (settings/people/groups/exams/financials/reports) exercised under runtime flags on disposable DB only — **not** shared schema.
 
 ### C. Contract
 
-- [ ] `npm run parity:check` (root) — inventory integrity.
+- [ ] `npm run parity:check` (root) — inventory integrity. **Blocked 2026-08-03:** `Stale/impossible evidence for livewire:app/Livewire/Admin/ExamDetails.php:__construct` (script exists; gate not green).
 - [x] Nest `nestApiSurfaces` ↔ controller static contract (`src/parity/nest-api-surfaces.contract.spec.ts`).
 - [x] Nest `@AuthorizationCell` inventory ↔ Phase 7 `nestApiSurfaces.cells` patterns (`src/parity/authorization-cell-inventory.contract.spec.ts`).
 - [ ] Frontend Nest-mode pilots (Laravel Pest) still pass for bridged pages without inventing new Laravel route migrations.
@@ -51,26 +51,26 @@ Master goal (compact): contract, unit, integration, E2E, migration rollback, dir
 
 ### E. Anti-escalation & Super Admin protection
 
-- [ ] Actor cannot grant/assign/override beyond effective authority.
-- [ ] Self-lockout / last-super / protected principal controls remain fail-closed.
-- [ ] Scheduled-holder / fanout / narrowing-broadening boundaries from Phase 5A still green.
+- [x] Actor cannot grant/assign/override beyond effective authority. — `scopePlanIsSubset` + deny-all authority unit asserts; disposable E2E broadening denials.
+- [x] Self-lockout / last-super / protected principal controls remain fail-closed. — mutation error-code contract + disposable E2E protected/last-super invariants.
+- [x] Scheduled-holder / fanout / narrowing-broadening boundaries from Phase 5A still green. — disposable E2E 2026→2031 escape, 64 fanout, broadening impact.
 
 ### F. Migration up / down / up
 
-- [ ] Auth sessions migration: up → down → up on disposable auth E2E only; Laravel `migrations` ledger preserved; shared fingerprint unchanged.
-- [ ] Authz kernel migration: up → down → up + acknowledged drop on disposable authz E2E only.
-- [ ] No Nest migration ever targets `courses_nestjs_dev` without explicit allow (current gates refuse shared).
+- [x] Auth sessions migration: up → down → up on disposable auth E2E only; Laravel `migrations` ledger preserved; shared fingerprint unchanged.
+- [x] Authz kernel migration: up → down → up + acknowledged drop on disposable authz E2E only.
+- [x] No Nest migration ever targets `courses_nestjs_dev` without explicit allow (current gates refuse shared). Shared fingerprint before=after `b2c16f7fc0bb8a2f35fb8bd7367d458c496752c476585a36e2d5ecf1f7180f22` (73 tables).
 
 ### G. Audit
 
-- [ ] Authz audit: append-only, event allowlists, no secrets in payloads (unit + disposable).
+- [x] Authz audit: append-only, event allowlists, no secrets in payloads (unit + disposable).
 - [ ] Operational OwenIt-compatible `audits` writes on financial/exam mutations (unit + disposable where present).
 - [ ] Track-financials report reads audit rows without leaking secrets.
 
 ### H. Performance / N+1 notes
 
 - [ ] List endpoints paginate (`limit`/`per_page` bounds honored).
-- [ ] Snapshot/resolver loads stay bounded (no unbounded relationship walks; 64-node / fanout sentinels).
+- [x] Snapshot/resolver loads stay bounded (no unbounded relationship walks; 64-node / fanout sentinels). — disposable E2E 64-scope + 64-fanout sentinels.
 - [ ] Document known N+1 or enrichment stubs (Phase 8 list name stubs still id-only) — fix or accept with ticket before GO.
 - [ ] Auth rate limiter remains atomic shared-counter (no per-request full table scans).
 
