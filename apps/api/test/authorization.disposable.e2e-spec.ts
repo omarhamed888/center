@@ -2273,6 +2273,87 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/financials/expenses/${reportExpense.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/expense-types/${reportExpenseType.body.id}`).set(admin).expect(204);
 
+    // Phase 7.6 reports.students-payments: JSON dataset/totals + cell gate (PDF deferred)
+    // Spatie: View Student Payment Report → reports.students-payments:view
+    const existingPayStatusTr = await source.query(
+      `SELECT id FROM payment_status_translations WHERE payment_status_id = 1 AND locale = 'ar' LIMIT 1`,
+    ) as Array<{ id: string }>;
+    if (existingPayStatusTr.length === 0) {
+      await source.query(
+        `INSERT INTO payment_status_translations (payment_status_id, locale, name, created_at, updated_at)
+         VALUES (1, 'ar', 'Pending Pay', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      );
+    }
+    const payReportTx = await request(server).post('/api/v1/financials/student-transactions').set(admin)
+      .send({
+        group_id: finGroup.body.id,
+        student_id: finStudentId,
+        academic_year_id: finYear.body.id,
+        amount: 150,
+        months: [
+          {
+            billing_month: '2096-08',
+            paid: 50,
+            remain: 100,
+            payment_status_id: '1',
+            discounted: 0,
+          },
+        ],
+      })
+      .expect(201);
+    const payLineId = String(payReportTx.body.transactions[0].id);
+    await source.query(
+      `UPDATE student_transaction_details SET payment_date = '2096-08-15 10:00:00' WHERE id = ?`,
+      [payLineId],
+    );
+
+    await request(server).get('/api/v1/reports/students-payments').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.totals.count).toBeGreaterThanOrEqual(1);
+        expect(body.meta.per_page).toBe(10);
+      });
+
+    await request(server).get('/api/v1/reports/students-payments')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        start_date: '2096-08-01',
+        end_date: '2096-08-31',
+        payment_status_id: '1',
+        name: 'Fin Student',
+      })
+      .set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.totals.count).toBeGreaterThanOrEqual(1);
+        expect(body.totals.amount).toBeGreaterThanOrEqual(150);
+        expect(body.totals.paid).toBeGreaterThanOrEqual(50);
+        const row = body.data.find((item: { id: string }) => item.id === payLineId);
+        expect(row).toBeDefined();
+        expect(row.billing_month).toBe('2096-08');
+        expect(row.billing_month_name).toBe('August');
+        expect(row.payment_status_id).toBe('1');
+        expect(row.amount).toBe(150);
+        expect(row.paid).toBe(50);
+      });
+
+    await request(server).get('/api/v1/reports/students-payments')
+      .query({ start_date: '2096-08-31', end_date: '2096-08-01' })
+      .set(admin)
+      .expect(400);
+
+    // Teacher lacks reports.students-payments:view (only Phase 5B track-financials allow).
+    await request(server).get('/api/v1/reports/students-payments')
+      .query({ academic_year_id: finYear.body.id })
+      .set(teacher)
+      .expect(403);
+
+    await request(server).get('/api/v1/reports/students-payments').expect(401);
+
+    await request(server).delete(
+      `/api/v1/financials/student-transactions/${finGroup.body.id}/${finStudentId}/${finYear.body.id}`,
+    ).set(admin).expect(204);
+
     await request(server).delete(`/api/v1/groups/student-groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/groups/groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/people/teachers/${finTeacher.body.id}`).set(admin).expect(204);
@@ -2525,8 +2606,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (260,'financials.student-transactions',NULL,'Student Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (270,'financials.teacher-transactions',NULL,'Teacher Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (280,'financials.group-transactions',NULL,'Group Transactions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (290,'financials.expenses',NULL,'Expenses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0)`);
+    (290,'financials.expenses',NULL,'Expenses','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (300,'reports.students-payments',1,'Students payments report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2640,7 +2722,8 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (290,290,10,'financials.expenses:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (291,290,30,'financials.expenses:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (292,290,2,'financials.expenses:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (293,290,31,'financials.expenses:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (293,290,31,'financials.expenses:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (300,300,10,'reports.students-payments:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
