@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 6 authorization admin APIs/UI closed with Sol Extra-High GO; Phase 7.1 Departments slice in progress.
+Phase: 7.1 Departments Nest CRUD slice landed; continue remaining Phase 7.1 reference-data entities.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -29,6 +29,8 @@ Phase 5A migrations remain hard-locked to `127.0.0.1:33307/courses_nestjs_authz_
 
 Phase 5B bounded slice: admin/teacher/student `track-financials` GET routes keep URI/name/action; middleware is now `authorization.track-financials`, which uses real Spatie when `API_MODE=legacy` or `NEST_RUNTIME_AUTHORIZATION_ENABLED=false`, and otherwise posts the server-session bearer to Nest `/api/v1/authorization/check` for the fixed `reports.track-financials:view` cell. Nest derives the principal only from the auth session, rejects caller-supplied identity fields, returns exact `{allowed:true|false}` with 200/403, and fails closed on storage/protocol faults. Laravel clears the local token only after an authoritative upstream 401. AuthModule exports `AuthSessionGuard` plus `AuthService` (required DI dependency of the guard). Sol Extra-High GO recorded.
 
-Phase 6 Nest admin APIs (flag-gated with runtime authorization): read surfaces for system-state, catalog resources/actions/cells, job titles, roles(+decisions), principals(+assignments/exceptions), and audit-events; mutation command wrappers for the four existing transaction methods. Laravel `NestAuthorizationAdminClient` plus RTL list screens (job titles, roles, principals, audit) behind dual flags; legacy/flag-off returns 404 with zero Nest admin calls. Runtime routes now 828 (+12 UI). Sol Extra-High GO recorded for Phase 6.
+Phase 6 Nest admin APIs/UI closed with Sol Extra-High GO. Runtime routes 828; parity migrated 4/828.
 
-Next: Phase 7.1 Departments Nest CRUD vertical slice (existing `departments` / `department_translations` tables, session auth + authorization cells, disposable tests). Do not apply authz schema to shared/source/staging/production.
+Phase 7.1 Departments: Nest `settings/departments` CRUD + change-active against legacy `departments` / `department_translations`, gated by `NEST_RUNTIME_SETTINGS_ENABLED` (requires authz runtime). Session + `settings.departments:{view,create,update,delete}` cell gates. Disposable E2E covers create/list/toggle/update/delete and teacher deny. No new Nest schema migration.
+
+Next: continue Phase 7.1 reference data (academic years, types, study classes, subjects, …) as vertical slices with the same pattern. Do not apply authz schema to shared/source/staging/production.

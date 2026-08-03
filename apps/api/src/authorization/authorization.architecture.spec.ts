@@ -14,7 +14,7 @@ describe('authorization architecture', () => {
     expect(authorizationModule).toContain('AuthorizationCheckController');
     expect(authorizationModule).toContain('AuthorizationAdminReadController');
     expect(authorizationModule).toContain('AuthorizationAdminMutationController');
-    expect(authorizationModule).toMatch(/exports:\s*enabled \? \[AuthorizationKernelService\] : \[\]/);
+    expect(authorizationModule).toMatch(/exports:\s*enabled \? \[AuthorizationKernelService, AuthorizationCellGuard\] : \[\]/);
     expect(authorizationModule).not.toMatch(/exports:[\s\S]*AuthorizationTransactionService/);
     expect(authorizationModule).not.toMatch(/exports:[\s\S]*AuthorizationAuditWriter/);
     expect(authorizationModule).not.toMatch(/exports:[\s\S]*AuthorizationAdminQueryService/);

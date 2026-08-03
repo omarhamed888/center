@@ -37,7 +37,8 @@ export class AuthorizationModule {
         { provide: AUTHORIZATION_MUTATION_AUTHORITY, useClass: DatabaseAuthorizationMutationAuthority },
         { provide: AUTHORIZATION_VERSION_CACHE, useClass: NoopAuthorizationVersionCache },
       ] : [],
-      exports: enabled ? [AuthorizationKernelService] : [],
+      exports: enabled ? [AuthorizationKernelService, AuthorizationCellGuard] : [],
+      global: enabled,
     };
   }
 }

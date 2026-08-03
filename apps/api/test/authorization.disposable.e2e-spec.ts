@@ -67,7 +67,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     Object.assign(process.env, {
       NEST_DB_HOST: host, NEST_DB_PORT: String(port), NEST_DB_DATABASE: schema,
       NEST_DB_USERNAME: 'root', NEST_DB_PASSWORD: password, NEST_DB_SSL: 'false',
-      NEST_DB_ENABLED: 'true', NEST_RUNTIME_AUTHORIZATION_ENABLED: 'true',
+      NEST_DB_ENABLED: 'true', NEST_RUNTIME_AUTHORIZATION_ENABLED: 'true', NEST_RUNTIME_SETTINGS_ENABLED: 'true',
       NEST_CORS_ORIGINS: 'http://localhost:8000',
     });
     const { createApplication } = await import('../src/main');
@@ -571,6 +571,23 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       expectedRoleVersion: role.rowVersion,
       reasonCode: 'phase6_version_conflict',
     }).expect(409);
+
+    const created = await request(server).post('/api/v1/settings/departments').set(admin)
+      .send({ name: `Nest Dept ${Date.now()}` })
+      .expect(201);
+    expect(created.body.id).toMatch(/^[1-9][0-9]*$/);
+    expect(created.body.active).toBe(true);
+    await request(server).get('/api/v1/settings/departments').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === created.body.id)).toBe(true));
+    await request(server).post('/api/v1/settings/departments/change-active').set(admin)
+      .send({ id: created.body.id, value: 'false' })
+      .expect(200)
+      .expect(({ body }) => expect(body.type).toBe('success'));
+    await request(server).put(`/api/v1/settings/departments/${created.body.id}`).set(admin)
+      .send({ locale: 'ar', name: `Nest Dept Updated ${Date.now()}` })
+      .expect(200);
+    await request(server).delete(`/api/v1/settings/departments/${created.body.id}`).set(admin).expect(204);
+    await request(server).get('/api/v1/settings/departments').set(teacher).expect(403);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -787,6 +804,26 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,7,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,27,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,28,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+
+  await source.query(`INSERT INTO authz_resources
+    (id,resource_key,parent_resource_id,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
+    (30,'settings.departments',NULL,'Departments','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0)`);
+  await source.query(`INSERT INTO authz_actions
+    (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
+    (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (31,'delete','Delete','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_actions
+    (id,resource_id,action_id,permission_key,status,row_version,created_at,updated_at) VALUES
+    (30,30,10,'settings.departments:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (31,30,30,'settings.departments:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (32,30,2,'settings.departments:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (33,30,31,'settings.departments:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
+    (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,32,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,33,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(

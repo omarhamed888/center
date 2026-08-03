@@ -9,9 +9,14 @@ import { StructuredLogger } from './observability/structured-logger.service';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { AuthModule } from './auth/auth.module';
 import { AuthorizationModule } from './authorization/authorization.module';
+import { DepartmentsModule } from './settings/departments/departments.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
+
+const databaseEnabled = process.env.NEST_DB_ENABLED === 'true';
+const authorizationEnabled = databaseEnabled && process.env.NEST_RUNTIME_AUTHORIZATION_ENABLED === 'true';
+const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTINGS_ENABLED === 'true';
 
 @Module({
   imports: [
@@ -20,12 +25,10 @@ loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
       envFilePath: ['../../.env', '.env'],
       validate: validateEnvironment,
     }),
-    DatabaseModule.register(process.env.NEST_DB_ENABLED === 'true'),
-    AuthModule.register(process.env.NEST_DB_ENABLED === 'true'),
-    AuthorizationModule.register(
-      process.env.NEST_DB_ENABLED === 'true'
-        && process.env.NEST_RUNTIME_AUTHORIZATION_ENABLED === 'true',
-    ),
+    DatabaseModule.register(databaseEnabled),
+    AuthModule.register(databaseEnabled),
+    AuthorizationModule.register(authorizationEnabled),
+    DepartmentsModule.register(settingsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
