@@ -140,10 +140,20 @@ Phase 7 Nest API/command surface for settings → people → groups → exams �
 - Echo/Pusher realtime (`NewMessageNotification` broadcast)
 - File manager (alexusmai + feature flag)
 - OwenIt operational audit on financial/exam mutations
-- Phase 8 frontend switch: **started** — central `NestAdminApiClient` + Departments list/index Nest pilot only (flags default off)
+- Phase 8 frontend switch: **in progress** — `NestAdminApiClient` + settings reference CRUD pilots (flags default off)
 
 `API_PARITY.json` v5 now includes `nestApiSurfaces` for Phase 6–7 Nest `/api/v1` coverage (does not invent Laravel route migrations; `parity.migrated` remains 4 bridge-verified auth routes).
 
-Phase 8 frontend switch (first vertical slice): Laravel remains the Blade/RTL host. `NestAdminApiClient` reuses `NestTokenStore` session ciphertext, Nest identity base URL, and bounded no-redirect/no-retry HTTP (same patterns as `NestAuthorizationAdminClient`). Departments admin DataTables ajax `index` calls Nest `GET settings/departments` only when `API_MODE=nest` **and** `NEST_RUNTIME_SETTINGS_ENABLED` / `identity.nest.runtime_settings_enabled` are true; otherwise the legacy repository path runs with zero Nest HTTP. Mutations (store/update/destroy/changeActive) stay on Laravel. Feature tests cover nest-mode call + legacy/rollback no-call. Do not convert remaining frontends yet.
+Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient` reuses `NestTokenStore` session ciphertext, Nest identity base URL, and bounded no-redirect/no-retry HTTP (same patterns as `NestAuthorizationAdminClient`); supports GET/POST/PUT/DELETE. Shared `NestSettingsAdminBridge` gates on `API_MODE=nest` **and** `NEST_RUNTIME_SETTINGS_ENABLED` / `identity.nest.runtime_settings_enabled` (else legacy repository, zero Nest HTTP).
 
-Next: expand Phase 8 pilots page-by-page, or close remaining Phase 7 gaps above. Do not apply authz schema to shared/source/staging/production.
+**Phase 8 settings pages wired so far (Nest list + mutations unless noted):**
+- Departments — full CRUD + change-active
+- Types, Classrooms, Expense Types — full CRUD + change-active
+- Homework Statuses, Behaviors, Daily Studies — full CRUD + change-active (incl. `color`)
+- Payment Statuses — list/index only (Laravel mutations remain commented out)
+
+Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`.
+
+**Remaining Phase 8 work:** other settings pages (Academic Years, Study Classes, Subjects, Grades, Grade Settings, Total Grades / subject-grades, Languages, General Settings); people / groups / exams / financials / reports / notifications admin frontends; Livewire-heavy surfaces; PDF/Excel download bridges where Nest already exposes APIs.
+
+Next: continue Phase 8 pilots page-by-page, or close remaining Phase 7 gaps above. Do not apply authz schema to shared/source/staging/production.
