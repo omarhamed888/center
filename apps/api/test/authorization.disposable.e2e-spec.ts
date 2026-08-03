@@ -2278,6 +2278,15 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(shown.body.transactions).toHaveLength(2);
     const lineId = shown.body.transactions[0].id as string;
 
+    await request(server).get(`${showPath}/pdf`).set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="student-transaction-/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(Buffer.isBuffer(body)).toBe(true);
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
+
     await request(server).put(
       `/api/v1/financials/student-transactions/${finGroup.body.id}/${finStudentId}`,
     ).set(admin)
@@ -2368,6 +2377,16 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       .set(admin)
       .expect(200);
     expect(shownTeacherTx.body.transactions).toHaveLength(2);
+
+    await request(server)
+      .get(`/api/v1/financials/teacher-transactions/${createdTeacherTx.body.id}/pdf`)
+      .set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="teacher-transaction-/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
 
     await request(server).put(`/api/v1/financials/teacher-transactions/${createdTeacherTx.body.id}`).set(admin)
       .send({
@@ -2484,6 +2503,16 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(body.can_manage).toBe(true);
       });
 
+    await request(server)
+      .get(`/api/v1/financials/group-transactions/${createdGroupTx.body.id}/pdf`)
+      .set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="group-transaction-/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
+
     await request(server).put(`/api/v1/financials/group-transactions/${createdGroupTx.body.id}`).set(admin)
       .send({
         group_id: finGroup.body.id,
@@ -2575,7 +2604,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).get(`/api/v1/financials/expenses/${createdExpense.body.id}`).set(admin).expect(404);
     await request(server).delete(`/api/v1/settings/expense-types/${expenseType.body.id}`).set(admin).expect(204);
 
-    // Phase 7.6 reports.track-financials: JSON dataset/totals + cell gate (PDF deferred)
+    // Phase 7.6 reports.track-financials: JSON + bounded PDF dataset/totals + cell gate
     const reportExpenseType = await request(server).post('/api/v1/settings/expense-types').set(admin)
       .send({ name: `Track Fin Report Type ${finStamp}` })
       .expect(201);
@@ -2635,6 +2664,22 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(row.new_status).toContain('Track Fin Report Type');
       });
 
+    await request(server).get('/api/v1/reports/track-financials/pdf')
+      .query({
+        start_date: '2030-08-01',
+        end_date: '2030-08-31',
+        auditable_type: 'App\\Models\\Finance',
+        event: 'created',
+        order_by: 'ASC',
+      })
+      .set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="financial-activity-report\.pdf"/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
+
     await request(server).get('/api/v1/reports/track-financials')
       .query({ start_date: '2030-08-31', end_date: '2030-08-01' })
       .set(admin)
@@ -2654,7 +2699,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/financials/expenses/${reportExpense.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/expense-types/${reportExpenseType.body.id}`).set(admin).expect(204);
 
-    // Phase 7.6 reports.students-payments: JSON dataset/totals + cell gate (PDF deferred)
+    // Phase 7.6 reports.students-payments: JSON + bounded PDF dataset/totals + cell gate
     // Spatie: View Student Payment Report → reports.students-payments:view
     const existingPayStatusTr = await source.query(
       `SELECT id FROM payment_status_translations WHERE payment_status_id = 1 AND locale = 'ar' LIMIT 1`,
@@ -2718,6 +2763,23 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(row.paid).toBe(50);
       });
 
+    await request(server).get('/api/v1/reports/students-payments/pdf')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        start_date: '2096-08-01',
+        end_date: '2096-08-31',
+        payment_status_id: '1',
+        name: 'Fin Student',
+      })
+      .set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="students-payments-report\.pdf"/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
+
     await request(server).get('/api/v1/reports/students-payments')
       .query({ start_date: '2096-08-31', end_date: '2096-08-01' })
       .set(admin)
@@ -2735,7 +2797,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       `/api/v1/financials/student-transactions/${finGroup.body.id}/${finStudentId}/${finYear.body.id}`,
     ).set(admin).expect(204);
 
-    // Phase 7.6 reports.attendance-absence: JSON dataset/totals + cell gate (PDF deferred)
+    // Phase 7.6 reports.attendance-absence: JSON + bounded PDF dataset/totals + cell gate
     // Spatie: View Student Attendance Report → reports.attendance-absence:view
     const attSession = await source.query(
       `INSERT INTO group_sessions
@@ -2791,6 +2853,23 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(body.data[0].teacher_name).toBe(`Fin Teacher ${finStamp}`);
       });
 
+    await request(server).get('/api/v1/reports/attendance-absence/pdf')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        session_id: attSessionId,
+        month: '2096-08',
+        attendance_status: 'present',
+        student_ids: finStudentId,
+      })
+      .set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="attendance-report\.pdf"/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
+
     await request(server).get('/api/v1/reports/attendance-absence')
       .query({
         academic_year_id: finYear.body.id,
@@ -2814,7 +2893,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await source.query(`DELETE FROM group_sessions WHERE id = ?`, [attSessionId]);
     await source.query(`DELETE FROM students WHERE id = ?`, [attAbsentStudentId]);
 
-    // Phase 7.6 reports.students-grades: JSON dataset/totals + cell gate (PDF deferred)
+    // Phase 7.6 reports.students-grades: JSON + bounded PDF dataset/totals + cell gate
     // Spatie: View Students Grades Report → reports.students-grades:view
     const gradesReportGrade = await request(server).post('/api/v1/settings/grades').set(admin)
       .send({ name: `Grades Report Band ${finStamp}`, color: `#gr${String(finStamp).slice(-5)}` })
@@ -2867,6 +2946,24 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(body.data[0].exam_date).toBe('2096-08-20');
       });
 
+    await request(server).get('/api/v1/reports/students-grades/pdf')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        exam_id: gradesReportExam.body.id,
+        month: '2096-08',
+        min_grade: 50,
+        max_grade: 100,
+        student_ids: finStudentId,
+      })
+      .set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="students-grades-report\.pdf"/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
+
     await request(server).get('/api/v1/reports/students-grades')
       .query({ academic_year_id: finYear.body.id, group_id: finGroup.body.id })
       .set(teacher)
@@ -2877,7 +2974,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/exams/exam-enrollments/${gradesReportExam.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/grades/${gradesReportGrade.body.id}`).set(admin).expect(204);
 
-    // Phase 7.6 reports.daily-follow-up: JSON dataset/totals + cell gate (PDF deferred)
+    // Phase 7.6 reports.daily-follow-up: JSON + bounded PDF dataset/totals + cell gate
     // Spatie: View Student Daily Follow Up Report → reports.daily-follow-up:view
     const dfuSession = await source.query(
       `INSERT INTO group_sessions
@@ -2930,6 +3027,21 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(body.data[0].note).toBe('ok');
       });
 
+    await request(server).get('/api/v1/reports/daily-follow-up/pdf')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        month: '2096-08',
+        student_ids: finStudentId,
+      })
+      .set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="daily-follow-up-report\.pdf"/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
+
     await request(server).get('/api/v1/reports/daily-follow-up')
       .query({ academic_year_id: finYear.body.id })
       .set(teacher)
@@ -2943,7 +3055,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/settings/behaviors/${dfuBeh.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/homework-statuses/${dfuHw.body.id}`).set(admin).expect(204);
 
-    // Phase 7.6 reports.schedules: JSON dataset/totals + cell gate (PDF deferred)
+    // Phase 7.6 reports.schedules: JSON + bounded PDF dataset/totals + cell gate
     // Spatie: View Schedules Report → reports.schedules:view
     const schedRow = await source.query(
       `INSERT INTO group_schedules
@@ -2967,6 +3079,21 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(body.data.some((row: { id: string }) => row.id === String(schedRow.insertId))).toBe(true);
       });
 
+    await request(server).get('/api/v1/reports/schedules/pdf')
+      .query({ academic_year_id: finYear.body.id, group_id: finGroup.body.id })
+      .set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="schedules-report\.pdf"/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
+
+    await request(server).get('/api/v1/reports/schedules/pdf')
+      .query({ academic_year_id: finYear.body.id })
+      .set(teacher)
+      .expect(403);
+
     await request(server).get('/api/v1/reports/schedules')
       .query({ academic_year_id: finYear.body.id })
       .set(teacher)
@@ -2976,7 +3103,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
 
     await source.query(`DELETE FROM group_schedules WHERE id = ?`, [schedRow.insertId]);
 
-    // Phase 7.6 reports.full-report: JSON composite sessions+grades + cell gate (PDF deferred)
+    // Phase 7.6 reports.full-report: JSON + bounded PDF composite + cell gate
     // Spatie: View Full Report → reports.full-report:view
     const fullSession = await source.query(
       `INSERT INTO group_sessions
@@ -3054,6 +3181,26 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(body.grades.data[0].student_id).toBe(finStudentId);
         expect(body.grades.data[0].grade_value).toBe(91);
       });
+
+    await request(server).get('/api/v1/reports/full-report/pdf')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        month: '2096-09',
+        student_ids: finStudentId,
+      })
+      .set(admin)
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /attachment; filename="full-student-report\.pdf"/)
+      .expect(200)
+      .expect(({ body }) => {
+        expect((body as Buffer).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      });
+
+    await request(server).get('/api/v1/reports/full-report/pdf')
+      .query({ academic_year_id: finYear.body.id, group_id: finGroup.body.id })
+      .set(teacher)
+      .expect(403);
 
     await request(server).get('/api/v1/reports/full-report')
       .query({ academic_year_id: finYear.body.id, group_id: finGroup.body.id })

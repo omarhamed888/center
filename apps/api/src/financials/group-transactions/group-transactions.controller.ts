@@ -8,6 +8,7 @@ import {
   Post,
   Put,
   Req,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
@@ -21,11 +22,16 @@ import {
 } from './dto/group-transaction.dto';
 import { GroupTransactionsService } from './group-transactions.service';
 import { requiredOperationalAuditContext, type OperationalAuditRequest } from '../../operational-audit/operational-audit.context';
+import { PdfDocumentService } from '../../pdf/pdf-document.service';
+import { pdfResponse } from '../../pdf/pdf-response';
 
 @Controller('financials/group-transactions')
 @UseGuards(AuthSessionGuard, AuthorizationCellGuard)
 export class GroupTransactionsController {
-  constructor(private readonly groupTransactions: GroupTransactionsService) {}
+  constructor(
+    private readonly groupTransactions: GroupTransactionsService,
+    private readonly pdf: PdfDocumentService,
+  ) {}
 
   @Get()
   @AuthorizationCell('financials.group-transactions', 'view')
@@ -37,6 +43,40 @@ export class GroupTransactionsController {
   @AuthorizationCell('financials.group-transactions', 'view')
   show(@Param() params: GroupTransactionIdParamDto) {
     return this.groupTransactions.show(params.id);
+  }
+
+  @Get(':id/pdf')
+  @AuthorizationCell('financials.group-transactions', 'view')
+  async print(@Param() params: GroupTransactionIdParamDto): Promise<StreamableFile> {
+    const transaction = await this.groupTransactions.show(params.id);
+    const buffer = await this.pdf.create({
+      title: 'Group Transaction Receipt',
+      metadata: {
+        Transaction: transaction.id,
+        Group: transaction.group_name,
+        Month: transaction.billing_month,
+        'Academic year': transaction.academic_year_name,
+      },
+      sections: [{
+        columns: [
+          { key: 'student_id', label: 'Student ID', weight: 1 },
+          { key: 'payment_date', label: 'Payment date', weight: 1.3 },
+          { key: 'payment_status_id', label: 'Status ID', weight: 0.9 },
+          { key: 'amount', label: 'Amount', weight: 0.8, align: 'right' },
+          { key: 'discounted', label: 'Discount', weight: 0.8, align: 'right' },
+          { key: 'paid', label: 'Paid', weight: 0.8, align: 'right' },
+          { key: 'remain', label: 'Remain', weight: 0.8, align: 'right' },
+        ],
+        rows: transaction.transactions,
+        totals: {
+          Amount: transaction.total_amount,
+          Discount: transaction.total_discounted,
+          Paid: transaction.total_paid,
+          Remain: transaction.total_remain,
+        },
+      }],
+    });
+    return pdfResponse(buffer, `group-transaction-${transaction.id}.pdf`);
   }
 
   @Post()

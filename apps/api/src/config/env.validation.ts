@@ -42,6 +42,8 @@ const schema = Joi.object({
   PUSHER_PORT: Joi.number().port().default(443),
   PUSHER_SCHEME: Joi.string().valid('http', 'https').default('https'),
   NEST_PUBLIC_STORAGE_ROOT: Joi.string().trim().min(1).max(4096).default('../../storage/app/public'),
+  NEST_PDF_FONT_PATH: Joi.string().trim().min(1).max(4096).default('../../vendor/mpdf/mpdf/ttfonts/DejaVuSans.ttf'),
+  NEST_PDF_BOLD_FONT_PATH: Joi.string().trim().min(1).max(4096).default('../../vendor/mpdf/mpdf/ttfonts/DejaVuSans-Bold.ttf'),
   NEST_COMMANDS_CREATE_SESSIONS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_CREATE_SESSIONS_ALLOW_SHARED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_COMMANDS_CREATE_STUDENT_PAYMENTS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),

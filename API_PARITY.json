@@ -37109,6 +37109,13 @@
         "flag": "NEST_RUNTIME_FINANCIALS_ENABLED",
         "cells": [
           "financials.student-transactions:view|create|update|delete"
+        ],
+        "methods": [
+          "GET list/show",
+          "GET :groupId/:studentId/:academicYearId/pdf (binary receipt)",
+          "POST",
+          "PUT",
+          "DELETE"
         ]
       },
       {
@@ -37118,6 +37125,13 @@
         "flag": "NEST_RUNTIME_FINANCIALS_ENABLED",
         "cells": [
           "financials.teacher-transactions:view|create|update|delete"
+        ],
+        "methods": [
+          "GET list/show",
+          "GET :id/pdf (binary receipt)",
+          "POST",
+          "PUT :id",
+          "DELETE :id"
         ]
       },
       {
@@ -37127,6 +37141,13 @@
         "flag": "NEST_RUNTIME_FINANCIALS_ENABLED",
         "cells": [
           "financials.group-transactions:view|create|update|delete"
+        ],
+        "methods": [
+          "GET list/show",
+          "GET :id/pdf (binary receipt)",
+          "POST",
+          "PUT :id",
+          "DELETE :id"
         ]
       },
       {
@@ -37145,6 +37166,10 @@
         "flag": "NEST_RUNTIME_REPORTS_ENABLED",
         "cells": [
           "reports.track-financials:view"
+        ],
+        "methods": [
+          "GET JSON",
+          "GET pdf (bounded binary export)"
         ]
       },
       {
@@ -37154,6 +37179,10 @@
         "flag": "NEST_RUNTIME_REPORTS_ENABLED",
         "cells": [
           "reports.students-payments:view"
+        ],
+        "methods": [
+          "GET JSON",
+          "GET pdf (bounded binary export)"
         ]
       },
       {
@@ -37163,6 +37192,10 @@
         "flag": "NEST_RUNTIME_REPORTS_ENABLED",
         "cells": [
           "reports.attendance-absence:view"
+        ],
+        "methods": [
+          "GET JSON",
+          "GET pdf (bounded binary export)"
         ]
       },
       {
@@ -37172,6 +37205,10 @@
         "flag": "NEST_RUNTIME_REPORTS_ENABLED",
         "cells": [
           "reports.students-grades:view"
+        ],
+        "methods": [
+          "GET JSON",
+          "GET pdf (bounded binary export)"
         ]
       },
       {
@@ -37181,6 +37218,10 @@
         "flag": "NEST_RUNTIME_REPORTS_ENABLED",
         "cells": [
           "reports.daily-follow-up:view"
+        ],
+        "methods": [
+          "GET JSON",
+          "GET pdf (bounded binary export)"
         ]
       },
       {
@@ -37190,6 +37231,10 @@
         "flag": "NEST_RUNTIME_REPORTS_ENABLED",
         "cells": [
           "reports.schedules:view"
+        ],
+        "methods": [
+          "GET JSON",
+          "GET pdf (bounded binary export; PrintGroupPdf replacement)"
         ]
       },
       {
@@ -37199,6 +37244,10 @@
         "flag": "NEST_RUNTIME_REPORTS_ENABLED",
         "cells": [
           "reports.full-report:view"
+        ],
+        "methods": [
+          "GET JSON",
+          "GET pdf (bounded binary composite export)"
         ]
       },
       {
