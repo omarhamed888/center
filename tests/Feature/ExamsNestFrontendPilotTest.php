@@ -287,3 +287,90 @@ it('upserts exam grades and imports excel through Nest when exams runtime is ena
     Http::assertSent(fn ($sent) => $sent->method() === 'DELETE'
         && $sent->url() === EXAMS_NEST_BASE.'/exams/exam-grades/1');
 });
+
+it('loads ExamDetails Livewire roster from Nest exam-grades show when exams runtime is enabled', function () {
+    enableExamsNestMode();
+
+    Http::fake([
+        EXAMS_NEST_BASE.'/exams/exam-grades/7' => Http::response([
+            'test_id' => '7',
+            'name' => 'Final',
+            'test_date' => '2026-08-03',
+            'group_id' => '4',
+            'academic_year_id' => '1',
+            'subject_id' => '5',
+            'teacher_id' => '6',
+            'final_grade' => 100,
+            'grading_type' => 'absolute',
+            'students' => [
+                [
+                    'student_id' => '10',
+                    'student_name' => 'Sara',
+                    'student_code' => 'S10',
+                    'grade' => 88,
+                    'attend' => true,
+                    'exam_grade_id' => '99',
+                ],
+                [
+                    'student_id' => '11',
+                    'student_name' => 'Omar',
+                    'student_code' => 'S11',
+                    'grade' => null,
+                    'attend' => false,
+                    'exam_grade_id' => null,
+                ],
+            ],
+            'grades' => [],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+        EXAMS_NEST_BASE.'/exams/exam-enrollments' => Http::response([
+            [
+                'id' => '8',
+                'name' => 'Quiz',
+                'test_date' => '2026-08-01',
+                'group_id' => '4',
+                'subject_id' => '5',
+                'teacher_id' => '6',
+                'image' => null,
+            ],
+            [
+                'id' => '7',
+                'name' => 'Final',
+                'test_date' => '2026-08-03',
+                'group_id' => '4',
+                'subject_id' => '5',
+                'teacher_id' => '6',
+                'image' => null,
+            ],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+        EXAMS_NEST_BASE.'/exams/exam-grades' => Http::response([
+            [
+                'test_id' => '7',
+                'name' => 'Final',
+                'test_date' => '2026-08-03',
+                'student_grade_count' => 1,
+            ],
+        ], 200, ['Content-Type' => 'application/json; charset=utf-8']),
+    ]);
+
+    app()->instance('request', examsSessionRequest('GET', '/exam-grade/create'));
+
+    $component = new \App\Livewire\Admin\ExamDetails;
+    $method = new ReflectionMethod($component, 'loadNestExamDetails');
+    $method->setAccessible(true);
+    $method->invoke($component, '7');
+
+    expect($component->examDetails->name)->toBe('Final')
+        ->and($component->examDetails->group->id)->toBe('4')
+        ->and($component->final_grade)->toBe(100)
+        ->and($component->grades['10'])->toBe(88)
+        ->and($component->attend['11'])->toBeFalse()
+        ->and($component->students)->toHaveCount(2)
+        ->and($component->students[0]->student->name)->toBe('Sara');
+
+    $selectable = new ReflectionMethod($component, 'nestExamGradesSelectableExams');
+    $selectable->setAccessible(true);
+    $exams = $selectable->invoke($component, examsSessionRequest('GET', '/exam-grade/create'));
+    expect($exams)->toHaveCount(1)
+        ->and($exams[0]->id)->toBe('8')
+        ->and($exams[0]->name)->toBe('Quiz');
+});

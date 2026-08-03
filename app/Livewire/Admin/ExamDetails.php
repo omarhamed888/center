@@ -2,15 +2,21 @@
 
 namespace App\Livewire\Admin;
 
-use Livewire\Component;
+use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
+use App\Identity\Exceptions\IdentityServiceUnavailable;
 use App\Models\ExamEnrollment;
-use App\Models\StudentGroup;
 use App\Models\ExamGrades;
-use App\Repositories\DBExamGradesRepository;
+use App\Models\StudentGroup;
+use App\NestApi\NestExamsAdminBridge;
 use App\Repositories\DBExamEnrollmentRepository;
+use App\Repositories\DBExamGradesRepository;
+use Livewire\Component;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ExamDetails extends Component
 {
+    use NestExamsAdminBridge;
+
     public $examId = null;
     public $examDetails = null;
     public $students = [];
@@ -33,7 +39,11 @@ class ExamDetails extends Component
 
     public function mount($examId = null)
     {
-        $this->examData = $this->examGradeRepository->getExams($examId)->get();
+        if ($this->nestExamsEnabled()) {
+            $this->examData = collect();
+        } else {
+            $this->examData = $this->examGradeRepository->getExams($examId)->get();
+        }
 
         if ($examId) {
             $this->isUpdated = true;
@@ -44,9 +54,13 @@ class ExamDetails extends Component
 
     public function getExamDetails($examId)
     {
+        if ($this->nestExamsEnabled()) {
+            return $this->loadNestExamDetails((string) $examId);
+        }
+
         $this->examDetails = ExamEnrollment::with('academic_year', 'teacher', 'subject', 'group')->find($examId);
 
-        if (!$this->examDetails?->group) {
+        if (! $this->examDetails?->group) {
             $this->examDetails = null;
             $this->students = [];
             $this->student_ids = [];
@@ -79,7 +93,7 @@ class ExamDetails extends Component
             }
 
             foreach ($this->student_ids as $studentId) {
-                if (!isset($this->attend[$studentId])) {
+                if (! isset($this->attend[$studentId])) {
                     $this->attend[$studentId] = true;
                 }
             }
@@ -88,9 +102,90 @@ class ExamDetails extends Component
         }
     }
 
+    protected function loadNestExamDetails(string $examId): void
+    {
+        try {
+            $payload = $this->nestExamGradesShow(request(), $examId);
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (IdentityServiceUnavailable) {
+            abort(503);
+        }
+
+        $groupId = $payload['group_id'] ?? null;
+        if ($groupId === null || $groupId === '') {
+            $this->examDetails = null;
+            $this->students = [];
+            $this->student_ids = [];
+
+            $this->alertMessage(__('Cannot enter grades because the exam group no longer exists.'), 'error');
+
+            return;
+        }
+
+        $this->examDetails = (object) [
+            'id' => (string) ($payload['test_id'] ?? $examId),
+            'name' => is_string($payload['name'] ?? null) ? $payload['name'] : '',
+            'test_date' => is_string($payload['test_date'] ?? null) ? $payload['test_date'] : '',
+            'final_grade' => isset($payload['final_grade']) ? $payload['final_grade'] + 0 : 0,
+            'teacher' => (object) [
+                'name' => isset($payload['teacher_id']) ? (string) $payload['teacher_id'] : null,
+            ],
+            'subject' => (object) [
+                'name' => isset($payload['subject_id']) ? (string) $payload['subject_id'] : null,
+            ],
+            'group' => (object) [
+                'id' => (string) $groupId,
+                'name' => (string) $groupId,
+                'academic_year_id' => isset($payload['academic_year_id'])
+                    ? (string) $payload['academic_year_id']
+                    : null,
+            ],
+        ];
+
+        $this->testName = $this->examDetails->name;
+        $this->test_id = $this->examDetails->id;
+        $this->final_grade = $this->examDetails->final_grade;
+        $this->grades = [];
+        $this->attend = [];
+        $this->student_ids = [];
+        $students = [];
+
+        $roster = is_array($payload['students'] ?? null) ? $payload['students'] : [];
+        foreach ($roster as $row) {
+            if (! is_array($row) || ! isset($row['student_id'])) {
+                continue;
+            }
+            $studentId = (string) $row['student_id'];
+            $this->student_ids[] = $studentId;
+            $this->grades[$studentId] = array_key_exists('grade', $row) ? $row['grade'] : null;
+            $this->attend[$studentId] = array_key_exists('attend', $row)
+                ? (bool) $row['attend']
+                : true;
+            $students[] = (object) [
+                'student_id' => $studentId,
+                'student' => (object) [
+                    'id' => $studentId,
+                    'name' => is_string($row['student_name'] ?? null) ? $row['student_name'] : null,
+                    'code' => is_string($row['student_code'] ?? null) ? $row['student_code'] : null,
+                ],
+            ];
+        }
+
+        $this->students = collect($students);
+
+        foreach ($this->student_ids as $studentId) {
+            if (! isset($this->attend[$studentId])) {
+                $this->attend[$studentId] = true;
+            }
+        }
+    }
+
     public function toggleAttendance($studentId)
     {
-        if (!$this->attend[$studentId]) {
+        if (! $this->attend[$studentId]) {
             $this->grades[$studentId] = null;
         }
     }
@@ -99,6 +194,7 @@ class ExamDetails extends Component
     {
         if ($this->grades[$studentId] > $this->final_grade) {
             $this->grades[$studentId] = $this->final_grade;
+
             return $this->alertMessage(__('Final Grade Is ') . $this->final_grade . __(' You Can\'t Exceed This Grade'), 'error');
         }
     }
@@ -113,7 +209,16 @@ class ExamDetails extends Component
 
     public function render()
     {
-        $exams = ExamEnrollment::whereHas('group')->doesntHave('student_grade')->get();
+        if ($this->nestExamsEnabled()) {
+            $exams = $this->isUpdated
+                ? collect([(object) [
+                    'id' => $this->test_id,
+                    'name' => $this->testName,
+                ]])
+                : $this->nestExamGradesSelectableExams(request());
+        } else {
+            $exams = ExamEnrollment::whereHas('group')->doesntHave('student_grade')->get();
+        }
 
         return view('admin.livewire.exam-details', [
             'exams' => $exams,

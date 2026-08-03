@@ -97,6 +97,44 @@ trait NestExamsAdminBridge
     }
 
     /**
+     * Nest exam-grades show payload (roster + saved scores for one enrollment).
+     *
+     * @return array<string, mixed>
+     */
+    protected function nestExamGradesShow(Request $request, string $testId): array
+    {
+        try {
+            $payload = app(NestAdminApiClient::class)->get($request, 'exams/exam-grades/'.$testId);
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (IdentityServiceUnavailable) {
+            abort(503);
+        }
+
+        if (! is_array($payload) || ! array_key_exists('test_id', $payload)) {
+            abort(503);
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Enrollments available for grade entry (have a group, no student grades yet).
+     * Uses Nest exam-enrollments list minus Nest exam-grades list when nest+exams.
+     *
+     * @return Collection<int, object>
+     */
+    protected function nestExamGradesSelectableExams(Request $request): Collection
+    {
+        $enrollments = $this->nestExamEnrollmentListRows($request);
+        $withGrades = $this->nestExamGradesListRows($request)->keyBy(fn ($row) => (string) $row->test_id);
+
+        return $enrollments
+            ->filter(fn ($row) => $row->group_id !== null && ! $withGrades->has((string) $row->id))
+            ->values();
+    }
+
+    /**
      * Build Nest exam-enrollment body from FormRequest + Livewire grade band fields.
      *
      * @param  array<string, mixed>  $validated
