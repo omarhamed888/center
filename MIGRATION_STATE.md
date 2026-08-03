@@ -157,8 +157,11 @@ Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient
 - Subject Grades — Nest list + destroy (create/update stay Laravel: FormRequest shape ≠ Nest bands DTO)
 - Total Grades — Nest list + create/update/destroy (ratings remapped from `grade_ids`/`min_value`/`max_value`)
 
-Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`.
+Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`, `PeopleNestFrontendPilotTest`.
 
-**Remaining Phase 8 work:** people / groups / exams / financials / reports / notifications admin frontends; subject-grades create/update Nest band mapping; subject department name enrichment on Nest list; Livewire-heavy surfaces; PDF/Excel download bridges where Nest already exposes APIs.
+**Phase 8 people pages wired (Nest list + mutations when `NEST_RUNTIME_PEOPLE_ENABLED`):**
+- Teachers, Students, Admins — index/list + store/update/destroy/change-active (binary image upload deferred; self-service account/password remain Laravel)
 
-Next: Phase 8 people + groups Nest-mode pilots. Do not apply authz schema to shared/source/staging/production.
+**Remaining Phase 8 work:** groups / exams / financials / reports / notifications admin frontends; subject-grades create/update Nest band mapping; subject department name enrichment on Nest list; Livewire-heavy surfaces; PDF/Excel download bridges where Nest already exposes APIs.
+
+Next: Phase 8 groups Nest-mode pilots. Do not apply authz schema to shared/source/staging/production.

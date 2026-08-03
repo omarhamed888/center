@@ -9,6 +9,10 @@ return [
         'runtime_authorization_enabled' => env('NEST_RUNTIME_AUTHORIZATION_ENABLED', false),
         // Phase 8: Laravel admin settings pages may call Nest when API_MODE=nest and this is true.
         'runtime_settings_enabled' => env('NEST_RUNTIME_SETTINGS_ENABLED', false),
+        // Phase 8: Laravel admin people pages may call Nest when API_MODE=nest and this is true.
+        'runtime_people_enabled' => env('NEST_RUNTIME_PEOPLE_ENABLED', false),
+        // Phase 8: Laravel admin groups pages may call Nest when API_MODE=nest and this is true.
+        'runtime_groups_enabled' => env('NEST_RUNTIME_GROUPS_ENABLED', false),
         'password_confirmation_ttl_seconds' => 10800,
     ],
 ];
