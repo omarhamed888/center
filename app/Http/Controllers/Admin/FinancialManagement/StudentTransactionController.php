@@ -2,23 +2,28 @@
 
 namespace App\Http\Controllers\Admin\FinancialManagement;
 
+use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FinancialManagement\StudentTransactionRequest;
-use Illuminate\Http\Request;
+use App\Models\Group;
+use App\Models\Student;
+use App\NestApi\NestAdminApiClient;
+use App\NestApi\NestFinancialsAdminBridge;
+use App\RepositoryInterface\StudentTransactionInterface;
+use DataTables;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\App;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\RepositoryInterface\StudentTransactionInterface;
-use Illuminate\View\View;
-use DataTables;
-use Mpdf\Mpdf;
-use App\Models\Student;
-use App\Models\Group;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Mpdf\Mpdf;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class StudentTransactionController extends Controller implements HasMiddleware
 {
+    use NestFinancialsAdminBridge;
+
     protected $transactionsRepository;
 
     public static function middleware(): array
@@ -41,16 +46,33 @@ class StudentTransactionController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        if( $request->ajax() ) {
+        if ($request->ajax()) {
+            if ($this->nestFinancialsEnabled()) {
+                $data = $this->nestStudentTransactionListRows($request);
+
+                return DataTables::of($data)
+                    ->addColumn('actions', function ($row) {
+                        return view('admin.pages.financial-management.student-transactions.partials.actions', [
+                            'student_id' => $row->student_id,
+                            'group_id' => $row->group_id,
+                            'academic_year_id' => $row->academic_year_id,
+                            'canManage' => (bool) $row->can_manage,
+                        ]);
+                    })
+                    ->rawColumns(['actions'])
+                    ->make(true);
+            }
+
             $data = $this->transactionsRepository->getAll();
+
             return DataTables::of($data)
                 ->addColumn('student_name', function ($row) {
                     return $row->student->name ?? '-';
                 })
                 ->addColumn('actions', function ($row) {
                     return view('admin.pages.financial-management.student-transactions.partials.actions', [
-                        'student_id' => $row->student_id, 
-                        'group_id' => $row->group_id, 
+                        'student_id' => $row->student_id,
+                        'group_id' => $row->group_id,
                         'academic_year_id' => $row->academic_year_id,
                         'canManage' => $row->student !== null && $row->group_id !== null,
                     ]);
@@ -58,6 +80,7 @@ class StudentTransactionController extends Controller implements HasMiddleware
                 ->rawColumns(['actions'])
                 ->make(true);
         }
+
         return view('admin.pages.financial-management.student-transactions.index');
     }
 
@@ -73,19 +96,33 @@ class StudentTransactionController extends Controller implements HasMiddleware
     public function store(StudentTransactionRequest $request)
     {
         try {
-            $dataReturn = $this->transactionsRepository->create($request->validated());
+            if ($this->nestFinancialsEnabled()) {
+                $created = app(NestAdminApiClient::class)->post(
+                    $request,
+                    'financials/student-transactions',
+                    $this->nestStudentTransactionCreateBody($request->validated()),
+                );
+                $dataReturn = [
+                    $created['group_id'] ?? $request->validated()['group_id'],
+                    $created['student_id'] ?? $request->validated()['student_id'],
+                ];
+            } else {
+                $dataReturn = $this->transactionsRepository->create($request->validated());
+            }
             toastr()->success(__('Record successfully created.'));
-
-            // $this->generateAndPrintPdfCreate($dataReturn);
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.student-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.index');
+            return redirect()->route(auth()->getDefaultDriver().'.student-transactions.index');
         }
+
         return redirect()->route(auth()->getDefaultDriver().'.student-transactions.edit', $dataReturn);
     }
 
@@ -106,35 +143,56 @@ class StudentTransactionController extends Controller implements HasMiddleware
     public function update(StudentTransactionRequest $request, $group_id, $student_id): RedirectResponse
     {
         try {
-            $this->transactionsRepository->update($request->validated());
+            if ($this->nestFinancialsEnabled()) {
+                app(NestAdminApiClient::class)->put(
+                    $request,
+                    'financials/student-transactions/'.$group_id.'/'.$student_id,
+                    $this->nestStudentTransactionUpdateBody($request->validated()),
+                );
+            } else {
+                $this->transactionsRepository->update($request->validated());
+            }
             toastr()->success(__('Record successfully updated.'));
-
-            // $this->generateAndPrintPdfUpdate(['group_id' => $group_id, 'student_id' => $student_id]);
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.student-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.student-transactions.index');
+            return redirect()->route(auth()->getDefaultDriver().'.student-transactions.index');
         }
+
         return redirect()->back();
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($group_id, $student_id, $academic_year_id): RedirectResponse
+    public function destroy(Request $request, $group_id, $student_id, $academic_year_id): RedirectResponse
     {
         try {
-            $this->transactionsRepository->delete($group_id, $student_id, $academic_year_id);
+            if ($this->nestFinancialsEnabled()) {
+                app(NestAdminApiClient::class)->delete(
+                    $request,
+                    'financials/student-transactions/'.$group_id.'/'.$student_id.'/'.$academic_year_id,
+                );
+            } else {
+                $this->transactionsRepository->delete($group_id, $student_id, $academic_year_id);
+            }
             toastr()->success(__('Record successfully deleted.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
+
         return redirect()->back();
     }
 

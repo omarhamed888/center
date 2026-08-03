@@ -2,23 +2,28 @@
 
 namespace App\Http\Controllers\Admin\FinancialManagement;
 
+use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FinancialManagement\GroupTransactionRequest;
-use Illuminate\Http\Request;
+use App\Models\Group;
+use App\Models\Student;
+use App\NestApi\NestAdminApiClient;
+use App\NestApi\NestFinancialsAdminBridge;
+use App\RepositoryInterface\GroupTransactionInterface;
+use DataTables;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\App;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use App\RepositoryInterface\GroupTransactionInterface;
-use Illuminate\View\View;
-use DataTables;
-use Mpdf\Mpdf;
-use App\Models\Student;
-use App\Models\Group;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Mpdf\Mpdf;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class GroupTransactionController extends Controller implements HasMiddleware
 {
+    use NestFinancialsAdminBridge;
+
     protected $transactionsRepository;
 
     public static function middleware(): array
@@ -41,8 +46,23 @@ class GroupTransactionController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        if( $request->ajax() ) {
+        if ($request->ajax()) {
+            if ($this->nestFinancialsEnabled()) {
+                $data = $this->nestGroupTransactionListRows($request);
+
+                return DataTables::of($data)
+                    ->addColumn('actions', function ($row) {
+                        return view('admin.pages.financial-management.group-transactions.partials.actions', [
+                            'id' => $row->id,
+                            'canManage' => (bool) $row->can_manage,
+                        ]);
+                    })
+                    ->rawColumns(['actions'])
+                    ->make(true);
+            }
+
             $data = $this->transactionsRepository->getAll();
+
             return DataTables::of($data)
                 ->addColumn('actions', function ($row) {
                     return view('admin.pages.financial-management.group-transactions.partials.actions', [
@@ -53,6 +73,7 @@ class GroupTransactionController extends Controller implements HasMiddleware
                 ->rawColumns(['actions'])
                 ->make(true);
         }
+
         return view('admin.pages.financial-management.group-transactions.index');
     }
 
@@ -66,28 +87,35 @@ class GroupTransactionController extends Controller implements HasMiddleware
      * Store a newly created resource in storage.
      */
     public function store(GroupTransactionRequest $request): RedirectResponse
-{
-    try {
-        $recordId = $this->transactionsRepository->create($request->validated());
-        toastr()->success(__('Record successfully created.'));
+    {
+        try {
+            if ($this->nestFinancialsEnabled()) {
+                $created = app(NestAdminApiClient::class)->post(
+                    $request,
+                    'financials/group-transactions',
+                    $this->nestGroupTransactionMutationBody($request->validated()),
+                );
+                $recordId = $created['id'] ?? null;
+            } else {
+                $recordId = $this->transactionsRepository->create($request->validated());
+            }
+            toastr()->success(__('Record successfully created.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            toastr()->error(__('Something went wrong.'));
+        }
 
-        $groupId = $request->input('group_id');
-        $paidStudents = $request->input('paid');
+        if ($request->save == 'new') {
+            return redirect()->route(auth()->getDefaultDriver().'.group-transactions.create');
+        } elseif ($request->save == 'close') {
+            return redirect()->route(auth()->getDefaultDriver().'.group-transactions.index');
+        }
 
-        // $this->generateAndPrintPdf($groupId, $paidStudents);
-
-    } catch (\Exception $e) {
-        // dd($e);
-        toastr()->error(__('Something went wrong.'));
+        return redirect()->route(auth()->getDefaultDriver().'.group-transactions.edit', $recordId);
     }
-
-    if ($request->save == 'new') {
-        return redirect()->route(auth()->getDefaultDriver().'.group-transactions.create');
-    } elseif ($request->save == 'close') {
-        return redirect()->route(auth()->getDefaultDriver() . '.group-transactions.index');
-    }
-    return redirect()->route(auth()->getDefaultDriver().'.group-transactions.edit', $recordId);
-}
 
     public function edit($id)
     {
@@ -108,14 +136,20 @@ class GroupTransactionController extends Controller implements HasMiddleware
     public function update(GroupTransactionRequest $request, $id): RedirectResponse
     {
         try {
-            $this->transactionsRepository->update($id, $request->validated());
+            if ($this->nestFinancialsEnabled()) {
+                app(NestAdminApiClient::class)->put(
+                    $request,
+                    'financials/group-transactions/'.$id,
+                    $this->nestGroupTransactionMutationBody($request->validated()),
+                );
+            } else {
+                $this->transactionsRepository->update($id, $request->validated());
+            }
             toastr()->success(__('Record successfully updated.'));
-
-            $groupId = $request->input('group_id');
-            $paidStudents = $request->input('paid');
-
-            // $this->generateAndPrintPdf($groupId, $paidStudents);
-
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
         }
@@ -123,22 +157,32 @@ class GroupTransactionController extends Controller implements HasMiddleware
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.group-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.group-transactions.index');
+            return redirect()->route(auth()->getDefaultDriver().'.group-transactions.index');
         }
+
         return redirect()->back();
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id): RedirectResponse
+    public function destroy(Request $request, $id): RedirectResponse
     {
         try {
-            $this->transactionsRepository->delete($id);
+            if ($this->nestFinancialsEnabled()) {
+                app(NestAdminApiClient::class)->delete($request, 'financials/group-transactions/'.$id);
+            } else {
+                $this->transactionsRepository->delete($id);
+            }
             toastr()->success(__('Record successfully deleted.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
         }
+
         return redirect()->back();
     }
 

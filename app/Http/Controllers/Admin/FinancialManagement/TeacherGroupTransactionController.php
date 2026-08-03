@@ -2,19 +2,24 @@
 
 namespace App\Http\Controllers\Admin\FinancialManagement;
 
+use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FinancialManagement\TeacherGroupTransactionRequest;
+use App\NestApi\NestAdminApiClient;
+use App\NestApi\NestFinancialsAdminBridge;
 use App\RepositoryInterface\TeacherGroupTransactionInterface;
-use Illuminate\Http\Request;
+use DataTables;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\App;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Illuminate\Contracts\View\View;
-use DataTables;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class TeacherGroupTransactionController extends Controller implements HasMiddleware
 {
+    use NestFinancialsAdminBridge;
+
     protected $teacherTransactionRepository;
 
     public static function middleware(): array
@@ -37,13 +42,24 @@ class TeacherGroupTransactionController extends Controller implements HasMiddlew
      */
     public function index(Request $request)
     {
-        if( $request->ajax() ) {
+        if ($request->ajax()) {
+            if ($this->nestFinancialsEnabled()) {
+                $records = $this->nestTeacherTransactionListRows($request);
+
+                return DataTables::of($records)
+                    ->addColumn('actions', 'admin.pages.financial-management.teacher-group-transactions.partials.actions')
+                    ->rawColumns(['actions'])
+                    ->make(true);
+            }
+
             $records = $this->teacherTransactionRepository->getAll();
+
             return DataTables::of($records)
                 ->addColumn('actions', 'admin.pages.financial-management.teacher-group-transactions.partials.actions')
                 ->rawColumns(['actions'])
                 ->make(true);
         }
+
         return view('admin.pages.financial-management.teacher-group-transactions.index');
     }
 
@@ -52,24 +68,36 @@ class TeacherGroupTransactionController extends Controller implements HasMiddlew
         return view('admin.pages.financial-management.teacher-group-transactions.create');
     }
 
-
     /**
      * Store a newly created resource in storage.
      */
     public function store(TeacherGroupTransactionRequest $request): RedirectResponse
     {
         try {
-            $recordId = $this->teacherTransactionRepository->create($request->validated());
+            if ($this->nestFinancialsEnabled()) {
+                $created = app(NestAdminApiClient::class)->post(
+                    $request,
+                    'financials/teacher-transactions',
+                    $this->nestTeacherTransactionMutationBody($request->validated()),
+                );
+                $recordId = $created['id'] ?? null;
+            } else {
+                $recordId = $this->teacherTransactionRepository->create($request->validated());
+            }
             toastr()->success(__('Record successfully created.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.teacher-group-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.teacher-group-transactions.index');
+            return redirect()->route(auth()->getDefaultDriver().'.teacher-group-transactions.index');
         }
+
         return redirect()->route(auth()->getDefaultDriver().'.teacher-group-transactions.edit', $recordId);
     }
 
@@ -84,32 +112,53 @@ class TeacherGroupTransactionController extends Controller implements HasMiddlew
     public function update(TeacherGroupTransactionRequest $request, $id): RedirectResponse
     {
         try {
-            $this->teacherTransactionRepository->update($id, $request->validated());
+            if ($this->nestFinancialsEnabled()) {
+                app(NestAdminApiClient::class)->put(
+                    $request,
+                    'financials/teacher-transactions/'.$id,
+                    $this->nestTeacherTransactionMutationBody($request->validated()),
+                );
+            } else {
+                $this->teacherTransactionRepository->update($id, $request->validated());
+            }
             toastr()->success(__('Record successfully updated.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            // dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.teacher-group-transactions.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.teacher-group-transactions.index');
+            return redirect()->route(auth()->getDefaultDriver().'.teacher-group-transactions.index');
         }
+
         return redirect()->back();
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id): RedirectResponse
+    public function destroy(Request $request, $id): RedirectResponse
     {
         try {
-            $this->teacherTransactionRepository->delete($id);
+            if ($this->nestFinancialsEnabled()) {
+                app(NestAdminApiClient::class)->delete($request, 'financials/teacher-transactions/'.$id);
+            } else {
+                $this->teacherTransactionRepository->delete($id);
+            }
             toastr()->success(__('Record successfully deleted.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             toastr()->error(__('Something went wrong.'));
         }
+
         return redirect()->back();
     }
 }
