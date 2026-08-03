@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.3 Groups Nest CRUD first slice started (core Group resource); Phase 7.2 people CRUD (teachers/students/admins) landed.
+Phase: 7.3 Groups Nest CRUD — core groups + student-groups enrollment; Phase 7.2 people CRUD (teachers/students/admins) landed.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -71,6 +71,8 @@ Phase 7.2 people slice status: Nest CRUD landed for teachers + students + admins
 
 Phase 7.3 Groups (first slice): Nest `groups/groups` CRUD + change-active against legacy `groups` / `group_translations` / `group_teacher_subjects`, gated by `NEST_RUNTIME_GROUPS_ENABLED` (requires authz runtime). Cells `groups.groups:{view,create,update,delete}`. Soft deletes; default locale `ar`; FK exists checks for academic year, study class, classroom, subjects, teachers; parallel `subject_ids`/`teacher_ids` sync into `group_teacher_subjects` (no schedule/session generation). Update unique name on translations mirrors Laravel; create has no unique-name rule. `change-active` mirrors repository `active()` (Laravel GroupController middleware references it; controller method/route missing). Students module now reuses the full `GroupEntity` from this package (minimal student-only mapping removed). Disposable E2E covers create/list/show/toggle/update/delete and teacher-actor 403. No new Nest schema migration.
 
-Deferred from this Groups slice (still Laravel): group schedules, group sessions/attendance/daily follow-up, student-groups enrollment, Livewire GroupDetails, group financial transactions, exam enrollment tied to groups.
+Phase 7.3 Student Groups: Nest `groups/student-groups` CRUD against legacy `student_groups` (enrollment keyed by group id), same `NEST_RUNTIME_GROUPS_ENABLED` gate. Cells `groups.student-groups:{view,create,update,delete}`. No SoftDeletes on `student_groups` (hard delete). Reuses `StudentGroupEntity` / `GroupEntity` / `StudentEntity` (no Nest schema migration). Mirrors Laravel `StudentGroupRequest` + `DBStudentGroupsRepository` + Livewire `UniqueStudentSchedule`/capacity: `student_ids`/`group_id`/`academic_year_id` exists checks; unique student per group and per academic year; schedule-conflict rejection; capacity vs `student_number`. List filters to current academic year by date range (`getCurrentAcademicYear` parity). Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
-Next: continue Phase 7.3 Groups/Attendance sub-resources (schedules/sessions/student-groups) or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.
+Deferred from this Groups slice (still Laravel): group schedules, group sessions/attendance/daily follow-up, Livewire GroupDetails, group financial transactions, exam enrollment tied to groups.
+
+Next: continue Phase 7.3 Groups/Attendance sub-resources (schedules/sessions) or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.
