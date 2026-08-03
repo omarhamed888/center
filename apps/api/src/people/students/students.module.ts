@@ -7,7 +7,7 @@ import { StudentEntity } from '../../identity/entities/student.entity';
 import { TeacherEntity } from '../../identity/entities/teacher.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
 import { TypeEntity } from '../../settings/types/entities/type.entity';
-import { GroupEntity } from './entities/group.entity';
+import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { StudentGroupEntity } from './entities/student-group.entity';
 import { StudentsController } from './students.controller';
 import { StudentsService } from './students.service';

@@ -26,6 +26,7 @@ import { TypesModule } from './settings/types/types.module';
 import { AdminsModule } from './people/admins/admins.module';
 import { TeachersModule } from './people/teachers/teachers.module';
 import { StudentsModule } from './people/students/students.module';
+import { GroupsModule } from './groups/groups/groups.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -34,6 +35,7 @@ const databaseEnabled = process.env.NEST_DB_ENABLED === 'true';
 const authorizationEnabled = databaseEnabled && process.env.NEST_RUNTIME_AUTHORIZATION_ENABLED === 'true';
 const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTINGS_ENABLED === 'true';
 const peopleEnabled = authorizationEnabled && process.env.NEST_RUNTIME_PEOPLE_ENABLED === 'true';
+const groupsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_GROUPS_ENABLED === 'true';
 
 @Module({
   imports: [
@@ -62,6 +64,7 @@ const peopleEnabled = authorizationEnabled && process.env.NEST_RUNTIME_PEOPLE_EN
     TeachersModule.register(peopleEnabled),
     StudentsModule.register(peopleEnabled),
     AdminsModule.register(peopleEnabled),
+    GroupsModule.register(groupsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],

@@ -18,7 +18,7 @@ import { TeacherEntity } from '../../identity/entities/teacher.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
 import { TypeEntity } from '../../settings/types/entities/type.entity';
 import type { CreateStudentDto, UpdateStudentDto } from './dto/student.dto';
-import { GroupEntity } from './entities/group.entity';
+import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { StudentGroupEntity } from './entities/student-group.entity';
 
 const STUDENT_MODEL_TYPE = 'App\\Models\\Student';
