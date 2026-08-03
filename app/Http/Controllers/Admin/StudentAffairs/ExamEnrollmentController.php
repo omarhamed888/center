@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Admin\StudentAffairs;
 
+use App\Authorization\Exceptions\NestAuthorizationSessionRejected;
 use App\Http\Controllers\Controller;
 use App\Models\ExamEnrollment;
 use App\Http\Requests\StudentAffairs\ExamEnrollmentRequest;
+use App\NestApi\NestAdminApiClient;
+use App\NestApi\NestExamsAdminBridge;
 use App\RepositoryInterface\ExamEnrollmentInterface;
 use App\Events\NewMessageNotification;
 use Illuminate\Http\Request;
@@ -26,10 +29,12 @@ use App\Imports\ExamGradesImport;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Validators\ValidationException;
 use App\Traits\ImageTrait;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ExamEnrollmentController extends Controller implements HasMiddleware
 {
     use ImageTrait;
+    use NestExamsAdminBridge;
 
     protected $examEnrollmentRepository, $groupsRepository, $subjectsRepository, $teachersRepository, $academicYearRepository;
 
@@ -57,7 +62,10 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $examEnrollment = $this->examEnrollmentRepository->getAll();
+            $examEnrollment = $this->nestExamsEnabled()
+                ? $this->nestExamEnrollmentListRows($request)
+                : $this->examEnrollmentRepository->getAll();
+
             return DataTables::of($examEnrollment)
                 ->addColumn('subject', function ($row) {
                     return $row->subject?->name ?? __('N/A');
@@ -66,16 +74,24 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
                     return $row->teacher?->name ?? __('N/A');
                 })
                 ->addColumn('actions', function ($row) {
+                    $image = method_exists($row, 'getRawOriginal')
+                        ? $row->getRawOriginal('image')
+                        : ($row->image ?? null);
+
                     return view('admin.pages.student-affairs.exam-enrollment.partials.actions', [
                         'id' => $row->id,
-                        'image' => $row->getRawOriginal('image'),
+                        'image' => $image,
                         'canEnterGrades' => $row->group !== null,
                     ]);
                 })
                 ->rawColumns(['actions'])
                 ->make(true);
         }
-        $exams = $this->examEnrollmentRepository->getAll();
+
+        $exams = $this->nestExamsEnabled()
+            ? $this->nestExamEnrollmentListRows($request)
+            : $this->examEnrollmentRepository->getAll();
+
         return view('admin.pages.student-affairs.exam-enrollment.index', compact('exams'));
     }
 
@@ -98,50 +114,66 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     public function store(ExamEnrollmentRequest $request)
     {
         try {
-            $examEnrollment = $this->examEnrollmentRepository->create($request->validated());
+            if ($this->nestExamsEnabled()) {
+                $created = app(NestAdminApiClient::class)->post(
+                    $request,
+                    'exams/exam-enrollments',
+                    $this->nestExamEnrollmentMutationBody($request->validated(), $request->all()),
+                );
+                $examEnrollmentId = $created['id'] ?? null;
+                toastr()->success(__('Record successfully created.'));
+            } else {
+                $examEnrollment = $this->examEnrollmentRepository->create($request->validated());
 
-            $examEnrollment->final_grade = $request->final_grade;
-            $examEnrollment->grading_type = $request->grading_type;
-            $examEnrollment->save();
+                $examEnrollment->final_grade = $request->final_grade;
+                $examEnrollment->grading_type = $request->grading_type;
+                $examEnrollment->save();
 
-            foreach ($request->grade_ids as $key => $gradeId) {
-                ExamEnrollmentGrades::create([
-                    'exam_enrollments_id' => $examEnrollment->id,
-                    'grade_settings_id'   => $gradeId,
-                    'min_value'           => $request->min_value[$key],
-                    'max_value'           => $request->max_value[$key],
-                ]);
-            }
-
-            $group = Group::findOrFail($request->group_id);
-            $testDate = $request['test_date'];
-
-            if (Carbon::parse($testDate)->isToday() || Carbon::parse($testDate)->isFuture()) {
-                $students = $group->students;
-                foreach ($students as $student) {
-                    $message = __('exam_scheduled', [
-                        'group' => $group->name,
-                        'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
-                        'date' => Carbon::parse($testDate)->format('Y-m-d'),
+                foreach ($request->grade_ids as $key => $gradeId) {
+                    ExamEnrollmentGrades::create([
+                        'exam_enrollments_id' => $examEnrollment->id,
+                        'grade_settings_id' => $gradeId,
+                        'min_value' => $request->min_value[$key],
+                        'max_value' => $request->max_value[$key],
                     ]);
-
-                    event(new NewMessageNotification($message, $student->id));
                 }
-            }
 
-            toastr()->success(__('Record successfully created.'));
+                $group = Group::findOrFail($request->group_id);
+                $testDate = $request['test_date'];
+
+                if (Carbon::parse($testDate)->isToday() || Carbon::parse($testDate)->isFuture()) {
+                    $students = $group->students;
+                    foreach ($students as $student) {
+                        $message = __('exam_scheduled', [
+                            'group' => $group->name,
+                            'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
+                            'date' => Carbon::parse($testDate)->format('Y-m-d'),
+                        ]);
+
+                        event(new NewMessageNotification($message, $student->id));
+                    }
+                }
+
+                $examEnrollmentId = $examEnrollment->id;
+                toastr()->success(__('Record successfully created.'));
+            }
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
+
             return redirect()->back();
         }
 
         if ($request->save == 'new') {
             return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.exam-enrollment.index');
+            return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.index');
         }
-        return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.edit', $examEnrollment->id);
+
+        return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.edit', $examEnrollmentId);
     }
     /**
      * Show the form for editing the specified resource.
@@ -160,70 +192,72 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     public function update(ExamEnrollmentRequest $request, $examEnrollmentId)
     {
         try {
-            $examEnrollment = $this->examEnrollmentRepository->findById($examEnrollmentId);
-            $examEnrollment = $this->examEnrollmentRepository->update($examEnrollmentId, $request->validated());
-            $group = Group::findOrFail($request->group_id);
+            if ($this->nestExamsEnabled()) {
+                app(NestAdminApiClient::class)->put(
+                    $request,
+                    'exams/exam-enrollments/'.$examEnrollmentId,
+                    $this->nestExamEnrollmentMutationBody($request->validated(), $request->all()),
+                );
+                toastr()->success(__('Record successfully updated.'));
+            } else {
+                $examEnrollment = $this->examEnrollmentRepository->findById($examEnrollmentId);
+                $examEnrollment = $this->examEnrollmentRepository->update($examEnrollmentId, $request->validated());
+                $group = Group::findOrFail($request->group_id);
 
-            // $data = $request->validated();
-            // $data['academic_year_id'] = $group->academic_year_id;
-            // $data['teacher_id'] = $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->teacher_id;
+                $examEnrollment->final_grade = $request->final_grade;
+                $examEnrollment->grading_type = $request->grading_type;
+                $examEnrollment->save();
 
-            // if ($request->hasFile('image')) {
-            //     $data['image'] = $this->verifyAndUpload($data, 'image', 'exams');
-            // }
-
-            // $examEnrollment = $examEnrollment->update($data);//$this->examEnrollmentRepository->update($examEnrollmentId, $data);
-
-            $examEnrollment->final_grade = $request->final_grade;
-            $examEnrollment->grading_type = $request->grading_type;
-            $examEnrollment->save();
-
-            ExamEnrollmentGrades::where('exam_enrollments_id', $examEnrollment->id)->delete();
-            foreach ($request->grade_ids as $key => $gradeId) {
-                ExamEnrollmentGrades::create([
-                    'exam_enrollments_id' => $examEnrollment->id,
-                    'grade_settings_id'   => $gradeId,
-                    'min_value'           => $request->min_value[$key],
-                    'max_value'           => $request->max_value[$key],
-                ]);
-            }
-
-            $oldDate = $examEnrollment->test_date;
-            $newDate = $request['test_date'];
-            $newDateIsFuture = Carbon::parse($newDate)->isToday() || Carbon::parse($newDate)->isFuture();
-            $oldDateIsFuture = Carbon::parse($oldDate)->isToday() || Carbon::parse($oldDate)->isFuture();
-
-            if ($newDateIsFuture) {
-                if (!$oldDateIsFuture) {
-                    $message = __('exam_scheduled', [
-                        'group' => $group->name,
-                        'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
-                        'date' => Carbon::parse($newDate)->format('Y-m-d'),
-                    ]);
-                } else {
-                    $message = __('exam_modified', [
-                        'group' => $group->name,
-                        'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
-                        'new_date' => Carbon::parse($newDate)->format('Y-m-d'),
+                ExamEnrollmentGrades::where('exam_enrollments_id', $examEnrollment->id)->delete();
+                foreach ($request->grade_ids as $key => $gradeId) {
+                    ExamEnrollmentGrades::create([
+                        'exam_enrollments_id' => $examEnrollment->id,
+                        'grade_settings_id' => $gradeId,
+                        'min_value' => $request->min_value[$key],
+                        'max_value' => $request->max_value[$key],
                     ]);
                 }
 
-                $students = $group->students;
-                foreach ($students as $student) {
-                    event(new NewMessageNotification($message, $student->id));
-                }
-            }
+                $oldDate = $examEnrollment->test_date;
+                $newDate = $request['test_date'];
+                $newDateIsFuture = Carbon::parse($newDate)->isToday() || Carbon::parse($newDate)->isFuture();
+                $oldDateIsFuture = Carbon::parse($oldDate)->isToday() || Carbon::parse($oldDate)->isFuture();
 
-            toastr()->success(__('Record successfully updated.'));
+                if ($newDateIsFuture) {
+                    if (! $oldDateIsFuture) {
+                        $message = __('exam_scheduled', [
+                            'group' => $group->name,
+                            'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
+                            'date' => Carbon::parse($newDate)->format('Y-m-d'),
+                        ]);
+                    } else {
+                        $message = __('exam_modified', [
+                            'group' => $group->name,
+                            'subject' => $group->groupTeacherSubjects()->firstWhere('subject_id', $request->subject_id)->subject->name,
+                            'new_date' => Carbon::parse($newDate)->format('Y-m-d'),
+                        ]);
+                    }
+
+                    $students = $group->students;
+                    foreach ($students as $student) {
+                        event(new NewMessageNotification($message, $student->id));
+                    }
+                }
+
+                toastr()->success(__('Record successfully updated.'));
+            }
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            dd($e);
             toastr()->error(__('Something went wrong.'));
         }
 
         if ($request->save == 'new') {
-            return redirect()->route(auth()->getDefaultDriver() . '.exam-enrollment.create');
+            return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.create');
         } elseif ($request->save == 'close') {
-            return redirect()->route(auth()->getDefaultDriver() . '.exam-enrollment.index');
+            return redirect()->route(auth()->getDefaultDriver().'.exam-enrollment.index');
         }
 
         return redirect()->back();
@@ -232,29 +266,61 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         try {
-            $this->examEnrollmentRepository->delete($id);
+            if ($this->nestExamsEnabled()) {
+                app(NestAdminApiClient::class)->delete($request, 'exams/exam-enrollments/'.$id);
+            } else {
+                $this->examEnrollmentRepository->delete($id);
+            }
             toastr()->success(__('Record successfully deleted.'));
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
-            // dd($e->getMessage());
             toastr()->error(__('Something went wrong.'));
         }
+
         return redirect()->back();
     }
 
-    public function downloadExam($id)
+    public function downloadExam(Request $request, $id)
     {
-        $examEnrollment = $this->examEnrollmentRepository->findById($id);
+        try {
+            if ($this->nestExamsEnabled()) {
+                $meta = app(NestAdminApiClient::class)->get($request, 'exams/exam-enrollments/'.$id.'/download');
+                if (empty($meta['available']) || empty($meta['image_path'])) {
+                    toastr()->error(__('Something went wrong.'));
 
-        if ($examEnrollment->getRawOriginal('image')) {
-            $relativePath = $examEnrollment->getRawOriginal('image');
-            $filePath = Storage::disk('public')->path($relativePath);
-            $fileName = basename($filePath);
-            return response()->download($filePath, $fileName);
+                    return redirect()->back();
+                }
+                $relativePath = (string) $meta['image_path'];
+                $filePath = Storage::disk('public')->path($relativePath);
+                $fileName = is_string($meta['filename'] ?? null) ? $meta['filename'] : basename($filePath);
+
+                return response()->download($filePath, $fileName);
+            }
+
+            $examEnrollment = $this->examEnrollmentRepository->findById($id);
+
+            if ($examEnrollment->getRawOriginal('image')) {
+                $relativePath = $examEnrollment->getRawOriginal('image');
+                $filePath = Storage::disk('public')->path($relativePath);
+                $fileName = basename($filePath);
+
+                return response()->download($filePath, $fileName);
+            }
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            // fall through
         }
         toastr()->error(__('Something went wrong.'));
+
         return redirect()->back();
     }
 
@@ -291,19 +357,43 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             $request->validate([
                 'excel_file' => 'required|mimes:xls,xlsx',
             ]);
-            
+
             session()->forget('import_errors');
             $file = $request->file('excel_file');
 
-            $import = new ExamGradesImport();
-            Excel::import($import, $file);
-
-            $errors = $import->getErrors();
-            if (!empty($errors)) {
-                session()->flash('import_errors', $errors);
+            if ($this->nestExamsEnabled()) {
+                $result = app(NestAdminApiClient::class)->postMultipart(
+                    $request,
+                    'exams/exam-grades/import',
+                    [],
+                    [
+                        'name' => 'excel_file',
+                        'filename' => $file->getClientOriginalName(),
+                        'contents' => fopen($file->getRealPath(), 'r'),
+                        'contentType' => $file->getMimeType() ?: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    ],
+                );
+                $errors = $result['errors'] ?? [];
+                if (! empty($errors) && is_array($errors)) {
+                    session()->flash('import_errors', $errors);
+                } else {
+                    toastr()->success(__('Grades uploaded successfully.'));
+                }
             } else {
-                toastr()->success(__('Grades uploaded successfully.'));
+                $import = new ExamGradesImport;
+                Excel::import($import, $file);
+
+                $errors = $import->getErrors();
+                if (! empty($errors)) {
+                    session()->flash('import_errors', $errors);
+                } else {
+                    toastr()->success(__('Grades uploaded successfully.'));
+                }
             }
+        } catch (NestAuthorizationSessionRejected) {
+            abort(401, 'Unauthenticated.');
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
             $errors = [];
@@ -316,7 +406,7 @@ class ExamEnrollmentController extends Controller implements HasMiddleware
             }
             session()->flash('import_errors', $errors);
         } catch (\Exception $e) {
-            toastr()->error(__('Something went wrong: ') . $e->getMessage());
+            toastr()->error(__('Something went wrong: ').$e->getMessage());
         }
 
         return redirect()->back();

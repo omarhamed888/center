@@ -13,6 +13,12 @@ return [
         'runtime_people_enabled' => env('NEST_RUNTIME_PEOPLE_ENABLED', false),
         // Phase 8: Laravel admin groups pages may call Nest when API_MODE=nest and this is true.
         'runtime_groups_enabled' => env('NEST_RUNTIME_GROUPS_ENABLED', false),
+        // Phase 8: Laravel admin exam pages may call Nest when API_MODE=nest and this is true.
+        'runtime_exams_enabled' => env('NEST_RUNTIME_EXAMS_ENABLED', false),
+        // Phase 8: Laravel admin financial pages may call Nest when API_MODE=nest and this is true.
+        'runtime_financials_enabled' => env('NEST_RUNTIME_FINANCIALS_ENABLED', false),
+        // Phase 8: Laravel admin report bridges may call Nest when API_MODE=nest and this is true.
+        'runtime_reports_enabled' => env('NEST_RUNTIME_REPORTS_ENABLED', false),
         'password_confirmation_ttl_seconds' => 10800,
     ],
 ];

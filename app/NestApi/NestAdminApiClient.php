@@ -57,6 +57,70 @@ final class NestAdminApiClient
     }
 
     /**
+     * Multipart POST (e.g. exam-grades Excel import). JSON body helpers stay asJson-only.
+     *
+     * @param  array<string, scalar|null>  $fields
+     * @param  array{name: string, filename: string, contents: string|resource, contentType?: string}  $file
+     * @param  list<int>  $okStatuses
+     * @return array<int|string, mixed>
+     */
+    public function postMultipart(Request $request, string $path, array $fields, array $file, array $okStatuses = [200, 201]): array
+    {
+        $token = $this->tokens->get($request);
+        if ($token === null) {
+            throw new NestAuthorizationSessionRejected;
+        }
+
+        try {
+            $pending = Http::acceptJson()
+                ->withoutRedirecting()
+                ->connectTimeout($this->connectTimeoutMilliseconds / 1000)
+                ->timeout($this->requestTimeoutMilliseconds / 1000)
+                ->withToken($token, 'Bearer')
+                ->attach(
+                    $file['name'],
+                    $file['contents'],
+                    $file['filename'],
+                    isset($file['contentType']) ? ['Content-Type' => $file['contentType']] : [],
+                );
+
+            foreach ($fields as $key => $value) {
+                if ($value !== null) {
+                    $pending = $pending->attach($key, (string) $value);
+                }
+            }
+
+            $response = $pending->post($this->baseUrl.'/'.ltrim($path, '/'));
+
+            if ($response->status() === 401) {
+                throw new NestAuthorizationSessionRejected;
+            }
+            if ($response->status() === 403) {
+                abort(403);
+            }
+            if (! in_array($response->status(), $okStatuses, true)) {
+                if ($response->status() === 404) {
+                    abort(404);
+                }
+                if ($response->status() === 409) {
+                    abort(409, 'Conflict.');
+                }
+                throw new IdentityServiceUnavailable;
+            }
+
+            return $this->arrayPayload($response);
+        } catch (NestAuthorizationSessionRejected $exception) {
+            $this->tokens->clear($request);
+
+            throw $exception;
+        } catch (ConnectionException) {
+            throw new IdentityServiceUnavailable;
+        } finally {
+            unset($token);
+        }
+    }
+
+    /**
      * @param  list<int>  $okStatuses
      * @return array<int|string, mixed>
      */
