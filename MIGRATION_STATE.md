@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 6 authorization admin read+mutation HTTP APIs implemented on disposable schema; Laravel admin UI bridge next.
+Phase: 6 authorization admin APIs/UI closed with Sol Extra-High GO; Phase 7.1 Departments slice in progress.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -29,6 +29,6 @@ Phase 5A migrations remain hard-locked to `127.0.0.1:33307/courses_nestjs_authz_
 
 Phase 5B bounded slice: admin/teacher/student `track-financials` GET routes keep URI/name/action; middleware is now `authorization.track-financials`, which uses real Spatie when `API_MODE=legacy` or `NEST_RUNTIME_AUTHORIZATION_ENABLED=false`, and otherwise posts the server-session bearer to Nest `/api/v1/authorization/check` for the fixed `reports.track-financials:view` cell. Nest derives the principal only from the auth session, rejects caller-supplied identity fields, returns exact `{allowed:true|false}` with 200/403, and fails closed on storage/protocol faults. Laravel clears the local token only after an authoritative upstream 401. AuthModule exports `AuthSessionGuard` plus `AuthService` (required DI dependency of the guard). Sol Extra-High GO recorded.
 
-Phase 6 Nest admin APIs (flag-gated with runtime authorization): read surfaces for system-state, catalog resources/actions/cells, job titles, roles(+decisions), principals(+assignments/exceptions), and audit-events; mutation command wrappers for the four existing transaction methods (`change-primary-job-title`, `set-role-decision`, `suspend-principal`, `revoke-assignment`). Actor is session-only; cell gates use the kernel; mutation errors map to 400/403/404/409/503; undefined `requestId` is omitted so audit validation does not fail closed incorrectly. Disposable E2E covers admin allow, teacher deny, protected/self-lockout, and version conflict. No catalog apply to shared schema. Laravel admin UI/client not yet wired.
+Phase 6 Nest admin APIs (flag-gated with runtime authorization): read surfaces for system-state, catalog resources/actions/cells, job titles, roles(+decisions), principals(+assignments/exceptions), and audit-events; mutation command wrappers for the four existing transaction methods. Laravel `NestAuthorizationAdminClient` plus RTL list screens (job titles, roles, principals, audit) behind dual flags; legacy/flag-off returns 404 with zero Nest admin calls. Runtime routes now 828 (+12 UI). Sol Extra-High GO recorded for Phase 6.
 
-Next: add Laravel `NestAuthorizationAdminClient` and RTL admin screens (job titles, roles, principals, audit) behind dual flags; then Sol Extra-High GO before Phase 7. Do not apply authz schema to shared/source/staging/production.
+Next: Phase 7.1 Departments Nest CRUD vertical slice (existing `departments` / `department_translations` tables, session auth + authorization cells, disposable tests). Do not apply authz schema to shared/source/staging/production.
