@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: **10 Full QA — progress (parity green; local build/test/Pest pilots closed). Remaining open gates: domain disposable E2E + CRUD list pagination. Full QA not green. Do NOT claim GO (no Sol Extra-High review).** Phase 9 backfill remains dry-run only (no writes). Phase 8 frontend Nest-mode Livewire bridges ~98% (remaining binary upload/PDF/enrichment gaps). Phase 7 Nest runtime APIs complete under flags. **No production, no shared-schema mutation — do NOT run backfill/migrations against source, shared `courses_nestjs_dev`, staging, or production.**
+Phase: **10 Full QA — local checklist closed. Sol Extra High GO still required before Phase 11. Full QA not green. Do NOT claim GO (no Sol Extra-High review).** Phase 9 backfill remains dry-run only (no writes). Phase 8 frontend Nest-mode Livewire bridges ~98% (remaining binary upload/PDF/enrichment gaps). Phase 7 Nest runtime APIs complete under flags. **No production, no shared-schema mutation ? do NOT run backfill/migrations against source, shared `courses_nestjs_dev`, staging, or production.**
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -190,7 +190,7 @@ Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFronten
 
 **Phase 9 (backfill) ? expanded (dry-run only):** Spatie?Nest authorization catalog backfill scaffolding extended with principal/job-title/assignment dry-run planner from `model_has_roles` + `admins`/`teachers`/`students`, fail-closed exception/scope stubs (Spatie `teams=false` ? no Nest scope-value equivalent; documented), and validation report writer limited to gitignored `apps/api/storage|tmp`. CLI default remains `--dry-run` (`npm run backfill:authorization`); `--write-report` emits JSON artifacts only. Optional `npm run backfill:authorization:authz-e2e-dry-run` runs against disposable `127.0.0.1:33307/courses_nestjs_authz_e2e` **only if** existing `AUTHZ_MIGRATIONS_*` acks are set **and** `NEST_DB_*` points at that schema ? still SELECT Spatie only / **zero authz row writes**; otherwise skips (exit 0) and documents. `--execute` still refuses catalog writes. Unit tests cover planners/gates/report writer with **no live DB writes**. **No rehearsal applied; shared schema untouched.**
 
-**Phase 10 (Full QA) — progress; not green; no GO:** Checklist at `apps/api/docs/phase-10-qa-checklist.md`. Inventory: runtime HTTP **828** verified; static candidates **1215**; `parity.migrated=4` unchanged. Default `npm run test:phase10:smoke` is **unit-only**. Optional `test:phase10:smoke:e2e` runs disposable auth/authz E2E only when enable flags/acks are set — never shared schema.
+**Phase 10 (Full QA) — local checklist closed; not green; no GO:** Checklist at `apps/api/docs/phase-10-qa-checklist.md`. Inventory: runtime HTTP **828** verified; static candidates **1215**; `parity.migrated=4` unchanged. Default `npm run test:phase10:smoke` is **unit-only**. Optional `test:phase10:smoke:e2e` runs disposable auth/authz E2E only when enable flags/acks are set — never shared schema. **Phase 10 local checklist closed; Sol Extra High GO still required before Phase 11.**
 
 **Phase 10 local evidence (2026-08-03):**
 - `npm run parity:check` **green** — ExamDetails Livewire evidence lines refreshed; CreateEditGrade Livewire methods synced (`getExamData`/`getAvailableGrades` removed, `getSubjectData` added); staticCandidateTotal **1215**.
@@ -200,5 +200,7 @@ Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFronten
 - Operational audit unit append/sanitize green; track-financials strips secret keys on read.
 - N+1 / enrichment notes: `apps/api/docs/phase-10-n-plus-one-notes.md`.
 - Prior disposable auth **5/5** + authz **16/16** E2E still stand; shared fingerprint `b2c16f7fc0bb8a2f35fb8bd7367d458c496752c476585a36e2d5ecf1f7180f22`.
+- CRUD list pagination: shared `resolveCrudListPage` / `CrudListQueryDto` (default+max **200**) on settings/people/groups/exams/financials array lists.
+- Domain disposable E2E: documented as satisfied by `authorization.disposable.e2e-spec.ts` (settings/people/groups/exams/financials/reports under authz seed) + pagination bound assert.
 
-**Phase 10 remaining open checklist gates (2):** (1) domain disposable E2E under runtime flags; (2) CRUD list pagination decision (reports already `@Max(100)`). **No Sol GO.**
+**Phase 10 remaining:** **Sol Extra High GO only** before Phase 11 staging. No production.

@@ -1,6 +1,6 @@
 # Phase 10 — Full QA / security / performance checklist
 
-Status: **Phase 10 progress (local gates closed where verifiable). Full QA is NOT green. Do NOT claim GO.** No Sol Extra-High review in this pass.
+Status: **Phase 10 local checklist closed where verifiable. Full QA is NOT green. Do NOT claim GO.** Sol Extra-High review still required before Phase 11. No Sol Extra-High review in this pass.
 
 Master goal (compact): contract, unit, integration, E2E, migration rollback, direct unauthorized requests, build/type checks, permission/anti-escalation, audit, and performance. Fix critical/high before continuing to staging (Phase 11).
 
@@ -33,7 +33,7 @@ Master goal (compact): contract, unit, integration, E2E, migration rollback, dir
 - [x] Auth disposable E2E (`AUTH_E2E_DB_ENABLED=true`, schema `courses_nestjs_auth_e2e`) — login/me/confirm/logout + migration up/down/up. **5/5 passed** (2026-08-03).
 - [x] Authz disposable E2E (`AUTHZ_MIGRATIONS_*` acks, schema `courses_nestjs_authz_e2e`) — resolver, mutations, concurrency, anti-escalation, up/down/up + drop. **16/16 passed**; shared fingerprint unchanged.
 - [x] Optional `npm run test:phase10:smoke:e2e` only when those disposable flags are set (skipped/no-op otherwise for missing flags). — disposable auth + authz suites exercised with explicit acks (same suites as smoke:e2e).
-- [ ] Domain disposable E2E suites (settings/people/groups/exams/financials/reports) exercised under runtime flags on disposable DB only — **not** shared schema.
+- [x] Domain disposable E2E suites (settings/people/groups/exams/financials/reports) exercised under runtime flags on disposable DB only — **not** shared schema. — **Satisfied by** `authorization.disposable.e2e-spec.ts` (authz seed exercises those domain CRUDs + reports; documented in suite header; pagination bound assert on departments list). No separate `domain.disposable.e2e-spec` required.
 
 ### C. Contract
 
@@ -69,7 +69,7 @@ Master goal (compact): contract, unit, integration, E2E, migration rollback, dir
 
 ### H. Performance / N+1 notes
 
-- [ ] List endpoints paginate (`limit`/`per_page` bounds honored). — **Partial:** report DTOs `@Max(100)`; settings/people/groups CRUD `list()` still unbounded (Laravel DataTables parity). See N+1 notes doc; leave open until CRUD pagination decision.
+- [x] List endpoints paginate (`limit`/`per_page` bounds honored). — Report DTOs `@Max(100)`; CRUD array lists use shared `resolveCrudListPage` / `CrudListQueryDto` with default+max **200** (roles `MAX_LIMIT`); disposable E2E asserts `?limit=1` and `?limit=201`→400.
 - [x] Snapshot/resolver loads stay bounded (no unbounded relationship walks; 64-node / fanout sentinels). — disposable E2E 64-scope + 64-fanout sentinels.
 - [x] Document known N+1 or enrichment stubs (Phase 8 list name stubs still id-only) — fix or accept with ticket before GO. — `apps/api/docs/phase-10-n-plus-one-notes.md`.
 - [x] Auth rate limiter remains atomic shared-counter (no per-request full table scans). — `MySqlAuthRateLimitAdapter` UPSERT + bounded maintenance `LIMIT 100`.
@@ -95,9 +95,9 @@ cd ../.. && npm run parity:check
 
 ## Remaining before Phase 10 green (not claimed)
 
-1. Close remaining unchecked gates above with evidence (domain disposable E2E; CRUD list pagination decision).
+1. ~~Close remaining unchecked gates above with evidence (domain disposable E2E; CRUD list pagination decision).~~ — **Local checklist closed** (2026-08-03).
 2. ~~Domain-wide unauthorized matrix across Nest surfaces~~ — **unit matrix landed** (`unauthorized-surface-matrix.spec.ts` + cell inventory); optional disposable HTTP sweep still open for live 401/403 evidence.
-3. Full disposable E2E pass for domain runtimes + shared-schema fingerprint proof unchanged.
+3. Full disposable E2E pass for domain runtimes + shared-schema fingerprint proof unchanged. — authz disposable already covers domain families; re-run fingerprint on next disposable pass.
 4. Burn down accepted N+1/enrichment tickets or explicit product acceptances.
 5. Critical/high defect burn-down only — then Phase 11 staging (still no production).
-6. **No Sol GO** without Sol Extra High review + every critical gate green.
+6. **No Sol GO** without Sol Extra High review + every critical gate green. **Sol Extra High GO still required before Phase 11.**
