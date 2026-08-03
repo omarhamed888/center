@@ -1,3 +1,4 @@
+import { buildExamGradesXlsxFixture, parseExamGradesXlsx } from './exam-grades-xlsx';
 import { ExamGradesService } from './exam-grades.service';
 
 describe('ExamGradesService helpers', () => {
@@ -33,5 +34,62 @@ describe('ExamGradesService helpers', () => {
       grade: null,
       attend: true,
     });
+  });
+});
+
+describe('Exam grades xlsx fixture parse', () => {
+  it('parses a GradesExcel-shaped workbook buffer', async () => {
+    const buffer = await buildExamGradesXlsxFixture([
+      {
+        test_id: 42,
+        exam_name: 'Midterm',
+        student_code: 'STU001',
+        student_name: 'Alice',
+        attend: 1,
+        grade: 88.5,
+      },
+      {
+        test_id: 42,
+        exam_name: 'Midterm',
+        student_code: 'STU002',
+        student_name: 'Bob',
+        attend: 0,
+        grade: 10,
+      },
+    ]);
+
+    expect(Buffer.isBuffer(buffer)).toBe(true);
+    expect(buffer.byteLength).toBeGreaterThan(100);
+
+    const parsed = await parseExamGradesXlsx(buffer);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.rows).toEqual([
+      {
+        row: 2,
+        student_code: 'STU001',
+        grade: 88.5,
+        attend: true,
+        test_id: '42',
+      },
+      {
+        row: 3,
+        student_code: 'STU002',
+        grade: 10,
+        attend: false,
+        test_id: '42',
+      },
+    ]);
+  });
+
+  it('reports missing required columns', async () => {
+    const ExcelJS = await import('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Bad');
+    sheet.addRow(['student_code', 'grade']);
+    sheet.addRow(['STU001', 10]);
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    const parsed = await parseExamGradesXlsx(buffer);
+    expect(parsed.rows).toEqual([]);
+    expect(parsed.errors[0]?.error).toMatch(/Missing required column/);
   });
 });

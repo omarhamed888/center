@@ -1770,7 +1770,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(body.test_date).toMatch(/^2095-07-01/);
       });
 
-    // Phase 7.4 exam-grades: list/show/upsert + teacher deny (Excel/PDF deferred)
+    // Phase 7.4 exam-grades: list/show/upsert + Excel import + teacher deny (PDF deferred)
     await request(server).get(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(admin).expect(200)
       .expect(({ body }) => {
         expect(body.test_id).toBe(createdExam.body.id);
@@ -1825,6 +1825,60 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
           item.test_id === createdExam.body.id && item.student_grade_count === 2
         ))).toBe(true);
       });
+
+    const { buildExamGradesXlsxFixture } = await import('../src/exams/exam-grades/exam-grades-xlsx');
+    const importBuffer = await buildExamGradesXlsxFixture([
+      {
+        test_id: createdExam.body.id,
+        exam_name: `Nest Exam Updated ${examStamp}`,
+        student_code: `ESA${examStamp}`,
+        student_name: `Exam Student A ${examStamp}`,
+        attend: 1,
+        grade: 35,
+      },
+      {
+        test_id: createdExam.body.id,
+        exam_name: `Nest Exam Updated ${examStamp}`,
+        student_code: `ESB${examStamp}`,
+        student_name: `Exam Student B ${examStamp}`,
+        attend: 0,
+        grade: 20,
+      },
+      {
+        test_id: createdExam.body.id,
+        exam_name: `Nest Exam Updated ${examStamp}`,
+        student_code: `ESA${examStamp}`,
+        student_name: `Exam Student A ${examStamp}`,
+        attend: 1,
+        grade: 999,
+      },
+    ]);
+    const imported = await request(server).post('/api/v1/exams/exam-grades/import').set(admin)
+      .attach('excel_file', importBuffer, 'students_Grades.xlsx')
+      .expect(201);
+    expect(imported.body.imported).toBe(2);
+    expect(imported.body.errors).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        error: 'Grade exceeds the maximum allowed grade for this subject.',
+      }),
+    ]));
+    await request(server).get(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(admin).expect(200)
+      .expect(({ body }) => {
+        const byId = Object.fromEntries(
+          (body.students as Array<{ student_id: string; grade: number | null; attend: boolean }>).map((row) => [
+            row.student_id,
+            row,
+          ]),
+        );
+        expect(byId[examStudentAId].grade).toBe(35);
+        expect(byId[examStudentAId].attend).toBe(true);
+        expect(byId[examStudentBId].grade).toBeNull();
+        expect(byId[examStudentBId].attend).toBe(false);
+      });
+    await request(server).post('/api/v1/exams/exam-grades/import').set(teacher)
+      .attach('excel_file', importBuffer, 'students_Grades.xlsx')
+      .expect(403);
+
     await request(server).get('/api/v1/exams/exam-grades').set(teacher).expect(403);
     await request(server).get(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(teacher).expect(403);
     await request(server).put(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(teacher)

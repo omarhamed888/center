@@ -13,6 +13,7 @@ import { AcademicYearEntity } from '../../settings/academic-years/entities/acade
 import { ExamEnrollmentEntity } from '../exam-enrollments/entities/exam-enrollment.entity';
 import type { ExamGradeScoreDto, UpsertExamGradesDto } from './dto/exam-grade.dto';
 import { ExamGradeEntity } from './entities/exam-grade.entity';
+import { parseExamGradesXlsx } from './exam-grades-xlsx';
 
 @Injectable()
 export class ExamGradesService {
@@ -235,6 +236,74 @@ export class ExamGradesService {
         || error instanceof BadRequestException
         || error instanceof ServiceUnavailableException
       ) {
+        throw error;
+      }
+      throw new ServiceUnavailableException('Exam grades service unavailable.');
+    }
+  }
+
+  /**
+   * Mirror ExamEnrollmentController::uploadExamGrades + ExamGradesImport.
+   * Row errors accumulate (grade over final_grade skips row); validation-style
+   * parse errors are returned alongside successful upserts.
+   */
+  async importFromExcel(buffer: Buffer) {
+    try {
+      const parsed = await parseExamGradesXlsx(buffer);
+      const errors = [...parsed.errors];
+      let imported = 0;
+
+      for (const row of parsed.rows) {
+        const student = await this.students.findOne({ where: { code: row.student_code } });
+        if (!student) {
+          errors.push({ row: row.row, error: 'student_code is invalid.' });
+          continue;
+        }
+        const exam = await this.enrollments.findOne({ where: { id: row.test_id } });
+        if (!exam) {
+          errors.push({ row: row.row, error: 'test_id is invalid.' });
+          continue;
+        }
+
+        // ExamGradesImport: grade > final_grade → row error + skip (does not clamp)
+        if (row.grade !== null && row.grade > Number(exam.finalGrade)) {
+          errors.push({
+            row: row.row,
+            error: 'Grade exceeds the maximum allowed grade for this subject.',
+          });
+          continue;
+        }
+
+        const attend = row.attend;
+        const grade = !attend ? null : row.grade;
+        const academicYearId = exam.academicYearId === null ? null : String(exam.academicYearId);
+
+        const existing = await this.grades.findOne({
+          where: { testId: row.test_id, studentId: String(student.id) },
+        });
+        if (existing) {
+          existing.grade = grade === null ? null : String(grade);
+          existing.attend = attend;
+          existing.academicYearId = academicYearId;
+          existing.updatedAt = new Date();
+          await this.grades.save(existing);
+        } else {
+          await this.grades.save({
+            testId: row.test_id,
+            studentId: String(student.id),
+            academicYearId,
+            grade: grade === null ? null : String(grade),
+            attend,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          });
+        }
+        imported += 1;
+      }
+
+      return { imported, errors };
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof ServiceUnavailableException) {
         throw error;
       }
       throw new ServiceUnavailableException('Exam grades service unavailable.');
