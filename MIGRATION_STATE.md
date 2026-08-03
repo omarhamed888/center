@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: **11 Staging preparation ? docs/runbooks only.** Phase 10 Sol Extra High **GO for staging-prep only** at HEAD including `d51d1bd8` (refuse plaintext Nest SMTP `mail_password` writes). Phase 11 started as documentation (`apps/api/docs/phase-11-staging-runbook.md`); **no staging deploy executed from this repo session; production NOT authorized.** Phase 9 backfill remains dry-run only (no writes). Phase 8 frontend Nest-mode Livewire bridges ~98% (remaining binary upload/PDF/enrichment gaps). Phase 7 Nest runtime APIs complete under flags. **No production, no shared-schema mutation ? do NOT run backfill/migrations against source, shared `courses_nestjs_dev`, staging, or production.**
+Phase: **11 Staging preparation ? docs/runbooks only.** Phase 10 Sol Extra High **GO for staging-prep only** at HEAD including `d51d1bd8` (refuse plaintext Nest SMTP `mail_password` writes). Phase 11 started as documentation (`apps/api/docs/phase-11-staging-runbook.md`) plus local-only preflight checklist; **no staging deploy executed from this repo session; production NOT authorized.** Phase 9 backfill remains dry-run only (no writes). Phase 8 frontend Nest-mode Livewire bridges ~99% (PDF/print Blade bridges + people/languages/general binary images + Echo/file-manager UI deferred). Phase 7 Nest runtime APIs complete under flags. **No production, no shared-schema mutation ? do NOT run backfill/migrations against source, shared `courses_nestjs_dev`, staging, or production.**
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -158,35 +158,36 @@ Phase 8 frontend switch: Laravel remains the Blade/RTL host. `NestAdminApiClient
 - Teachers, Students, Admins ? index/list + store/update/destroy/change-active (binary image upload deferred; self-service account/password remain Laravel)
 
 **Phase 8 groups pages wired (Nest list + mutations when `NEST_RUNTIME_GROUPS_ENABLED`):**
-- Groups ? index/list + store/update/destroy (study_class.name on Nest list shows study_class_id until Nest enriches; changeActive route still missing on Laravel)
+- Groups ? index/list + store/update/destroy (Nest list includes `study_class_name`; bridge maps `study_class.name`; changeActive route still missing on Laravel)
 - Student Groups ? index/list + store/update/destroy (`student_id[]` remapped to Nest `student_ids`)
-- Group Schedules ? index/list + store/update/destroy (`time_slots` mapped; list names stubbed to ids until Nest enrichment)
-- Group Sessions ? index/list + store/update/destroy + attendance PUT + daily-follow-up PUT (show/dailyFollowUp Blade still Laravel Eloquent)
+- Group Schedules ? index/list + store/update/destroy (`time_slots` mapped; Nest list enriches group/subject/teacher/study_class/classroom names)
+- Group Sessions ? index/list + store/update/destroy + attendance PUT + daily-follow-up PUT (Nest list enriches group/teacher/subject names; show/dailyFollowUp Blade still Laravel Eloquent)
 
 **Phase 8 exams pages wired (Nest list + mutations when `NEST_RUNTIME_EXAMS_ENABLED`):**
-- Exam Enrollments ? index/list + store/update/destroy; Livewire grade bands remapped to Nest `grades[]`; binary image upload deferred; download uses Nest metadata then local Storage
+- Exam Enrollments ? index/list + store/update/destroy; Livewire grade bands remapped to Nest `grades[]`; Nest multipart upload + authenticated `GET :id/file` binary download bridged (path confined under `NEST_PUBLIC_STORAGE_ROOT`; traversal fail-closed); Nest list enriches group/subject/teacher names
 - Exam Grades ? index/list + store/update upsert to Nest `scores[]`; Excel import via `postMultipart`; destroy via Nest DELETE; Livewire `ExamDetails` loads Nest exam-grades show + selectable enrollments under nest+exams (Blade kept; form POST upsert still via controller)
 
 **Phase 8 financials pages wired (Nest list + mutations when `NEST_RUNTIME_FINANCIALS_ENABLED`):**
-- Student Transactions ? index/list + store/update/destroy (`months`/`lines` reshape); PDF print stays Laravel
-- Group Transactions ? index/list + store/update/destroy (`students[]` reshape); PDF print stays Laravel
-- Teacher Transactions ? index/list + store/update/destroy (`lines[]` reshape)
+- Student Transactions ? index/list + store/update/destroy (`months`/`lines` reshape); PDF print stays Laravel (Blade/mPDF)
+- Group Transactions ? index/list + store/update/destroy (`students[]` reshape); PDF print stays Laravel (Blade/mPDF)
+- Teacher Transactions ? index/list + store/update/destroy (`lines[]` reshape); PDF print stays Laravel
 - Expenses ? index/list + store/update/destroy
 
 **Phase 8 reports (Nest JSON when `NEST_RUNTIME_REPORTS_ENABLED`):**
-- Livewire `TrackFinancialsReport` / `StudentsPaymentsReport` / `AttendanceAbsenceReport` / `DailyFollowUpReport` / `StudentsGradesReport` / `SchedulesReport` / `FullReport` load Nest JSON under nest+reports flags (Blade/RTL kept; PDF/export stay Laravel)
-- Filter dropdowns (academic years/groups/students) remain Eloquent; Nest is used for paginated report row payloads
+- Livewire `TrackFinancialsReport` / `StudentsPaymentsReport` / `AttendanceAbsenceReport` / `DailyFollowUpReport` / `StudentsGradesReport` / `SchedulesReport` / `FullReport` load Nest JSON under nest+reports flags (Blade/RTL kept)
+- **PDF bridges deferred:** `PrintGroupPdf` and report/financial print entry points remain Laravel Blade + mPDF/Livewire (client base64). Nest already exposes bounded `GET .../pdf` binaries, but frontend wiring is Blade-heavy (multi-view grouping, username, RTL layout) ? skip until a dedicated Phase 8 PDF proxy slice. Filter dropdowns remain Eloquent.
 
 **Phase 8 integrations (Nest when `NEST_RUNTIME_INTEGRATIONS_ENABLED`):**
 - Student notifications ? header unseen list + `markAsSeen` via Nest (student-principal Nest API scope; no admin notifications HTTP surface)
 
-Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`, `PeopleNestFrontendPilotTest`, `GroupsNestFrontendPilotTest`, `GroupSchedulesSessionsNestFrontendPilotTest`, `ExamsNestFrontendPilotTest` (incl. ExamDetails Livewire), `FinancialsNestFrontendPilotTest`, `ReportsNestFrontendBridgeTest` (incl. remaining four report Livewires), `NotificationsNestFrontendPilotTest`.
+Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFrontendPilotTest`, `RemainingSettingsNestFrontendPilotTest`, `PeopleNestFrontendPilotTest`, `GroupsNestFrontendPilotTest`, `GroupSchedulesSessionsNestFrontendPilotTest`, `ExamsNestFrontendPilotTest` (incl. ExamDetails Livewire + exam file multipart/download), `FinancialsNestFrontendPilotTest`, `ReportsNestFrontendBridgeTest` (incl. remaining four report Livewires), `NotificationsNestFrontendPilotTest`.
 
-**Remaining Phase 8 work (~2%):**
-- Binary image uploads (people/languages/general/exam enrollment)
-- PDF/Excel binary download bridges where Nest already streams files; financial/report PDF prints stay Laravel by design for now
-- Subject/department/group/session name enrichment on Nest list payloads (UI stubs ids)
-- Echo/Pusher realtime, file-manager
+**Remaining Phase 8 work (~1%):**
+- Binary image uploads for people/languages/general settings (Nest path-string only today)
+- PDF/print bridges for financial receipts + report/`PrintGroupPdf` Livewire (Nest PDF runtime exists; Blade UI deferred as above)
+- Echo/Pusher realtime student UI polish beyond inbox mark-as-seen; Alexusmai file-manager Blade UI (Nest core file-manager API already exists; skip package UI)
+
+**Phase 8 subjects list enrichment:** Nest `settings/subjects` returns `department_name` (locale `ar`); SubjectController Nest DataTables column prefers it over id stubs.
 
 **Phase 9 (backfill) ? expanded (dry-run only):** Spatie?Nest authorization catalog backfill scaffolding extended with principal/job-title/assignment dry-run planner from `model_has_roles` + `admins`/`teachers`/`students`, fail-closed exception/scope stubs (Spatie `teams=false` ? no Nest scope-value equivalent; documented), and validation report writer limited to gitignored `apps/api/storage|tmp`. CLI default remains `--dry-run` (`npm run backfill:authorization`); `--write-report` emits JSON artifacts only. Optional `npm run backfill:authorization:authz-e2e-dry-run` runs against disposable `127.0.0.1:33307/courses_nestjs_authz_e2e` **only if** existing `AUTHZ_MIGRATIONS_*` acks are set **and** `NEST_DB_*` points at that schema ? still SELECT Spatie only / **zero authz row writes**; otherwise skips (exit 0) and documents. `--execute` still refuses catalog writes. Unit tests cover planners/gates/report writer with **no live DB writes**. **No rehearsal applied; shared schema untouched.**
 
@@ -204,4 +205,4 @@ Feature tests: `DepartmentsNestFrontendPilotTest`, `SettingsReferenceNestFronten
 - Domain disposable E2E: documented as satisfied by `authorization.disposable.e2e-spec.ts` (settings/people/groups/exams/financials/reports under authz seed) + pagination bound assert.
 - GO prerequisite fix: `d51d1bd8` refuse plaintext Nest SMTP `mail_password` writes (Crypt parity deferred).
 
-**Phase 11 (Staging preparation) ? docs started; no deploy:** Runbook at `apps/api/docs/phase-11-staging-runbook.md` (sanitized DB copy, disposable gates, persona smoke, jobs/cron, uploads, SMTP/Pusher/Firebase, logs, backup/restore, rollback). **Explicit: no production cutover.** This session did **not** connect to staging/production and did **not** run remote migrations. Staging deploy execution requires a separate authorization. **Production NOT authorized.**
+**Phase 11 (Staging preparation) ? docs started; no deploy:** Runbook at `apps/api/docs/phase-11-staging-runbook.md` (local-only preflight section 0b, sanitized DB copy, disposable gates, persona smoke, jobs/cron, uploads, SMTP/Pusher/Firebase, logs, backup/restore, rollback). **Explicit: no production cutover.** This session did **not** connect to staging/production and did **not** run remote migrations. Staging deploy execution requires a separate authorization. **Production NOT authorized.**

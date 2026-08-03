@@ -28,6 +28,22 @@ Baseline HEAD for staging-prep GO: commit containing `fix(settings): refuse plai
 
 ---
 
+## 0b. Local-only preflight (no remote staging)
+
+Run these on the release-candidate SHA **before** any staging host is touched. None of these steps require staging credentials or a remote DB.
+
+- [ ] Confirm working tree is the RC SHA; `git status` clean for deployable paths.
+- [ ] `npm --prefix apps/api run parity:check`
+- [ ] `npm --prefix apps/api run build` (or project `build:api` / `tsc`)
+- [ ] `npm --prefix apps/api test` (unit suite; do **not** enable disposable E2E acks against shared schema)
+- [ ] Nest-mode Pest pilots: `php artisan test --filter=NestFrontend` (Http-faked; no shared DB)
+- [ ] Confirm default flags remain fail-closed in committed `.env.example` / docs: `API_MODE=legacy`, all `NEST_RUNTIME_*=false`, commands off, realtime off.
+- [ ] Confirm `NEST_PUBLIC_STORAGE_ROOT` docs point at a path under an allowed storage root (never production volume).
+- [ ] Confirm plaintext Nest SMTP `mail_password` writes remain refused (`d51d1bd8` ancestry).
+- [ ] Record local evidence (pass/fail + SHA) in the change ticket — still **no staging deploy**.
+
+---
+
 ## 1. Sanitized database copy (staging schema only)
 
 Goal: a **non-production** MySQL schema populated from a sanitized dump. Never point Nest migration tooling at production.
@@ -225,7 +241,7 @@ This runbook is complete when:
 ## Related docs
 
 - `apps/api/docs/phase-10-qa-checklist.md` — local QA gates closed; Sol GO for staging-prep only.
-- `apps/api/docs/phase-10-n-plus-one-notes.md` — accepted list enrichment stubs.
+- `apps/api/docs/phase-10-n-plus-one-notes.md` — pagination / enrichment notes (Phase 8 list name enrichment closed).
 - `apps/api/docs/phase-9-backfill-rehearsal.md` — backfill remains dry-run; not a staging write path.
 - `apps/api/docs/auth-compatibility.md` — `API_MODE` / authz rollback switches.
 - `MIGRATION_STATE.md` — phase authority and safety locks.
