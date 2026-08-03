@@ -43,6 +43,7 @@ import { SchedulesReportModule } from './reports/schedules/schedules.module';
 import { StudentsGradesModule } from './reports/students-grades/students-grades.module';
 import { StudentsPaymentsModule } from './reports/students-payments/students-payments.module';
 import { TrackFinancialsModule } from './reports/track-financials/track-financials.module';
+import { NotificationsModule } from './integrations/notifications/notifications.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -55,6 +56,7 @@ const groupsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_GROUPS_EN
 const examsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_EXAMS_ENABLED === 'true';
 const financialsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_FINANCIALS_ENABLED === 'true';
 const reportsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_REPORTS_ENABLED === 'true';
+const integrationsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_INTEGRATIONS_ENABLED === 'true';
 
 @Module({
   imports: [
@@ -100,6 +102,7 @@ const reportsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_REPORTS_
     DailyFollowUpReportModule.register(reportsEnabled),
     SchedulesReportModule.register(reportsEnabled),
     FullReportModule.register(reportsEnabled),
+    NotificationsModule.register(integrationsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],

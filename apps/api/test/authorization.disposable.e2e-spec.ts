@@ -73,6 +73,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       NEST_RUNTIME_EXAMS_ENABLED: 'true',
       NEST_RUNTIME_FINANCIALS_ENABLED: 'true',
       NEST_RUNTIME_REPORTS_ENABLED: 'true',
+      NEST_RUNTIME_INTEGRATIONS_ENABLED: 'true',
       NEST_CORS_ORIGINS: 'http://localhost:8000',
     });
     const { createApplication } = await import('../src/main');
@@ -2690,6 +2691,39 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/settings/behaviors/${fullBeh.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/homework-statuses/${fullHw.body.id}`).set(admin).expect(204);
 
+    // Phase 7.7 integrations.notifications: student list + mark-as-seen (HTTP only; Echo/Pusher deferred)
+    const studentLogin = await request(server).post('/api/v1/auth/login')
+      .send({ identifier: 'runtime-student', password: 'nest-php-laravel-fixture', remember: false })
+      .expect(201);
+    const student = { Authorization: `Bearer ${studentLogin.body.token}` };
+    const notifRow = await source.query(
+      `INSERT INTO notifications (student_id, message, seen, created_at, updated_at)
+       VALUES (1, 'exam grade updated', 0, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+    ) as { insertId: number };
+    const notifId = String(notifRow.insertId);
+
+    await request(server).get('/api/v1/integrations/notifications').set(student).expect(200)
+      .expect(({ body }) => {
+        expect(body.totals.unread_count).toBeGreaterThanOrEqual(1);
+        expect(body.data.some((row: { id: string; seen: boolean }) => row.id === notifId && row.seen === false)).toBe(true);
+      });
+
+    await request(server).post(`/api/v1/integrations/notifications/${notifId}/mark-as-seen`)
+      .set(student)
+      .expect(201)
+      .expect({ success: true });
+
+    await request(server).get('/api/v1/integrations/notifications').set(student).expect(200)
+      .expect(({ body }) => {
+        expect(body.data.some((row: { id: string }) => row.id === notifId)).toBe(false);
+      });
+
+    await request(server).get('/api/v1/integrations/notifications').set(admin).expect(403);
+    await request(server).get('/api/v1/integrations/notifications').set(teacher).expect(403);
+    await request(server).get('/api/v1/integrations/notifications').expect(401);
+
+    await source.query(`DELETE FROM notifications WHERE id = ?`, [notifId]);
+
     await request(server).delete(`/api/v1/groups/student-groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/groups/groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/people/teachers/${finTeacher.body.id}`).set(admin).expect(204);
@@ -2948,8 +2982,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (302,'reports.students-grades',1,'Students grades report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (303,'reports.daily-follow-up',1,'Daily follow-up report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (304,'reports.schedules',1,'Schedules report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (305,'reports.full-report',1,'Full student report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1),(305,305,0),(1,305,1)`);
+    (305,'reports.full-report',1,'Full student report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (310,'integrations.notifications',NULL,'Notifications','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1),(305,305,0),(1,305,1),(310,310,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3069,7 +3104,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (302,302,10,'reports.students-grades:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (303,303,10,'reports.daily-follow-up:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (304,304,10,'reports.schedules:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (305,305,10,'reports.full-report:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (305,305,10,'reports.full-report:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (310,310,10,'integrations.notifications:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (311,310,2,'integrations.notifications:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3177,7 +3214,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,290,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,291,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,292,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,293,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,293,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (10,310,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (10,311,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
