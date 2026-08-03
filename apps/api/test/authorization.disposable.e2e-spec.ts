@@ -2595,6 +2595,101 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
 
     await source.query(`DELETE FROM group_schedules WHERE id = ?`, [schedRow.insertId]);
 
+    // Phase 7.6 reports.full-report: JSON composite sessions+grades + cell gate (PDF deferred)
+    // Spatie: View Full Report → reports.full-report:view
+    const fullSession = await source.query(
+      `INSERT INTO group_sessions
+        (group_id, teacher_id, subject_id, academic_year_id, session_date, created_at, updated_at)
+       VALUES (?, ?, ?, ?, '2096-09-12 09:00:00', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [finGroup.body.id, finTeacher.body.id, finSubject.body.id, finYear.body.id],
+    ) as { insertId: number };
+    const fullSessionId = String(fullSession.insertId);
+    await source.query(
+      `INSERT INTO student_attendances
+        (group_session_id, student_id, active, created_at, updated_at)
+       VALUES (?, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [fullSessionId, finStudentId],
+    );
+    const fullHw = await request(server).post('/api/v1/settings/homework-statuses').set(admin)
+      .send({ name: `Full HW ${finStamp}`, color: `#d${String(finStamp).slice(-5)}` }).expect(201);
+    const fullBeh = await request(server).post('/api/v1/settings/behaviors').set(admin)
+      .send({ name: `Full Beh ${finStamp}`, color: `#e${String(finStamp).slice(-5)}` }).expect(201);
+    const fullStudy = await request(server).post('/api/v1/settings/daily-studies').set(admin)
+      .send({ name: `Full Study ${finStamp}`, color: `#f${String(finStamp).slice(-5)}` }).expect(201);
+    await source.query(
+      `INSERT INTO daily_follow_ups
+        (group_session_id, student_id, homework_status_id, student_behavior_id, daily_study_id,
+         academic_year_id, note, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'full-ok', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [fullSessionId, finStudentId, fullHw.body.id, fullBeh.body.id, fullStudy.body.id, finYear.body.id],
+    );
+    const fullGradeSetting = await request(server).post('/api/v1/settings/grades').set(admin)
+      .send({ name: `Full Band ${finStamp}`, color: `#1${String(finStamp).slice(-5)}` }).expect(201);
+    const fullExam = await request(server).post('/api/v1/exams/exam-enrollments').set(admin)
+      .send({
+        name: `Full Exam ${finStamp}`,
+        test_date: '2096-09-20',
+        group_id: finGroup.body.id,
+        subject_id: finSubject.body.id,
+        final_grade: 100,
+        grading_type: 'absolute',
+        grades: [{ grade_settings_id: fullGradeSetting.body.id, min_value: 0, max_value: 100 }],
+      })
+      .expect(201);
+    await request(server).put(`/api/v1/exams/exam-grades/${fullExam.body.id}`).set(admin)
+      .send({
+        academic_year_id: finYear.body.id,
+        scores: [{ student_id: finStudentId, grade: 91, attend: true }],
+      })
+      .expect(200);
+
+    await request(server).get('/api/v1/reports/full-report').set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.sessions.meta.per_page).toBe(10);
+        expect(body.grades.meta.per_page).toBe(10);
+        expect(body.sessions.totals.count).toBe(0);
+        expect(body.grades.totals.count).toBe(0);
+      });
+
+    await request(server).get('/api/v1/reports/full-report')
+      .query({
+        academic_year_id: finYear.body.id,
+        group_id: finGroup.body.id,
+        month: '2096-09',
+        student_ids: finStudentId,
+      })
+      .set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.sessions.totals.count).toBe(1);
+        expect(body.sessions.data).toHaveLength(1);
+        expect(body.sessions.data[0].group_session_id).toBe(fullSessionId);
+        expect(body.sessions.data[0].student_id).toBe(finStudentId);
+        expect(body.sessions.data[0].session_date).toBe('2096-09-12 09:00');
+        expect(body.sessions.data[0].attendance_active).toBe(true);
+        expect(body.sessions.data[0].note).toBe('full-ok');
+        expect(body.grades.totals.count).toBe(1);
+        expect(body.grades.data).toHaveLength(1);
+        expect(body.grades.data[0].student_id).toBe(finStudentId);
+        expect(body.grades.data[0].grade_value).toBe(91);
+      });
+
+    await request(server).get('/api/v1/reports/full-report')
+      .query({ academic_year_id: finYear.body.id, group_id: finGroup.body.id })
+      .set(teacher)
+      .expect(403);
+
+    await request(server).get('/api/v1/reports/full-report').expect(401);
+
+    await source.query(`DELETE FROM daily_follow_ups WHERE group_session_id = ?`, [fullSessionId]);
+    await source.query(`DELETE FROM student_attendances WHERE group_session_id = ?`, [fullSessionId]);
+    await source.query(`DELETE FROM group_sessions WHERE id = ?`, [fullSessionId]);
+    await request(server).delete(`/api/v1/exams/exam-enrollments/${fullExam.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/grades/${fullGradeSetting.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/daily-studies/${fullStudy.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/behaviors/${fullBeh.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/homework-statuses/${fullHw.body.id}`).set(admin).expect(204);
+
     await request(server).delete(`/api/v1/groups/student-groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/groups/groups/${finGroup.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/people/teachers/${finTeacher.body.id}`).set(admin).expect(204);
@@ -2852,8 +2947,9 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (301,'reports.attendance-absence',1,'Attendance absence report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (302,'reports.students-grades',1,'Students grades report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (303,'reports.daily-follow-up',1,'Daily follow-up report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (304,'reports.schedules',1,'Schedules report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1)`);
+    (304,'reports.schedules',1,'Schedules report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (305,'reports.full-report',1,'Full student report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1),(305,305,0),(1,305,1)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -2972,7 +3068,8 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (301,301,10,'reports.attendance-absence:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (302,302,10,'reports.students-grades:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (303,303,10,'reports.daily-follow-up:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (304,304,10,'reports.schedules:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (304,304,10,'reports.schedules:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (305,305,10,'reports.full-report:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),

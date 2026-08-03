@@ -38,6 +38,7 @@ import { StudentTransactionsModule } from './financials/student-transactions/stu
 import { TeacherTransactionsModule } from './financials/teacher-transactions/teacher-transactions.module';
 import { AttendanceAbsenceModule } from './reports/attendance-absence/attendance-absence.module';
 import { DailyFollowUpReportModule } from './reports/daily-follow-up/daily-follow-up.module';
+import { FullReportModule } from './reports/full-report/full-report.module';
 import { SchedulesReportModule } from './reports/schedules/schedules.module';
 import { StudentsGradesModule } from './reports/students-grades/students-grades.module';
 import { StudentsPaymentsModule } from './reports/students-payments/students-payments.module';
@@ -98,6 +99,7 @@ const reportsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_REPORTS_
     StudentsGradesModule.register(reportsEnabled),
     DailyFollowUpReportModule.register(reportsEnabled),
     SchedulesReportModule.register(reportsEnabled),
+    FullReportModule.register(reportsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
