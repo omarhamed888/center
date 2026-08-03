@@ -44,8 +44,8 @@ export class UpdateSmtpSettingsDto {
   mail_encryption!: 'ssl' | 'tls';
 
   /**
-   * Write-only. Laravel encrypts before store; Nest stores when provided and
-   * never returns/logs the clear value (omit from responses forever).
+   * Write rejected until Nest has Laravel Crypt parity. Omit to preserve the
+   * existing stored secret; never returned in responses.
    */
   @IsOptional()
   @IsString()

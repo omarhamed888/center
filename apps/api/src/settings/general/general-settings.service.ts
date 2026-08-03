@@ -87,6 +87,13 @@ export class GeneralSettingsService {
     if (!hasSiteText && !hasSiteImage && !hasSmtp && !hasFirebase) {
       throw new BadRequestException('No settings fields to update.');
     }
+    // Laravel Crypt encrypt is not wired; refuse plaintext SMTP secret writes.
+    // Omit mail_password to preserve any existing (encrypted or legacy) value.
+    if (hasSmtp && body.smtp?.mail_password !== undefined && body.smtp.mail_password !== '') {
+      throw new BadRequestException(
+        'mail_password updates require Laravel Crypt parity (deferred).',
+      );
+    }
 
     try {
       const language = await this.languages.findOne({
@@ -126,17 +133,14 @@ export class GeneralSettingsService {
 
         if (hasSmtp && body.smtp) {
           const existing = await this.loadJsonForUpdate(manager, 'smtp_settings', body.locale);
-          // Strip any accidental secret keys from public merge; write password only via dedicated field.
+          // Strip any accidental secret keys from public merge; password writes rejected above.
           const next: Record<string, unknown> = {
             mail_host: body.smtp.mail_host,
             mail_port: body.smtp.mail_port,
             mail_useremail: body.smtp.mail_useremail,
             mail_encryption: body.smtp.mail_encryption,
           };
-          if (body.smtp.mail_password !== undefined && body.smtp.mail_password !== '') {
-            // Laravel Crypt encrypt deferred (Nest mail runtime not wired); store write-only value.
-            next.mail_password = body.smtp.mail_password;
-          } else if (existing && this.hasSecret(existing, 'mail_password')) {
+          if (existing && this.hasSecret(existing, 'mail_password')) {
             next.mail_password = existing.mail_password;
           }
           await this.upsertTranslatedSetting(

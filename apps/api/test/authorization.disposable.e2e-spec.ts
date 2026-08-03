@@ -1087,6 +1087,19 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(generalSettings.body.firebase).not.toHaveProperty('api_key');
     await request(server).get('/api/v1/settings/general').set(teacher).expect(403);
 
+    await request(server).put('/api/v1/settings/general').set(admin)
+      .send({
+        locale: 'ar',
+        smtp: {
+          mail_host: 'smtp.updated.test',
+          mail_port: '465',
+          mail_useremail: 'ops@example.test',
+          mail_encryption: 'ssl',
+          mail_password: 'plaintext-must-not-persist',
+        },
+      })
+      .expect(400);
+
     const updatedGeneral = await request(server).put('/api/v1/settings/general').set(admin)
       .send({
         locale: 'ar',
@@ -1099,7 +1112,6 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
           mail_port: '465',
           mail_useremail: 'ops@example.test',
           mail_encryption: 'ssl',
-          mail_password: 'write-only-smtp-secret',
         },
         firebase: {
           project_id: 'nest-e2e-updated',
@@ -1116,7 +1128,8 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(updatedGeneral.body.smtp.mail_password_configured).toBe(true);
     expect(updatedGeneral.body.firebase.project_id).toBe('nest-e2e-updated');
     expect(updatedGeneral.body.firebase.api_key_configured).toBe(true);
-    expect(JSON.stringify(updatedGeneral.body)).not.toContain('write-only-smtp-secret');
+    expect(JSON.stringify(updatedGeneral.body)).not.toContain('do-not-leak-this-password');
+    expect(JSON.stringify(updatedGeneral.body)).not.toContain('plaintext-must-not-persist');
     expect(JSON.stringify(updatedGeneral.body)).not.toContain('AIza-write-only-firebase');
     expect(updatedGeneral.body.smtp).not.toHaveProperty('mail_password');
     expect(updatedGeneral.body.firebase).not.toHaveProperty('api_key');
@@ -1134,7 +1147,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       .expect(200);
     expect(patchedSmtpKeepSecret.body.smtp.mail_host).toBe('smtp.kept-secret.test');
     expect(patchedSmtpKeepSecret.body.smtp.mail_password_configured).toBe(true);
-    expect(JSON.stringify(patchedSmtpKeepSecret.body)).not.toContain('write-only-smtp-secret');
+    expect(JSON.stringify(patchedSmtpKeepSecret.body)).not.toContain('do-not-leak-this-password');
     await request(server).put('/api/v1/settings/general').set(teacher)
       .send({
         locale: 'ar',

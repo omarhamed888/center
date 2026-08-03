@@ -1,7 +1,42 @@
+import { BadRequestException } from '@nestjs/common';
 import { GeneralSettingsService } from './general-settings.service';
 
 describe('GeneralSettingsService secret redaction', () => {
   const service = Object.create(GeneralSettingsService.prototype) as GeneralSettingsService;
+
+  it('refuses plaintext mail_password writes until Crypt parity exists', async () => {
+    const languages = { findOne: jest.fn() };
+    const source = { transaction: jest.fn() };
+    const gated = new GeneralSettingsService(
+      source as any,
+      { find: jest.fn() } as any,
+      {} as any,
+      languages as any,
+    );
+
+    await expect(gated.update({
+      locale: 'ar',
+      smtp: {
+        mail_host: 'smtp.example.test',
+        mail_port: '587',
+        mail_useremail: 'noreply@example.test',
+        mail_encryption: 'tls',
+        mail_password: 'plaintext-must-not-persist',
+      },
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(gated.update({
+      locale: 'ar',
+      smtp: {
+        mail_host: 'smtp.example.test',
+        mail_port: '587',
+        mail_useremail: 'noreply@example.test',
+        mail_encryption: 'tls',
+        mail_password: 'plaintext-must-not-persist',
+      },
+    })).rejects.toThrow(/Laravel Crypt parity/);
+    expect(languages.findOne).not.toHaveBeenCalled();
+    expect(source.transaction).not.toHaveBeenCalled();
+  });
 
   it('never returns mail_password or api_key values', () => {
     const smtp = service.redactSecrets({
