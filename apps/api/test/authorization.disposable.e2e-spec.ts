@@ -986,6 +986,78 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/settings/languages/${createdLanguage.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/settings/languages').set(teacher).expect(403);
 
+    // Phase 7.1 general settings: read-only non-secret snapshot (SMTP/Firebase secrets redacted)
+    await source.query(
+      `INSERT INTO settings (\`key\`, type, created_at, updated_at)
+       VALUES ('site_name', 'text', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE type = 'text'`,
+    );
+    const siteNameRows = await source.query(
+      `SELECT id FROM settings WHERE \`key\` = 'site_name' LIMIT 1`,
+    ) as Array<{ id: string }>;
+    const siteNameId = String(siteNameRows[0].id);
+    await source.query(
+      `DELETE FROM setting_translations WHERE setting_id = ?`,
+      [siteNameId],
+    );
+    await source.query(
+      `INSERT INTO setting_translations (setting_id, locale, value, created_at, updated_at)
+       VALUES (?, 'ar', 'Nest Site AR', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [siteNameId],
+    );
+    await source.query(
+      `INSERT INTO settings (\`key\`, type, created_at, updated_at)
+       VALUES ('smtp_settings', 'json', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE type = 'json'`,
+    );
+    const smtpRows = await source.query(
+      `SELECT id FROM settings WHERE \`key\` = 'smtp_settings' LIMIT 1`,
+    ) as Array<{ id: string }>;
+    const smtpId = String(smtpRows[0].id);
+    await source.query(`DELETE FROM setting_translations WHERE setting_id = ?`, [smtpId]);
+    await source.query(
+      `INSERT INTO setting_translations (setting_id, locale, value, created_at, updated_at)
+       VALUES (?, 'ar', ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [smtpId, JSON.stringify({
+        mail_host: 'smtp.example.test',
+        mail_port: '587',
+        mail_useremail: 'noreply@example.test',
+        mail_encryption: 'tls',
+        mail_password: 'do-not-leak-this-password',
+      })],
+    );
+    await source.query(
+      `INSERT INTO settings (\`key\`, type, created_at, updated_at)
+       VALUES ('firebase_settings', 'json', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE type = 'json'`,
+    );
+    const firebaseRows = await source.query(
+      `SELECT id FROM settings WHERE \`key\` = 'firebase_settings' LIMIT 1`,
+    ) as Array<{ id: string }>;
+    const firebaseId = String(firebaseRows[0].id);
+    await source.query(`DELETE FROM setting_translations WHERE setting_id = ?`, [firebaseId]);
+    await source.query(
+      `INSERT INTO setting_translations (setting_id, locale, value, created_at, updated_at)
+       VALUES (?, 'ar', ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [firebaseId, JSON.stringify({
+        api_key: 'AIza-do-not-leak',
+        project_id: 'nest-e2e',
+        sender_id: '999',
+        app_id: '1:999:web:abc',
+      })],
+    );
+    const generalSettings = await request(server).get('/api/v1/settings/general').set(admin).expect(200);
+    expect(generalSettings.body.site.site_name).toBe('Nest Site AR');
+    expect(generalSettings.body.smtp.mail_host).toBe('smtp.example.test');
+    expect(generalSettings.body.smtp.mail_password_configured).toBe(true);
+    expect(generalSettings.body.firebase.project_id).toBe('nest-e2e');
+    expect(generalSettings.body.firebase.api_key_configured).toBe(true);
+    expect(JSON.stringify(generalSettings.body)).not.toContain('do-not-leak-this-password');
+    expect(JSON.stringify(generalSettings.body)).not.toContain('AIza-do-not-leak');
+    expect(generalSettings.body.smtp).not.toHaveProperty('mail_password');
+    expect(generalSettings.body.firebase).not.toHaveProperty('api_key');
+    await request(server).get('/api/v1/settings/general').set(teacher).expect(403);
+
     const teacherStamp = Date.now();
     await source.query(
       `INSERT INTO roles (id,name,guard_name,created_at,updated_at) VALUES (900,'Teacher','teacher',UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
@@ -3076,6 +3148,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (id,resource_key,parent_resource_id,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'settings.departments',NULL,'Departments','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (35,'settings.languages',NULL,'Languages','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (36,'settings.general',NULL,'General Settings','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (40,'settings.types',NULL,'Types','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (50,'settings.academic-years',NULL,'Academic Years','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (60,'settings.study-classes',NULL,'Study Classes','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3109,7 +3182,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (304,'reports.schedules',1,'Schedules report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (305,'reports.full-report',1,'Full student report','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (310,'integrations.notifications',NULL,'Notifications','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(35,35,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1),(305,305,0),(1,305,1),(310,310,0)`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(35,35,0),(36,36,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0),(240,240,0),(250,250,0),(260,260,0),(270,270,0),(280,280,0),(290,290,0),(300,300,0),(1,300,1),(301,301,0),(1,301,1),(302,302,0),(1,302,1),(303,303,0),(1,303,1),(304,304,0),(1,304,1),(305,305,0),(1,305,1),(310,310,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3125,6 +3198,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (36,35,30,'settings.languages:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (37,35,2,'settings.languages:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (38,35,31,'settings.languages:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (39,36,10,'settings.general:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (40,40,10,'settings.types:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (41,40,30,'settings.types:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (42,40,2,'settings.types:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3245,6 +3319,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,36,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,37,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,38,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,39,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,40,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,41,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,42,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),

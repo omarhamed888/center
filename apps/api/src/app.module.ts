@@ -18,6 +18,7 @@ import { ExpenseTypesModule } from './settings/expense-types/expense-types.modul
 import { GradesModule } from './settings/grades/grades.module';
 import { DailyStudiesModule } from './settings/daily-studies/daily-studies.module';
 import { LanguagesModule } from './settings/languages/languages.module';
+import { GeneralSettingsModule } from './settings/general/general-settings.module';
 import { PaymentStatusesModule } from './settings/payment-statuses/payment-statuses.module';
 import { StudyClassesModule } from './settings/study-classes/study-classes.module';
 import { SubjectGradesModule } from './settings/subject-grades/subject-grades.module';
@@ -84,6 +85,7 @@ const integrationsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_INT
     SubjectGradesModule.register(settingsEnabled),
     TotalGradesModule.register(settingsEnabled),
     LanguagesModule.register(settingsEnabled),
+    GeneralSettingsModule.register(settingsEnabled),
     TeachersModule.register(peopleEnabled),
     StudentsModule.register(peopleEnabled),
     AdminsModule.register(peopleEnabled),

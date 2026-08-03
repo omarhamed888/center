@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2026-08-03T05:17:22.719Z",
+  "generatedAt": "2026-08-03T05:20:21.961Z",
   "source": {
     "framework": "Laravel 11 / Livewire 3",
     "runtimeVerification": "verified by target-only artisan route:list --json with SQLite in-memory process overrides"
@@ -11,7 +11,7 @@
     "staticCandidateTotal": 1216,
     "verifiedTotal": 828,
     "note": "Four Laravel authentication lifecycle routes are bridge-verified against Nest (migrated=4). Phase 6–7 added Nest business HTTP APIs under /api/v1 (flag-gated; listed in nestApiSurfaces). Those Nest surfaces are parallel replacements for Laravel admin/Livewire capabilities and are NOT counted as Laravel route migrations unless a specific Laravel URI was bridge-cut over. Livewire/non-HTTP remain contract-pending.",
-    "nestSurfaceCount": 39
+    "nestSurfaceCount": 40
   },
   "runtimeRoutes": [
     {
@@ -37008,6 +37008,18 @@
         "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
         "cells": [
           "settings.languages:view|create|update|delete"
+        ]
+      },
+      {
+        "phase": "7.1",
+        "area": "settings",
+        "path": "settings/general",
+        "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
+        "cells": [
+          "settings.general:view"
+        ],
+        "methods": [
+          "GET (non-secret site/smtp/firebase snapshot)"
         ]
       },
       {
