@@ -16,6 +16,7 @@ import { DepartmentsModule } from './settings/departments/departments.module';
 import { HomeworkStatusesModule } from './settings/homework-statuses/homework-statuses.module';
 import { ExpenseTypesModule } from './settings/expense-types/expense-types.module';
 import { GradesModule } from './settings/grades/grades.module';
+import { DailyStudiesModule } from './settings/daily-studies/daily-studies.module';
 import { PaymentStatusesModule } from './settings/payment-statuses/payment-statuses.module';
 import { StudyClassesModule } from './settings/study-classes/study-classes.module';
 import { SubjectsModule } from './settings/subjects/subjects.module';
@@ -49,6 +50,7 @@ const settingsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_SETTING
     PaymentStatusesModule.register(settingsEnabled),
     ExpenseTypesModule.register(settingsEnabled),
     GradesModule.register(settingsEnabled),
+    DailyStudiesModule.register(settingsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],
