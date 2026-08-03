@@ -1523,6 +1523,45 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
         expect(byStudent[sessionStudentAId]).toBe(true);
         expect(byStudent[sessionStudentBId]).toBe(false);
       });
+    await request(server).get(`/api/v1/groups/group-sessions/${createdSession.body.id}/daily-follow-up`).set(admin)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.id).toBe(createdSession.body.id);
+        expect(body.students).toHaveLength(2);
+        expect(body.homework_statuses.some((row: { id: string }) => row.id === '1')).toBe(true);
+        expect(body.student_behaviors.some((row: { id: string }) => row.id === '1')).toBe(true);
+        expect(body.daily_studies.some((row: { id: string }) => row.id === '1')).toBe(true);
+        for (const student of body.students as Array<{ daily_follow_up: { homework_status_id: string } | null }>) {
+          expect(student.daily_follow_up?.homework_status_id).toBe('1');
+        }
+      });
+    await request(server).put(`/api/v1/groups/group-sessions/${createdSession.body.id}/daily-follow-up`).set(admin)
+      .send({
+        student_ids: [sessionStudentAId, sessionStudentBId],
+        homework_status_ids: { [sessionStudentAId]: '1', [sessionStudentBId]: '1' },
+        student_behavior_ids: { [sessionStudentAId]: '1', [sessionStudentBId]: '1' },
+        daily_study_ids: { [sessionStudentAId]: '1', [sessionStudentBId]: '1' },
+        notes: { [sessionStudentAId]: `follow-up note a ${sessionStamp}`, [sessionStudentBId]: null },
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        const byId = Object.fromEntries(
+          (body.students as Array<{ id: string; daily_follow_up: { note: string | null } | null }>).map((row) => [
+            row.id,
+            row.daily_follow_up?.note ?? null,
+          ]),
+        );
+        expect(byId[sessionStudentAId]).toBe(`follow-up note a ${sessionStamp}`);
+        expect(byId[sessionStudentBId]).toBeNull();
+      });
+    await request(server).put(`/api/v1/groups/group-sessions/${createdSession.body.id}/daily-follow-up`).set(teacher)
+      .send({
+        student_ids: [sessionStudentAId],
+        homework_status_ids: { [sessionStudentAId]: '1' },
+        student_behavior_ids: { [sessionStudentAId]: '1' },
+        daily_study_ids: { [sessionStudentAId]: '1' },
+      })
+      .expect(403);
     await request(server).delete(`/api/v1/groups/group-sessions/${createdSession.body.id}`).set(admin).expect(204);
     await request(server).get(`/api/v1/groups/group-sessions/${createdSession.body.id}`).set(admin).expect(404);
     await request(server).get('/api/v1/groups/group-sessions').set(teacher).expect(403);

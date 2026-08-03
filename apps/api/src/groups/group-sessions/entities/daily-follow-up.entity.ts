@@ -1,10 +1,7 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { bigintStringTransformer } from '../../../identity/entities/bigint-string.transformer';
 
-/**
- * Legacy `daily_follow_ups` mapping (no Nest migration).
- * Used on session create (default rows). HTTP daily-follow-up update deferred.
- */
+/** Legacy `daily_follow_ups` mapping (no Nest migration). */
 @Entity({ name: 'daily_follow_ups' })
 export class DailyFollowUpEntity {
   @PrimaryGeneratedColumn({ type: 'bigint', unsigned: true }) id!: string;

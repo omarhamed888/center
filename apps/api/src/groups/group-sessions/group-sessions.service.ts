@@ -8,10 +8,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { StudentEntity } from '../../identity/entities/student.entity';
 import { StudentGroupEntity } from '../../people/students/entities/student-group.entity';
+import { BehaviorEntity } from '../../settings/behaviors/entities/behavior.entity';
+import { DailyStudyEntity } from '../../settings/daily-studies/entities/daily-study.entity';
+import { HomeworkStatusEntity } from '../../settings/homework-statuses/entities/homework-status.entity';
 import { SubjectEntity } from '../../settings/subjects/entities/subject.entity';
 import { GroupEntity } from '../groups/entities/group.entity';
 import type {
   CreateGroupSessionDto,
+  UpdateDailyFollowUpDto,
   UpdateGroupSessionDto,
   UpdateStudentAttendanceDto,
 } from './dto/group-session.dto';
@@ -23,6 +27,8 @@ import { StudentAttendanceEntity } from './entities/student-attendance.entity';
 const DEFAULT_HOMEWORK_STATUS_ID = '1';
 const DEFAULT_STUDENT_BEHAVIOR_ID = '1';
 const DEFAULT_DAILY_STUDY_ID = '1';
+const DEFAULT_LOCALE = 'ar';
+const positiveIntString = /^[1-9][0-9]*$/;
 
 @Injectable()
 export class GroupSessionsService {
@@ -37,6 +43,10 @@ export class GroupSessionsService {
     @InjectRepository(SubjectEntity) private readonly subjects: Repository<SubjectEntity>,
     @InjectRepository(StudentGroupEntity) private readonly studentGroups: Repository<StudentGroupEntity>,
     @InjectRepository(StudentEntity) private readonly students: Repository<StudentEntity>,
+    @InjectRepository(HomeworkStatusEntity)
+    private readonly homeworkStatuses: Repository<HomeworkStatusEntity>,
+    @InjectRepository(BehaviorEntity) private readonly behaviors: Repository<BehaviorEntity>,
+    @InjectRepository(DailyStudyEntity) private readonly dailyStudies: Repository<DailyStudyEntity>,
   ) {}
 
   async list() {
@@ -205,6 +215,81 @@ export class GroupSessionsService {
     }
   }
 
+  /** Mirror Laravel dailyFollowUp page: session students + follow-ups + active lookups. */
+  async getDailyFollowUp(id: string) {
+    try {
+      const session = await this.findScopedSession(id);
+      if (!session) throw new NotFoundException('Not found.');
+      return await this.buildDailyFollowUpResponse(session);
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new ServiceUnavailableException('Group sessions service unavailable.');
+    }
+  }
+
+  /** Mirror Laravel updateDailyFollowUp / DBGroupSessionRepository::updateDailyFollowUp. */
+  async updateDailyFollowUp(id: string, body: UpdateDailyFollowUpDto) {
+    try {
+      const session = await this.findScopedSession(id);
+      if (!session) throw new NotFoundException('Not found.');
+
+      const studentIds = [...new Set(body.student_ids.map(String))];
+      if (studentIds.length > 0) {
+        const found = await this.students.createQueryBuilder('student')
+          .where('student.id IN (:...ids)', { ids: studentIds })
+          .getMany();
+        if (found.length !== studentIds.length) {
+          throw new BadRequestException('student_ids contains an invalid student.');
+        }
+      }
+
+      const homeworkMap = this.normalizeIdMap('homework_status_ids', body.homework_status_ids);
+      const behaviorMap = this.normalizeIdMap('student_behavior_ids', body.student_behavior_ids);
+      const studyMap = this.normalizeIdMap('daily_study_ids', body.daily_study_ids);
+      const notesMap = this.normalizeNotesMap(body.notes);
+
+      await this.assertIdsExist('homework_statuses', Object.values(homeworkMap));
+      await this.assertIdsExist('student_behaviors', Object.values(behaviorMap));
+      await this.assertIdsExist('daily_studys', Object.values(studyMap));
+
+      const academicYearId = session.academicYearId == null ? null : String(session.academicYearId);
+      const now = new Date();
+
+      await this.source.transaction(async (manager) => {
+        const repo = manager.getRepository(DailyFollowUpEntity);
+        for (const studentId of studentIds) {
+          const existing = await repo.findOne({
+            where: { groupSessionId: id, studentId },
+          });
+          const payload = {
+            homeworkStatusId: homeworkMap[studentId] ?? null,
+            studentBehaviorId: behaviorMap[studentId] ?? null,
+            dailyStudyId: studyMap[studentId] ?? null,
+            academicYearId,
+            note: notesMap[studentId] ?? null,
+            updatedAt: now,
+          };
+          if (existing) {
+            Object.assign(existing, payload);
+            await repo.save(existing);
+          } else {
+            await repo.save({
+              groupSessionId: id,
+              studentId,
+              ...payload,
+              createdAt: now,
+            });
+          }
+        }
+      });
+
+      return await this.buildDailyFollowUpResponse(session);
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof NotFoundException) throw error;
+      throw new ServiceUnavailableException('Group sessions service unavailable.');
+    }
+  }
+
   /**
    * Mirror Laravel create/update date assembly:
    * start_date ?? today, start_time ? `${time}:00` : now time.
@@ -220,6 +305,157 @@ export class GroupSessionsService {
     const date = startDate && startDate.length > 0 ? startDate : `${y}-${m}-${d}`;
     const time = startTime && startTime.length > 0 ? `${startTime}:00` : `${hh}:${mm}:${ss}`;
     return `${date} ${time}`;
+  }
+
+  /** Normalize keyed id maps; expose for unit coverage of Laravel request shape. */
+  normalizeIdMap(label: string, map: Record<string, string>): Record<string, string> {
+    if (map == null || typeof map !== 'object' || Array.isArray(map)) {
+      throw new BadRequestException(`${label} must be an object.`);
+    }
+    const out: Record<string, string> = {};
+    for (const [key, value] of Object.entries(map)) {
+      if (value == null || value === '') continue;
+      const str = String(value);
+      if (!positiveIntString.test(str)) {
+        throw new BadRequestException(`${label} contains an invalid id.`);
+      }
+      out[String(key)] = str;
+    }
+    return out;
+  }
+
+  normalizeNotesMap(notes: Record<string, string | null> | undefined): Record<string, string | null> {
+    if (notes == null) return {};
+    if (typeof notes !== 'object' || Array.isArray(notes)) {
+      throw new BadRequestException('notes must be an object.');
+    }
+    const out: Record<string, string | null> = {};
+    for (const [key, value] of Object.entries(notes)) {
+      if (value == null) {
+        out[String(key)] = null;
+        continue;
+      }
+      if (typeof value !== 'string') {
+        throw new BadRequestException('notes contains an invalid value.');
+      }
+      out[String(key)] = value;
+    }
+    return out;
+  }
+
+  private async buildDailyFollowUpResponse(session: GroupSessionEntity) {
+    const sessionId = String(session.id);
+    const attendance = await this.loadAttendances([sessionId]);
+    const studentIds = (attendance.get(sessionId) ?? [])
+      .map((row) => (row.studentId == null ? null : String(row.studentId)))
+      .filter((id): id is string => id != null && id !== '');
+
+    const students = studentIds.length === 0
+      ? []
+      : await this.students.find({
+        where: { id: In(studentIds) },
+        order: { name: 'ASC', id: 'ASC' },
+      });
+
+    const followUps = await this.dailyFollowUps.find({
+      where: { groupSessionId: sessionId },
+      order: { id: 'ASC' },
+    });
+    const followUpByStudent = new Map(
+      followUps
+        .filter((row) => row.studentId != null)
+        .map((row) => [String(row.studentId), row]),
+    );
+
+    const [homeworkStatuses, studentBehaviors, dailyStudies] = await Promise.all([
+      this.loadActiveHomeworkStatuses(),
+      this.loadActiveBehaviors(),
+      this.loadActiveDailyStudies(),
+    ]);
+
+    return {
+      id: sessionId,
+      group_id: String(session.groupId),
+      teacher_id: String(session.teacherId),
+      subject_id: String(session.subjectId),
+      academic_year_id: session.academicYearId == null ? null : String(session.academicYearId),
+      session_date: this.formatSessionDate(session.sessionDate),
+      students: students.map((student) => {
+        const followUp = followUpByStudent.get(String(student.id));
+        return {
+          id: String(student.id),
+          name: student.name,
+          daily_follow_up: followUp
+            ? {
+              id: String(followUp.id),
+              homework_status_id: followUp.homeworkStatusId == null ? null : String(followUp.homeworkStatusId),
+              student_behavior_id: followUp.studentBehaviorId == null ? null : String(followUp.studentBehaviorId),
+              daily_study_id: followUp.dailyStudyId == null ? null : String(followUp.dailyStudyId),
+              note: followUp.note,
+            }
+            : null,
+        };
+      }),
+      homework_statuses: homeworkStatuses,
+      student_behaviors: studentBehaviors,
+      daily_studies: dailyStudies,
+    };
+  }
+
+  private async assertIdsExist(table: 'homework_statuses' | 'student_behaviors' | 'daily_studys', ids: string[]) {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return;
+    // Mirror Laravel exists:* (no soft-delete filter on the rule).
+    const rows = await this.source.query(
+      `SELECT id FROM ${table} WHERE id IN (${unique.map(() => '?').join(',')})`,
+      unique,
+    ) as Array<{ id: string | number }>;
+    if (rows.length !== unique.length) {
+      throw new BadRequestException(`${table} contains an invalid id.`);
+    }
+  }
+
+  private async loadActiveHomeworkStatuses() {
+    const rows = await this.homeworkStatuses.createQueryBuilder('status')
+      .leftJoinAndSelect('status.translations', 'translation')
+      .where('status.active = :active', { active: true })
+      .orderBy('status.id', 'ASC')
+      .getMany();
+    return rows.map((row) => this.mapLookup(row.id, row.color, row.active, row.translations));
+  }
+
+  private async loadActiveBehaviors() {
+    const rows = await this.behaviors.createQueryBuilder('behavior')
+      .leftJoinAndSelect('behavior.translations', 'translation')
+      .where('behavior.active = :active', { active: true })
+      .orderBy('behavior.id', 'ASC')
+      .getMany();
+    return rows.map((row) => this.mapLookup(row.id, row.color, row.active, row.translations));
+  }
+
+  private async loadActiveDailyStudies() {
+    const rows = await this.dailyStudies.createQueryBuilder('study')
+      .leftJoinAndSelect('study.translations', 'translation')
+      .where('study.active = :active', { active: true })
+      .orderBy('study.id', 'ASC')
+      .getMany();
+    return rows.map((row) => this.mapLookup(row.id, row.color, row.active, row.translations));
+  }
+
+  private mapLookup(
+    id: string,
+    color: string,
+    active: boolean,
+    translations: Array<{ locale: string; name: string }>,
+  ) {
+    const translation = translations.find((item) => item.locale === DEFAULT_LOCALE) ?? translations[0];
+    return {
+      id: String(id),
+      name: translation?.name ?? '',
+      color,
+      active: Boolean(active),
+      locale: translation?.locale ?? DEFAULT_LOCALE,
+    };
   }
 
   private async findScopedSession(id: string): Promise<GroupSessionEntity | null> {

@@ -15,6 +15,7 @@ import { AuthorizationCellGuard } from '../../authorization/authorization-cell.g
 import {
   CreateGroupSessionDto,
   GroupSessionIdParamDto,
+  UpdateDailyFollowUpDto,
   UpdateGroupSessionDto,
   UpdateStudentAttendanceDto,
 } from './dto/group-session.dto';
@@ -29,6 +30,12 @@ export class GroupSessionsController {
   @AuthorizationCell('groups.group-sessions', 'view')
   list() {
     return this.groupSessions.list();
+  }
+
+  @Get(':id/daily-follow-up')
+  @AuthorizationCell('groups.group-sessions', 'attendance')
+  dailyFollowUp(@Param() params: GroupSessionIdParamDto) {
+    return this.groupSessions.getDailyFollowUp(params.id);
   }
 
   @Get(':id')
@@ -50,6 +57,15 @@ export class GroupSessionsController {
     @Body() body: UpdateStudentAttendanceDto,
   ) {
     return this.groupSessions.updateAttendance(params.id, body);
+  }
+
+  @Put(':id/daily-follow-up')
+  @AuthorizationCell('groups.group-sessions', 'attendance')
+  updateDailyFollowUp(
+    @Param() params: GroupSessionIdParamDto,
+    @Body() body: UpdateDailyFollowUpDto,
+  ) {
+    return this.groupSessions.updateDailyFollowUp(params.id, body);
   }
 
   @Put(':id')

@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.3 Groups Nest CRUD — core groups + student-groups enrollment + group-schedules + group-sessions (attendance nested); Phase 7.2 people CRUD (teachers/students/admins) landed.
+Phase: 7.3 Groups Nest CRUD — core groups + student-groups enrollment + group-schedules + group-sessions (attendance + daily-follow-up nested); Phase 7.2 people CRUD (teachers/students/admins) landed.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -77,6 +77,8 @@ Phase 7.3 Group Schedules: Nest `groups/group-schedules` CRUD against legacy `gr
 
 Phase 7.3 Group Sessions: Nest `groups/group-sessions` CRUD + nested attendance against legacy `group_sessions` / `student_attendances` / `daily_follow_ups` (default rows on create), same `NEST_RUNTIME_GROUPS_ENABLED` gate. Cells `groups.group-sessions:{view,create,update,delete,attendance}`. No SoftDeletes on `group_sessions` (hard delete; attendance cascades). New entity mappings only (no Nest schema migration). Mirrors Laravel `GroupSessionRequest` + `StudentAttendanceRequest` + `DBGroupSessionRepository`: create requires `group_id`/`subject_id` with optional `start_date`/`start_time`; resolves teacher via `group_teacher_subjects` for `getCurrentAcademicYear()`; seeds per-enrolled-student attendance (`active=1`) and daily-follow-up defaults (homework/behavior/daily_study id `1`); update changes `session_date` only; nested `PUT :id/attendance` toggles present `student_id[]` vs absent. Disposable E2E covers create/list/show/update/attendance/delete and teacher-actor 403.
 
-Deferred from this Groups slice (still Laravel): daily follow-up HTTP update/page (`updateDailyFollowUp` / `dailyFollowUp`), Livewire GroupDetails, group financial transactions, exam enrollment tied to groups, CreateSessions command (Phase 7.8).
+Phase 7.3 Daily Follow-Up: Nest nested `GET/PUT groups/group-sessions/:id/daily-follow-up` against legacy `daily_follow_ups`, same `NEST_RUNTIME_GROUPS_ENABLED` gate. Reuses cell `groups.group-sessions:attendance` (Laravel `Edit Students Attendance` on `updateDailyFollowUp`; GET form had no middleware — Nest gates both under attendance). No new Nest schema migration / no new authz action. Mirrors Laravel `DailyFollowUpRequest` + `DBGroupSessionRepository::updateDailyFollowUp` + `dailyFollowUp` page: keyed maps `homework_status_ids` / `student_behavior_ids` / `daily_study_ids` / optional `notes` by student id; `student_ids.*` + lookup `exists` checks; `updateOrCreate` per student with session group `academic_year_id`; GET returns session students (via attendance), per-student follow-up, and active homework/behavior/daily-study lookups. Disposable E2E extended for GET/PUT + teacher-actor 403.
 
-Next: continue Phase 7.3 remaining sub-resources or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.
+Deferred from this Groups slice (still Laravel): Livewire GroupDetails, group financial transactions, exam enrollment tied to groups, CreateSessions command (Phase 7.8), daily-follow-up *report* routes.
+
+Next: Phase 7.4 Exam Enrollment Nest CRUD (`NEST_RUNTIME_EXAMS_ENABLED`, cells `exams.exam-enrollments:*`) or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.

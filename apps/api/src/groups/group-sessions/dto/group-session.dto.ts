@@ -1,6 +1,7 @@
 import {
   ArrayUnique,
   IsArray,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -53,6 +54,31 @@ export class UpdateStudentAttendanceDto {
   @IsString({ each: true })
   @Matches(positiveIntString, { each: true })
   student_id?: string[];
+}
+
+/**
+ * Mirror Laravel DailyFollowUpRequest keyed maps (`homework_status_ids[studentId]`, etc.).
+ * Value existence is enforced in the service (exists:* rules).
+ */
+export class UpdateDailyFollowUpDto {
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  @Matches(positiveIntString, { each: true })
+  student_ids!: string[];
+
+  @IsObject()
+  homework_status_ids!: Record<string, string>;
+
+  @IsObject()
+  student_behavior_ids!: Record<string, string>;
+
+  @IsObject()
+  daily_study_ids!: Record<string, string>;
+
+  @IsOptional()
+  @IsObject()
+  notes?: Record<string, string | null>;
 }
 
 export class GroupSessionIdParamDto {
