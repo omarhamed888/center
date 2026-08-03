@@ -19,6 +19,8 @@ return [
         'runtime_financials_enabled' => env('NEST_RUNTIME_FINANCIALS_ENABLED', false),
         // Phase 8: Laravel admin report bridges may call Nest when API_MODE=nest and this is true.
         'runtime_reports_enabled' => env('NEST_RUNTIME_REPORTS_ENABLED', false),
+        // Phase 8: student notifications list/mark-as-seen via Nest when API_MODE=nest and this is true.
+        'runtime_integrations_enabled' => env('NEST_RUNTIME_INTEGRATIONS_ENABLED', false),
         'password_confirmation_ttl_seconds' => 10800,
     ],
 ];

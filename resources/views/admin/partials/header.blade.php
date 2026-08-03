@@ -33,16 +33,17 @@
                 </div>
 
                 @if(auth()->getDefaultDriver() === 'student')
+                    @php
+                        $unseenNotifications = app(\App\NestApi\NestStudentNotifications::class)->unseen(request());
+                        $notificationCount = $unseenNotifications->count();
+                    @endphp
                     <div class="dropdown nav-item main-header-notification">
                         <a class="new nav-link" href="#">
                             <svg xmlns="http://www.w3.org/2000/svg" class="header-icon-svgs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-bell">
                                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                             </svg>
-                            @php
-                                $notification = auth()->user()->unseenNotifications->count();
-                            @endphp
-                            @if($notification > 0)
+                            @if($notificationCount > 0)
                                 <span class="pulse"></span>
                             @endif
                         </a>
@@ -51,17 +52,17 @@
                                 <div class="d-flex">
                                     <h6 class="dropdown-title mb-1 tx-15 text-white font-weight-semibold">{{__('Notifications')}}</h6>
                                 </div>
-                                <p class="dropdown-title-text subtext mb-0 text-white op-6 pb-0 tx-12">{{__('You have')}} {{ $notification }} {{__('unread Notifications')}}</p>
+                                <p class="dropdown-title-text subtext mb-0 text-white op-6 pb-0 tx-12">{{__('You have')}} {{ $notificationCount }} {{__('unread Notifications')}}</p>
                             </div>
                             <div class="main-notification-list Notification-scroll" style="max-height: 263px; position: relative; overflow-x: scroll;">
-                                @foreach(auth()->user()->unseenNotifications as $notification)
+                                @foreach($unseenNotifications as $notification)
                                     <a class="d-flex p-3 border-bottom notification-item" href="#" data-notification-id="{{ $notification->id }}">
                                         <div style="max-height: 40px;" class="notifyimg bg-pink">
                                             <i class="la la-file-alt text-white"></i>
                                         </div>
                                         <div class="mr-3">
                                             <h5 class="notification-label mb-1">{{ __($notification->message) }}</h5>
-                                            <div class="notification-subtext">{{ $notification->created_at->diffForHumans() }}</div>
+                                            <div class="notification-subtext">{{ $notification->created_at?->diffForHumans() }}</div>
                                         </div>
                                     </a>
                                 @endforeach
