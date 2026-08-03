@@ -28,6 +28,7 @@ import { TeachersModule } from './people/teachers/teachers.module';
 import { StudentsModule } from './people/students/students.module';
 import { GroupsModule } from './groups/groups/groups.module';
 import { GroupSchedulesModule } from './groups/group-schedules/group-schedules.module';
+import { GroupSessionsModule } from './groups/group-sessions/group-sessions.module';
 import { StudentGroupsModule } from './groups/student-groups/student-groups.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
@@ -69,6 +70,7 @@ const groupsEnabled = authorizationEnabled && process.env.NEST_RUNTIME_GROUPS_EN
     GroupsModule.register(groupsEnabled),
     StudentGroupsModule.register(groupsEnabled),
     GroupSchedulesModule.register(groupsEnabled),
+    GroupSessionsModule.register(groupsEnabled),
     HealthModule,
   ],
   providers: [StructuredLogger],

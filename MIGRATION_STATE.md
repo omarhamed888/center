@@ -1,6 +1,6 @@
 # Migration state
 
-Phase: 7.3 Groups Nest CRUD — core groups + student-groups enrollment + group-schedules; Phase 7.2 people CRUD (teachers/students/admins) landed.
+Phase: 7.3 Groups Nest CRUD — core groups + student-groups enrollment + group-schedules + group-sessions (attendance nested); Phase 7.2 people CRUD (teachers/students/admins) landed.
 
 - Source baseline: `D:\1Repos\courses`, branch `main`, commit `d2a9e59139e758bf00e0d5f7980df14bcc79133c`.
 - Dirty source state was preserved in this target by a binary patch (SHA-256 `7DB613DFCAF0AF2C37D504224372EFBF9C8A3035FAA71E5472E0D89141397D8F`) plus the meaningful untracked checklist and public `.htaccess` files. Source was rechecked unchanged after cloning and again on `2026-08-01T23:58:12Z`.
@@ -75,6 +75,8 @@ Phase 7.3 Student Groups: Nest `groups/student-groups` CRUD against legacy `stud
 
 Phase 7.3 Group Schedules: Nest `groups/group-schedules` CRUD against legacy `group_schedules` (resource keyed by `group_id` + `subject_id`), same `NEST_RUNTIME_GROUPS_ENABLED` gate. Cells `groups.group-schedules:{view,create,update,delete}`. No SoftDeletes on `group_schedules` (hard delete). New `GroupScheduleEntity` mapping only (no Nest schema migration). Mirrors Laravel `GroupScheduleRequest` + `UniqueTimeSlots` + `UniqueGroupSchedule` + `DBGroupScheduleRepository`: `group_id`/`subject_id` exists; time slots `day_of_week` 0–6 and `H:i` with end after start; intra-request same-day overlap rejection; classroom and teacher day/time overlap rejection within academic year (update excludes replaced row ids; Nest uses `subject_id` correctly unlike Laravel update constructor). Update replaces all slots (delete then recreate). Disposable E2E covers create/list/show/update/delete and teacher-actor 403.
 
-Deferred from this Groups slice (still Laravel): group sessions/attendance/daily follow-up, Livewire GroupDetails, group financial transactions, exam enrollment tied to groups.
+Phase 7.3 Group Sessions: Nest `groups/group-sessions` CRUD + nested attendance against legacy `group_sessions` / `student_attendances` / `daily_follow_ups` (default rows on create), same `NEST_RUNTIME_GROUPS_ENABLED` gate. Cells `groups.group-sessions:{view,create,update,delete,attendance}`. No SoftDeletes on `group_sessions` (hard delete; attendance cascades). New entity mappings only (no Nest schema migration). Mirrors Laravel `GroupSessionRequest` + `StudentAttendanceRequest` + `DBGroupSessionRepository`: create requires `group_id`/`subject_id` with optional `start_date`/`start_time`; resolves teacher via `group_teacher_subjects` for `getCurrentAcademicYear()`; seeds per-enrolled-student attendance (`active=1`) and daily-follow-up defaults (homework/behavior/daily_study id `1`); update changes `session_date` only; nested `PUT :id/attendance` toggles present `student_id[]` vs absent. Disposable E2E covers create/list/show/update/attendance/delete and teacher-actor 403.
 
-Next: continue Phase 7.3 Groups/Attendance sub-resources (sessions) or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.
+Deferred from this Groups slice (still Laravel): daily follow-up HTTP update/page (`updateDailyFollowUp` / `dailyFollowUp`), Livewire GroupDetails, group financial transactions, exam enrollment tied to groups, CreateSessions command (Phase 7.8).
+
+Next: continue Phase 7.3 remaining sub-resources or remaining Phase 7.2 profile slices. Do not apply authz schema to shared/source/staging/production.

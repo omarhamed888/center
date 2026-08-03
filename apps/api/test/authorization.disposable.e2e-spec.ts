@@ -1384,6 +1384,155 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/settings/classrooms/${scheduleClassroom.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/study-classes/${scheduleStudyClass.body.id}`).set(admin).expect(204);
     await request(server).delete(`/api/v1/settings/academic-years/${scheduleYear.body.id}`).set(admin).expect(204);
+
+    const sessionStamp = Date.now();
+    // Session create looks up group_teacher_subjects via getCurrentAcademicYear() (CURDATE()).
+    const sessionYear = await request(server).post('/api/v1/settings/academic-years').set(admin)
+      .send({
+        name: `Session Year ${sessionStamp}`,
+        start_date: '2026-01-01',
+        end_date: '2026-12-31',
+      })
+      .expect(201);
+    const sessionStudyClass = await request(server).post('/api/v1/settings/study-classes').set(admin)
+      .send({ name: `Session Class ${sessionStamp}` })
+      .expect(201);
+    const sessionClassroom = await request(server).post('/api/v1/settings/classrooms').set(admin)
+      .send({ name: `Session Room ${sessionStamp}` })
+      .expect(201);
+    const sessionSubject = await request(server).post('/api/v1/settings/subjects').set(admin)
+      .send({ name: `Session Subject ${sessionStamp}` })
+      .expect(201);
+    const sessionTeacher = await request(server).post('/api/v1/people/teachers').set(admin)
+      .send({
+        name: `Session Teacher ${sessionStamp}`,
+        user_name: `sess_teacher_${sessionStamp}`,
+        phone: `017${String(sessionStamp).slice(-8)}`,
+        whatsapp: `018${String(sessionStamp).slice(-8)}`,
+        employment_type: 'full_time',
+        role: 'Teacher',
+        salary: 1400,
+      })
+      .expect(201);
+    // Laravel create hardcodes daily_follow_up FK defaults to id=1 — ensure present after soft-deletes.
+    await source.query(
+      `INSERT INTO homework_statuses (id, active, color, created_at, updated_at)
+       VALUES (1, 1, '#sesshw01', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE deleted_at = NULL, active = 1, color = VALUES(color)`,
+    );
+    await source.query(
+      `INSERT INTO homework_status_translations (homework_status_id, locale, name, created_at, updated_at)
+       VALUES (1, 'ar', 'Session HW Default', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE name = VALUES(name)`,
+    );
+    await source.query(
+      `INSERT INTO student_behaviors (id, active, color, created_at, updated_at)
+       VALUES (1, 1, '#sessbh01', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE deleted_at = NULL, active = 1, color = VALUES(color)`,
+    );
+    await source.query(
+      `INSERT INTO student_behavior_translations (student_behavior_id, locale, name, created_at, updated_at)
+       VALUES (1, 'ar', 'Session Behavior Default', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE name = VALUES(name)`,
+    );
+    await source.query(
+      `INSERT INTO daily_studys (id, active, color, created_at, updated_at)
+       VALUES (1, 1, '#sessds01', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE deleted_at = NULL, active = 1, color = VALUES(color)`,
+    );
+    await source.query(
+      `INSERT INTO daily_study_translations (daily_study_id, locale, name, created_at, updated_at)
+       VALUES (1, 'ar', 'Session Study Default', UTC_TIMESTAMP(), UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE name = VALUES(name)`,
+    );
+    const sessionGroup = await request(server).post('/api/v1/groups/groups').set(admin)
+      .send({
+        name: `Session Group ${sessionStamp}`,
+        academic_year_id: sessionYear.body.id,
+        study_class_id: sessionStudyClass.body.id,
+        classroom_id: sessionClassroom.body.id,
+        subject_ids: [sessionSubject.body.id],
+        teacher_ids: [sessionTeacher.body.id],
+        payment_student: 150,
+        student_number: 12,
+      })
+      .expect(201);
+    const sessionPasswordHash = '$2y$12$FiRUwi1V2QGBqJk0VE7Y1ugCB6exFb4rj7AQxdUg8jVpf0BV5PLbi';
+    const sessionStudentA = await source.query(
+      `INSERT INTO students (name, code, user_name, password, active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [`Session Student A ${sessionStamp}`, `SSA${sessionStamp}`, `ssa_${sessionStamp}`, sessionPasswordHash],
+    ) as { insertId: number };
+    const sessionStudentB = await source.query(
+      `INSERT INTO students (name, code, user_name, password, active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      [`Session Student B ${sessionStamp}`, `SSB${sessionStamp}`, `ssb_${sessionStamp}`, sessionPasswordHash],
+    ) as { insertId: number };
+    const sessionStudentAId = String(sessionStudentA.insertId);
+    const sessionStudentBId = String(sessionStudentB.insertId);
+    await request(server).post('/api/v1/groups/student-groups').set(admin)
+      .send({
+        group_id: sessionGroup.body.id,
+        academic_year_id: sessionYear.body.id,
+        student_ids: [sessionStudentAId, sessionStudentBId],
+      })
+      .expect(201);
+
+    const createdSession = await request(server).post('/api/v1/groups/group-sessions').set(admin)
+      .send({
+        group_id: sessionGroup.body.id,
+        subject_id: sessionSubject.body.id,
+        start_date: '2026-08-03',
+        start_time: '10:30',
+      })
+      .expect(201);
+    expect(createdSession.body.group_id).toBe(sessionGroup.body.id);
+    expect(createdSession.body.subject_id).toBe(sessionSubject.body.id);
+    expect(createdSession.body.teacher_id).toBe(sessionTeacher.body.id);
+    expect(createdSession.body.academic_year_id).toBe(sessionYear.body.id);
+    expect(createdSession.body.session_date).toBe('2026-08-03 10:30');
+    expect(createdSession.body.student_attendance).toHaveLength(2);
+    expect(createdSession.body.count_active).toBe(2);
+    expect(createdSession.body.student_attendance.every((row: { active: boolean }) => row.active)).toBe(true);
+
+    await request(server).get('/api/v1/groups/group-sessions').set(admin).expect(200)
+      .expect(({ body }) => expect(body.some((item: { id: string }) => item.id === createdSession.body.id)).toBe(true));
+    await request(server).get(`/api/v1/groups/group-sessions/${createdSession.body.id}`).set(admin).expect(200)
+      .expect(({ body }) => {
+        expect(body.session_date).toBe('2026-08-03 10:30');
+        expect(body.student_attendance).toHaveLength(2);
+      });
+    await request(server).put(`/api/v1/groups/group-sessions/${createdSession.body.id}`).set(admin)
+      .send({
+        group_id: sessionGroup.body.id,
+        start_date: '2026-08-04',
+        start_time: '11:00',
+      })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.session_date).toBe('2026-08-04 11:00');
+      });
+    await request(server).put(`/api/v1/groups/group-sessions/${createdSession.body.id}/attendance`).set(admin)
+      .send({ student_id: [sessionStudentAId] })
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.count_active).toBe(1);
+        const byStudent = Object.fromEntries(
+          body.student_attendance.map((row: { student_id: string; active: boolean }) => [row.student_id, row.active]),
+        );
+        expect(byStudent[sessionStudentAId]).toBe(true);
+        expect(byStudent[sessionStudentBId]).toBe(false);
+      });
+    await request(server).delete(`/api/v1/groups/group-sessions/${createdSession.body.id}`).set(admin).expect(204);
+    await request(server).get(`/api/v1/groups/group-sessions/${createdSession.body.id}`).set(admin).expect(404);
+    await request(server).get('/api/v1/groups/group-sessions').set(teacher).expect(403);
+    await request(server).delete(`/api/v1/groups/student-groups/${sessionGroup.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/groups/groups/${sessionGroup.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/people/teachers/${sessionTeacher.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/subjects/${sessionSubject.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/classrooms/${sessionClassroom.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/study-classes/${sessionStudyClass.body.id}`).set(admin).expect(204);
+    await request(server).delete(`/api/v1/settings/academic-years/${sessionYear.body.id}`).set(admin).expect(204);
   }, 120_000);
 
   it('reverts only Phase 5A, reapplies it, then drops only the acknowledged disposable schema', async () => {
@@ -1622,12 +1771,14 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (190,'people.admins',NULL,'Admins','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (200,'groups.groups',NULL,'Groups','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (210,'groups.student-groups',NULL,'Student Groups','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (220,'groups.group-schedules',NULL,'Group Schedules','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
-  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0)`);
+    (220,'groups.group-schedules',NULL,'Group Schedules','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (230,'groups.group-sessions',NULL,'Group Sessions','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+  await source.query(`INSERT INTO authz_resource_closure VALUES (30,30,0),(40,40,0),(50,50,0),(60,60,0),(70,70,0),(80,80,0),(90,90,0),(100,100,0),(110,110,0),(120,120,0),(130,130,0),(140,140,0),(150,150,0),(160,160,0),(170,170,0),(180,180,0),(190,190,0),(200,200,0),(210,210,0),(220,220,0),(230,230,0)`);
   await source.query(`INSERT INTO authz_actions
     (id,action_key,display_name,status,sort_order,row_version,created_at,updated_at) VALUES
     (30,'create','Create','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (31,'delete','Delete','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (31,'delete','Delete','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (32,'attendance','Attendance','active',0,1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_resource_actions
     (id,resource_id,action_id,permission_key,status,row_version,created_at,updated_at) VALUES
     (30,30,10,'settings.departments:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1709,7 +1860,12 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (220,220,10,'groups.group-schedules:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (221,220,30,'groups.group-schedules:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (222,220,2,'groups.group-schedules:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (223,220,31,'groups.group-schedules:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (223,220,31,'groups.group-schedules:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (230,230,10,'groups.group-sessions:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (231,230,30,'groups.group-sessions:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (232,230,2,'groups.group-sessions:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (233,230,31,'groups.group-sessions:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (234,230,32,'groups.group-sessions:attendance','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
   await source.query(`INSERT INTO authz_role_decisions (role_id,resource_action_id,effect,row_version,created_at,updated_at) VALUES
     (1,30,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,31,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -1790,7 +1946,12 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,220,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,221,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,222,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
-    (1,223,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
+    (1,223,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,230,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,231,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,232,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,233,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,234,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))`);
 }
 
 function transactionService(
