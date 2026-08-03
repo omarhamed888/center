@@ -1,8 +1,9 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Put, Query, UseGuards } from '@nestjs/common';
 import { IsIn, IsOptional, IsString } from 'class-validator';
 import { AuthSessionGuard } from '../../auth/auth-session.guard';
 import { AuthorizationCell } from '../../authorization/authorization-cell.decorator';
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
+import { UpdateGeneralSettingsDto } from './dto/general-settings.dto';
 import { GeneralSettingsService } from './general-settings.service';
 
 class GeneralSettingsQueryDto {
@@ -21,5 +22,17 @@ export class GeneralSettingsController {
   @AuthorizationCell('settings.general', 'view')
   get(@Query() query: GeneralSettingsQueryDto) {
     return this.generalSettings.getPublicSettings(query.locale ?? 'ar');
+  }
+
+  @Put()
+  @AuthorizationCell('settings.general', 'update')
+  put(@Body() body: UpdateGeneralSettingsDto) {
+    return this.generalSettings.update(body);
+  }
+
+  @Patch()
+  @AuthorizationCell('settings.general', 'update')
+  patch(@Body() body: UpdateGeneralSettingsDto) {
+    return this.generalSettings.update(body);
   }
 }

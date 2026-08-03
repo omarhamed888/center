@@ -37016,10 +37016,11 @@
         "path": "settings/general",
         "flag": "NEST_RUNTIME_SETTINGS_ENABLED",
         "cells": [
-          "settings.general:view"
+          "settings.general:view|update"
         ],
         "methods": [
-          "GET (non-secret site/smtp/firebase snapshot)"
+          "GET (non-secret site/smtp/firebase snapshot)",
+          "PUT/PATCH (site + smtp + firebase; secrets write-only)"
         ]
       },
       {

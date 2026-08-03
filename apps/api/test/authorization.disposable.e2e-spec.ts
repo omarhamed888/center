@@ -986,7 +986,7 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     await request(server).delete(`/api/v1/settings/languages/${createdLanguage.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/settings/languages').set(teacher).expect(403);
 
-    // Phase 7.1 general settings: read-only non-secret snapshot (SMTP/Firebase secrets redacted)
+    // Phase 7.1 general settings: GET + PATCH/PUT (secrets write-only / never returned)
     await source.query(
       `INSERT INTO settings (\`key\`, type, created_at, updated_at)
        VALUES ('site_name', 'text', UTC_TIMESTAMP(), UTC_TIMESTAMP())
@@ -1057,6 +1057,63 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(generalSettings.body.smtp).not.toHaveProperty('mail_password');
     expect(generalSettings.body.firebase).not.toHaveProperty('api_key');
     await request(server).get('/api/v1/settings/general').set(teacher).expect(403);
+
+    const updatedGeneral = await request(server).put('/api/v1/settings/general').set(admin)
+      .send({
+        locale: 'ar',
+        site_name: 'Nest Site Updated',
+        site_description: 'Updated description',
+        site_keywords: 'nest, e2e',
+        site_logo: 'logo/nest-e2e.png',
+        smtp: {
+          mail_host: 'smtp.updated.test',
+          mail_port: '465',
+          mail_useremail: 'ops@example.test',
+          mail_encryption: 'ssl',
+          mail_password: 'write-only-smtp-secret',
+        },
+        firebase: {
+          project_id: 'nest-e2e-updated',
+          sender_id: '1001',
+          app_id: '1:1001:web:xyz',
+          api_key: 'AIza-write-only-firebase',
+        },
+      })
+      .expect(200);
+    expect(updatedGeneral.body.site.site_name).toBe('Nest Site Updated');
+    expect(updatedGeneral.body.site.site_logo).toBe('logo/nest-e2e.png');
+    expect(updatedGeneral.body.smtp.mail_host).toBe('smtp.updated.test');
+    expect(updatedGeneral.body.smtp.mail_encryption).toBe('ssl');
+    expect(updatedGeneral.body.smtp.mail_password_configured).toBe(true);
+    expect(updatedGeneral.body.firebase.project_id).toBe('nest-e2e-updated');
+    expect(updatedGeneral.body.firebase.api_key_configured).toBe(true);
+    expect(JSON.stringify(updatedGeneral.body)).not.toContain('write-only-smtp-secret');
+    expect(JSON.stringify(updatedGeneral.body)).not.toContain('AIza-write-only-firebase');
+    expect(updatedGeneral.body.smtp).not.toHaveProperty('mail_password');
+    expect(updatedGeneral.body.firebase).not.toHaveProperty('api_key');
+
+    const patchedSmtpKeepSecret = await request(server).patch('/api/v1/settings/general').set(admin)
+      .send({
+        locale: 'ar',
+        smtp: {
+          mail_host: 'smtp.kept-secret.test',
+          mail_port: '587',
+          mail_useremail: 'ops@example.test',
+          mail_encryption: 'tls',
+        },
+      })
+      .expect(200);
+    expect(patchedSmtpKeepSecret.body.smtp.mail_host).toBe('smtp.kept-secret.test');
+    expect(patchedSmtpKeepSecret.body.smtp.mail_password_configured).toBe(true);
+    expect(JSON.stringify(patchedSmtpKeepSecret.body)).not.toContain('write-only-smtp-secret');
+    await request(server).put('/api/v1/settings/general').set(teacher)
+      .send({
+        locale: 'ar',
+        site_name: 'Denied',
+        site_description: 'Denied',
+        site_keywords: 'denied',
+      })
+      .expect(403);
 
     const teacherStamp = Date.now();
     await source.query(
@@ -3199,6 +3256,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (37,35,2,'settings.languages:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (38,35,31,'settings.languages:delete','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (39,36,10,'settings.general:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (34,36,2,'settings.general:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (40,40,10,'settings.types:view','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (41,40,30,'settings.types:create','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (42,40,2,'settings.types:update','active',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
@@ -3320,6 +3378,7 @@ async function seedRuntimeAuthorizationFixture(source: DataSource): Promise<void
     (1,37,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,38,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,39,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
+    (1,34,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,40,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,41,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
     (1,42,'allow',1,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3)),
