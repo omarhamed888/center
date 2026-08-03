@@ -5,6 +5,7 @@ import { GroupTeacherSubjectEntity } from '../../groups/groups/entities/group-te
 import { GradeEntity } from '../../settings/grades/entities/grade.entity';
 import { GradeTranslationEntity } from '../../settings/grades/entities/grade-translation.entity';
 import { SubjectEntity } from '../../settings/subjects/entities/subject.entity';
+import { StudentGroupEntity } from '../../people/students/entities/student-group.entity';
 import { ExamEnrollmentGradeEntity } from './entities/exam-enrollment-grade.entity';
 import { ExamEnrollmentEntity } from './entities/exam-enrollment.entity';
 import { ExamEnrollmentsController } from './exam-enrollments.controller';
@@ -24,6 +25,7 @@ export class ExamEnrollmentsModule {
           SubjectEntity,
           GradeEntity,
           GradeTranslationEntity,
+          StudentGroupEntity,
         ])]
         : [],
       controllers: enabled ? [ExamEnrollmentsController] : [],

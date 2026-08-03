@@ -15,6 +15,10 @@ import {
   OperationalAuditService,
   type OperationalAuditContext,
 } from '../../operational-audit/operational-audit.service';
+import {
+  RealtimeNotificationsService,
+  type PersistedStudentNotification,
+} from '../../integrations/realtime-notifications/realtime-notifications.service';
 import { ExamEnrollmentEntity } from '../exam-enrollments/entities/exam-enrollment.entity';
 import type { ExamGradeScoreDto, UpsertExamGradesDto } from './dto/exam-grade.dto';
 import { ExamGradeEntity } from './entities/exam-grade.entity';
@@ -30,6 +34,7 @@ export class ExamGradesService {
   constructor(
     private readonly source: DataSource,
     private readonly operationalAudit: OperationalAuditService,
+    private readonly realtimeNotifications: RealtimeNotificationsService,
     @InjectRepository(ExamGradeEntity)
     private readonly grades: Repository<ExamGradeEntity>,
     @InjectRepository(ExamEnrollmentEntity)
@@ -183,6 +188,7 @@ export class ExamGradesService {
    * Mirrors DBExamGradesRepository create/updateGrade + Livewire/Import calculation rules.
    */
   async upsert(testId: string, body: UpsertExamGradesDto, context: OperationalAuditContext) {
+    const notifications: PersistedStudentNotification[] = [];
     try {
       const exam = await this.enrollments.findOne({ where: { id: testId } });
       if (!exam) throw new NotFoundException('Not found.');
@@ -222,6 +228,7 @@ export class ExamGradesService {
           });
           if (existing) {
             const oldValues = this.auditValues(existing);
+            const oldGrade = this.formatNotificationGrade(existing.grade, existing.attend);
             existing.grade = score.grade === null ? null : String(score.grade);
             existing.attend = score.attend;
             existing.academicYearId = academicYearId;
@@ -235,6 +242,10 @@ export class ExamGradesService {
               oldValues,
               newValues: this.auditValues(updated),
             });
+            notifications.push(...await this.realtimeNotifications.append(manager, [{
+              studentId: score.student_id,
+              message: `Your grade for "${exam.name}" changed from ${oldGrade} to ${this.formatNotificationGrade(updated.grade, updated.attend)}.`,
+            }]));
           } else {
             const created = await manager.save(ExamGradeEntity, {
               testId,
@@ -252,10 +263,15 @@ export class ExamGradesService {
               auditableId: String(created.id),
               newValues: this.auditValues(created),
             });
+            notifications.push(...await this.realtimeNotifications.append(manager, [{
+              studentId: score.student_id,
+              message: `Your grade for "${exam.name}" is ${this.formatNotificationGrade(created.grade, created.attend)}.`,
+            }]));
           }
         }
       });
 
+      await this.realtimeNotifications.broadcast(notifications);
       return this.show(testId);
     } catch (error) {
       if (
@@ -478,6 +494,11 @@ export class ExamGradesService {
       academic_year_id: row.academicYearId,
       deleted_at: null,
     };
+  }
+
+  private formatNotificationGrade(grade: string | null, attend: boolean): string {
+    if (!attend) return 'absent';
+    return grade === null || grade === '' ? 'not entered' : String(Number(grade));
   }
 
   private mapGradeValue(value: string | null): number | null {

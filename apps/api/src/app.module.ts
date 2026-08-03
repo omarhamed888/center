@@ -49,6 +49,7 @@ import { NotificationsModule } from './integrations/notifications/notifications.
 import { OperationalAuditModule } from './operational-audit/operational-audit.module';
 import { PublicStorageModule } from './storage/public-storage.module';
 import { FileManagerModule } from './integrations/file-manager/file-manager.module';
+import { RealtimeNotificationsModule } from './integrations/realtime-notifications/realtime-notifications.module';
 
 loadEnv({ path: resolve(process.cwd(), '../../.env'), override: false, quiet: true });
 loadEnv({ path: resolve(process.cwd(), '.env'), override: false, quiet: true });
@@ -75,6 +76,7 @@ const fileManagerEnabled = integrationsEnabled && process.env.NEST_RUNTIME_FILE_
     AuthModule.register(databaseEnabled),
     AuthorizationModule.register(authorizationEnabled),
     PublicStorageModule,
+    RealtimeNotificationsModule.register(),
     OperationalAuditModule.register(databaseEnabled),
     DepartmentsModule.register(settingsEnabled),
     TypesModule.register(settingsEnabled),

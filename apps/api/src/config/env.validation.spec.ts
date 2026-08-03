@@ -13,6 +13,7 @@ describe('environment validation', () => {
     expect(value.NEST_RUNTIME_REPORTS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_INTEGRATIONS_ENABLED).toBe(false);
     expect(value.NEST_RUNTIME_FILE_MANAGER_ENABLED).toBe(false);
+    expect(value.NEST_REALTIME_NOTIFICATIONS_ENABLED).toBe(false);
     expect(value.NEST_PUBLIC_STORAGE_ROOT).toBe('../../storage/app/public');
     expect(value.NEST_COMMANDS_CREATE_SESSIONS_ENABLED).toBe(false);
     expect(value.NEST_COMMANDS_CREATE_STUDENT_PAYMENTS_ENABLED).toBe(false);
@@ -130,6 +131,41 @@ describe('environment validation', () => {
       NEST_DB_ENABLED: 'false',
       NEST_RUNTIME_FILE_MANAGER_ENABLED: 'true',
     })).toThrow('requires NEST_RUNTIME_INTEGRATIONS_ENABLED=true');
+  });
+
+  it('rejects realtime notifications without integrations or a concrete driver', () => {
+    expect(() => validateEnvironment({
+      NEST_REALTIME_NOTIFICATIONS_ENABLED: 'true',
+      NEST_REALTIME_BROADCAST_DRIVER: 'log',
+    })).toThrow('requires NEST_RUNTIME_INTEGRATIONS_ENABLED=true');
+    expect(() => validateEnvironment({
+      NEST_DB_ENABLED: 'true',
+      NEST_RUNTIME_AUTHORIZATION_ENABLED: 'true',
+      NEST_RUNTIME_INTEGRATIONS_ENABLED: 'true',
+      NEST_REALTIME_NOTIFICATIONS_ENABLED: 'true',
+      NEST_DB_HOST: 'db.internal',
+      NEST_DB_PORT: '3306',
+      NEST_DB_DATABASE: 'courses_stage',
+      NEST_DB_USERNAME: 'nest_runtime',
+      NEST_DB_PASSWORD: 'long-local-secret',
+      NEST_DB_SSL: 'true',
+    })).toThrow('requires a log or pusher broadcast driver');
+  });
+
+  it('requires Pusher credentials when the realtime pusher driver is enabled', () => {
+    expect(() => validateEnvironment({
+      NEST_DB_ENABLED: 'true',
+      NEST_RUNTIME_AUTHORIZATION_ENABLED: 'true',
+      NEST_RUNTIME_INTEGRATIONS_ENABLED: 'true',
+      NEST_REALTIME_NOTIFICATIONS_ENABLED: 'true',
+      NEST_REALTIME_BROADCAST_DRIVER: 'pusher',
+      NEST_DB_HOST: 'db.internal',
+      NEST_DB_PORT: '3306',
+      NEST_DB_DATABASE: 'courses_stage',
+      NEST_DB_USERNAME: 'nest_runtime',
+      NEST_DB_PASSWORD: 'long-local-secret',
+      NEST_DB_SSL: 'true',
+    })).toThrow('PUSHER_APP_ID');
   });
 
   it('rejects create-sessions command flag unless database connectivity is enabled', () => {

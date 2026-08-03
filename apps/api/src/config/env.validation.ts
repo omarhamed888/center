@@ -31,6 +31,16 @@ const schema = Joi.object({
   NEST_RUNTIME_REPORTS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_RUNTIME_INTEGRATIONS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_RUNTIME_FILE_MANAGER_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  NEST_REALTIME_NOTIFICATIONS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  NEST_REALTIME_BROADCAST_DRIVER: Joi.string().valid('disabled', 'log', 'pusher').default('disabled'),
+  NEST_REALTIME_BROADCAST_TIMEOUT_MS: Joi.number().integer().min(100).max(10_000).default(2000),
+  PUSHER_APP_ID: Joi.string().allow('').max(255).default(''),
+  PUSHER_APP_KEY: Joi.string().allow('').max(255).default(''),
+  PUSHER_APP_SECRET: Joi.string().allow('').max(255).default(''),
+  PUSHER_APP_CLUSTER: Joi.string().allow('').max(64).default('mt1'),
+  PUSHER_HOST: Joi.string().allow('').max(255).default(''),
+  PUSHER_PORT: Joi.number().port().default(443),
+  PUSHER_SCHEME: Joi.string().valid('http', 'https').default('https'),
   NEST_PUBLIC_STORAGE_ROOT: Joi.string().trim().min(1).max(4096).default('../../storage/app/public'),
   NEST_COMMANDS_CREATE_SESSIONS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   NEST_CREATE_SESSIONS_ALLOW_SHARED: Joi.boolean().truthy('true').falsy('false').default(false),
@@ -87,6 +97,25 @@ export function validateEnvironment(input: Record<string, unknown>): Record<stri
   }
   if (value.NEST_RUNTIME_FILE_MANAGER_ENABLED && !value.NEST_RUNTIME_INTEGRATIONS_ENABLED) {
     throw new Error('NEST_RUNTIME_FILE_MANAGER_ENABLED=true requires NEST_RUNTIME_INTEGRATIONS_ENABLED=true.');
+  }
+  if (value.NEST_REALTIME_NOTIFICATIONS_ENABLED && !value.NEST_RUNTIME_INTEGRATIONS_ENABLED) {
+    throw new Error('NEST_REALTIME_NOTIFICATIONS_ENABLED=true requires NEST_RUNTIME_INTEGRATIONS_ENABLED=true.');
+  }
+  if (value.NEST_REALTIME_NOTIFICATIONS_ENABLED && value.NEST_REALTIME_BROADCAST_DRIVER === 'disabled') {
+    throw new Error('NEST_REALTIME_NOTIFICATIONS_ENABLED=true requires a log or pusher broadcast driver.');
+  }
+  if (value.NEST_REALTIME_NOTIFICATIONS_ENABLED && value.NEST_REALTIME_BROADCAST_DRIVER === 'pusher') {
+    const missing = ['PUSHER_APP_ID', 'PUSHER_APP_KEY', 'PUSHER_APP_SECRET']
+      .filter((key) => String(value[key]).trim() === '');
+    if (missing.length) throw new Error(`Pusher realtime requires explicit settings: ${missing.join(', ')}`);
+    const pusherHost = String(value.PUSHER_HOST || `api-${value.PUSHER_APP_CLUSTER}.pusher.com`);
+    let hostUrl: URL;
+    try { hostUrl = new URL(`${value.PUSHER_SCHEME}://${pusherHost}:${value.PUSHER_PORT}`); } catch {
+      throw new Error('PUSHER_HOST must be a hostname or IP address.');
+    }
+    if (hostUrl.hostname !== pusherHost || hostUrl.username || hostUrl.password || hostUrl.pathname !== '/') {
+      throw new Error('PUSHER_HOST must be a hostname or IP address.');
+    }
   }
   if (value.NEST_COMMANDS_CREATE_SESSIONS_ENABLED && !value.NEST_DB_ENABLED) {
     throw new Error('NEST_COMMANDS_CREATE_SESSIONS_ENABLED=true requires NEST_DB_ENABLED=true.');

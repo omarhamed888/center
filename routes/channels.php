@@ -8,4 +8,4 @@ Broadcast::channel('App.Models.Student.{id}', function ($student, $id) {
 
 Broadcast::channel('student.{studentId}', function ($student, $studentId) {
     return (int) $student->id === (int) $studentId;
-});
+}, ['guards' => ['student']]);

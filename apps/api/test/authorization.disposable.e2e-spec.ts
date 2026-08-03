@@ -83,6 +83,8 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
       NEST_RUNTIME_REPORTS_ENABLED: 'true',
       NEST_RUNTIME_INTEGRATIONS_ENABLED: 'true',
       NEST_RUNTIME_FILE_MANAGER_ENABLED: 'true',
+      NEST_REALTIME_NOTIFICATIONS_ENABLED: 'true',
+      NEST_REALTIME_BROADCAST_DRIVER: 'log',
       NEST_PUBLIC_STORAGE_ROOT: publicStorageRoot,
       NEST_CORS_ORIGINS: 'http://localhost:8000',
     });
@@ -2125,6 +2127,15 @@ describeDisposable('authorization kernel disposable-schema E2E', () => {
     expect(operationalExamAudits.every((row) => row.tags === 'nest-operational')).toBe(true);
     expect(JSON.stringify(operationalExamAudits)).not.toContain('password');
     expect(JSON.stringify(operationalExamAudits)).not.toContain('token');
+    const examNotificationRows = normalize(await source.query(
+      `SELECT student_id, message, seen FROM notifications
+       WHERE student_id IN (?, ?) ORDER BY id`,
+      [examStudentAId, examStudentBId],
+    ));
+    expect(examNotificationRows.length).toBeGreaterThanOrEqual(8);
+    expect(examNotificationRows.some((row) => String(row.message).includes('is scheduled for'))).toBe(true);
+    expect(examNotificationRows.some((row) => String(row.message).includes('Your grade for'))).toBe(true);
+    expect(examNotificationRows.every((row) => Number(row.seen) === 0)).toBe(true);
 
     await request(server).delete(`/api/v1/exams/exam-grades/${createdExam.body.id}`).set(admin).expect(204);
     await request(server).get('/api/v1/exams/exam-grades').set(admin).expect(200)

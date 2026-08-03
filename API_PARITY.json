@@ -37208,6 +37208,12 @@
         "flag": "NEST_RUNTIME_INTEGRATIONS_ENABLED",
         "cells": [
           "integrations.notifications:view|update"
+        ],
+        "methods": [
+          "GET list",
+          "POST :id/mark-as-seen",
+          "transactional exam notification append",
+          "Pusher event new.message on private-student.{id} after commit"
         ]
       },
       {

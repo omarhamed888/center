@@ -18,6 +18,11 @@ import {
 import {
   PublicStorageService, type PublicStorageUpload, type ReadablePublicFile,
 } from '../../storage/public-storage.service';
+import { StudentGroupEntity } from '../../people/students/entities/student-group.entity';
+import {
+  RealtimeNotificationsService,
+  type PersistedStudentNotification,
+} from '../../integrations/realtime-notifications/realtime-notifications.service';
 import type {
   CreateExamEnrollmentDto,
   ExamEnrollmentGradeBandDto,
@@ -34,6 +39,7 @@ export class ExamEnrollmentsService {
     private readonly source: DataSource,
     private readonly operationalAudit: OperationalAuditService,
     private readonly publicStorage: PublicStorageService,
+    private readonly realtimeNotifications: RealtimeNotificationsService,
     @InjectRepository(ExamEnrollmentEntity)
     private readonly enrollments: Repository<ExamEnrollmentEntity>,
     @InjectRepository(ExamEnrollmentGradeEntity)
@@ -114,11 +120,12 @@ export class ExamEnrollmentsService {
 
   async create(body: CreateExamEnrollmentDto, context: OperationalAuditContext) {
     this.assertDistinctGrades(body.grades);
+    let notifications: PersistedStudentNotification[] = [];
     try {
       await this.assertGradeSettingsExist(body.grades);
       const resolved = await this.resolveEnrollmentFks(body.group_id, body.subject_id);
       const testDate = this.defaultTestDate(body.test_date);
-      return await this.source.transaction(async (manager) => {
+      const created = await this.source.transaction(async (manager) => {
         const exam = await manager.save(ExamEnrollmentEntity, {
           name: body.name.trim(),
           image: null,
@@ -140,6 +147,14 @@ export class ExamEnrollmentsService {
           newValues: this.auditValues(exam),
         });
         await this.replaceGrades(manager, String(exam.id), body.grades);
+        if (this.isCurrentOrFutureDate(testDate)) {
+          notifications = await this.appendEnrollmentNotifications(
+            manager,
+            body.group_id,
+            resolved.academicYearId,
+            `Exam "${exam.name}" is scheduled for ${testDate}.`,
+          );
+        }
         const loaded = await manager.findOne(ExamEnrollmentEntity, {
           where: { id: exam.id },
           relations: { grades: { gradeSettings: { translations: true } } },
@@ -147,6 +162,8 @@ export class ExamEnrollmentsService {
         if (!loaded) throw new ServiceUnavailableException('Exam enrollments service unavailable.');
         return this.map(loaded);
       });
+      await this.realtimeNotifications.broadcast(notifications);
+      return created;
     } catch (error) {
       if (
         error instanceof BadRequestException
@@ -161,13 +178,15 @@ export class ExamEnrollmentsService {
 
   async update(id: string, body: UpdateExamEnrollmentDto, context: OperationalAuditContext) {
     this.assertDistinctGrades(body.grades);
+    let notifications: PersistedStudentNotification[] = [];
     try {
       await this.assertGradeSettingsExist(body.grades);
       const resolved = await this.resolveEnrollmentFks(body.group_id, body.subject_id);
       const testDate = this.defaultTestDate(body.test_date);
-      return await this.source.transaction(async (manager) => {
+      const result = await this.source.transaction(async (manager) => {
         const existing = await manager.findOne(ExamEnrollmentEntity, { where: { id } });
         if (!existing) throw new NotFoundException('Not found.');
+        const previousDate = existing.testDate;
         const oldValues = this.auditValues(existing);
         existing.name = body.name.trim();
         existing.testDate = testDate;
@@ -191,6 +210,15 @@ export class ExamEnrollmentsService {
         // Mirror controller: delete then recreate exam_enrollment_grades
         await manager.delete(ExamEnrollmentGradeEntity, { examEnrollmentsId: id });
         await this.replaceGrades(manager, id, body.grades);
+        if (this.isCurrentOrFutureDate(testDate)) {
+          const verb = this.isCurrentOrFutureDate(previousDate) ? 'was updated for' : 'is scheduled for';
+          notifications = await this.appendEnrollmentNotifications(
+            manager,
+            body.group_id,
+            resolved.academicYearId,
+            `Exam "${updated.name}" ${verb} ${testDate}.`,
+          );
+        }
         const loaded = await manager.findOne(ExamEnrollmentEntity, {
           where: { id },
           relations: { grades: { gradeSettings: { translations: true } } },
@@ -198,6 +226,8 @@ export class ExamEnrollmentsService {
         if (!loaded) throw new NotFoundException('Not found.');
         return this.map(loaded);
       });
+      await this.realtimeNotifications.broadcast(notifications);
+      return result;
     } catch (error) {
       if (
         error instanceof NotFoundException
@@ -328,6 +358,31 @@ export class ExamEnrollmentsService {
       final_grade: Number(exam.finalGrade),
       grading_type: exam.gradingType,
     };
+  }
+
+  private isCurrentOrFutureDate(value: string | null | undefined, now = new Date()): boolean {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    return value >= this.defaultTestDate(null, now);
+  }
+
+  private async appendEnrollmentNotifications(
+    manager: DataSource['manager'],
+    groupId: string,
+    academicYearId: string | null,
+    message: string,
+  ): Promise<PersistedStudentNotification[]> {
+    if (!academicYearId) return [];
+    const memberships = await manager.find(StudentGroupEntity, {
+      where: { groupId, academicYearId },
+    });
+    const studentIds = [...new Set(
+      memberships.map((membership) => membership.studentId)
+        .filter((studentId): studentId is string => studentId !== null),
+    )];
+    return this.realtimeNotifications.append(
+      manager,
+      studentIds.map((studentId) => ({ studentId, message })),
+    );
   }
 
   private async resolveEnrollmentFks(groupId: string, subjectId: string) {
