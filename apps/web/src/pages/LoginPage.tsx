@@ -27,7 +27,13 @@ export function LoginPage() {
       const from = (location.state as { from?: string } | null)?.from ?? '/';
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذر تسجيل الدخول.');
+      if (err instanceof ApiError) {
+        setError(`${err.message} (${err.status})`);
+      } else if (err instanceof Error) {
+        setError(`${err.message} — تحقق من تشغيل Nest على :3001 وCORS/الوكيل.`);
+      } else {
+        setError('تعذر تسجيل الدخول.');
+      }
     } finally {
       setSubmitting(false);
     }

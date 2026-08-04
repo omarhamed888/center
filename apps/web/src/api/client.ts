@@ -2,9 +2,10 @@ import type { ApiErrorBody } from './types';
 
 const TOKEN_KEY = 'courses_web_token';
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ??
-  'http://127.0.0.1:3001/api/v1';
+const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/$/, '');
+
+/** Same-origin `/api/v1` in dev (Vite proxy); absolute URL when explicitly configured. */
+export const API_BASE_URL = configuredBase || '/api/v1';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -35,9 +36,12 @@ type RequestOptions = {
 };
 
 function buildUrl(path: string, query?: RequestOptions['query']): string {
-  const url = new URL(
-    path.startsWith('http') ? path : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`,
-  );
+  const target = path.startsWith('http')
+    ? path
+    : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+  const url = target.startsWith('http')
+    ? new URL(target)
+    : new URL(target, typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:5173');
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined || value === null || value === '') continue;
