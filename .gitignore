@@ -7,6 +7,8 @@
 /apps/api/dist
 /apps/api/storage/
 /apps/api/tmp/
+/apps/web/node_modules
+/apps/web/dist
 /tmp/
 /storage/*.key
 /storage/pail
