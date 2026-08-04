@@ -17,6 +17,16 @@ class DBGroupSessionRepository implements GroupSessionInterface
     public function getGroupsWithStudents()
     {
         return Group::withTranslation()
+            ->when(auth()->getDefaultDriver() === 'teacher', function ($query) {
+                $query->whereHas('groupTeacherSubjects', function ($assignmentQuery) {
+                    $assignmentQuery->where('teacher_id', auth('teacher')->id());
+                });
+            })
+            ->when(auth()->getDefaultDriver() === 'student', function ($query) {
+                $query->whereHas('student_group', function ($enrollmentQuery) {
+                    $enrollmentQuery->where('student_id', auth('student')->id());
+                });
+            })
             ->whereHas('student_group', function ($query) {
                 $query->whereColumn('student_groups.academic_year_id', 'groups.academic_year_id');
             })
@@ -56,14 +66,25 @@ class DBGroupSessionRepository implements GroupSessionInterface
     public function create(array $request)
     {
         $group = Group::where('id', $request['group_id'])
+            ->when(auth()->getDefaultDriver() === 'teacher', function ($query) use ($request) {
+                $query->whereHas('groupTeacherSubjects', function ($assignmentQuery) use ($request) {
+                    $assignmentQuery
+                        ->where('teacher_id', auth('teacher')->id())
+                        ->where('subject_id', $request['subject_id']);
+                });
+            })
             ->with('student_group')->first();
+        abort_if(! $group, 404);
         $subject = Subject::find($request['subject_id']);
 
         $groupTeacherSubject = \DB::table('group_teacher_subjects')
             ->where('group_id', $request['group_id'])
             ->where('subject_id', $request['subject_id'])
             ->where('academic_year_id', getCurrentAcademicYear())
-            ->first();
+            ->when(auth()->getDefaultDriver() === 'teacher', function ($query) {
+                $query->where('teacher_id', auth('teacher')->id());
+            })
+            ->firstOrFail();
 
         $now = Carbon::now();
         $currentTime = $now->format('H:i:s');
@@ -118,7 +139,7 @@ class DBGroupSessionRepository implements GroupSessionInterface
                     $query->withTranslation();
                 },
             ])
-            ->first();
+            ->firstOrFail();
     }
 
     public function update(int $id, array $request)
@@ -142,12 +163,14 @@ class DBGroupSessionRepository implements GroupSessionInterface
 
     public function updateStudentAttendance(int $id, array $request)
     {
+        $session = $this->findById($id);
+
         if (isset($request['student_id'])) {
-            StudentAttendance::where('group_session_id', $id)
+            StudentAttendance::where('group_session_id', $session->id)
                 ->whereIn('student_id', $request['student_id'])
                 ->update(['active' => 1]);
 
-            StudentAttendance::where('group_session_id', $id)
+            StudentAttendance::where('group_session_id', $session->id)
                 ->whereNotIn('student_id', $request['student_id'])
                 ->update(['active' => 0]);
         }

@@ -158,13 +158,14 @@ class DBStudentTransactionRepository implements StudentTransactionInterface
         return [$request['group_id'], $request['student_id']];
     }
 
-    public function getStudentTransactions($groupId)
+    public function getStudentTransactions(int $groupId, int $studentId)
     {
         return StudentTransactionDetail::select('student_transactions.*', 'student_transaction_details.*')
             ->join('student_transactions', function ($join) use ($groupId) {
                 $join->on('student_transaction_details.student_transaction_id', '=', 'student_transactions.id')
                     ->where('student_transactions.group_id', $groupId);
             })
+            ->where('student_transaction_details.student_id', $studentId)
             ->get();
     }
 }

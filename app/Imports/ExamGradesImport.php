@@ -59,7 +59,7 @@ class ExamGradesImport implements ToCollection, WithHeadingRow, WithValidation
             '*.student_code' => 'required|exists:students,code',
             '*.grade' => 'nullable|numeric|min:0',
             '*.test_id' => 'required|exists:exam_enrollments,id',
-            '*.test_id' => 'nullable|boolean',
+            '*.attend' => 'required|boolean',
         ];
     }
 

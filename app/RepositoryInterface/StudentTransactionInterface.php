@@ -19,4 +19,6 @@ interface StudentTransactionInterface
     public function getGroupStudents(int $groupId, $studentId = null);
 
     public function getAllStudentPyments(int $groupId, int $studentId, int $academicYearId);
+
+    public function getStudentTransactions(int $groupId, int $studentId);
 }

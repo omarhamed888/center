@@ -77,7 +77,7 @@ Route::prefix('settings')->group(function () {
 
 	// Academic Years Settings
     Route::resource('academic-years', AcademicYearController::class)->except(['create', 'edit', 'show']);
-	Route::post('academic-years/changeActive', [AcademicYearController::class, 'changeActive'])->name('payment-status-active');
+	Route::post('academic-years/changeActive', [AcademicYearController::class, 'changeActive'])->name('academic-years-active');
 
 	// Grades Settings
     Route::resource('grades', GradesController::class);
@@ -95,7 +95,7 @@ Route::prefix('student-affairs')->group(function () {
 	Route::resource('groups', GroupController::class);
 
 	// Group Schedules
-	Route::resource('group-schedules', GroupScheduleController::class);
+	Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);
 	Route::get('group-schedules/{group_id}/{subject_id}/edit', [GroupScheduleController::class, 'edit'])->name('group-schedules.edit');
 	Route::put('group-schedules/{group_id}/{subject_id}/update', [GroupScheduleController::class, 'update'])->name('group-schedules.update');
 	Route::delete('group-schedules/{group_id}/{subject_id}', [GroupScheduleController::class, 'destroy'])->name('group-schedules.destroy');

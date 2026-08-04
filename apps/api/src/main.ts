@@ -13,7 +13,7 @@ export async function createApplication(): Promise<INestApplication> {
   const logger = app.get(StructuredLogger); const config = app.get(ConfigService);
   app.useLogger(logger); app.use(helmet());
   app.enableCors({ origin: parseCorsOrigins(config.getOrThrow<string>('NEST_CORS_ORIGINS')), credentials: true });
-  app.setGlobalPrefix('api/v1', { exclude: [{ path: 'health/(.*)', method: RequestMethod.ALL }, { path: 'health', method: RequestMethod.ALL }] });
+  app.setGlobalPrefix('api/v1', { exclude: [{ path: 'health/{*path}', method: RequestMethod.ALL }, { path: 'health', method: RequestMethod.ALL }] });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, transformOptions: { enableImplicitConversion: false } }));
   app.useGlobalFilters(new HttpExceptionFilter(logger));
   return app;

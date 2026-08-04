@@ -3,7 +3,7 @@
   "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": "..",
   "testEnvironment": "node",
-  "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+  "transform": { "^.+\\.ts$": "ts-jest" },
   "testMatch": [
     "<rootDir>/test/auth.disposable.e2e-spec.ts",
     "<rootDir>/test/authorization.disposable.e2e-spec.ts"

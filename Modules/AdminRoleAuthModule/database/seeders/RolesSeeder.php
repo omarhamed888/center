@@ -4,6 +4,7 @@ namespace Modules\AdminRoleAuthModule\Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class RolesSeeder extends Seeder
 {
@@ -38,10 +39,34 @@ class RolesSeeder extends Seeder
             ['name' => 'Student','guard_name' => 'student']
         );
 
-        $super_admin_permissions =  DB::table('permissions')->where('guard_name', 'admin')->get();
-        $employee_admin_permissions =  [1, 6, 7, 8, 9];
-        $teacher_permissions =  [314, 245, 248, 251, 317, 320, 329];
-        $student_permissions =  [312, 318, 321, 330];
+        DB::table('role_has_permissions')->whereIn('role_id', [1, 2, 3, 4])->delete();
+
+        $super_admin_permissions = DB::table('permissions')->where('guard_name', 'admin')->get();
+        $employee_admin_permissions = [
+            'View Dashboard',
+            'View Admin Roles',
+            'Create Admin Roles',
+            'Edit Admin Roles',
+            'Delete Admin Roles',
+        ];
+        $teacher_permissions = [
+            'View Dashboard',
+            'View Group Sessions',
+            'Create Group Sessions',
+            'Edit Group Sessions',
+            'Edit Students Attendance',
+            'View Exam Enrollment',
+            'View Exam Grades',
+            'Create Exam Grades',
+            'Edit Exam Grades',
+            'View Student Attendance Report',
+            'View Student Daily Follow Up Report',
+            'View Students Grades Report',
+            'View Schedules Report',
+        ];
+        $student_permissions = [
+            'View Dashboard',
+        ];
 
         foreach ($super_admin_permissions as $key => $permission) {
             DB::table('role_has_permissions')->updateOrInsert(
@@ -52,31 +77,36 @@ class RolesSeeder extends Seeder
             );
         }
         
-        foreach ($employee_admin_permissions as $key => $permission) {
-            DB::table('role_has_permissions')->updateOrInsert(
-                [
-                    'role_id' => 2,
-                    'permission_id' => $permission
-                ]
-            );
+        $this->assignPermissionsByName(2, 'admin', $employee_admin_permissions);
+        $this->assignPermissionsByName(3, 'teacher', $teacher_permissions);
+        $this->assignPermissionsByName(4, 'student', $student_permissions);
+    }
+
+    private function assignPermissionsByName(int $roleId, string $guardName, array $permissionNames): void
+    {
+        $permissions = DB::table('permissions')
+            ->where('guard_name', $guardName)
+            ->whereIn('name', $permissionNames)
+            ->get(['id', 'name']);
+
+        $missingPermissions = array_values(array_diff(
+            $permissionNames,
+            $permissions->pluck('name')->all()
+        ));
+
+        if ($missingPermissions !== []) {
+            throw new RuntimeException(sprintf(
+                'Cannot seed %s role; missing permissions: %s',
+                $guardName,
+                implode(', ', $missingPermissions)
+            ));
         }
 
-        foreach ($teacher_permissions as $key => $permission) {
-            DB::table('role_has_permissions')->updateOrInsert(
-                [
-                    'role_id' => 3,
-                    'permission_id' => $permission
-                ]
-            );
-        }
-
-        foreach ($student_permissions as $key => $permission) {
-            DB::table('role_has_permissions')->updateOrInsert(
-                [
-                    'role_id' => 4,
-                    'permission_id' => $permission
-                ]
-            );
+        foreach ($permissions as $permission) {
+            DB::table('role_has_permissions')->updateOrInsert([
+                'role_id' => $roleId,
+                'permission_id' => $permission->id,
+            ]);
         }
     }
 }

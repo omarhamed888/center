@@ -1,16 +1,16 @@
 {
   "version": 5,
-  "generatedAt": "2026-08-03T12:53:54.442Z",
+  "generatedAt": "2026-08-03T15:57:05.590Z",
   "source": {
     "framework": "Laravel 11 / Livewire 3",
-    "runtimeVerification": "verified by target-only artisan route:list --json with SQLite in-memory process overrides"
+    "runtimeVerification": "verified by target-only artisan route:list --json against the local release-candidate runtime"
   },
   "parity": {
     "migrated": 4,
-    "runtimeHttpTotal": 828,
+    "runtimeHttpTotal": 829,
     "staticCandidateTotal": 1215,
-    "verifiedTotal": 828,
-    "note": "Four Laravel authentication lifecycle routes are bridge-verified against Nest (migrated=4). Phase 6–7 added Nest business HTTP APIs under /api/v1 (flag-gated; listed in nestApiSurfaces). Those Nest surfaces are parallel replacements for Laravel admin/Livewire capabilities and are NOT counted as Laravel route migrations unless a specific Laravel URI was bridge-cut over. Livewire/non-HTTP remain contract-pending.",
+    "verifiedTotal": 829,
+    "note": "Four Laravel authentication lifecycle routes are bridge-verified against Nest (migrated=4). Phase 6–7 added Nest business HTTP APIs under /api/v1 (flag-gated; listed in nestApiSurfaces). Those Nest surfaces are parallel replacements for Laravel admin/Livewire capabilities and are NOT counted as Laravel route migrations unless a specific Laravel URI was bridge-cut over. Livewire/non-HTTP remain contract-pending. Laravel 11.55 registers the framework broadcasting/auth route when channels routing is enabled, bringing the verified runtime total to 829.",
     "nestSurfaceCount": 40
   },
   "runtimeRoutes": [
@@ -40,7 +40,7 @@
       "domain": null,
       "method": "POST",
       "uri": "admin/confirm-password",
-      "name": "admin.",
+      "name": "admin.password.confirm.store",
       "action": "Modules\\AdminRoleAuthModule\\Http\\Controllers\\Auth\\ConfirmablePasswordController@store",
       "middleware": [
         "web",
@@ -535,7 +535,7 @@
       "domain": null,
       "method": "POST",
       "uri": "admin/login",
-      "name": "admin.",
+      "name": "admin.login.store",
       "action": "Modules\\AdminRoleAuthModule\\Http\\Controllers\\Auth\\AuthenticatedSessionController@store",
       "middleware": [
         "web",
@@ -917,7 +917,7 @@
       "domain": null,
       "method": "POST",
       "uri": "admin/settings/academic-years/changeActive",
-      "name": "admin.payment-status-active",
+      "name": "admin.academic-years-active",
       "action": "App\\Http\\Controllers\\Admin\\Settings\\AcademicYearController@changeActive",
       "middleware": [
         "web",
@@ -2765,7 +2765,7 @@
       "domain": null,
       "method": "PUT|PATCH",
       "uri": "admin/student-affairs/group-schedules/{group_schedule}",
-      "name": "admin.group-schedules.update",
+      "name": "admin.group-schedules.resource-update",
       "action": "App\\Http\\Controllers\\Admin\\StudentAffairs\\GroupScheduleController@update",
       "middleware": [
         "web",
@@ -2779,7 +2779,7 @@
       "domain": null,
       "method": "DELETE",
       "uri": "admin/student-affairs/group-schedules/{group_schedule}",
-      "name": "admin.group-schedules.destroy",
+      "name": "admin.group-schedules.resource-destroy",
       "action": "App\\Http\\Controllers\\Admin\\StudentAffairs\\GroupScheduleController@destroy",
       "middleware": [
         "web",
@@ -2793,7 +2793,7 @@
       "domain": null,
       "method": "GET|HEAD",
       "uri": "admin/student-affairs/group-schedules/{group_schedule}/edit",
-      "name": "admin.group-schedules.edit",
+      "name": "admin.group-schedules.resource-edit",
       "action": "App\\Http\\Controllers\\Admin\\StudentAffairs\\GroupScheduleController@edit",
       "middleware": [
         "web",
@@ -3791,6 +3791,16 @@
     },
     {
       "domain": null,
+      "method": "GET|POST|HEAD",
+      "uri": "broadcasting/auth",
+      "name": null,
+      "action": "Illuminate\\Broadcasting\\BroadcastController@authenticate",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "domain": null,
       "method": "GET|HEAD",
       "uri": "file-manager/ckeditor",
       "name": "fm.ckeditor",
@@ -4072,7 +4082,7 @@
       "domain": null,
       "method": "POST",
       "uri": "livewire/update",
-      "name": "livewire.update",
+      "name": "default.livewire.update",
       "action": "Livewire\\Mechanisms\\HandleRequests\\HandleRequests@handleUpdate",
       "middleware": [
         "web"
@@ -4112,7 +4122,7 @@
       "domain": null,
       "method": "POST",
       "uri": "student/confirm-password",
-      "name": "student.",
+      "name": "student.password.confirm.store",
       "action": "Modules\\AdminRoleAuthModule\\Http\\Controllers\\Auth\\ConfirmablePasswordController@store",
       "middleware": [
         "web",
@@ -4880,7 +4890,7 @@
       "domain": null,
       "method": "POST",
       "uri": "student/settings/academic-years/changeActive",
-      "name": "student.payment-status-active",
+      "name": "student.academic-years-active",
       "action": "App\\Http\\Controllers\\Admin\\Settings\\AcademicYearController@changeActive",
       "middleware": [
         "web",
@@ -6728,7 +6738,7 @@
       "domain": null,
       "method": "PUT|PATCH",
       "uri": "student/student-affairs/group-schedules/{group_schedule}",
-      "name": "student.group-schedules.update",
+      "name": "student.group-schedules.resource-update",
       "action": "App\\Http\\Controllers\\Admin\\StudentAffairs\\GroupScheduleController@update",
       "middleware": [
         "web",
@@ -6742,7 +6752,7 @@
       "domain": null,
       "method": "DELETE",
       "uri": "student/student-affairs/group-schedules/{group_schedule}",
-      "name": "student.group-schedules.destroy",
+      "name": "student.group-schedules.resource-destroy",
       "action": "App\\Http\\Controllers\\Admin\\StudentAffairs\\GroupScheduleController@destroy",
       "middleware": [
         "web",
@@ -6756,7 +6766,7 @@
       "domain": null,
       "method": "GET|HEAD",
       "uri": "student/student-affairs/group-schedules/{group_schedule}/edit",
-      "name": "student.group-schedules.edit",
+      "name": "student.group-schedules.resource-edit",
       "action": "App\\Http\\Controllers\\Admin\\StudentAffairs\\GroupScheduleController@edit",
       "middleware": [
         "web",
@@ -7712,7 +7722,7 @@
       "domain": null,
       "method": "POST",
       "uri": "teacher/confirm-password",
-      "name": "teacher.",
+      "name": "teacher.password.confirm.store",
       "action": "Modules\\AdminRoleAuthModule\\Http\\Controllers\\Auth\\ConfirmablePasswordController@store",
       "middleware": [
         "web",
@@ -8480,7 +8490,7 @@
       "domain": null,
       "method": "POST",
       "uri": "teacher/settings/academic-years/changeActive",
-      "name": "teacher.payment-status-active",
+      "name": "teacher.academic-years-active",
       "action": "App\\Http\\Controllers\\Admin\\Settings\\AcademicYearController@changeActive",
       "middleware": [
         "web",
@@ -10328,7 +10338,7 @@
       "domain": null,
       "method": "PUT|PATCH",
       "uri": "teacher/student-affairs/group-schedules/{group_schedule}",
-      "name": "teacher.group-schedules.update",
+      "name": "teacher.group-schedules.resource-update",
       "action": "App\\Http\\Controllers\\Admin\\StudentAffairs\\GroupScheduleController@update",
       "middleware": [
         "web",
@@ -10342,7 +10352,7 @@
       "domain": null,
       "method": "DELETE",
       "uri": "teacher/student-affairs/group-schedules/{group_schedule}",
-      "name": "teacher.group-schedules.destroy",
+      "name": "teacher.group-schedules.resource-destroy",
       "action": "App\\Http\\Controllers\\Admin\\StudentAffairs\\GroupScheduleController@destroy",
       "middleware": [
         "web",
@@ -10356,7 +10366,7 @@
       "domain": null,
       "method": "GET|HEAD",
       "uri": "teacher/student-affairs/group-schedules/{group_schedule}/edit",
-      "name": "teacher.group-schedules.edit",
+      "name": "teacher.group-schedules.resource-edit",
       "action": "App\\Http\\Controllers\\Admin\\StudentAffairs\\GroupScheduleController@edit",
       "middleware": [
         "web",
@@ -15546,7 +15556,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 80,
-        "snippet": "Route::post('academic-years/changeActive', [AcademicYearController::class, 'changeActive'])->name('payment-status-active');"
+        "snippet": "Route::post('academic-years/changeActive', [AcademicYearController::class, 'changeActive'])->name('academic-years-active');"
       }
     },
     {
@@ -15567,7 +15577,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 80,
-        "snippet": "Route::post('academic-years/changeActive', [AcademicYearController::class, 'changeActive'])->name('payment-status-active');"
+        "snippet": "Route::post('academic-years/changeActive', [AcademicYearController::class, 'changeActive'])->name('academic-years-active');"
       }
     },
     {
@@ -15588,7 +15598,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 80,
-        "snippet": "Route::post('academic-years/changeActive', [AcademicYearController::class, 'changeActive'])->name('payment-status-active');"
+        "snippet": "Route::post('academic-years/changeActive', [AcademicYearController::class, 'changeActive'])->name('academic-years-active');"
       }
     },
     {
@@ -17562,7 +17572,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17583,7 +17593,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17604,7 +17614,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17625,7 +17635,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17646,7 +17656,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17667,7 +17677,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17688,7 +17698,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17709,7 +17719,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17730,7 +17740,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17751,7 +17761,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17772,7 +17782,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17793,7 +17803,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17814,7 +17824,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17835,7 +17845,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17856,7 +17866,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17877,7 +17887,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17898,7 +17908,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17919,7 +17929,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17940,7 +17950,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17961,7 +17971,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -17982,7 +17992,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -18003,7 +18013,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -18024,7 +18034,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -18045,7 +18055,7 @@
       "evidence": {
         "file": "routes/public_routes.php",
         "line": 98,
-        "snippet": "Route::resource('group-schedules', GroupScheduleController::class);"
+        "snippet": "Route::resource('group-schedules', GroupScheduleController::class)->names(['edit' => 'group-schedules.resource-edit', 'update' => 'group-schedules.resource-update', 'destroy' => 'group-schedules.resource-destroy']);"
       }
     },
     {
@@ -29616,7 +29626,7 @@
       "evidence": {
         "file": "Modules/AdminRoleAuthModule/routes/admin_auth.php",
         "line": 12,
-        "snippet": "Route::post('login', [AuthenticatedSessionController::class, 'store']);"
+        "snippet": "Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login.store');"
       }
     },
     {
@@ -29784,7 +29794,7 @@
       "evidence": {
         "file": "Modules/AdminRoleAuthModule/routes/admin_auth.php",
         "line": 27,
-        "snippet": "Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);"
+        "snippet": "Route::post('confirm-password', [ConfirmablePasswordController::class, 'store'])->name('password.confirm.store');"
       }
     },
     {

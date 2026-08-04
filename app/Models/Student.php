@@ -62,7 +62,7 @@ class Student extends Authenticatable implements CanResetPassword
                 $slug = Str::slug($student->name);
             }
 
-            $slug = self::generateUniqueUsername($slug);
+            $slug = self::generateUniqueUsername($slug, $student->getKey());
             $student->user_name = $slug;
         });
     }
@@ -79,15 +79,18 @@ class Student extends Authenticatable implements CanResetPassword
             //->preventOverwrite()
     }
 
-    private static function generateUniqueUsername(string $slug): string
+    private static function generateUniqueUsername(string $slug, ?int $ignoreStudentId = null): string
     {
         $originalSlug = $slug;
         $counter = 1;
 
         while (
-            self::where('user_name', $slug)->exists() ||
-            Admin::where('user_name', $slug)->exists() ||
-            Teacher::where('user_name', $slug)->exists()
+            self::withoutGlobalScopes()
+                ->where('user_name', $slug)
+                ->when($ignoreStudentId !== null, fn ($query) => $query->where('id', '!=', $ignoreStudentId))
+                ->exists() ||
+            Admin::withoutGlobalScopes()->where('user_name', $slug)->exists() ||
+            Teacher::withoutGlobalScopes()->where('user_name', $slug)->exists()
         ) {
             $slug = $originalSlug . '_' . $counter;
             $counter++;

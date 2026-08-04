@@ -8,7 +8,7 @@ module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: '.',
   testEnvironment: 'node',
-  transform: { '^.+\\.(t|j)s$': 'ts-jest' },
+  transform: { '^.+\\.ts$': 'ts-jest' },
   testMatch: [
     '<rootDir>/src/auth/**/*.spec.ts',
     '<rootDir>/src/authorization/**/*.spec.ts',

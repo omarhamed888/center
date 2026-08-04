@@ -74,7 +74,12 @@ class Group extends Model implements TranslatableContract
 
     public function getRemainAttribute()
     {
-        return $this->student_number - $this->student_group()->where('student_groups.academic_year_id', $this->academic_year_id)->count();
+        $activeEnrollments = $this->student_group()
+            ->where('student_groups.academic_year_id', $this->academic_year_id)
+            ->whereHas('student')
+            ->count();
+
+        return $this->student_number - $activeEnrollments;
     }
 
     public function students()

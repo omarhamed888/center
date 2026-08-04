@@ -9,7 +9,7 @@ use Modules\AdminRoleAuthModule\Http\Controllers\Auth\PasswordController;
 Route::namespace('Auth')->middleware('LocaleMiddleware')->group(function () {
     Route::middleware(['guest:admin'])->group(function () {
         Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
-        Route::post('login', [AuthenticatedSessionController::class, 'store']);
+        Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
 
         Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
         Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
@@ -24,7 +24,7 @@ Route::namespace('Auth')->middleware('LocaleMiddleware')->group(function () {
 
     Route::middleware('auth:admin')->group(function () {
         Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])->name('password.confirm');
-        Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+        Route::post('confirm-password', [ConfirmablePasswordController::class, 'store'])->name('password.confirm.store');
     });
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');

@@ -11,7 +11,7 @@ Route::group(['middleware' => ['auth:student', 'identity.password.confirm:studen
 
 Route::middleware('auth:student')->group(function () {
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])->name('password.confirm');
-    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store'])->name('password.confirm.store');
 });
 
 Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');

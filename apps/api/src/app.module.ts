@@ -123,5 +123,5 @@ const fileManagerEnabled = integrationsEnabled && process.env.NEST_RUNTIME_FILE_
   providers: [StructuredLogger],
 })
 export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer): void { consumer.apply(RequestIdMiddleware).forRoutes('*'); }
+  configure(consumer: MiddlewareConsumer): void { consumer.apply(RequestIdMiddleware).forRoutes('{*path}'); }
 }
