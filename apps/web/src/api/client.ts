@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from './types';
+import { parseContentDispositionFilename } from '../utils/download';
 
 const TOKEN_KEY = 'courses_web_token';
 
@@ -68,6 +69,75 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     method: options.method ?? (options.body !== undefined ? 'POST' : 'GET'),
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+
+  if (response.status === 204) return undefined as T;
+
+  const text = await response.text();
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = null;
+    }
+  }
+
+  if (!response.ok) {
+    const body = (parsed ?? null) as ApiErrorBody | null;
+    throw new ApiError(
+      response.status,
+      formatMessage(body, `Request failed (${response.status})`),
+      body,
+    );
+  }
+
+  return parsed as T;
+}
+
+/** Download binary responses (PDF exports). */
+export async function apiFetchBlob(
+  path: string,
+  options: Omit<RequestOptions, 'body'> = {},
+): Promise<{ blob: Blob; filename: string | null }> {
+  const token = options.token === undefined ? getStoredToken() : options.token;
+  const headers: Record<string, string> = { Accept: '*/*' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(buildUrl(path, options.query), {
+    method: options.method ?? 'GET',
+    headers,
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    let body: ApiErrorBody | null = null;
+    try {
+      body = text ? (JSON.parse(text) as ApiErrorBody) : null;
+    } catch {
+      body = null;
+    }
+    throw new ApiError(response.status, formatMessage(body, `Request failed (${response.status})`), body);
+  }
+
+  const disposition = response.headers.get('content-disposition');
+  return { blob: await response.blob(), filename: parseContentDispositionFilename(disposition) };
+}
+
+/** Multipart upload (Excel / images) — do not set Content-Type (browser sets boundary). */
+export async function apiUploadFormData<T>(
+  path: string,
+  formData: FormData,
+  options: Omit<RequestOptions, 'body'> & { method?: 'POST' | 'PUT' } = {},
+): Promise<T> {
+  const token = options.token === undefined ? getStoredToken() : options.token;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(buildUrl(path, options.query), {
+    method: options.method ?? 'POST',
+    headers,
+    body: formData,
   });
 
   if (response.status === 204) return undefined as T;

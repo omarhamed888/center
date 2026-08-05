@@ -5,6 +5,7 @@ import { ExamGradeEntity } from '../../exams/exam-grades/entities/exam-grade.ent
 import { DailyFollowUpEntity } from '../../groups/group-sessions/entities/daily-follow-up.entity';
 import { GroupSessionEntity } from '../../groups/group-sessions/entities/group-session.entity';
 import { StudentAttendanceEntity } from '../../groups/group-sessions/entities/student-attendance.entity';
+import { MonthlyStudentReportController } from '../monthly-student/monthly-student.controller';
 import { FullReportController } from './full-report.controller';
 import { FullReportService } from './full-report.service';
 
@@ -24,8 +25,9 @@ export class FullReportModule {
             ]),
           ]
         : [],
-      controllers: enabled ? [FullReportController] : [],
+      controllers: enabled ? [FullReportController, MonthlyStudentReportController] : [],
       providers: enabled ? [FullReportService] : [],
+      exports: enabled ? [FullReportService] : [],
     };
   }
 }

@@ -2,9 +2,16 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import type { PrincipalType } from '../api/types';
+
+function homeForPrincipal(type: PrincipalType, fallback: string): string {
+  if (type === 'teacher') return '/portal/teacher';
+  if (type === 'student') return '/portal/student';
+  return fallback || '/';
+}
 
 export function LoginPage() {
-  const { token, loading, login } = useAuth();
+  const { token, principal, loading, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [identifier, setIdentifier] = useState('superadmin');
@@ -13,9 +20,9 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!loading && token) {
+  if (!loading && token && principal) {
     const from = (location.state as { from?: string } | null)?.from ?? '/';
-    return <Navigate to={from} replace />;
+    return <Navigate to={homeForPrincipal(principal.type, from)} replace />;
   }
 
   async function onSubmit(event: FormEvent) {
@@ -23,9 +30,9 @@ export function LoginPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await login(identifier.trim(), password, remember);
+      const loggedIn = await login(identifier.trim(), password, remember);
       const from = (location.state as { from?: string } | null)?.from ?? '/';
-      navigate(from, { replace: true });
+      navigate(homeForPrincipal(loggedIn.type, from), { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setError(`${err.message} (${err.status})`);
@@ -75,6 +82,10 @@ export function LoginPage() {
         <button className="btn primary" type="submit" disabled={submitting}>
           {submitting ? 'جاري الدخول…' : 'دخول'}
         </button>
+        <p className="hint muted">
+          نسيت كلمة المرور؟ البريد العام غير مفعّل (SMTP Crypt). يمكن للمشرف تعيين كلمة مرور الطالب من
+          المستخدمون → الطلاب → «كلمة المرور».
+        </p>
         <p className="hint">محلي: superadmin / nest-php-laravel-fixture</p>
       </form>
     </div>

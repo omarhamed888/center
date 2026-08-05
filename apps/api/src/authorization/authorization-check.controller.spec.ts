@@ -48,4 +48,59 @@ describe('AuthorizationCheckController', () => {
     await expect(controller.check(dto, request, responseDouble().response))
       .rejects.toBeInstanceOf(ServiceUnavailableException);
   });
+
+  it('batch check-cells returns per-cell allowed booleans and dedupes', async () => {
+    const resolve = jest
+      .fn()
+      .mockResolvedValueOnce({ allowed: true, reason: 'allowed_by_role' })
+      .mockResolvedValueOnce({ allowed: false, reason: 'no_allow' });
+    const controller = new AuthorizationCheckController({ resolve } as unknown as AuthorizationKernelService);
+
+    await expect(
+      controller.checkCells(
+        {
+          cells: [
+            { resourceKey: 'people.students', actionKey: 'view' },
+            { resourceKey: 'people.students', actionKey: 'view' },
+            { resourceKey: 'financials.expenses', actionKey: 'view' },
+          ],
+        },
+        request,
+      ),
+    ).resolves.toEqual({
+      results: [
+        { resourceKey: 'people.students', actionKey: 'view', allowed: true },
+        { resourceKey: 'financials.expenses', actionKey: 'view', allowed: false },
+      ],
+    });
+    expect(resolve).toHaveBeenCalledTimes(2);
+  });
+
+  it('batch check-cells maps invalid_input to allowed:false (deny)', async () => {
+    const controller = new AuthorizationCheckController({
+      resolve: jest.fn().mockResolvedValue({ allowed: false, reason: 'invalid_input' }),
+    } as unknown as AuthorizationKernelService);
+
+    await expect(
+      controller.checkCells(
+        { cells: [{ resourceKey: 'people.teachers', actionKey: 'view' }] },
+        request,
+      ),
+    ).resolves.toEqual({
+      results: [{ resourceKey: 'people.teachers', actionKey: 'view', allowed: false }],
+    });
+  });
+
+  it('batch check-cells fails closed on storage faults', async () => {
+    const controller = new AuthorizationCheckController({
+      resolve: jest.fn().mockRejectedValue(new Error('storage failure')),
+    } as unknown as AuthorizationKernelService);
+
+    await expect(
+      controller.checkCells(
+        { cells: [{ resourceKey: 'people.admins', actionKey: 'view' }] },
+        request,
+      ),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
 });

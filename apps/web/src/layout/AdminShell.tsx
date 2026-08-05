@@ -1,33 +1,15 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-
-const nav = [
-  {
-    title: 'التفويض',
-    items: [
-      { to: '/authorization/job-titles', label: 'المسميات الوظيفية' },
-      { to: '/authorization/roles', label: 'الأدوار' },
-      { to: '/authorization/principals', label: 'المسؤولون' },
-      { to: '/authorization/audit', label: 'سجل التدقيق' },
-    ],
-  },
-  {
-    title: 'الأشخاص',
-    items: [
-      { to: '/people/admins', label: 'المشرفون' },
-      { to: '/people/teachers', label: 'المعلمون' },
-      { to: '/people/students', label: 'الطلاب' },
-    ],
-  },
-  {
-    title: 'الإعدادات',
-    items: [{ to: '/settings/departments', label: 'الأقسام' }],
-  },
-];
+import { MODULE_VIEW_CELLS, navGroups } from '../modules/catalog';
+import { useMemo, useState } from 'react';
 
 export function AdminShell() {
-  const { principal, logout } = useAuth();
+  const { principal, canView, allowedCells, logout } = useAuth();
   const navigate = useNavigate();
+  const nav = useMemo(() => navGroups(canView), [canView, allowedCells]);
+  const [open, setOpen] = useState<Record<string, boolean>>(() => ({}));
+
+  const showDashboard = canView(MODULE_VIEW_CELLS['/'] ?? 'authorization.system');
 
   async function onLogout() {
     await logout();
@@ -41,23 +23,40 @@ export function AdminShell() {
           <NavLink to="/" className="brand-link">
             مجموعات التفوق
           </NavLink>
-          <p className="brand-sub">لوحة الإدارة · Nest</p>
+          <p className="brand-sub">لوحة الإدارة · مطابقة النظام القديم</p>
         </div>
         <nav className="nav">
-          {nav.map((group) => (
-            <div key={group.title} className="nav-group">
-              <div className="nav-group-title">{group.title}</div>
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+          {showDashboard ? (
+            <NavLink to="/" end className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+              لوحة التحكم
+            </NavLink>
+          ) : null}
+          {nav.map((group) => {
+            const isOpen = open[group.title] ?? true;
+            return (
+              <div key={group.title} className="nav-group">
+                <button
+                  type="button"
+                  className="nav-group-title btn-reset"
+                  onClick={() => setOpen((o) => ({ ...o, [group.title]: !isOpen }))}
                 >
-                  {item.label}
-                </NavLink>
-              ))}
-            </div>
-          ))}
+                  {group.title}
+                  <span>{isOpen ? '▾' : '▸'}</span>
+                </button>
+                {isOpen
+                  ? group.items.map((item) => (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+                      >
+                        {item.label}
+                      </NavLink>
+                    ))
+                  : null}
+              </div>
+            );
+          })}
         </nav>
       </aside>
       <div className="shell-main">

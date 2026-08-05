@@ -9,7 +9,7 @@ type Column<T> = {
 type Props<T> = {
   columns: Column<T>[];
   rows: T[];
-  rowKey: (row: T) => string;
+  rowKey: (row: T, index: number) => string;
   empty?: string;
 };
 
@@ -29,8 +29,8 @@ export function DataTable<T>({ columns, rows, rowKey, empty = 'لا توجد ب�
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={rowKey(row)}>
+          {rows.map((row, index) => (
+            <tr key={rowKey(row, index)}>
               {columns.map((col) => (
                 <td key={col.key}>{col.render(row)}</td>
               ))}

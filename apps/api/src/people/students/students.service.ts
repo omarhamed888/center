@@ -18,9 +18,15 @@ import { TeacherEntity } from '../../identity/entities/teacher.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
 import { TypeEntity } from '../../settings/types/entities/type.entity';
 import type { CreateStudentDto, UpdateStudentDto } from './dto/student.dto';
+import type { SetStudentPasswordDto } from './dto/set-student-password.dto';
 import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { StudentGroupEntity } from './entities/student-group.entity';
 import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
+import {
+  parseStudentsXlsx,
+  type StudentImportParseError,
+  type StudentImportRow,
+} from './students-xlsx';
 
 const STUDENT_MODEL_TYPE = 'App\\Models\\Student';
 const DEFAULT_PASSWORD = '123456789';
@@ -222,6 +228,189 @@ export class StudentsService {
     }
   }
 
+  /**
+   * Admin-assisted password set while public forgot/reset mail is deferred
+   * (SMTP Crypt parity blocked). Auth cell: people.students update.
+   */
+  async setPassword(id: string, body: SetStudentPasswordDto) {
+    this.assertPasswordConfirmation(body.password, body.password_confirmation);
+    try {
+      const student = await this.students.createQueryBuilder('student')
+        .addSelect('student.password')
+        .where('student.id = :id', { id })
+        .getOne();
+      if (!student) throw new NotFoundException('Not found.');
+      student.password = await hashLaravelPassword(body.password);
+      student.updatedAt = new Date();
+      await this.students.save(student);
+      return { id: String(student.id), updated: true as const };
+    } catch (error) {
+      if (error instanceof NotFoundException || error instanceof BadRequestException) throw error;
+      throw new ServiceUnavailableException('Students service unavailable.');
+    }
+  }
+
+  /**
+   * Mirror PHP StudentImport (updateOrCreate by code, Spatie role_id, UniqueStudentSchedule).
+   * Returns { imported, errors } like exam-grades import.
+   *
+   * Nest vs PHP gaps (documented intentionally):
+   * - Allocates user_name on create (PHP import leaves user_name untouched/null).
+   * - Hashes DEFAULT_PASSWORD via bcrypt each import (PHP reuses a fixed $2y$ hash literal).
+   * - Does not write Laravel session import_errors flash.
+   */
+  async importFromExcel(buffer: Buffer) {
+    try {
+      const parsed = await parseStudentsXlsx(buffer);
+      const errors: StudentImportParseError[] = [...parsed.errors];
+      let imported = 0;
+
+      for (const row of parsed.rows) {
+        try {
+          await this.importOneRow(row, errors);
+          imported += 1;
+        } catch (error) {
+          if (
+            error instanceof ConflictException
+            || error instanceof BadRequestException
+            || error instanceof NotFoundException
+          ) {
+            errors.push({
+              row: row.row,
+              error: error instanceof Error ? error.message : 'Row import failed.',
+            });
+            continue;
+          }
+          throw error;
+        }
+      }
+
+      return { imported, errors };
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof ServiceUnavailableException) {
+        throw error;
+      }
+      throw new ServiceUnavailableException('Students service unavailable.');
+    }
+  }
+
+  private async importOneRow(row: StudentImportRow, errors: StudentImportParseError[]) {
+    await this.assertTypeExists(row.type_id);
+    await this.assertPaymentStatusExists(row.payment_status_id, true);
+    const role = await this.resolveStudentRoleById(row.role_id);
+    const groups = row.group_ids.length > 0 ? await this.resolveGroups(row.group_ids) : [];
+    const passwordHash = await hashLaravelPassword(DEFAULT_PASSWORD);
+
+    const existing = row.code
+      ? await this.students.createQueryBuilder('student')
+        .addSelect('student.password')
+        .where('student.code = :code', { code: row.code })
+        .getOne()
+      : null;
+
+    if (existing) {
+      await this.assertUniqueness(
+        {
+          phone: row.phone,
+          whatsapp: row.whatsapp,
+          national_id: row.national_id,
+          email: row.email,
+        },
+        String(existing.id),
+      );
+      existing.name = row.name;
+      existing.typeId = row.type_id;
+      existing.email = row.email;
+      existing.phone = row.phone;
+      existing.whatsapp = row.whatsapp;
+      existing.nationalId = row.national_id;
+      existing.address = row.address;
+      existing.notes = row.notes;
+      existing.image = row.image;
+      existing.paymentStatusId = row.payment_status_id;
+      existing.password = passwordHash;
+      existing.updatedAt = new Date();
+
+      await this.source.transaction(async (manager) => {
+        await manager.save(existing);
+        await manager.delete(ModelHasRoleEntity, {
+          modelId: String(existing.id),
+          modelType: STUDENT_MODEL_TYPE,
+        });
+        await manager.save(ModelHasRoleEntity, {
+          roleId: role.id,
+          modelId: String(existing.id),
+          modelType: STUDENT_MODEL_TYPE,
+        });
+        const groupResult = await this.assignGroupsReporting(manager, String(existing.id), groups);
+        for (const groupId of groupResult.conflicts) {
+          errors.push({
+            row: row.row,
+            error: `Conflicting Schedule for Group ID: ${groupId}`,
+          });
+        }
+      });
+      return;
+    }
+
+    await this.assertUniqueness({
+      phone: row.phone,
+      whatsapp: row.whatsapp,
+      national_id: row.national_id,
+      email: row.email,
+    });
+    const code = row.code ?? await this.allocateCode();
+    if (row.code) {
+      const codeTaken = await this.students.createQueryBuilder('student')
+        .withDeleted()
+        .where('student.code = :code', { code })
+        .getOne();
+      if (codeTaken) throw new ConflictException('code already exists.');
+    }
+    const userName = await this.allocateUserName(row.name);
+
+    await this.source.transaction(async (manager) => {
+      const saved = await manager.save(StudentEntity, {
+        name: row.name,
+        code,
+        userName,
+        typeId: row.type_id,
+        email: row.email,
+        phone: row.phone,
+        whatsapp: row.whatsapp,
+        nationalId: row.national_id,
+        address: row.address,
+        notes: row.notes,
+        password: passwordHash,
+        paymentStatusId: row.payment_status_id,
+        image: row.image,
+        active: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      await manager.save(ModelHasRoleEntity, {
+        roleId: role.id,
+        modelId: String(saved.id),
+        modelType: STUDENT_MODEL_TYPE,
+      });
+      const groupResult = await this.assignGroupsReporting(manager, String(saved.id), groups);
+      for (const groupId of groupResult.conflicts) {
+        errors.push({
+          row: row.row,
+          error: `Conflicting Schedule for Group ID: ${groupId}`,
+        });
+      }
+    });
+  }
+
+  private async resolveStudentRoleById(roleId: string): Promise<RoleEntity> {
+    const role = await this.roles.findOne({
+      where: { id: roleId, guardName: 'student' },
+    });
+    if (!role) throw new BadRequestException('role_id is invalid.');
+    return role;
+  }
+
   private assertPasswordConfirmation(password?: string | null, confirmation?: string | null) {
     if (password === null || password === undefined || password === '') return;
     if (password !== confirmation) {
@@ -319,10 +508,30 @@ export class StudentsService {
     studentId: string,
     groups: GroupEntity[],
   ): Promise<string[]> {
+    const result = await this.assignGroupsReporting(manager, studentId, groups);
+    return result.assigned;
+  }
+
+  /** Like assignGroups, but surfaces schedule-conflict group ids for Excel import errors. */
+  private async assignGroupsReporting(
+    manager: EntityManager,
+    studentId: string,
+    groups: GroupEntity[],
+  ): Promise<{ assigned: string[]; conflicts: string[] }> {
     const assigned: string[] = [];
+    const conflicts: string[] = [];
     for (const group of groups) {
-      const conflict = await this.hasScheduleConflict(manager, studentId, String(group.id));
-      if (conflict) continue;
+      const groupId = String(group.id);
+      const existingGroup = await manager.findOne(StudentGroupEntity, {
+        where: { studentId, groupId },
+      });
+      if (existingGroup) continue;
+
+      const conflict = await this.hasScheduleConflict(manager, studentId, groupId);
+      if (conflict) {
+        conflicts.push(groupId);
+        continue;
+      }
       const yearId = group.academicYearId == null ? null : String(group.academicYearId);
       if (yearId) {
         const existingYear = await manager.findOne(StudentGroupEntity, {
@@ -332,14 +541,14 @@ export class StudentsService {
       }
       await manager.save(StudentGroupEntity, {
         studentId,
-        groupId: String(group.id),
+        groupId,
         academicYearId: yearId,
         createdAt: new Date(),
         updatedAt: new Date(),
       });
-      assigned.push(String(group.id));
+      assigned.push(groupId);
     }
-    return assigned;
+    return { assigned, conflicts };
   }
 
   private async hasScheduleConflict(

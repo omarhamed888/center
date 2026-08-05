@@ -32,3 +32,50 @@ export function listPrincipals(query?: {
 export function listAuditEvents(query?: { limit?: number; afterId?: string }) {
   return apiFetch<CursorPage<AuditEvent>>('/authorization/audit-events', { query });
 }
+
+export type CatalogCell = {
+  id: string;
+  resourceId: string;
+  actionId: string;
+  permissionKey: string;
+  status: string;
+  rowVersion: string;
+};
+
+export type RoleDetail = Role & {
+  decisions: Array<{ resourceActionId: string; effect: 'allow' | 'deny'; rowVersion: string }>;
+};
+
+export function listCatalogCells(query?: { limit?: number; afterId?: string }) {
+  return apiFetch<CursorPage<CatalogCell>>('/authorization/catalog/cells', { query });
+}
+
+export function getRole(id: string) {
+  return apiFetch<RoleDetail>(`/authorization/roles/${id}`);
+}
+
+export function setRoleDecision(body: {
+  roleId: string;
+  resourceActionId: string;
+  effect: 'allow' | 'deny';
+  expectedGlobalVersion: string;
+  expectedRoleVersion: string;
+  reasonCode: string;
+}) {
+  return apiFetch<void>('/authorization/commands/set-role-decision', {
+    method: 'POST',
+    body,
+  });
+}
+
+export type CheckCellsResult = {
+  results: Array<{ resourceKey: string; actionKey: 'view'; allowed: boolean }>;
+};
+
+/** Batch view-cell resolve for the current session principal (nav gating). */
+export function checkCells(cells: Array<{ resourceKey: string; actionKey: 'view' }>) {
+  return apiFetch<CheckCellsResult>('/authorization/check-cells', {
+    method: 'POST',
+    body: { cells },
+  });
+}

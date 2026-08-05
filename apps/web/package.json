@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "smoke:phase6": "node ./scripts/phase6-smoke.mjs",
+    "smoke:phase7": "node ./scripts/phase7-smoke.mjs",
+    "smoke:slice-settings": "node ./scripts/slice-settings-smoke.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

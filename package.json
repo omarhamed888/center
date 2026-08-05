@@ -18,7 +18,8 @@
         "test": "npm run test:api",
         "test:phase10:smoke": "npm.cmd --prefix apps/api run test:phase10:smoke",
         "test:phase10:smoke:e2e": "npm.cmd --prefix apps/api run test:phase10:smoke:e2e",
-        "parity:check": "node scripts/check-api-parity.mjs"
+        "parity:check": "node scripts/check-api-parity.mjs",
+        "smoke:slice-settings": "npm.cmd --prefix apps/web run smoke:slice-settings"
     },
     "devDependencies": {
         "autoprefixer": "^10.4.20",

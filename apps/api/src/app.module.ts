@@ -38,13 +38,20 @@ import { ExpensesModule } from './financials/expenses/expenses.module';
 import { GroupTransactionsModule } from './financials/group-transactions/group-transactions.module';
 import { StudentTransactionsModule } from './financials/student-transactions/student-transactions.module';
 import { TeacherTransactionsModule } from './financials/teacher-transactions/teacher-transactions.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { AttendanceAbsenceModule } from './reports/attendance-absence/attendance-absence.module';
+import { CenterExpensesModule } from './reports/center-expenses/center-expenses.module';
 import { DailyFollowUpReportModule } from './reports/daily-follow-up/daily-follow-up.module';
 import { FullReportModule } from './reports/full-report/full-report.module';
 import { SchedulesReportModule } from './reports/schedules/schedules.module';
+import { StatisticsReportModule } from './reports/statistics/statistics.module';
 import { StudentsGradesModule } from './reports/students-grades/students-grades.module';
 import { StudentsPaymentsModule } from './reports/students-payments/students-payments.module';
+import { TeachersPaymentsReportModule } from './reports/teachers-payments-report/teachers-payments-report.module';
 import { TrackFinancialsModule } from './reports/track-financials/track-financials.module';
+import { PeopleDirectoryReportsModule } from './reports/people-directory/people-directory.module';
+import { SheetsModule } from './sheets/sheets.module';
+import { PortalModule } from './portal/portal.module';
 import { NotificationsModule } from './integrations/notifications/notifications.module';
 import { OperationalAuditModule } from './operational-audit/operational-audit.module';
 import { PublicStorageModule } from './storage/public-storage.module';
@@ -109,13 +116,20 @@ const fileManagerEnabled = integrationsEnabled && process.env.NEST_RUNTIME_FILE_
     TeacherTransactionsModule.register(financialsEnabled),
     GroupTransactionsModule.register(financialsEnabled),
     ExpensesModule.register(financialsEnabled),
+    DashboardModule.register(reportsEnabled),
     TrackFinancialsModule.register(reportsEnabled),
     StudentsPaymentsModule.register(reportsEnabled),
+    CenterExpensesModule.register(reportsEnabled),
+    TeachersPaymentsReportModule.register(reportsEnabled),
+    StatisticsReportModule.register(reportsEnabled),
     AttendanceAbsenceModule.register(reportsEnabled),
     StudentsGradesModule.register(reportsEnabled),
     DailyFollowUpReportModule.register(reportsEnabled),
     SchedulesReportModule.register(reportsEnabled),
     FullReportModule.register(reportsEnabled),
+    PeopleDirectoryReportsModule.register(reportsEnabled),
+    SheetsModule.register(reportsEnabled),
+    PortalModule.register(peopleEnabled),
     NotificationsModule.register(integrationsEnabled),
     FileManagerModule.register(fileManagerEnabled),
     HealthModule,

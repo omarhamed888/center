@@ -36860,6 +36860,7 @@
         ],
         "methods": [
           "POST check",
+          "POST check-cells",
           "GET admin reads",
           "POST commands"
         ]
