@@ -4,9 +4,21 @@
  */
 
 export type CreateField =
-  | { key: string; label: string; type: 'text' | 'number' | 'date' | 'color' | 'password' | 'email' | 'month' | 'time'; required?: boolean }
+  | {
+      key: string;
+      label: string;
+      type: 'text' | 'number' | 'date' | 'color' | 'password' | 'email' | 'month' | 'time';
+      required?: boolean;
+      hint?: string;
+      placeholder?: string;
+      pattern?: string;
+      minLength?: number;
+      maxLength?: number;
+      inputMode?: 'text' | 'decimal' | 'numeric' | 'tel' | 'email';
+    }
   | { key: string; label: string; type: 'select'; required?: boolean; options: { value: string; label: string }[]; optionsKey?: never }
   | { key: string; label: string; type: 'select'; required?: boolean; optionsKey: OptionsKey; options?: never }
+  | { key: string; label: string; type: 'multiselect'; required?: boolean; optionsKey: OptionsKey }
   | { key: string; label: string; type: 'checkbox' }
   | { key: string; label: string; type: 'textarea'; required?: boolean };
 
@@ -21,12 +33,15 @@ export type OptionsKey =
   | 'groups'
   | 'types'
   | 'paymentStatuses'
+  | 'studentPaymentStatuses'
   | 'expenseTypes'
   | 'gradeSettings'
   | 'homeworkStatuses'
   | 'behaviors'
   | 'dailyStudies'
-  | 'roles';
+  | 'adminRoles'
+  | 'teacherRoles'
+  | 'studentRoles';
 
 export type CrudModule = {
   kind: 'crud';
@@ -40,6 +55,8 @@ export type CrudModule = {
   supportsChangeActive?: boolean;
   supportsDelete?: boolean;
   columns?: string[];
+  /** Hidden from sidebar when not in PHP sidebar (routes still work). */
+  hideFromNav?: boolean;
 };
 
 export type CustomModule = {
@@ -49,6 +66,7 @@ export type CustomModule = {
   group: string;
   nestBacked?: boolean;
   note?: string;
+  hideFromNav?: boolean;
 };
 
 export type ReportModule = {
@@ -62,6 +80,7 @@ export type ReportModule = {
   /** Nest has dedicated /pdf only when apiPath is a real reports/* surface */
   nestPdf?: boolean;
   filterFields?: CreateField[];
+  hideFromNav?: boolean;
 };
 
 export type AppModule = CrudModule | CustomModule | ReportModule;
@@ -77,7 +96,7 @@ export const MODULE_VIEW_CELLS: Record<string, string> = {
   '/users/admins': 'people.admins',
   '/users/teachers': 'people.teachers',
   '/users/students': 'people.students',
-  '/settings/general': 'settings.general',
+  '/settings': 'authorization.system',
   '/settings/languages': 'settings.languages',
   '/settings/smtp': 'settings.general',
   '/settings/firebase': 'settings.general',
@@ -145,18 +164,121 @@ export const COLUMN_LABELS: Record<string, string> = {
   active: 'نشط',
   locale: 'اللغة',
   color: 'اللون',
+  section: 'القسم',
   start_date: 'تاريخ البداية',
   end_date: 'تاريخ النهاية',
+  from_date: 'من تاريخ',
+  to_date: 'إلى تاريخ',
   phone: 'الهاتف',
   email: 'البريد',
   user_name: 'اسم المستخدم',
+  user_id: 'المستخدم',
   role: 'الدور',
   value: 'القيمة',
   note: 'ملاحظة',
-  finance_date: 'التاريخ',
-  expenses_type_id: 'نوع المصروف',
+  description: 'الوصف',
+  title: 'العنوان',
+  message: 'الرسالة',
   created_at: 'أُنشئ',
   updated_at: 'عُدّل',
+  // People
+  student_id: 'معرّف الطالب',
+  student_name: 'اسم الطالب',
+  student_code: 'كود الطالب',
+  student_number: 'عدد الطلاب',
+  teacher_id: 'معرّف المعلم',
+  teacher_name: 'اسم المعلم',
+  teacher_code: 'كود المعلم',
+  // Groups & academic
+  group_id: 'معرّف المجموعة',
+  group_name: 'المجموعة',
+  academic_year_id: 'معرّف العام الدراسي',
+  academic_year_name: 'العام الدراسي',
+  subject_id: 'معرّف المادة',
+  subject_name: 'المادة',
+  classroom_id: 'معرّف القاعة',
+  classroom_name: 'القاعة',
+  department_id: 'معرّف الشعبة',
+  department_name: 'الشعبة',
+  study_class_id: 'معرّف المرحلة',
+  study_class_name: 'المرحلة الدراسية',
+  type_id: 'معرّف النوع',
+  type_name: 'النوع',
+  // Sessions & attendance
+  group_session_id: 'معرّف الحصة',
+  session_date: 'تاريخ الحصة',
+  start_time: 'وقت البداية',
+  end_time: 'وقت النهاية',
+  attendance_status: 'حالة الحضور',
+  homework_status: 'حالة الواجب',
+  homework_status_id: 'معرّف حالة الواجب',
+  homework_status_name: 'حالة الواجب',
+  behavior: 'السلوك',
+  student_behavior_id: 'معرّف السلوك',
+  student_behavior_name: 'سلوك الطالب',
+  daily_study_id: 'معرّف المذاكرة',
+  daily_study_name: 'المذاكرة اليومية',
+  // Financial
+  amount: 'المبلغ',
+  paid: 'المدفوع',
+  remain: 'المتبقي',
+  payment_status: 'حالة الدفع',
+  payment_status_id: 'معرّف حالة الدفع',
+  payment_status_name: 'حالة الدفع',
+  payment_type: 'نوع الدفع',
+  payment_date: 'تاريخ الدفع',
+  payment_student: 'رسوم الطالب',
+  month: 'الشهر',
+  billing_month: 'شهر الفاتورة',
+  finance_date: 'التاريخ',
+  expenses_type_id: 'معرّف نوع المصروف',
+  expenses_type_name: 'نوع المصروف',
+  discounted: 'الخصم',
+  bonus: 'المكافأة',
+  total: 'الإجمالي',
+  total_amount: 'إجمالي المبلغ',
+  total_bonus: 'إجمالي الحوافز',
+  total_paid: 'إجمالي المدفوع',
+  total_remain: 'إجمالي المتبقي',
+  total_total: 'صافي المستحق',
+  total_discounted: 'إجمالي الخصم',
+  remain_sum: 'مجموع المتبقي',
+  // Exams & grades
+  grade: 'الدرجة',
+  max_grade: 'الدرجة العظمى',
+  final_grade: 'الدرجة النهائية',
+  grading_type: 'نوع التقدير',
+  ratings: 'التقديرات',
+  grades: 'التقديرات',
+  bands: 'النطاقات',
+  min_value: 'الحد الأدنى',
+  max_value: 'الحد الأقصى',
+  grade_settings_id: 'معرّف التقدير',
+  grade_settings_name: 'التقدير',
+  student_grade_count: 'عدد درجات الطلاب',
+  exam_id: 'معرّف الامتحان',
+  exam_name: 'اسم الامتحان',
+  test_id: 'معرّف الاختبار',
+  test_date: 'تاريخ الاختبار',
+  exam_enrollment_id: 'معرّف تسجيل الامتحان',
+  // Files & integrations
+  path: 'المسار',
+  size: 'الحجم',
+  type: 'النوع',
+  is_directory: 'مجلد',
+  modified_at: 'تاريخ التعديل',
+  seen: 'مقروء',
+  read_at: 'تاريخ القراءة',
+  sent_at: 'تاريخ الإرسال',
+  body: 'المحتوى',
+  key: 'المفتاح',
+  default: 'افتراضي',
+  direction: 'الاتجاه',
+  // Authorization
+  principal_id: 'معرّف المسؤول',
+  job_title_id: 'المسمى الوظيفي',
+  day: 'اليوم',
+  weekday: 'يوم الأسبوع',
 };
 
 export function columnLabel(key: string): string {
@@ -181,7 +303,7 @@ export function uniqueNavViewCells(): Array<{ resourceKey: string; actionKey: 'v
 export const G = {
   main: 'الرئيسية',
   users: 'المستخدمين وصلاحيات',
-  settings: 'إعدادات عامة',
+  settings: 'الإعدادات',
   affairs: 'إدارة شئون الطلاب',
   financial: 'الاداره المالية',
   reports: 'التقارير',
@@ -209,8 +331,10 @@ export const modules: AppModule[] = [
   { kind: 'custom', path: '/users/teachers', label: 'المدرسين', group: G.users, nestBacked: true },
   { kind: 'custom', path: '/users/students', label: 'الطلاب', group: G.users, nestBacked: true },
 
+  // Settings hub: keep the sidebar simple; individual routes remain available from the hub.
+  { kind: 'custom', path: '/settings', label: 'الإعدادات', group: G.settings, nestBacked: true },
+
   // General Settings
-  { kind: 'custom', path: '/settings/general', label: 'إعدادات الموقع', group: G.settings, nestBacked: true },
   { kind: 'custom', path: '/settings/languages', label: 'إعدادات اللغة', group: G.settings, nestBacked: true },
   { kind: 'custom', path: '/settings/smtp', label: 'إعداد بروتوكول البريد', group: G.settings, nestBacked: true },
   { kind: 'custom', path: '/settings/firebase', label: 'إعدادات Firebase', group: G.settings, nestBacked: true },
@@ -355,12 +479,14 @@ export const modules: AppModule[] = [
     group: G.settings,
     nestBacked: true,
   },
+  // PHP sidebar has Subject Grades commented out; keep route wired but hide from default nav.
   {
     kind: 'custom',
     path: '/settings/subject-grades',
     label: 'اعدادات درجات المواد',
     group: G.settings,
     nestBacked: true,
+    hideFromNav: true,
   },
 
   // Student Affairs
@@ -627,21 +753,22 @@ export const modules: AppModule[] = [
   { kind: 'custom', path: '/sheets/late-dues', label: 'شيت الاستحقاقات المتأخرة', group: G.sheets, nestBacked: true },
   { kind: 'custom', path: '/sheets/students-codes', label: 'شيت أكواد الطلاب', group: G.sheets, nestBacked: true },
 
-  // Nest authorization extras (beyond PHP sidebar)
-  { kind: 'custom', path: '/authorization/job-titles', label: 'المسميات الوظيفية', group: G.authz, nestBacked: true },
-  { kind: 'custom', path: '/authorization/principals', label: 'المسؤولون', group: G.authz, nestBacked: true },
-  { kind: 'custom', path: '/authorization/audit', label: 'سجل التدقيق', group: G.authz, nestBacked: true },
-  { kind: 'custom', path: '/authorization/commands', label: 'أوامر التفويض', group: G.authz, nestBacked: true },
-  { kind: 'custom', path: '/integrations/notifications', label: 'الإشعارات', group: G.authz, nestBacked: true },
+  // Nest authorization extras — NOT in PHP sidebar (kept as routes only).
+  { kind: 'custom', path: '/authorization/job-titles', label: 'المسميات الوظيفية', group: G.authz, nestBacked: true, hideFromNav: true },
+  { kind: 'custom', path: '/authorization/principals', label: 'المسؤولون', group: G.authz, nestBacked: true, hideFromNav: true },
+  { kind: 'custom', path: '/authorization/audit', label: 'سجل التدقيق', group: G.authz, nestBacked: true, hideFromNav: true },
+  { kind: 'custom', path: '/authorization/commands', label: 'أوامر التفويض', group: G.authz, nestBacked: true, hideFromNav: true },
+  { kind: 'custom', path: '/integrations/notifications', label: 'الإشعارات', group: G.authz, nestBacked: true, hideFromNav: true },
 ];
 
 export function navGroups(
   canView?: (resourceKey: string) => boolean,
 ): { title: string; items: { to: string; label: string }[] }[] {
-  const order = [G.main, G.users, G.settings, G.affairs, G.financial, G.reports, G.sheets, G.authz];
+  const order = [G.main, G.users, G.settings, G.affairs, G.financial, G.reports, G.sheets];
   const map = new Map<string, { to: string; label: string }[]>();
   for (const mod of modules) {
-    if (mod.path === '/') continue;
+    if (mod.path === '/' || mod.hideFromNav) continue;
+    if (mod.group === G.settings && mod.path !== '/settings') continue;
     const resourceKey = MODULE_VIEW_CELLS[mod.path];
     // Fail closed when gating: unmapped modules must not appear in the nav.
     if (canView) {

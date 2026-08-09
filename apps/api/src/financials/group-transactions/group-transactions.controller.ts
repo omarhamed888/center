@@ -61,9 +61,9 @@ export class GroupTransactionsController {
       },
       sections: [{
         columns: [
-          { key: 'student_id', label: 'Student ID', weight: 1 },
+          { key: 'student_name', label: 'Student', weight: 1.5 },
           { key: 'payment_date', label: 'Payment date', weight: 1.3 },
-          { key: 'payment_status_id', label: 'Status ID', weight: 0.9 },
+          { key: 'payment_status_id', label: 'Status', weight: 0.9 },
           { key: 'amount', label: 'Amount', weight: 0.8, align: 'right' },
           { key: 'discounted', label: 'Discount', weight: 0.8, align: 'right' },
           { key: 'paid', label: 'Paid', weight: 0.8, align: 'right' },

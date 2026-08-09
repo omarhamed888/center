@@ -10,6 +10,7 @@ import { StudentEntity } from '../../identity/entities/student.entity';
 import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { AcademicYearEntity } from '../../settings/academic-years/entities/academic-year.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
+import { StudentGroupEntity } from '../../people/students/entities/student-group.entity';
 import {
   OPERATIONAL_AUDIT_TYPES,
   OperationalAuditService,
@@ -44,6 +45,8 @@ export class StudentTransactionsService {
     private readonly academicYears: Repository<AcademicYearEntity>,
     @InjectRepository(PaymentStatusEntity)
     private readonly paymentStatuses: Repository<PaymentStatusEntity>,
+    @InjectRepository(StudentGroupEntity)
+    private readonly studentGroups: Repository<StudentGroupEntity>,
   ) {}
 
   async list(query: CrudListPageInput = {}, preferredLocale = DEFAULT_LOCALE) {
@@ -378,6 +381,16 @@ export class StudentTransactionsService {
     await this.assertGroupAndStudentExist(body.group_id, body.student_id);
     const academicYear = await this.academicYears.findOne({ where: { id: body.academic_year_id } });
     if (!academicYear) throw new BadRequestException('academic_year_id is invalid.');
+    const membership = await this.studentGroups.findOne({
+      where: {
+        groupId: body.group_id,
+        studentId: body.student_id,
+        academicYearId: body.academic_year_id,
+      },
+    });
+    if (!membership) {
+      throw new BadRequestException('student_id is not enrolled in this group for the academic year.');
+    }
     await this.assertPaymentStatusesExist(body.months.map((month) => month.payment_status_id));
   }
 
@@ -416,16 +429,30 @@ export class StudentTransactionsService {
       .getMany();
   }
 
-  private mapShow(
+  private async mapShow(
     groupId: string,
     studentId: string,
     academicYearId: string,
     lines: StudentTransactionDetailEntity[],
   ) {
+    const [student, groupRows, yearRows] = await Promise.all([
+      this.students.findOne({ where: { id: studentId } }),
+      this.source.query(
+        'SELECT name FROM group_translations WHERE group_id = ? AND locale = ? LIMIT 1',
+        [groupId, DEFAULT_LOCALE],
+      ) as Promise<Array<{ name: string }>>,
+      this.source.query(
+        'SELECT name FROM academic_year_translations WHERE academic_year_id = ? AND locale = ? LIMIT 1',
+        [academicYearId, DEFAULT_LOCALE],
+      ) as Promise<Array<{ name: string }>>,
+    ]);
     return {
       group_id: groupId,
       student_id: studentId,
       academic_year_id: academicYearId,
+      student_name: student?.name ?? `الطالب ${studentId}`,
+      group_name: groupRows[0]?.name ?? `المجموعة ${groupId}`,
+      academic_year_name: yearRows[0]?.name ?? `العام ${academicYearId}`,
       total_amount: lines.reduce((sum, line) => sum + Number(line.amount), 0),
       total_discounted: lines.reduce((sum, line) => sum + Number(line.discounted), 0),
       total_paid: lines.reduce((sum, line) => sum + Number(line.paid), 0),

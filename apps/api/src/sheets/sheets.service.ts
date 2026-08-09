@@ -61,6 +61,10 @@ export class SheetsService {
       qb.orderBy('finance.finance_date', 'ASC').addOrderBy('finance.id', 'ASC');
 
       const total = await qb.clone().getCount();
+      const totalValueRow = await qb.clone()
+        .select('COALESCE(SUM(finance.value), 0)', 'value_sum')
+        .orderBy()
+        .getRawOne<{ value_sum: string | number | null }>();
       const rows = await qb
         .offset((filters.page - 1) * filters.per_page)
         .limit(filters.per_page)
@@ -84,6 +88,7 @@ export class SheetsService {
           finance_date: this.asDate(row.finance_date),
         })),
         total,
+        { value_sum: Number(totalValueRow?.value_sum ?? 0) },
       );
     } catch (error) {
       if (error instanceof BadRequestException) throw error;

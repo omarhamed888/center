@@ -4,6 +4,7 @@ import { DataTable } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { formatCell, pickColumns, rowId } from '../../components/cellFormat';
 import { LoadGate, useAsyncData } from '../../hooks/useAsyncData';
+import { columnLabel } from '../../modules/catalog';
 
 type FileRow = Record<string, unknown>;
 
@@ -51,7 +52,7 @@ export function FileManagerPage() {
 
   return (
     <div>
-      <PageHeader title="مدير الملفات" subtitle="GET /integrations/file-manager" />
+      <PageHeader title="ملفات النظام" subtitle="إدارة الملفات والمجلدات المحفوظة داخل النظام." />
       <form
         className="inline-form panel"
         onSubmit={(e) => {
@@ -86,8 +87,8 @@ export function FileManagerPage() {
               rowKey={(row, i) => rowId(row, i)}
               columns={keys.map((key) => ({
                 key,
-                header: key,
-                render: (r: FileRow) => formatCell(r[key]),
+                header: columnLabel(key),
+                render: (r: FileRow) => formatCell(r[key], key),
               }))}
             />
           );

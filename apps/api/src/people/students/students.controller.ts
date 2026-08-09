@@ -69,6 +69,18 @@ export class StudentsController {
     return this.students.importFromExcel(file.buffer);
   }
 
+  @Get('options/roles')
+  @AuthorizationCell('people.students', 'view')
+  roleOptions() {
+    return this.students.listRoleOptions();
+  }
+
+  @Get('options/payment-statuses')
+  @AuthorizationCell('people.students', 'view')
+  paymentStatusOptions() {
+    return this.students.listPaymentStatusOptions();
+  }
+
   @Get(':id')
   @AuthorizationCell('people.students', 'view')
   show(@Param() params: StudentIdParamDto) {

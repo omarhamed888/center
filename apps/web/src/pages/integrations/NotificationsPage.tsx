@@ -4,6 +4,7 @@ import { DataTable } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { formatCell, pickColumns, rowId } from '../../components/cellFormat';
 import { LoadGate, useAsyncData } from '../../hooks/useAsyncData';
+import { columnLabel } from '../../modules/catalog';
 
 type NotificationRow = Record<string, unknown> & { id?: string };
 
@@ -54,8 +55,8 @@ export function NotificationsPage() {
               columns={[
                 ...keys.map((key) => ({
                   key,
-                  header: key,
-                  render: (r: NotificationRow) => formatCell(r[key]),
+                  header: columnLabel(key),
+                  render: (r: NotificationRow) => formatCell(r[key], key),
                 })),
                 {
                   key: 'actions',

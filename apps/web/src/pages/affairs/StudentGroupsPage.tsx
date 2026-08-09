@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ApiError } from '../../api/client';
 import { createResource, deleteResource, listResource, type NamedRow } from '../../api/crud';
 import { DataTable } from '../../components/DataTable';
+import { confirmDelete } from '../../components/confirmDelete';
 import { PageHeader } from '../../components/PageHeader';
 import { formatCell, pickColumns, rowId } from '../../components/cellFormat';
 import { LoadGate, useAsyncData } from '../../hooks/useAsyncData';
 import { useOptions } from '../../hooks/useOptions';
+import { columnLabel } from '../../modules/catalog';
 
 export function StudentGroupsPage() {
   const [reloadKey, setReloadKey] = useState(0);
@@ -16,6 +18,23 @@ export function StudentGroupsPage() {
   const [yearId, setYearId] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const state = useAsyncData(() => listResource('/groups/student-groups', { limit: 200 }), [reloadKey]);
+  const schedulesState = useAsyncData(
+    () => listResource('/groups/group-schedules', { limit: 200 }),
+    [],
+  );
+
+  const groupsWithSchedules = useMemo(() => {
+    if (schedulesState.status !== 'ready') return options.groups ?? [];
+    const ids = new Set(
+      schedulesState.data
+        .map((r) => String(r.group_id ?? ''))
+        .filter(Boolean),
+    );
+    return (options.groups ?? []).filter((o) => ids.has(o.value));
+  }, [options.groups, schedulesState]);
+
+  const schedulesReady = schedulesState.status === 'ready';
+  const noScheduledGroups = schedulesReady && groupsWithSchedules.length === 0;
 
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -47,11 +66,21 @@ export function StudentGroupsPage() {
       <form className="form-grid panel" onSubmit={(e) => void onCreate(e)}>
         <label className="field">
           <span>المجموعة *</span>
-          <select required value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+          <select
+            required
+            value={groupId}
+            onChange={(e) => setGroupId(e.target.value)}
+            disabled={noScheduledGroups}
+          >
             <option value="">—</option>
-            {(options.groups ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {groupsWithSchedules.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
           </select>
         </label>
+        {noScheduledGroups ? (
+          <div className="full alert info">لا مجموعات بمواعيد — أضف مواعيد أولاً</div>
+        ) : null}
         <label className="field">
           <span>العام الدراسي *</span>
           <select required value={yearId} onChange={(e) => setYearId(e.target.value)}>
@@ -71,7 +100,13 @@ export function StudentGroupsPage() {
           </div>
         </div>
         <div className="form-actions">
-          <button className="btn primary" type="submit" disabled={busy || selected.length === 0}>حفظ</button>
+          <button
+            className="btn primary"
+            type="submit"
+            disabled={busy || selected.length === 0 || noScheduledGroups}
+          >
+            حفظ
+          </button>
         </div>
       </form>
       {message ? <div className="alert info">{message}</div> : null}
@@ -83,14 +118,14 @@ export function StudentGroupsPage() {
               rows={rows}
               rowKey={(row, i) => rowId(row as Record<string, unknown>, i)}
               columns={[
-                ...keys.map((key) => ({ key, header: key, render: (r: NamedRow) => formatCell(r[key]) })),
+                ...keys.map((key) => ({ key, header: columnLabel(key), render: (r: NamedRow) => formatCell(r[key], key) })),
                 {
                   key: 'actions',
                   header: 'إجراء',
                   render: (r) =>
                     r.id ? (
-                      <button type="button" className="btn ghost small danger" disabled={busy} onClick={() => {
-                        if (!window.confirm(`حذف #${r.id}?`)) return;
+                      <button type="button" className="btn ghost small danger" disabled={busy} onClick={async () => {
+                        if (!(await confirmDelete({ title: 'إزالة الطالب من المجموعة', subject: String(r.student_name ?? `السجل رقم ${r.id}`) }))) return;
                         void deleteResource('/groups/student-groups', String(r.id)).then(() => {
                           setMessage('تم الحذف');
                           setReloadKey((k) => k + 1);

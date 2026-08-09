@@ -20,14 +20,19 @@ export function RequireCell({ children }: { children: ReactNode }) {
   const resourceKey = resourceKeyForPath(location.pathname);
 
   if (loading || allowedCells === null) {
-    return <div className="panel">جاري التحقق من الصلاحيات…</div>;
+    return (
+      <div className="panel loading-panel" role="status">
+        <span className="spinner" aria-hidden />
+        <span>جاري التحقق من الصلاحيات…</span>
+      </div>
+    );
   }
 
   // Fail closed: admin routes without a MODULE_VIEW_CELLS entry are denied.
   if (!resourceKey || !canView(resourceKey)) {
     return (
-      <div className="panel">
-        <h1>غير مصرح</h1>
+      <div className="panel empty" role="alert">
+        <h1 style={{ marginTop: 0 }}>غير مصرح</h1>
         <p className="muted">
           {!resourceKey
             ? 'هذه الصفحة غير مربوطة بخلية صلاحية في الكتالوج.'

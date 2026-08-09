@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBooleanString,
   IsEmail,
@@ -11,6 +11,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { normalizeEgyptianMobile } from '../../common/egyptian-mobile';
 
 const egyptianMobile = /^01\d{9}$/;
 
@@ -26,10 +27,12 @@ export class CreateTeacherDto {
   user_name!: string;
 
   @IsString()
+  @Transform(({ value }) => normalizeEgyptianMobile(value))
   @Matches(egyptianMobile)
   phone!: string;
 
   @IsString()
+  @Transform(({ value }) => normalizeEgyptianMobile(value))
   @Matches(egyptianMobile)
   whatsapp!: string;
 
@@ -106,10 +109,12 @@ export class UpdateTeacherDto {
   user_name!: string;
 
   @IsString()
+  @Transform(({ value }) => normalizeEgyptianMobile(value))
   @Matches(egyptianMobile)
   phone!: string;
 
   @IsString()
+  @Transform(({ value }) => normalizeEgyptianMobile(value))
   @Matches(egyptianMobile)
   whatsapp!: string;
 

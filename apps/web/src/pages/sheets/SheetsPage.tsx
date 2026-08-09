@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError, apiFetch, apiFetchBlob } from '../../api/client';
 import { DataTable } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
+import { StatusBanner } from '../../components/StatusBanner';
 import { formatCell, pickColumns, rowId } from '../../components/cellFormat';
 import { LoadGate, useAsyncData } from '../../hooks/useAsyncData';
 import { useOptions } from '../../hooks/useOptions';
+import { columnLabel } from '../../modules/catalog';
 import { arabicSlugFilename, triggerBlobDownload } from '../../utils/download';
 
 export type SheetKind =
@@ -33,14 +36,69 @@ const apiByKind: Record<SheetKind, string> = {
   'students-codes': '/sheets/students-codes',
 };
 
-function unwrapSheet(payload: unknown): Record<string, unknown>[] {
-  if (Array.isArray(payload)) return payload as Record<string, unknown>[];
-  if (payload && typeof payload === 'object') {
-    const obj = payload as { data?: unknown[]; items?: unknown[] };
-    if (Array.isArray(obj.data)) return obj.data as Record<string, unknown>[];
-    if (Array.isArray(obj.items)) return obj.items as Record<string, unknown>[];
+const sheetSubtitles: Record<SheetKind, string> = {
+  transaction: 'سجل المصروفات الفعلي المسجل في الإدارة المالية · تصدير PDF',
+  'exam-grades': 'درجات الامتحانات · تصدير PDF',
+  attendance: 'سجل الحضور والغياب · تصدير PDF',
+  students: 'أسماء الطلاب · تصدير PDF',
+  'late-dues': 'الاستحقاقات المتأخرة · تصدير PDF',
+  'students-codes': 'أكواد الطلاب · تصدير PDF',
+};
+
+const sheetPreferredColumns: Partial<Record<SheetKind, string[]>> = {
+  attendance: [
+    'student_name',
+    'student_code',
+    'session_date',
+    'attendance_status',
+    'subject_name',
+    'teacher_name',
+  ],
+  'late-dues': [
+    'student_name',
+    'student_code',
+    'group_name',
+    'billing_month',
+    'amount',
+    'paid',
+    'remain',
+    'payment_date',
+  ],
+  transaction: ['finance_date', 'expenses_type_name', 'value', 'note'],
+  'exam-grades': ['name', 'test_date', 'final_grade', 'student_grade_count', 'subject_name', 'teacher_name'],
+  students: ['code', 'name', 'phone', 'active'],
+  'students-codes': ['code', 'name', 'phone'],
+};
+
+type SheetPayload = {
+  data: Record<string, unknown>[];
+  totals: Record<string, unknown>;
+  total: number;
+};
+
+function unwrapSheet(payload: unknown): SheetPayload {
+  if (Array.isArray(payload)) {
+    return { data: payload as Record<string, unknown>[], totals: {}, total: payload.length };
   }
-  return [];
+  if (payload && typeof payload === 'object') {
+    const obj = payload as {
+      data?: unknown[];
+      items?: unknown[];
+      totals?: Record<string, unknown>;
+      meta?: { total?: number };
+    };
+    const data = Array.isArray(obj.data)
+      ? obj.data as Record<string, unknown>[]
+      : Array.isArray(obj.items)
+        ? obj.items as Record<string, unknown>[]
+        : [];
+    return {
+      data,
+      totals: obj.totals ?? {},
+      total: Number(obj.meta?.total ?? data.length),
+    };
+  }
+  return { data: [], totals: {}, total: 0 };
 }
 
 export function SheetsPage({ kind }: { kind: SheetKind }) {
@@ -58,11 +116,13 @@ export function SheetsPage({ kind }: { kind: SheetKind }) {
 
   const query = useMemo(() => {
     const q: Record<string, string | number | undefined> = {
-      academic_year_id: yearId || undefined,
-      group_id: groupId || undefined,
       page: 1,
       per_page: 200,
     };
+    if (kind !== 'transaction') {
+      q.academic_year_id = yearId || undefined;
+      q.group_id = groupId || undefined;
+    }
     if (kind === 'attendance' || kind === 'late-dues') {
       q.month = month || undefined;
     }
@@ -97,7 +157,7 @@ export function SheetsPage({ kind }: { kind: SheetKind }) {
     <div className="sheets-page">
       <PageHeader
         title={title}
-        subtitle={`Nest ${apiByKind[kind]} (+ /pdf)`}
+        subtitle={sheetSubtitles[kind]}
         actions={
           <>
             <button
@@ -123,28 +183,28 @@ export function SheetsPage({ kind }: { kind: SheetKind }) {
           setReloadKey((k) => k + 1);
         }}
       >
-        <label className="field">
-          <span>العام الدراسي</span>
-          <select value={yearId} onChange={(e) => setYearId(e.target.value)}>
-            <option value="">الكل</option>
-            {(options.academicYears ?? []).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>المجموعة</span>
-          <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-            <option value="">الكل</option>
-            {(options.groups ?? []).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {kind !== 'transaction' ? (
+          <>
+            <label className="field">
+              <span>العام الدراسي</span>
+              <select value={yearId} onChange={(e) => setYearId(e.target.value)}>
+                <option value="">الكل</option>
+                {(options.academicYears ?? []).map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>المجموعة</span>
+              <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+                <option value="">الكل</option>
+                {(options.groups ?? []).map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : null}
         {(kind === 'attendance' || kind === 'late-dues') && (
           <label className="field">
             <span>الشهر</span>
@@ -173,24 +233,34 @@ export function SheetsPage({ kind }: { kind: SheetKind }) {
           <p>مجموعات التفوق · شيت إداري</p>
         </header>
         <LoadGate state={state}>
-          {(rows) => {
-            const records = rows as Record<string, unknown>[];
-            const keys =
-              kind === 'students-codes'
-                ? ['id', 'code', 'name', 'phone']
-                : kind === 'students'
-                  ? ['id', 'code', 'name', 'phone', 'active']
-                  : pickColumns(records);
+          {(payload) => {
+            const records = payload.data;
+            const keys = pickColumns(records, sheetPreferredColumns[kind]);
             return (
-              <DataTable
-                rows={records}
-                rowKey={(row, i) => rowId(row, i)}
-                columns={keys.map((key) => ({
-                  key,
-                  header: key,
-                  render: (r: Record<string, unknown>) => formatCell(r[key]),
-                }))}
-              />
+              <>
+                {kind === 'transaction' ? (
+                  <div className="financial-sheet-summary no-print">
+                    <div><span>عدد المصروفات</span><strong>{payload.total}</strong></div>
+                    <div><span>إجمالي المصروفات</span><strong>{formatCell(payload.totals.value_sum ?? 0, 'value')}</strong></div>
+                  </div>
+                ) : null}
+                {kind === 'transaction' && records.length === 0 ? (
+                  <StatusBanner tone="info">
+                    لا توجد مصروفات مسجلة خلال الفترة المختارة. يمكنك تسجيل أول مصروف من{' '}
+                    <Link to="/financial/expenses">صفحة المصروفات</Link> وسيظهر هنا تلقائيًا.
+                  </StatusBanner>
+                ) : null}
+                <DataTable
+                  rows={records}
+                  empty={kind === 'transaction' ? 'لا توجد مصروفات في الفترة المختارة.' : 'لا توجد بيانات تطابق الفلاتر.'}
+                  rowKey={(row, i) => rowId(row, i)}
+                  columns={keys.map((key) => ({
+                    key,
+                    header: columnLabel(key),
+                    render: (r: Record<string, unknown>) => formatCell(r[key], key),
+                  }))}
+                />
+              </>
             );
           }}
         </LoadGate>

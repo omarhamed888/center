@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { ApiError, apiFetch, apiFetchBlob, apiUploadFormData } from '../../api/client';
 import { deleteResource, listResource, type NamedRow } from '../../api/crud';
 import { DataTable } from '../../components/DataTable';
+import { confirmDelete } from '../../components/confirmDelete';
 import { PageHeader } from '../../components/PageHeader';
 import { formatCell, pickColumns, rowId } from '../../components/cellFormat';
 import { LoadGate, useAsyncData } from '../../hooks/useAsyncData';
+import { columnLabel } from '../../modules/catalog';
 
 type ScoreRow = { student_id: string; grade: string; attend: boolean; name?: string };
 
@@ -133,8 +135,8 @@ export function ExamGradesPage() {
               columns={[
                 ...keys.map((key) => ({
                   key,
-                  header: key,
-                  render: (r: NamedRow) => formatCell(r[key]),
+                  header: columnLabel(key),
+                  render: (r: NamedRow) => formatCell(r[key], key),
                 })),
                 {
                   key: 'actions',
@@ -163,8 +165,8 @@ export function ExamGradesPage() {
                           type="button"
                           className="btn ghost small danger"
                           disabled={busy || !testId}
-                          onClick={() => {
-                            if (!window.confirm(`حذف #${testId}?`)) return;
+                          onClick={async () => {
+                            if (!(await confirmDelete({ title: 'حذف درجات الامتحان', subject: `الامتحان رقم ${testId}` }))) return;
                             void deleteResource('/exams/exam-grades', testId).then(() => {
                               setMessage('تم الحذف');
                               setReloadKey((k) => k + 1);
@@ -202,8 +204,7 @@ export function ExamGradesPage() {
                     )
                   }
                 />
-                <input
-                  type="number"
+                <input type="number" step="any"
                   min={0}
                   value={row.grade}
                   placeholder="الدرجة"

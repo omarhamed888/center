@@ -14,8 +14,8 @@ export function LoginPage() {
   const { token, principal, loading, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [identifier, setIdentifier] = useState('superadmin');
-  const [password, setPassword] = useState('nest-php-laravel-fixture');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,17 +48,25 @@ export function LoginPage() {
 
   return (
     <div className="login-page">
-      <form className="login-card" onSubmit={(e) => void onSubmit(e)}>
-        <div className="login-brand">مجموعات التفوق</div>
-        <p className="muted">تسجيل الدخول إلى واجهة Nest الإدارية</p>
-        {error ? <div className="alert error">{error}</div> : null}
+      <form className="login-card" onSubmit={(e) => void onSubmit(e)} noValidate>
+        <div>
+          <div className="login-brand">مجموعات التفوق</div>
+          <p className="muted">تسجيل الدخول إلى لوحة الإدارة</p>
+        </div>
+        {error ? (
+          <div className="alert error" role="alert">
+            {error}
+          </div>
+        ) : null}
         <label className="field">
           <span>المعرّف</span>
           <input
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             autoComplete="username"
+            autoFocus
             required
+            placeholder="اسم المستخدم"
           />
         </label>
         <label className="field">
@@ -69,6 +77,7 @@ export function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
             required
+            placeholder="••••••••"
           />
         </label>
         <label className="check">
@@ -77,16 +86,23 @@ export function LoginPage() {
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
           />
-          <span>تذكرني</span>
+          <span>تذكرني على هذا الجهاز</span>
         </label>
-        <button className="btn primary" type="submit" disabled={submitting}>
+        <button className="btn primary" type="submit" disabled={submitting || loading}>
           {submitting ? 'جاري الدخول…' : 'دخول'}
         </button>
         <p className="hint muted">
-          نسيت كلمة المرور؟ البريد العام غير مفعّل (SMTP Crypt). يمكن للمشرف تعيين كلمة مرور الطالب من
-          المستخدمون → الطلاب → «كلمة المرور».
+          نسيت كلمة المرور؟ البريد العام غير مفعّل حالياً. يمكن للمشرف تعيين كلمة مرور الطالب من
+          المستخدمون → الطلاب.
         </p>
-        <p className="hint">محلي: superadmin / nest-php-laravel-fixture</p>
+        <details className="hint">
+          <summary>حسابات التجربة المحلية</summary>
+          <p className="muted" style={{ marginTop: 8 }}>
+            سوبر أدمن: <code>superadmin</code> / <code>nest-php-laravel-fixture</code>
+            <br />
+            موظف: <code>employee</code> / <code>123456789</code>
+          </p>
+        </details>
       </form>
     </div>
   );

@@ -6,7 +6,11 @@ type Props = {
 /** Lightweight status banner (success / error / info) used across CRUD pages. */
 export function StatusBanner({ tone, children }: Props) {
   const cls = tone === 'ok' ? 'alert ok' : tone === 'error' ? 'alert error' : 'alert info';
-  return <div className={cls}>{children}</div>;
+  return (
+    <div className={cls} role={tone === 'error' ? 'alert' : 'status'}>
+      {children}
+    </div>
+  );
 }
 
 export function messageTone(text: string | null, isErrorFlag?: boolean): 'ok' | 'error' | 'info' {

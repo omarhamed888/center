@@ -3,7 +3,7 @@ import { ApiError } from '../../api/client';
 import {
   getRole,
   getSystemState,
-  listCatalogCells,
+  listAllCatalogCells,
   listRoles,
   setRoleDecision,
   type CatalogCell,
@@ -23,12 +23,12 @@ export function RolesPage() {
   const listState = useAsyncData(() => listRoles({ limit: 100 }), [reloadKey]);
   const matrixState = useAsyncData(async () => {
     if (!selectedId) return null;
-    const [role, cellsPage, system] = await Promise.all([
+    const [role, cells, system] = await Promise.all([
       getRole(selectedId),
-      listCatalogCells({ limit: 500 }),
+      listAllCatalogCells(),
       getSystemState(),
     ]);
-    return { role, cells: cellsPage.items, globalVersion: system.globalVersion };
+    return { role, cells, globalVersion: system.globalVersion };
   }, [selectedId, reloadKey]);
 
   async function toggleDecision(
@@ -60,8 +60,8 @@ export function RolesPage() {
   return (
     <div>
       <PageHeader
-        title="الصلاحيات / الأدوار"
-        subtitle="قائمة الأدوار + مصفوفة القرارات عبر Nest set-role-decision"
+        title="الصلاحيات"
+        subtitle="اختر مستوى الصلاحية ثم فعّل أو امنع كل إجراء بسهولة"
       />
       <LoadGate state={listState}>
         {(page) => (
@@ -70,16 +70,15 @@ export function RolesPage() {
             rowKey={(row) => row.id}
             columns={[
               { key: 'id', header: 'المعرّف', render: (r) => r.id },
-              { key: 'key', header: 'المفتاح', render: (r) => r.roleKey },
-              { key: 'name', header: 'الاسم', render: (r) => r.displayName },
-              { key: 'type', header: 'النوع', render: (r) => r.principalType },
-              { key: 'status', header: 'الحالة', render: (r) => r.status },
+              { key: 'name', header: 'مستوى الصلاحية', render: (r) => r.displayName },
+              { key: 'type', header: 'نوع الحساب', render: (r) => principalTypeLabel(r.principalType) },
+              { key: 'status', header: 'الحالة', render: (r) => r.status === 'active' ? 'نشط' : r.status },
               {
                 key: 'actions',
                 header: 'إجراء',
                 render: (r) => (
                   <button type="button" className="btn ghost small" onClick={() => setSelectedId(r.id)}>
-                    مصفوفة الصلاحيات
+                    تعديل الصلاحيات
                   </button>
                 ),
               },
@@ -90,7 +89,7 @@ export function RolesPage() {
 
       {selectedId ? (
         <div className="panel mt">
-          <h2>مصفوفة الدور #{selectedId}</h2>
+          <h2>تعديل الصلاحيات</h2>
           {message ? <div className="alert info">{message}</div> : null}
           <LoadGate state={matrixState}>
             {(data) =>
@@ -129,58 +128,87 @@ function RoleMatrix({
     next: 'allow' | 'deny',
   ) => void;
 }) {
+  const [query, setQuery] = useState('');
   const decisionMap = useMemo(() => {
     const map = new Map<string, 'allow' | 'deny'>();
     for (const d of role.decisions) map.set(d.resourceActionId, d.effect);
     return map;
   }, [role.decisions]);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredCells = useMemo(
+    () => normalizedQuery
+      ? cells.filter((cell) => cell.permissionKey.toLowerCase().includes(normalizedQuery))
+      : cells,
+    [cells, normalizedQuery],
+  );
 
   return (
-    <div className="table-wrap">
-      <table className="table">
+    <div>
+      <div className="toolbar compact permission-toolbar">
+        <div>
+          <strong>{role.displayName}</strong>
+          <div className="muted small">{principalTypeLabel(role.principalType)} · {filteredCells.length} صلاحية</div>
+        </div>
+        <label className="field grow">
+          <span>بحث في الصلاحيات</span>
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="مثال: students أو create" />
+        </label>
+      </div>
+      <div className="table-wrap">
+        <table className="table">
         <thead>
           <tr>
             <th>الصلاحية</th>
-            <th>الحالة الحالية</th>
-            <th>إجراء</th>
+            <th>الإجراء</th>
           </tr>
         </thead>
         <tbody>
-          {cells.map((cell) => {
+          {filteredCells.map((cell) => {
             const current = decisionMap.get(cell.id) ?? 'deny';
             return (
               <tr key={cell.id}>
                 <td>
-                  <code>{cell.permissionKey}</code>
+                  <strong>{permissionLabel(cell.permissionKey)}</strong>
+                  <div><code>{cell.permissionKey}</code></div>
                 </td>
                 <td>
-                  <span className={current === 'allow' ? 'badge ok' : 'badge off'}>{current}</span>
-                </td>
-                <td>
-                  <div className="row-actions">
-                    <button
-                      type="button"
-                      className="btn ghost small"
-                      disabled={busy || current === 'allow'}
-                      onClick={() => onToggle(role, cell, globalVersion, 'allow')}
-                    >
-                      Allow
-                    </button>
-                    <button
-                      type="button"
-                      className="btn ghost small danger"
-                      disabled={busy || current === 'deny'}
-                      onClick={() => onToggle(role, cell, globalVersion, 'deny')}
-                    >
-                      Deny
-                    </button>
-                  </div>
+                  <select
+                    aria-label={`صلاحية ${cell.permissionKey}`}
+                    value={current}
+                    disabled={busy}
+                    onChange={(event) => onToggle(role, cell, globalVersion, event.target.value as 'allow' | 'deny')}
+                  >
+                    <option value="allow">مسموح</option>
+                    <option value="deny">ممنوع</option>
+                  </select>
                 </td>
               </tr>
             );
           })}
         </tbody>
-      </table>
+        </table>
+      </div>
     </div>
   );
+}
+
+function principalTypeLabel(type: string): string {
+  if (type === 'admin') return 'مدير';
+  if (type === 'teacher') return 'معلم';
+  if (type === 'student') return 'طالب';
+  return type;
+}
+
+function permissionLabel(permissionKey: string): string {
+  const [resource, action] = permissionKey.split(':');
+  const actionLabels: Record<string, string> = {
+    view: 'عرض',
+    create: 'إضافة',
+    update: 'تعديل',
+    delete: 'حذف',
+    export: 'تصدير',
+    import: 'استيراد',
+    execute: 'تنفيذ',
+  };
+  return `${resource} — ${actionLabels[action] ?? action ?? 'صلاحية'}`;
 }

@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ApiError, apiFetch, apiFetchBlob } from '../../api/client';
 import { DataTable } from '../../components/DataTable';
 import { DynamicForm } from '../../components/DynamicForm';
 import { PageHeader } from '../../components/PageHeader';
 import { formatCell, pickColumns, rowId } from '../../components/cellFormat';
 import { LoadGate, useAsyncData } from '../../hooks/useAsyncData';
-import type { ReportModule } from '../../modules/catalog';
+import { columnLabel, type ReportModule } from '../../modules/catalog';
 import { arabicSlugFilename, triggerBlobDownload } from '../../utils/download';
 
 type Props = { module: ReportModule };
@@ -23,6 +24,7 @@ type ReportPayload = {
 
 function extractRows(payload: unknown): Record<string, unknown>[] {
   if (Array.isArray(payload)) return payload as Record<string, unknown>[];
+  if (payload && typeof payload !== 'object') return [];
   if (payload && typeof payload === 'object') {
     const obj = payload as ReportPayload;
     if (Array.isArray(obj.data)) return obj.data;
@@ -40,31 +42,99 @@ function extractRows(payload: unknown): Record<string, unknown>[] {
   return [];
 }
 
-function extractMeta(payload: unknown): Record<string, unknown> | null {
-  if (!payload || typeof payload !== 'object') return null;
-  const obj = payload as ReportPayload;
-  if (obj.meta || obj.totals || obj.filters) {
-    return {
-      ...(obj.filters ? { filters: obj.filters } : {}),
-      ...(obj.meta ?? {}),
-      ...(obj.totals ? { totals: obj.totals } : {}),
-      ...(obj.sessions?.meta ? { sessions_meta: obj.sessions.meta } : {}),
-      ...(obj.grades?.meta ? { grades_meta: obj.grades.meta } : {}),
-    };
-  }
+type SummaryStat = { label: string; value: string };
+
+const META_LABELS: Record<string, string> = {
+  total: 'الإجمالي',
+  count: 'العدد',
+  page: 'الصفحة',
+  per_page: 'لكل صفحة',
+  last_page: 'آخر صفحة',
+};
+
+function formatStatValue(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (typeof value === 'string') return value;
   return null;
 }
 
+/** Human-readable report stats — never dump raw API JSON to the UI. */
+function extractSummaryStats(payload: unknown): SummaryStat[] {
+  if (!payload || typeof payload !== 'object') return [];
+  const obj = payload as ReportPayload;
+  const stats: SummaryStat[] = [];
+  const seen = new Set<string>();
+
+  const push = (key: string, raw: unknown, labelOverride?: string) => {
+    const value = formatStatValue(raw);
+    if (value === null || seen.has(key)) return;
+    seen.add(key);
+    stats.push({ label: labelOverride ?? META_LABELS[key] ?? key, value });
+  };
+
+  const meta = obj.meta ?? {};
+  for (const key of ['total', 'count', 'page', 'per_page', 'last_page'] as const) {
+    if (meta[key] !== undefined) push(key, meta[key]);
+  }
+
+  const totals = obj.totals;
+  if (totals && typeof totals === 'object') {
+    for (const [key, raw] of Object.entries(totals)) {
+      push(`totals.${key}`, raw, META_LABELS[key] ?? key);
+    }
+  }
+
+  // Some report endpoints put pagination on the root instead of meta.
+  for (const key of ['total', 'page', 'per_page', 'last_page'] as const) {
+    if ((obj as Record<string, unknown>)[key] !== undefined) {
+      push(key, (obj as Record<string, unknown>)[key]);
+    }
+  }
+
+  if (obj.sessions?.meta?.total !== undefined) {
+    push('sessions.total', obj.sessions.meta.total, 'جلسات');
+  }
+  if (obj.grades?.meta?.total !== undefined) {
+    push('grades.total', obj.grades.meta.total, 'درجات');
+  }
+
+  return stats;
+}
+
+function paramsToQuery(params: URLSearchParams): Record<string, string> {
+  const next: Record<string, string> = {};
+  params.forEach((value, key) => {
+    if (value !== '') next[key] = value;
+  });
+  return next;
+}
+
 export function ReportPage({ module }: Props) {
-  const [query, setQuery] = useState<Record<string, string>>({});
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState<Record<string, string>>(() => paramsToQuery(searchParams));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const pdfName = useMemo(() => arabicSlugFilename(module.label, 'pdf'), [module.label]);
+  const initialFilters = useMemo(() => paramsToQuery(searchParams), [searchParams]);
+
+  useEffect(() => {
+    setQuery(paramsToQuery(searchParams));
+  }, [module.path, searchParams]);
+
+  useEffect(() => {
+    // ReportPage is reused between report routes; do not carry a previous
+    // report's download/error message into the newly selected report.
+    setMessage(null);
+    setBusy(false);
+  }, [module.path]);
 
   const state = useAsyncData(async () => {
     if (!module.apiPath) return { data: [] };
+    // Report DTOs accept page/per_page only — never send CRUD `limit` (ValidationPipe forbidNonWhitelisted).
+    const { limit: _omitLimit, ...safeQuery } = query as Record<string, string> & { limit?: string };
     return apiFetch<unknown>(module.apiPath, {
-      query: { per_page: 50, page: 1, limit: 100, ...query },
+      query: { page: 1, per_page: 50, ...safeQuery },
     });
   }, [module.apiPath, query]);
 
@@ -74,7 +144,10 @@ export function ReportPage({ module }: Props) {
         .filter(([, v]) => v !== '' && v !== undefined && v !== null)
         .map(([k, v]) => [k, typeof v === 'boolean' ? String(v) : String(v)]),
     );
+    // Drop accidental CRUD-only keys from URL/filters.
+    delete next.limit;
     setQuery(next);
+    setSearchParams(next, { replace: true });
   }
 
   async function onPdf() {
@@ -100,7 +173,7 @@ export function ReportPage({ module }: Props) {
     <div className="report-page">
       <PageHeader
         title={module.label}
-        subtitle={module.subtitle}
+        subtitle="فلاتر اختيارية · PDF عند الحاجة"
         actions={
           canNestPdf ? (
             <button type="button" className="btn primary" disabled={busy || state.status === 'loading'} onClick={() => void onPdf()}>
@@ -114,11 +187,13 @@ export function ReportPage({ module }: Props) {
         }
       />
       {module.filterFields?.length ? (
-        <div className="no-print">
+        <div className="no-print filter-panel">
           <DynamicForm
+            key={`${module.path}:${JSON.stringify(initialFilters)}`}
             fields={module.filterFields}
             submitLabel="تطبيق الفلاتر"
             busy={busy}
+            initialValues={initialFilters}
             onSubmit={onFilter}
           />
         </div>
@@ -129,17 +204,24 @@ export function ReportPage({ module }: Props) {
         {(payload) => {
           const rows = extractRows(payload);
           const keys = pickColumns(rows);
-          const meta = extractMeta(payload);
+          const summary = extractSummaryStats(payload);
           return (
             <div className="print-area">
               <header className="print-banner print-only">
                 <h1>{module.label}</h1>
                 <p>مجموعات التفوق · تقرير إداري</p>
               </header>
-              {meta ? (
-                <div className="panel mt">
+              {summary.length ? (
+                <div className="panel mt report-summary">
                   <h2>ملخص</h2>
-                  <pre className="json-block">{JSON.stringify(meta, null, 2)}</pre>
+                  <dl className="report-summary-grid">
+                    {summary.map((stat) => (
+                      <div key={stat.label} className="report-summary-item">
+                        <dt>{stat.label}</dt>
+                        <dd>{stat.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
               ) : null}
               <DataTable
@@ -147,8 +229,8 @@ export function ReportPage({ module }: Props) {
                 rowKey={(row, i) => rowId(row, i)}
                 columns={keys.map((key) => ({
                   key,
-                  header: key,
-                  render: (r: Record<string, unknown>) => formatCell(r[key]),
+                  header: columnLabel(key),
+                  render: (r: Record<string, unknown>) => formatCell(r[key], key),
                 }))}
               />
             </div>

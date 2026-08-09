@@ -48,7 +48,7 @@ export class CreateGroupDto {
 
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0.01)
+  @Min(0)
   payment_student!: number;
 
   @Type(() => Number)
@@ -94,7 +94,7 @@ export class UpdateGroupDto {
 
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0.01)
+  @Min(0)
   payment_student!: number;
 
   @Type(() => Number)

@@ -343,6 +343,36 @@ export class TeacherTransactionsService {
       where: { teacherTransactionId: header.id },
       order: { id: 'DESC' },
     });
+    const teacherIds = [...new Set(lines.map((line) => line.teacherId).filter((id): id is string => id != null))];
+    const groupIds = [...new Set(lines.map((line) => line.groupId).filter((id): id is string => id != null))];
+    const subjectIds = [...new Set(lines.map((line) => line.subjectId).filter((id): id is string => id != null))];
+    const teacherRepo = manager ? manager.getRepository(TeacherEntity) : this.teachers;
+    const groupRepo = manager ? manager.getRepository(GroupEntity) : this.groups;
+    const subjectRepo = manager ? manager.getRepository(SubjectEntity) : this.subjects;
+    const [teacherRows, groupRows, subjectRows] = await Promise.all([
+      teacherIds.length > 0 ? teacherRepo.find({ where: { id: In(teacherIds) } }) : [],
+      groupIds.length > 0
+        ? groupRepo.createQueryBuilder('group')
+          .leftJoinAndSelect('group.translations', 'translation', 'translation.locale = :locale', { locale: preferredLocale })
+          .where('group.id IN (:...ids)', { ids: groupIds })
+          .getMany()
+        : [],
+      subjectIds.length > 0
+        ? subjectRepo.createQueryBuilder('subject')
+          .leftJoinAndSelect('subject.translations', 'translation', 'translation.locale = :locale', { locale: preferredLocale })
+          .where('subject.id IN (:...ids)', { ids: subjectIds })
+          .getMany()
+        : [],
+    ]);
+    const teacherNames = new Map(teacherRows.map((teacher) => [String(teacher.id), teacher.name]));
+    const groupNames = new Map(groupRows.map((group) => [
+      String(group.id),
+      group.translations[0]?.name ?? `المجموعة ${group.id}`,
+    ]));
+    const subjectNames = new Map(subjectRows.map((subject) => [
+      String(subject.id),
+      subject.translations[0]?.name ?? `المادة ${subject.id}`,
+    ]));
 
     let academicYearName = '-';
     if (header.academicYearId) {
@@ -368,8 +398,17 @@ export class TeacherTransactionsService {
       transactions: lines.map((line) => ({
         id: String(line.id),
         teacher_id: line.teacherId === null ? null : String(line.teacherId),
+        teacher_name: line.teacherId === null
+          ? '-'
+          : teacherNames.get(String(line.teacherId)) ?? `المدرس ${line.teacherId}`,
         group_id: line.groupId === null ? null : String(line.groupId),
+        group_name: line.groupId === null
+          ? '-'
+          : groupNames.get(String(line.groupId)) ?? `المجموعة ${line.groupId}`,
         subject_id: line.subjectId === null ? null : String(line.subjectId),
+        subject_name: line.subjectId === null
+          ? '-'
+          : subjectNames.get(String(line.subjectId)) ?? `المادة ${line.subjectId}`,
         payment_type: line.paymentType,
         amount: Number(line.amount),
         discounted: Number(line.discounted),

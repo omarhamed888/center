@@ -51,7 +51,7 @@ export function SmtpSettingsPage() {
 
   return (
     <div>
-      <PageHeader title="إعداد بروتوكول البريد" subtitle="SMTP عبر /settings/general" />
+      <PageHeader title="إعداد إرسال البريد" subtitle="بيانات البريد الذي يستخدمه النظام لإرسال الرسائل." />
       <LoadGate state={state}>
         {() => (
           <form className="form-grid panel" onSubmit={(e) => void onSave(e)}>
@@ -116,7 +116,7 @@ export function FirebaseSettingsPage() {
 
   return (
     <div>
-      <PageHeader title="إعدادات Firebase" subtitle="Firebase عبر /settings/general" />
+      <PageHeader title="إعداد إشعارات التطبيق" subtitle="بيانات ربط النظام بخدمة إرسال الإشعارات." />
       <LoadGate state={state}>
         {() => (
           <form className="form-grid panel" onSubmit={(e) => void onSave(e)}>

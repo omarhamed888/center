@@ -60,9 +60,9 @@ export class TeacherTransactionsController {
       },
       sections: [{
         columns: [
-          { key: 'teacher_id', label: 'Teacher ID', weight: 1 },
-          { key: 'group_id', label: 'Group ID', weight: 0.9 },
-          { key: 'subject_id', label: 'Subject ID', weight: 0.9 },
+          { key: 'teacher_name', label: 'Teacher', weight: 1.3 },
+          { key: 'group_name', label: 'Group', weight: 1.1 },
+          { key: 'subject_name', label: 'Subject', weight: 1.1 },
           { key: 'payment_type', label: 'Payment type', weight: 1 },
           { key: 'amount', label: 'Amount', weight: 0.8, align: 'right' },
           { key: 'discounted', label: 'Discount', weight: 0.8, align: 'right' },

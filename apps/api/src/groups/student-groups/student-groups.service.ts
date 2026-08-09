@@ -6,7 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { StudentEntity } from '../../identity/entities/student.entity';
 import { StudentGroupEntity } from '../../people/students/entities/student-group.entity';
 import { AcademicYearEntity } from '../../settings/academic-years/entities/academic-year.entity';
@@ -86,13 +86,28 @@ export class StudentGroupsService {
       });
       if (!group) throw new BadRequestException('group_id is invalid.');
 
-      await this.assertCapacity(group, body.student_ids.length);
-      await this.assertCreateUniqueness(body.group_id, body.academic_year_id, body.student_ids);
-      await this.assertNoScheduleConflicts(body.student_ids, body.group_id);
+      const existing = await this.studentGroups.find({
+        where: { groupId: body.group_id, academicYearId: body.academic_year_id },
+      });
+      const existingIds = existing
+        .map((row) => (row.studentId == null ? null : String(row.studentId)))
+        .filter((id): id is string => id != null);
+      const existingSet = new Set(existingIds);
+      const toAdd = body.student_ids.filter((id) => !existingSet.has(id));
+
+      await this.assertCapacity(group, existingIds.length + toAdd.length);
+      await this.assertUpdateUniqueness(body.group_id, body.academic_year_id, toAdd);
+      await this.assertNoScheduleConflicts(toAdd, body.group_id);
+
+      // Repeating the same save is safe: return the current membership instead
+      // of failing with 409 for students already linked to this group.
+      if (toAdd.length === 0) {
+        return this.mapGroup(group, body.academic_year_id, existingIds, true);
+      }
 
       return await this.source.transaction(async (manager) => {
         const now = new Date();
-        for (const studentId of body.student_ids) {
+        for (const studentId of toAdd) {
           await manager.save(StudentGroupEntity, {
             studentId,
             groupId: body.group_id,
@@ -232,22 +247,6 @@ export class StudentGroupsService {
       throw new BadRequestException(
         'No more students can be added to this group. Maximum student limit reached.',
       );
-    }
-  }
-
-  private async assertCreateUniqueness(groupId: string, academicYearId: string, studentIds: string[]) {
-    // Mirror StudentGroupRequest unique(student_id)+group_id and DB unique(student_id, academic_year_id).
-    const inGroup = await this.studentGroups.find({
-      where: { groupId, studentId: In(studentIds) },
-    });
-    if (inGroup.length > 0) {
-      throw new ConflictException('student_ids already enrolled in this group.');
-    }
-    const inYear = await this.studentGroups.find({
-      where: { academicYearId, studentId: In(studentIds) },
-    });
-    if (inYear.length > 0) {
-      throw new ConflictException('student_ids already enrolled for this academic year.');
     }
   }
 

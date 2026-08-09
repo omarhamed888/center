@@ -6,11 +6,19 @@ import {
   Matches,
   MaxLength,
   Min,
+  MinLength,
   ValidateIf,
 } from 'class-validator';
 
 const positiveIntString = /^[1-9][0-9]*$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+export class CreateExpenseTypeOptionDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  name!: string;
+}
 
 export class CreateExpenseDto {
   @IsString()

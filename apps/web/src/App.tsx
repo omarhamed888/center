@@ -14,7 +14,7 @@ import { AuditPage } from './pages/authorization/AuditPage';
 import { AuthorizationCommandsPage } from './pages/authorization/CommandsPage';
 import { PeoplePage } from './pages/people/PeoplePage';
 import { LanguagesPage } from './pages/settings/LanguagesPage';
-import { GeneralSettingsPage } from './pages/settings/GeneralSettingsPage';
+import { SettingsHubPage } from './pages/settings/SettingsHubPage';
 import { SmtpSettingsPage, FirebaseSettingsPage } from './pages/settings/SmtpFirebasePages';
 import {
   SubjectsPage,
@@ -37,12 +37,15 @@ import { GroupTransactionsPage } from './pages/financial/GroupTransactionsPage';
 import { StudentTransactionsPage } from './pages/financial/StudentTransactionsPage';
 import { TeacherTransactionsPage } from './pages/financial/TeacherTransactionsPage';
 import { SheetsPage } from './pages/sheets/SheetsPage';
+import { ConfirmDialogHost } from './components/ConfirmDialog';
 
 function renderModule(mod: AppModule) {
   if (mod.kind === 'crud') return <CrudResourcePage module={mod} />;
   if (mod.kind === 'report') return <ReportPage module={mod} />;
 
   switch (mod.path) {
+    case '/settings':
+      return <SettingsHubPage />;
     case '/users/roles':
     case '/authorization/roles':
       return <RolesPage />;
@@ -52,8 +55,6 @@ function renderModule(mod: AppModule) {
       return <PeoplePage kind="teachers" />;
     case '/users/students':
       return <PeoplePage kind="students" />;
-    case '/settings/general':
-      return <GeneralSettingsPage />;
     case '/settings/languages':
       return <LanguagesPage />;
     case '/settings/smtp':
@@ -118,6 +119,7 @@ function renderModule(mod: AppModule) {
 export default function App() {
   return (
     <AuthProvider>
+      <ConfirmDialogHost />
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />

@@ -11,9 +11,12 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { normalizeEgyptianMobile } from '../../common/egyptian-mobile';
 
 const egyptianMobile = /^01\d{9}$/;
 const positiveIntString = /^[1-9][0-9]*$/;
+export const STUDENT_PAYMENT_STATUS_IDS = ['1', '2', '3', '4'] as const;
 
 export class CreateStudentDto {
   @IsString()
@@ -22,10 +25,12 @@ export class CreateStudentDto {
   name!: string;
 
   @IsString()
+  @Transform(({ value }) => normalizeEgyptianMobile(value))
   @Matches(egyptianMobile)
   phone!: string;
 
   @IsString()
+  @Transform(({ value }) => normalizeEgyptianMobile(value))
   @Matches(egyptianMobile)
   whatsapp!: string;
 
@@ -91,9 +96,9 @@ export class CreateStudentDto {
   @Matches(positiveIntString, { each: true })
   group_ids!: string[];
 
-  // Mirror Laravel create: required|exists:payment_statuses,id|in:1,2,3
+  // Student-facing statuses: due, discounted, exempt, and paid.
   @IsString()
-  @IsIn(['1', '2', '3'])
+  @IsIn([...STUDENT_PAYMENT_STATUS_IDS])
   payment_status_id!: string;
 }
 
@@ -104,10 +109,12 @@ export class UpdateStudentDto {
   name!: string;
 
   @IsString()
+  @Transform(({ value }) => normalizeEgyptianMobile(value))
   @Matches(egyptianMobile)
   phone!: string;
 
   @IsString()
+  @Transform(({ value }) => normalizeEgyptianMobile(value))
   @Matches(egyptianMobile)
   whatsapp!: string;
 

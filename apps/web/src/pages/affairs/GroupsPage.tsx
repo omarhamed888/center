@@ -9,10 +9,14 @@ import {
   type NamedRow,
 } from '../../api/crud';
 import { DataTable } from '../../components/DataTable';
+import { confirmDelete } from '../../components/confirmDelete';
+import { OptionSelect } from '../../components/OptionSelect';
 import { PageHeader } from '../../components/PageHeader';
 import { formatCell, pickColumns, rowId } from '../../components/cellFormat';
 import { LoadGate, useAsyncData } from '../../hooks/useAsyncData';
 import { useOptions } from '../../hooks/useOptions';
+import { columnLabel } from '../../modules/catalog';
+import { exclusiveOptions } from '../../utils/exclusiveOptions';
 
 export function GroupsPage() {
   const [reloadKey, setReloadKey] = useState(0);
@@ -44,6 +48,10 @@ export function GroupsPage() {
       if (!subject_ids.length || subject_ids.length !== teacher_ids.length) {
         throw new Error('أضف مادة ومعلمًا لكل صف على الأقل.');
       }
+      const uniqueSubjects = new Set(subject_ids);
+      if (uniqueSubjects.size !== subject_ids.length) {
+        throw new Error('لا يمكن اختيار نفس المادة أكثر من مرة.');
+      }
       await createResource('/groups/groups', {
         ...form,
         payment_student: Number(form.payment_student),
@@ -69,6 +77,8 @@ export function GroupsPage() {
     }
   }
 
+  const selectedSubjectIds = pairs.map((p) => p.subject_id);
+
   return (
     <div>
       <PageHeader title="المجموعات" subtitle="مطابقة شاشة PHP: مجموعات شئون الطلاب" />
@@ -81,56 +91,37 @@ export function GroupsPage() {
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
           />
         </label>
-        <label className="field">
-          <span>العام الدراسي *</span>
-          <select
-            required
-            value={form.academic_year_id}
-            onChange={(e) => setForm((f) => ({ ...f, academic_year_id: e.target.value }))}
-          >
-            <option value="">—</option>
-            {(options.academicYears ?? []).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>المرحلة الدراسية *</span>
-          <select
-            required
-            value={form.study_class_id}
-            onChange={(e) => setForm((f) => ({ ...f, study_class_id: e.target.value }))}
-          >
-            <option value="">—</option>
-            {(options.studyClasses ?? []).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>القاعة *</span>
-          <select
-            required
-            value={form.classroom_id}
-            onChange={(e) => setForm((f) => ({ ...f, classroom_id: e.target.value }))}
-          >
-            <option value="">—</option>
-            {(options.classrooms ?? []).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <OptionSelect
+          label="العام الدراسي *"
+          required
+          value={form.academic_year_id}
+          onChange={(v) => setForm((f) => ({ ...f, academic_year_id: v }))}
+          options={options.academicYears ?? []}
+          manageTo="/settings/academic-years"
+        />
+        <OptionSelect
+          label="المرحلة الدراسية *"
+          required
+          value={form.study_class_id}
+          onChange={(v) => setForm((f) => ({ ...f, study_class_id: v }))}
+          options={options.studyClasses ?? []}
+          manageTo="/settings/study-classes"
+        />
+        <OptionSelect
+          label="القاعة *"
+          required
+          value={form.classroom_id}
+          onChange={(v) => setForm((f) => ({ ...f, classroom_id: v }))}
+          options={options.classrooms ?? []}
+          manageTo="/settings/classrooms"
+        />
         <label className="field">
           <span>عدد الطلاب *</span>
           <input
             type="number"
+            inputMode="numeric"
             min={1}
+            step={1}
             required
             value={form.student_number}
             onChange={(e) => setForm((f) => ({ ...f, student_number: e.target.value }))}
@@ -140,59 +131,77 @@ export function GroupsPage() {
           <span>دفعة الطالب *</span>
           <input
             type="number"
-            step="0.5"
-            min={0.01}
+            inputMode="decimal"
+            min={0}
+            step="any"
             required
             value={form.payment_student}
             onChange={(e) => setForm((f) => ({ ...f, payment_student: e.target.value }))}
           />
         </label>
         <div className="full panel nested">
-          <h3>المواد والمعلمون</h3>
-          {pairs.map((pair, index) => (
-            <div className="pair-row" key={index}>
-              <select
-                required
-                value={pair.subject_id}
-                onChange={(e) =>
-                  setPairs((rows) =>
-                    rows.map((r, i) => (i === index ? { ...r, subject_id: e.target.value } : r)),
-                  )
-                }
-              >
-                <option value="">المادة</option>
-                {(options.subjects ?? []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                required
-                value={pair.teacher_id}
-                onChange={(e) =>
-                  setPairs((rows) =>
-                    rows.map((r, i) => (i === index ? { ...r, teacher_id: e.target.value } : r)),
-                  )
-                }
-              >
-                <option value="">المعلم</option>
-                {(options.teachers ?? []).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn ghost small"
-                disabled={pairs.length === 1}
-                onClick={() => setPairs((rows) => rows.filter((_, i) => i !== index))}
-              >
-                حذف
-              </button>
-            </div>
-          ))}
+          <div className="field-label-row" style={{ marginBottom: 8 }}>
+            <h3 style={{ margin: 0 }}>المواد والمعلمون</h3>
+            <span className="field-manage-links">
+              <Link to="/settings/subjects" className="field-manage-link">
+                إدارة المواد
+              </Link>
+              <Link to="/users/teachers" className="field-manage-link">
+                إدارة المعلمين
+              </Link>
+            </span>
+          </div>
+          {pairs.map((pair, index) => {
+            const subjectOptions = exclusiveOptions(
+              options.subjects ?? [],
+              selectedSubjectIds,
+              pair.subject_id,
+            );
+            return (
+              <div className="pair-row" key={index}>
+                <select
+                  required
+                  value={pair.subject_id}
+                  onChange={(e) =>
+                    setPairs((rows) =>
+                      rows.map((r, i) => (i === index ? { ...r, subject_id: e.target.value } : r)),
+                    )
+                  }
+                >
+                  <option value="">المادة</option>
+                  {subjectOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  required
+                  value={pair.teacher_id}
+                  onChange={(e) =>
+                    setPairs((rows) =>
+                      rows.map((r, i) => (i === index ? { ...r, teacher_id: e.target.value } : r)),
+                    )
+                  }
+                >
+                  <option value="">المعلم</option>
+                  {(options.teachers ?? []).map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  disabled={pairs.length === 1}
+                  onClick={() => setPairs((rows) => rows.filter((_, i) => i !== index))}
+                >
+                  حذف
+                </button>
+              </div>
+            );
+          })}
           <button
             type="button"
             className="btn ghost"
@@ -226,8 +235,8 @@ export function GroupsPage() {
               columns={[
                 ...keys.map((key) => ({
                   key,
-                  header: key,
-                  render: (r: NamedRow) => formatCell(r[key]),
+                  header: columnLabel(key),
+                  render: (r: NamedRow) => formatCell(r[key], key),
                 })),
                 {
                   key: 'actions',
@@ -253,8 +262,8 @@ export function GroupsPage() {
                         type="button"
                         className="btn ghost small danger"
                         disabled={busy}
-                        onClick={() => {
-                          if (!window.confirm(`حذف #${r.id}?`)) return;
+                        onClick={async () => {
+                          if (!(await confirmDelete({ title: 'حذف المجموعة', subject: String(r.name ?? `رقم ${r.id}`) }))) return;
                           void deleteResource('/groups/groups', r.id).then(() => {
                             setMessage('تم الحذف');
                             setReloadKey((k) => k + 1);

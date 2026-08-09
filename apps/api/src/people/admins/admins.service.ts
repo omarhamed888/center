@@ -15,6 +15,7 @@ import { ModelHasRoleEntity } from '../../identity/entities/model-has-role.entit
 import { RoleEntity } from '../../identity/entities/role.entity';
 import type { CreateAdminDto, UpdateAdminDto } from './dto/admin.dto';
 import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
+import { syncAdminAuthorization } from './admin-authorization-sync';
 
 const ADMIN_MODEL_TYPE = 'Modules\\AdminRoleAuthModule\\Models\\Admin';
 const BCRYPT_ROUNDS = 12;
@@ -47,6 +48,18 @@ export class AdminsService {
       return rows.map((row) => this.mapList(row, roleByAdmin.get(String(row.id)) ?? null));
     } catch {
       throw new ServiceUnavailableException('Admins service unavailable.');
+    }
+  }
+
+  async listRoleOptions() {
+    try {
+      const roles = await this.roles.find({
+        where: { guardName: 'admin' },
+        order: { name: 'ASC' },
+      });
+      return roles.map((role) => ({ value: role.name, label: role.name }));
+    } catch {
+      throw new ServiceUnavailableException('Admin roles service unavailable.');
     }
   }
 
@@ -88,6 +101,7 @@ export class AdminsService {
           modelId: String(saved.id),
           modelType: ADMIN_MODEL_TYPE,
         });
+        await syncAdminAuthorization(manager, String(saved.id), String(role.id));
         return this.mapDetail(saved, { id: role.id, name: role.name });
       });
     } catch (error) {
@@ -133,6 +147,7 @@ export class AdminsService {
           modelId: id,
           modelType: ADMIN_MODEL_TYPE,
         });
+        await syncAdminAuthorization(manager, id, String(role.id));
       });
       return this.mapDetail(admin, { id: role.id, name: role.name });
     } catch (error) {

@@ -1,7 +1,11 @@
+import 'reflect-metadata';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import {
   TRACK_FINANCIALS_TYPE_LABELS,
   TrackFinancialsService,
 } from './track-financials.service';
+import { TrackFinancialsQueryDto } from './dto/track-financials.dto';
 
 describe('TrackFinancialsService helpers', () => {
   const service = Object.create(TrackFinancialsService.prototype) as TrackFinancialsService;
@@ -37,6 +41,7 @@ describe('TrackFinancialsService helpers', () => {
 
   it('normalizes report filters with Laravel defaults', () => {
     expect(service.normalizeFilters({})).toEqual({
+      academic_year_id: null,
       start_date: null,
       end_date: null,
       auditable_type: 'all',
@@ -46,14 +51,16 @@ describe('TrackFinancialsService helpers', () => {
       per_page: 15,
     });
     expect(service.normalizeFilters({
-      start_date: '2096-01-01',
-      end_date: '2096-01-31',
+      academic_year_id: '3',
+      from_date: '2096-01-01',
+      to_date: '2096-01-31',
       auditable_type: 'App\\Models\\Finance',
       event: 'created',
       order_by: 'DESC',
       page: 2,
       per_page: 10,
     })).toEqual({
+      academic_year_id: '3',
       start_date: '2096-01-01',
       end_date: '2096-01-31',
       auditable_type: 'App\\Models\\Finance',
@@ -62,6 +69,19 @@ describe('TrackFinancialsService helpers', () => {
       page: 2,
       per_page: 10,
     });
+  });
+
+  it('accepts the filter names sent by the React report page', async () => {
+    const query = plainToInstance(TrackFinancialsQueryDto, {
+      page: '1',
+      per_page: '50',
+      academic_year_id: '3',
+      from_date: '2026-08-06',
+      to_date: '2026-08-23',
+    });
+    expect(await validate(query, { whitelist: true, forbidNonWhitelisted: true })).toHaveLength(0);
+    expect(query.page).toBe(1);
+    expect(query.per_page).toBe(50);
   });
 
   it('exposes Laravel auditable type labels', () => {

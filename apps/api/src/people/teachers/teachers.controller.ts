@@ -44,6 +44,12 @@ export class TeachersController {
     return this.teachers.changeActive(body.id, body.value, req.authSession);
   }
 
+  @Get('options/roles')
+  @AuthorizationCell('people.teachers', 'view')
+  roleOptions() {
+    return this.teachers.listRoleOptions();
+  }
+
   @Get(':id')
   @AuthorizationCell('people.teachers', 'view')
   show(@Param() params: TeacherIdParamDto) {

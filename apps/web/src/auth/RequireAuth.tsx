@@ -9,7 +9,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (loading) {
     return (
       <div className="center-screen">
-        <p>جاري التحميل…</p>
+        <div className="panel loading-panel" role="status">
+          <span className="spinner" aria-hidden />
+          <span>جاري التحميل…</span>
+        </div>
       </div>
     );
   }

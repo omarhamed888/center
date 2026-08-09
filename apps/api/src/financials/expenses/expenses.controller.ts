@@ -17,6 +17,7 @@ import { AuthorizationCell } from '../../authorization/authorization-cell.decora
 import { AuthorizationCellGuard } from '../../authorization/authorization-cell.guard';
 import {
   CreateExpenseDto,
+  CreateExpenseTypeOptionDto,
   ExpenseIdParamDto,
   UpdateExpenseDto,
 } from './dto/expense.dto';
@@ -33,6 +34,18 @@ export class ExpensesController {
   @AuthorizationCell('financials.expenses', 'view')
   list(@Query() query: CrudListQueryDto) {
     return this.expenses.list(query);
+  }
+
+  @Get('options/types')
+  @AuthorizationCell('financials.expenses', 'view')
+  typeOptions() {
+    return this.expenses.listExpenseTypeOptions();
+  }
+
+  @Post('options/types')
+  @AuthorizationCell('financials.expenses', 'create')
+  createTypeOption(@Body() body: CreateExpenseTypeOptionDto) {
+    return this.expenses.createExpenseTypeOption(body.name);
   }
 
   @Get(':id')

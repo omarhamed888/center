@@ -1,5 +1,6 @@
 import { listResource, type NamedRow } from '../api/crud';
 import { listStudents, listTeachers } from '../api/people';
+import { apiFetch } from '../api/client';
 import type { OptionsKey } from '../modules/catalog';
 
 export type Option = { value: string; label: string };
@@ -35,6 +36,8 @@ async function load(key: OptionsKey): Promise<Option[]> {
         return asOptions(await listResource('/settings/types', { limit: 200 }));
       case 'paymentStatuses':
         return asOptions(await listResource('/settings/payment-statuses', { limit: 200 }));
+      case 'studentPaymentStatuses':
+        return apiFetch<Option[]>('/people/students/options/payment-statuses');
       case 'expenseTypes':
         return asOptions(await listResource('/settings/expense-types', { limit: 200 }));
       case 'gradeSettings':
@@ -58,13 +61,12 @@ async function load(key: OptionsKey): Promise<Option[]> {
           label: `${r.name}${r.code ? ` · ${r.code}` : ''}`,
         }));
       }
-      case 'roles':
-        return [
-          { value: 'admin', label: 'admin' },
-          { value: 'super-admin', label: 'super-admin' },
-          { value: 'teacher', label: 'teacher' },
-          { value: 'student', label: 'student' },
-        ];
+      case 'adminRoles':
+        return apiFetch<Option[]>('/people/admins/options/roles');
+      case 'teacherRoles':
+        return apiFetch<Option[]>('/people/teachers/options/roles');
+      case 'studentRoles':
+        return apiFetch<Option[]>('/people/students/options/roles');
       default:
         return [];
     }
@@ -82,6 +84,7 @@ export async function loadOptions(key: OptionsKey): Promise<Option[]> {
   try {
     return await load(key);
   } catch {
+    cache.delete(key);
     return [];
   }
 }

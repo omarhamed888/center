@@ -4,6 +4,7 @@ import { StudentEntity } from '../../identity/entities/student.entity';
 import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { AcademicYearEntity } from '../../settings/academic-years/entities/academic-year.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
+import { StudentGroupEntity } from '../../people/students/entities/student-group.entity';
 import { StudentTransactionDetailEntity } from '../student-transactions/entities/student-transaction-detail.entity';
 import { StudentTransactionEntity } from '../student-transactions/entities/student-transaction.entity';
 import { GroupTransactionsController } from './group-transactions.controller';
@@ -22,6 +23,7 @@ export class GroupTransactionsModule {
           StudentEntity,
           AcademicYearEntity,
           PaymentStatusEntity,
+          StudentGroupEntity,
         ])]
         : [],
       controllers: enabled ? [GroupTransactionsController] : [],

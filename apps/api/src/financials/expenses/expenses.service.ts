@@ -12,6 +12,7 @@ import {
   type OperationalAuditContext,
 } from '../../operational-audit/operational-audit.service';
 import { ExpenseTypeEntity } from '../../settings/expense-types/entities/expense-type.entity';
+import { ExpenseTypeTranslationEntity } from '../../settings/expense-types/entities/expense-type-translation.entity';
 import type { CreateExpenseDto, UpdateExpenseDto } from './dto/expense.dto';
 import { FinanceEntity } from './entities/finance.entity';
 import { resolveCrudListPage, type CrudListPageInput } from '../../common/pagination/crud-list-pagination';
@@ -26,7 +27,59 @@ export class ExpensesService {
     @InjectRepository(FinanceEntity) private readonly finances: Repository<FinanceEntity>,
     @InjectRepository(ExpenseTypeEntity)
     private readonly expenseTypes: Repository<ExpenseTypeEntity>,
+    @InjectRepository(ExpenseTypeTranslationEntity)
+    private readonly expenseTypeTranslations: Repository<ExpenseTypeTranslationEntity>,
   ) {}
+
+  async listExpenseTypeOptions() {
+    try {
+      const rows = await this.expenseTypes.createQueryBuilder('expenseType')
+        .leftJoinAndSelect('expenseType.translations', 'translation')
+        .where('expenseType.active = :active', { active: true })
+        .orderBy('expenseType.id', 'ASC')
+        .getMany();
+      return rows.map((row) => {
+        const translation = row.translations.find((item) => item.locale === DEFAULT_LOCALE)
+          ?? row.translations[0];
+        return { value: String(row.id), label: translation?.name ?? String(row.id) };
+      });
+    } catch {
+      throw new ServiceUnavailableException('Expense type options unavailable.');
+    }
+  }
+
+  async createExpenseTypeOption(name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) throw new BadRequestException('expense type name is required.');
+    try {
+      const duplicate = await this.expenseTypeTranslations.findOne({ where: { name: trimmed } });
+      if (duplicate) {
+        const existing = await this.expenseTypes.findOne({
+          where: { id: duplicate.expensesTypeId },
+        });
+        if (existing) return { value: String(existing.id), label: trimmed };
+      }
+      return await this.source.transaction(async (manager) => {
+        const now = new Date();
+        const type = await manager.save(ExpenseTypeEntity, {
+          active: true,
+          createdAt: now,
+          updatedAt: now,
+        });
+        await manager.save(ExpenseTypeTranslationEntity, {
+          expensesTypeId: String(type.id),
+          locale: DEFAULT_LOCALE,
+          name: trimmed,
+          createdAt: now,
+          updatedAt: now,
+        });
+        return { value: String(type.id), label: trimmed };
+      });
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      throw new ServiceUnavailableException('Expense type options unavailable.');
+    }
+  }
 
   async list(query: CrudListPageInput = {}, preferredLocale = DEFAULT_LOCALE) {
     try {

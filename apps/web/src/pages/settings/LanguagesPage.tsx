@@ -5,6 +5,7 @@ import { DataTable } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { formatCell, pickColumns, rowId } from '../../components/cellFormat';
 import { LoadGate, useAsyncData } from '../../hooks/useAsyncData';
+import { columnLabel } from '../../modules/catalog';
 
 type Language = {
   id: string;
@@ -65,7 +66,7 @@ export function LanguagesPage() {
 
   return (
     <div>
-      <PageHeader title="اللغات" subtitle="GET/POST /settings/languages" />
+      <PageHeader title="اللغة" subtitle="إدارة اللغات المتاحة واتجاه الكتابة داخل النظام." />
       <form className="form-grid panel" onSubmit={(e) => void onCreate(e)}>
         <label className="field">
           <span>الكود</span>
@@ -126,8 +127,8 @@ export function LanguagesPage() {
               columns={[
                 ...keys.map((key) => ({
                   key,
-                  header: key,
-                  render: (r: Language) => formatCell(r[key]),
+                  header: columnLabel(key),
+                  render: (r: Language) => formatCell(r[key], key),
                 })),
                 {
                   key: 'actions',

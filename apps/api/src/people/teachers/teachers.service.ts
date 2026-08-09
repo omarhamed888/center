@@ -55,6 +55,18 @@ export class TeachersService {
     }
   }
 
+  async listRoleOptions() {
+    try {
+      const roles = await this.roles.find({
+        where: { guardName: 'teacher' },
+        order: { name: 'ASC' },
+      });
+      return roles.map((role) => ({ value: role.name, label: role.name }));
+    } catch {
+      throw new ServiceUnavailableException('Teacher roles service unavailable.');
+    }
+  }
+
   async show(id: string) {
     try {
       const teacher = await this.teachers.findOne({ where: { id } });

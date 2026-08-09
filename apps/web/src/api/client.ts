@@ -52,9 +52,55 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   return url.toString();
 }
 
+function friendlyApiMessage(message: string): string {
+  const exact: Record<string, string> = {
+    'role is invalid.': 'الصلاحية المختارة غير صالحة لهذا الحساب. حدّث الصفحة واختر الصلاحية مرة أخرى.',
+    'type_id is invalid.': 'النوع المختار غير صالح.',
+    'expenses_type_id is invalid.': 'نوع المصروف المختار غير متاح. اختر نوعًا آخر أو أضف نوعًا جديدًا.',
+    'expense type name is required.': 'اكتب اسم نوع المصروف أولًا.',
+    'Expense type options unavailable.': 'تعذر تحميل أنواع المصروفات حاليًا.',
+    'Expenses service unavailable.': 'تعذر الوصول إلى سجل المصروفات حاليًا.',
+    'Expenses sheet unavailable.': 'تعذر تحميل شيت المصروفات حاليًا.',
+    'payment_status_id is invalid.': 'حالة الدفع المختارة غير صالحة للطالب.',
+    'group_ids contains an invalid group.': 'إحدى المجموعات المختارة غير متاحة.',
+    'group_id is invalid.': 'المجموعة المختارة غير متاحة.',
+    'subject_id is invalid.': 'المادة المختارة غير متاحة.',
+    'group_id is missing academic year.': 'المجموعة المختارة غير مرتبطة بعام دراسي.',
+    'No teacher is assigned for this group and subject in the current academic year.': 'لا يوجد مدرس مسند لهذه المادة داخل المجموعة في العام الدراسي الحالي.',
+    'academic_year_id is invalid.': 'العام الدراسي المختار غير متاح.',
+    'student_ids contains an invalid student.': 'أحد الطلاب المختارين غير متاح.',
+    'student_id is not enrolled in this group for the academic year.': 'الطالب غير مسجل في هذه المجموعة خلال العام الدراسي المختار.',
+    'student_ids already enrolled in this group.': 'الطالب مضاف بالفعل إلى هذه المجموعة.',
+    'student_ids already enrolled for this academic year.': 'أحد الطلاب مضاف بالفعل إلى مجموعة أخرى في نفس العام الدراسي.',
+    'The student is already registered in a group with a conflicting schedule.': 'يوجد تعارض بين موعد هذه المجموعة ومجموعة مسجل بها أحد الطلاب.',
+    'No more students can be added to this group. Maximum student limit reached.': 'اكتمل العدد الأقصى للطلاب في هذه المجموعة.',
+    'password confirmation does not match.': 'تأكيد كلمة المرور غير متطابق.',
+    'email already exists.': 'البريد الإلكتروني مستخدم من قبل.',
+    'national_id already exists.': 'الرقم القومي مستخدم من قبل.',
+    'user_name already exists.': 'اسم المستخدم مستخدم من قبل.',
+    'phone already exists.': 'رقم الهاتف مستخدم من قبل.',
+    'whatsapp already exists.': 'رقم واتساب مستخدم من قبل.',
+    'The "To Date" must be a day after the "From Date".': 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية.',
+  };
+  if (exact[message]) return exact[message];
+  if (/^(phone|whatsapp) must match/.test(message)) {
+    return message.startsWith('phone')
+      ? 'رقم الهاتف يجب أن يكون رقم موبايل مصريًا صحيحًا من 11 رقمًا.'
+      : 'رقم واتساب يجب أن يكون رقم موبايل مصريًا صحيحًا من 11 رقمًا.';
+  }
+  if (message.includes('password') && message.includes('longer than or equal to 8')) {
+    return 'كلمة المرور يجب ألا تقل عن 8 أحرف.';
+  }
+  if (message.includes('group_ids') && message.includes('must contain at least 1')) {
+    return 'اختر مجموعة واحدة على الأقل.';
+  }
+  return message;
+}
+
 function formatMessage(body: ApiErrorBody | null, fallback: string): string {
   if (!body?.message) return fallback;
-  return Array.isArray(body.message) ? body.message.join(', ') : body.message;
+  const messages = Array.isArray(body.message) ? body.message : [body.message];
+  return messages.map(friendlyApiMessage).join('، ');
 }
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -87,7 +133,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     const body = (parsed ?? null) as ApiErrorBody | null;
     throw new ApiError(
       response.status,
-      formatMessage(body, `Request failed (${response.status})`),
+      formatMessage(body, `تعذر إكمال الطلب (${response.status})`),
       body,
     );
   }
@@ -117,7 +163,7 @@ export async function apiFetchBlob(
     } catch {
       body = null;
     }
-    throw new ApiError(response.status, formatMessage(body, `Request failed (${response.status})`), body);
+    throw new ApiError(response.status, formatMessage(body, `تعذر إكمال الطلب (${response.status})`), body);
   }
 
   const disposition = response.headers.get('content-disposition');
@@ -156,7 +202,7 @@ export async function apiUploadFormData<T>(
     const body = (parsed ?? null) as ApiErrorBody | null;
     throw new ApiError(
       response.status,
-      formatMessage(body, `Request failed (${response.status})`),
+      formatMessage(body, `تعذر إكمال الطلب (${response.status})`),
       body,
     );
   }

@@ -8,6 +8,19 @@
  * Unlisted Spatie names must remain unmapped so dry-run blocks.
  */
 export const SPATIE_PERMISSION_NAME_TO_CELL: Readonly<Record<string, string>> = {
+  // Admin shell and legacy role-management aliases
+  'View Dashboard': 'authorization.system:view',
+  'View Admins': 'people.admins:view',
+  'Create Admins': 'people.admins:create',
+  'Edit Admins': 'people.admins:update',
+  'Delete Admins': 'people.admins:delete',
+  'View Admin Roles': 'authorization.roles:view',
+  'Create Admin Roles': 'authorization.roles:update',
+  'Edit Admin Roles': 'authorization.roles:update',
+  'Delete Admin Roles': 'authorization.roles:update',
+  'View Site Settings': 'settings.general:view',
+  'Edit Site Settings': 'settings.general:update',
+
   // Settings
   'View Departments': 'settings.departments:view',
   'Create Departments': 'settings.departments:create',
@@ -120,6 +133,28 @@ export const SPATIE_PERMISSION_NAME_TO_CELL: Readonly<Record<string, string>> = 
   'View Student Daily Follow Up Report': 'reports.daily-follow-up:view',
   'View Schedules Report': 'reports.schedules:view',
   'View Full Report': 'reports.full-report:view',
+  'View Expenses Report': 'financials.expenses:view',
+  'View Statistics Report': 'reports.track-financials:view',
+  'View Teacher Payment Report': 'financials.teacher-transactions:view',
+
+  // Legacy reports/sheets that reuse an existing Nest authorization cell
+  'View Daily Follow-Up': 'groups.group-sessions:view',
+  'Create Daily Follow-Up': 'groups.group-sessions:create',
+  'Edit Daily Follow-Up': 'groups.group-sessions:update',
+  'Delete Daily Follow-Up': 'groups.group-sessions:delete',
+  'View Students Without Groups Report': 'people.students:view',
+  'View Students With Groups Report': 'people.students:view',
+  'View Students Report': 'people.students:view',
+  'View Teachers Report': 'people.teachers:view',
+  'View Student In All Groups Report': 'groups.student-groups:view',
+  'View Exam Grades Report': 'exams.exam-grades:view',
+  'View Monthly Student Report': 'reports.full-report:view',
+  'View Transactions Sheet': 'financials.expenses:view',
+  'View Exam Grades Sheet': 'exams.exam-grades:view',
+  'View Attendance Sheet': 'reports.attendance-absence:view',
+  'View Students Sheet': 'people.students:view',
+  'View Late Dues Sheet': 'financials.student-transactions:view',
+  'View Students Codes Sheet': 'people.students:view',
 };
 
 export function resolveSpatiePermissionCell(legacyPermissionName: string): string | null {

@@ -9,6 +9,7 @@ import {
   type NamedRow,
 } from '../../api/crud';
 import { DataTable } from '../../components/DataTable';
+import { confirmDelete } from '../../components/confirmDelete';
 import { DynamicForm } from '../../components/DynamicForm';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBanner, messageTone } from '../../components/StatusBanner';
@@ -84,7 +85,7 @@ export function CrudResourcePage({ module }: Props) {
   async function onDelete(row: NamedRow) {
     if (!module.supportsDelete) return;
     const label = row.name ? `"${row.name}"` : `#${row.id}`;
-    if (!window.confirm(`تأكيد حذف ${label}؟ لا يمكن التراجع.`)) return;
+    if (!(await confirmDelete({ subject: label }))) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -166,7 +167,7 @@ export function CrudResourcePage({ module }: Props) {
                   ...keys.map((key) => ({
                     key,
                     header: columnLabel(key),
-                    render: (r: NamedRow) => formatCell(r[key]),
+                    render: (r: NamedRow) => formatCell(r[key], key),
                   })),
                   {
                     key: 'actions',

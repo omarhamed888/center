@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const positiveIntString = /^[1-9][0-9]*$/;
 
 export const TRACK_FINANCIALS_AUDITABLE_TYPES = [
   'all',
@@ -21,6 +22,22 @@ export const TRACK_FINANCIALS_AUDITABLE_TYPES = [
 export const TRACK_FINANCIALS_EVENTS = ['all', 'created', 'updated', 'deleted'] as const;
 
 export class TrackFinancialsQueryDto {
+  @IsOptional()
+  @IsString()
+  @Matches(positiveIntString)
+  academic_year_id?: string;
+
+  /** UI-friendly aliases kept alongside the original Laravel names. */
+  @IsOptional()
+  @IsString()
+  @Matches(datePattern)
+  from_date?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(datePattern)
+  to_date?: string;
+
   @IsOptional()
   @IsString()
   @Matches(datePattern)

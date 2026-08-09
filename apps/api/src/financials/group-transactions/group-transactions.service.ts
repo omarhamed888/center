@@ -10,6 +10,7 @@ import { StudentEntity } from '../../identity/entities/student.entity';
 import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { AcademicYearEntity } from '../../settings/academic-years/entities/academic-year.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
+import { StudentGroupEntity } from '../../people/students/entities/student-group.entity';
 import {
   OPERATIONAL_AUDIT_TYPES,
   OperationalAuditService,
@@ -43,6 +44,8 @@ export class GroupTransactionsService {
     private readonly academicYears: Repository<AcademicYearEntity>,
     @InjectRepository(PaymentStatusEntity)
     private readonly paymentStatuses: Repository<PaymentStatusEntity>,
+    @InjectRepository(StudentGroupEntity)
+    private readonly studentGroups: Repository<StudentGroupEntity>,
   ) {}
 
   async list(query: CrudListPageInput = {}, preferredLocale = DEFAULT_LOCALE) {
@@ -282,6 +285,16 @@ export class GroupTransactionsService {
     if (students.length !== studentIds.length) {
       throw new BadRequestException('student_id is invalid.');
     }
+    const memberships = await this.studentGroups.find({
+      where: {
+        groupId: body.group_id,
+        academicYearId: body.academic_year_id,
+        studentId: In(studentIds),
+      },
+    });
+    if (memberships.length !== studentIds.length) {
+      throw new BadRequestException('student_id is not enrolled in this group for the academic year.');
+    }
 
     const statusIds = [...new Set(body.students.map((line) => line.payment_status_id))];
     const statuses = await this.paymentStatuses.find({ where: { id: In(statusIds) } });
@@ -371,6 +384,14 @@ export class GroupTransactionsService {
       where: { studentTransactionId: header.id },
       order: { id: 'DESC' },
     });
+    const studentIds = lines
+      .map((line) => line.studentId == null ? null : String(line.studentId))
+      .filter((id): id is string => id != null);
+    const studentRepo = manager ? manager.getRepository(StudentEntity) : this.students;
+    const studentRows = studentIds.length > 0
+      ? await studentRepo.find({ where: { id: In(studentIds) } })
+      : [];
+    const studentNames = new Map(studentRows.map((student) => [String(student.id), student.name]));
 
     let groupName = '-';
     let academicYearName = '-';
@@ -406,6 +427,9 @@ export class GroupTransactionsService {
       transactions: lines.map((line) => ({
         id: String(line.id),
         student_id: line.studentId === null ? null : String(line.studentId),
+        student_name: line.studentId === null
+          ? '-'
+          : studentNames.get(String(line.studentId)) ?? `الطالب ${line.studentId}`,
         amount: Number(line.amount),
         discounted: Number(line.discounted),
         paid: Number(line.paid),

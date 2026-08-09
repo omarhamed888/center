@@ -17,7 +17,7 @@ import { StudentEntity } from '../../identity/entities/student.entity';
 import { TeacherEntity } from '../../identity/entities/teacher.entity';
 import { PaymentStatusEntity } from '../../settings/payment-statuses/entities/payment-status.entity';
 import { TypeEntity } from '../../settings/types/entities/type.entity';
-import type { CreateStudentDto, UpdateStudentDto } from './dto/student.dto';
+import { STUDENT_PAYMENT_STATUS_IDS, type CreateStudentDto, type UpdateStudentDto } from './dto/student.dto';
 import type { SetStudentPasswordDto } from './dto/set-student-password.dto';
 import { GroupEntity } from '../../groups/groups/entities/group.entity';
 import { StudentGroupEntity } from './entities/student-group.entity';
@@ -69,6 +69,36 @@ export class StudentsService {
     }
   }
 
+  async listRoleOptions() {
+    try {
+      const roles = await this.roles.find({
+        where: { guardName: 'student' },
+        order: { name: 'ASC' },
+      });
+      return roles.map((role) => ({ value: role.name, label: role.name }));
+    } catch {
+      throw new ServiceUnavailableException('Student roles service unavailable.');
+    }
+  }
+
+  async listPaymentStatusOptions() {
+    try {
+      const rows = await this.paymentStatuses.createQueryBuilder('status')
+        .leftJoinAndSelect('status.translations', 'translation')
+        .where('status.id IN (:...ids)', { ids: [...STUDENT_PAYMENT_STATUS_IDS] })
+        .andWhere('status.active = :active', { active: true })
+        .orderBy('status.id', 'ASC')
+        .getMany();
+      return rows.map((status) => {
+        const translation = status.translations.find((item) => item.locale === 'ar')
+          ?? status.translations[0];
+        return { value: String(status.id), label: translation?.name ?? String(status.id) };
+      });
+    } catch {
+      throw new ServiceUnavailableException('Student payment status options unavailable.');
+    }
+  }
+
   async show(id: string) {
     try {
       const student = await this.students.findOne({ where: { id } });
@@ -87,7 +117,7 @@ export class StudentsService {
     try {
       await this.assertUniqueness(body);
       await this.assertTypeExists(body.type_id);
-      await this.assertPaymentStatusExists(body.payment_status_id, true);
+      await this.assertPaymentStatusExists(body.payment_status_id);
       const groups = await this.resolveGroups(body.group_ids);
       const role = await this.resolveStudentRole(body.role);
       const passwordHash = await hashLaravelPassword(
@@ -144,7 +174,7 @@ export class StudentsService {
       if (!student) throw new NotFoundException('Not found.');
       await this.assertUniqueness(body, id);
       await this.assertTypeExists(body.type_id);
-      await this.assertPaymentStatusExists(body.payment_status_id, false);
+      await this.assertPaymentStatusExists(body.payment_status_id);
       const groups = await this.resolveGroups(body.group_ids);
       const role = await this.resolveStudentRole(body.role);
       const passwordHash = body.password && body.password.length > 0
@@ -296,7 +326,7 @@ export class StudentsService {
 
   private async importOneRow(row: StudentImportRow, errors: StudentImportParseError[]) {
     await this.assertTypeExists(row.type_id);
-    await this.assertPaymentStatusExists(row.payment_status_id, true);
+    await this.assertPaymentStatusExists(row.payment_status_id);
     const role = await this.resolveStudentRoleById(row.role_id);
     const groups = row.group_ids.length > 0 ? await this.resolveGroups(row.group_ids) : [];
     const passwordHash = await hashLaravelPassword(DEFAULT_PASSWORD);
@@ -480,8 +510,8 @@ export class StudentsService {
     if (!type) throw new BadRequestException('type_id is invalid.');
   }
 
-  private async assertPaymentStatusExists(paymentStatusId: string, createMode: boolean) {
-    if (createMode && !['1', '2', '3'].includes(paymentStatusId)) {
+  private async assertPaymentStatusExists(paymentStatusId: string) {
+    if (!(STUDENT_PAYMENT_STATUS_IDS as readonly string[]).includes(paymentStatusId)) {
       throw new BadRequestException('payment_status_id is invalid.');
     }
     const status = await this.paymentStatuses.findOne({ where: { id: paymentStatusId } });

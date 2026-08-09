@@ -50,6 +50,17 @@ export function listCatalogCells(query?: { limit?: number; afterId?: string }) {
   return apiFetch<CursorPage<CatalogCell>>('/authorization/catalog/cells', { query });
 }
 
+export async function listAllCatalogCells(): Promise<CatalogCell[]> {
+  const items: CatalogCell[] = [];
+  let afterId: string | undefined;
+  do {
+    const page = await listCatalogCells({ limit: 100, afterId });
+    items.push(...page.items);
+    afterId = page.nextAfterId ?? undefined;
+  } while (afterId);
+  return items;
+}
+
 export function getRole(id: string) {
   return apiFetch<RoleDetail>(`/authorization/roles/${id}`);
 }

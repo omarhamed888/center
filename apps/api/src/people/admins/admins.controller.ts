@@ -44,6 +44,12 @@ export class AdminsController {
     return this.admins.changeActive(body.id, body.value, req.authSession);
   }
 
+  @Get('options/roles')
+  @AuthorizationCell('people.admins', 'view')
+  roleOptions() {
+    return this.admins.listRoleOptions();
+  }
+
   @Get(':id')
   @AuthorizationCell('people.admins', 'view')
   show(@Param() params: AdminIdParamDto) {

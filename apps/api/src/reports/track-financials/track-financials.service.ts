@@ -99,6 +99,34 @@ export class TrackFinancialsService {
       if (filters.event !== 'all') {
         qb.andWhere('audit.event = :event', { event: filters.event });
       }
+      if (filters.academic_year_id) {
+        qb.andWhere(
+          `(
+            (audit.auditable_type = :studentDetailType AND EXISTS (
+              SELECT 1
+              FROM student_transaction_details AS student_detail
+              INNER JOIN student_transactions AS student_header
+                ON student_header.id = student_detail.student_transaction_id
+              WHERE student_detail.id = audit.auditable_id
+                AND student_header.academic_year_id = :academicYearId
+            ))
+            OR
+            (audit.auditable_type = :teacherDetailType AND EXISTS (
+              SELECT 1
+              FROM teacher_transaction_details AS teacher_detail
+              INNER JOIN teacher_transactions AS teacher_header
+                ON teacher_header.id = teacher_detail.teacher_transaction_id
+              WHERE teacher_detail.id = audit.auditable_id
+                AND teacher_header.academic_year_id = :academicYearId
+            ))
+          )`,
+          {
+            studentDetailType: STUDENT_DETAIL_TYPE,
+            teacherDetailType: TEACHER_DETAIL_TYPE,
+            academicYearId: filters.academic_year_id,
+          },
+        );
+      }
 
       qb.orderBy('audit.id', filters.order_by);
 
@@ -132,8 +160,9 @@ export class TrackFinancialsService {
 
   normalizeFilters(query: TrackFinancialsQueryDto) {
     return {
-      start_date: query.start_date ?? null,
-      end_date: query.end_date ?? null,
+      academic_year_id: query.academic_year_id ?? null,
+      start_date: query.start_date ?? query.from_date ?? null,
+      end_date: query.end_date ?? query.to_date ?? null,
       auditable_type: query.auditable_type ?? 'all',
       event: query.event ?? 'all',
       order_by: query.order_by ?? 'ASC',

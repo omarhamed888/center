@@ -8,12 +8,12 @@ type Props = {
 
 export function PageHeader({ title, subtitle, actions }: Props) {
   return (
-    <div className="page-header">
-      <div>
+    <header className="page-header">
+      <div className="page-header-text">
         <h1>{title}</h1>
         {subtitle ? <p className="muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="page-actions">{actions}</div> : null}
-    </div>
+    </header>
   );
 }

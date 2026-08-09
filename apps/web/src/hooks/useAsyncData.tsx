@@ -42,7 +42,20 @@ export function LoadGate<T>({
   state: LoadState<T>;
   children: (data: T) => ReactNode;
 }) {
-  if (state.status === 'loading') return <div className="panel">جاري التحميل…</div>;
-  if (state.status === 'error') return <div className="alert error">{state.message}</div>;
+  if (state.status === 'loading') {
+    return (
+      <div className="panel loading-panel" role="status" aria-live="polite">
+        <span className="spinner" aria-hidden />
+        <span>جاري التحميل…</span>
+      </div>
+    );
+  }
+  if (state.status === 'error') {
+    return (
+      <div className="alert error" role="alert">
+        {state.message}
+      </div>
+    );
+  }
   return <>{children(state.data)}</>;
 }

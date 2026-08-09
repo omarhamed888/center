@@ -58,15 +58,15 @@ export class StudentTransactionsController {
     const buffer = await this.pdf.create({
       title: 'Student Transaction Receipt',
       metadata: {
-        'Student ID': transaction.student_id,
-        'Group ID': transaction.group_id,
-        'Academic year ID': transaction.academic_year_id,
+        Student: transaction.student_name,
+        Group: transaction.group_name,
+        'Academic year': transaction.academic_year_name,
       },
       sections: [{
         columns: [
           { key: 'billing_month', label: 'Month', weight: 1 },
           { key: 'payment_date', label: 'Payment date', weight: 1.3 },
-          { key: 'payment_status_id', label: 'Status ID', weight: 0.9 },
+          { key: 'payment_status_id', label: 'Status', weight: 0.9 },
           { key: 'amount', label: 'Amount', weight: 0.8, align: 'right' },
           { key: 'discounted', label: 'Discount', weight: 0.8, align: 'right' },
           { key: 'paid', label: 'Paid', weight: 0.8, align: 'right' },
